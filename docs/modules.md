@@ -148,7 +148,11 @@ The books on the shelves you choose arrive on the Kobo by themselves when it syn
 - The address holds a password that opens only your books. Revoke it in **Account**, under app passwords. A proxy in front of Browsy that logs addresses logs it too.
 - Kobo doesn't document how its sync works, so an update of the Kobo could break this.
 
-Not there yet: your place in a book, which stays on the Kobo.
+**Where you are in a book.** When the Kobo syncs, how far you read on it shows on the book in Browsy, under **Continue**, and **Read** opens it there, within a page or so. A book finished on the Kobo is finished here. If you read on in Browsy after that, Browsy's place stays: the latest one counts.
+
+**Your Kobos** are listed in **E-readers**, with when each last synced. **Remove** only clears one from the list; to disconnect it, revoke it in **Account**.
+
+Not there yet: the other way round. What you read in Browsy doesn't move your place on the Kobo.
 
 ### KOReader and other reading apps
 

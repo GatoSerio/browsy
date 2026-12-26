@@ -317,6 +317,18 @@ func (t syncToken) String() string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
+// storeSync is Kobo's own part of a sync. A Kobo that synced with another
+// server before brings that one's token, which Kobo's server fails on (500)
+// every time: then it starts over, without one.
+func (l *library) storeSync(r *http.Request, token string) (*storeReply, error) {
+	res, err := l.askStore(r, nil, token)
+	if err != nil || token == "" || res.status < 400 || res.status == http.StatusUnauthorized || res.status == http.StatusTooManyRequests {
+		return res, err
+	}
+	slog.Info("books: Kobo's server didn't take the Kobo's place in its sync, asked from the start", "status", res.status)
+	return l.askStore(r, nil, "")
+}
+
 func (l *library) koboSyncNow(w http.ResponseWriter, r *http.Request, k *kobo) {
 	token := readToken(r.Header.Get(tokenHeader))
 	var had int64
@@ -331,7 +343,7 @@ func (l *library) koboSyncNow(w http.ResponseWriter, r *http.Request, k *kobo) {
 	token.Seq = &seq
 	if more {
 		w.Header().Set("X-Kobo-Sync", "continue")
-	} else if res, err := l.askStore(r, nil, token.Store); err != nil {
+	} else if res, err := l.storeSync(r, token.Store); err != nil {
 		slog.Warn("books: synced without Kobo's server", "err", err)
 	} else {
 		var theirs []any
@@ -348,6 +360,9 @@ func (l *library) koboSyncNow(w http.ResponseWriter, r *http.Request, k *kobo) {
 				}
 			}
 		}
+	}
+	if !more {
+		l.koboSynced(r, k)
 	}
 	w.Header().Set(tokenHeader, token.String())
 	l.JSON(w, http.StatusOK, news)
@@ -706,6 +721,14 @@ func (l *library) koboFind(r *http.Request, k *kobo, uuid string) (*koboItem, er
 	return x, err
 }
 
+// koboBookOf loads the book, if it is one the person can open.
+func (l *library) koboBookOf(r *http.Request, x *koboItem) (*bookDetail, error) {
+	if x.shelf {
+		return nil, sql.ErrNoRows
+	}
+	return l.load(r, x.of)
+}
+
 // koboMine is koboFind for a request about one book or shelf. If it isn't
 // from here, or can't be found out, it has answered.
 func (l *library) koboMine(w http.ResponseWriter, r *http.Request, k *kobo) *koboItem {
@@ -723,7 +746,7 @@ func (l *library) koboMetadata(w http.ResponseWriter, r *http.Request, k *kobo) 
 	if x == nil {
 		return
 	}
-	b, err := l.load(r, x.of)
+	b, err := l.koboBookOf(r, x)
 	i := -1
 	if err == nil {
 		i = asEPUB(b.Files)
@@ -733,23 +756,6 @@ func (l *library) koboMetadata(w http.ResponseWriter, r *http.Request, k *kobo) 
 		return
 	}
 	l.JSON(w, http.StatusOK, []object{k.metadata(&koboBook{bookInfo: &b.bookInfo, Language: b.Language, Publisher: b.Publisher, Description: b.Description, size: b.Files[i].Size}, x.uuid)})
-}
-
-// koboState: where someone is in a book stays on the Kobo for now. It is
-// told all is well, or it would try again each time.
-func (l *library) koboState(w http.ResponseWriter, r *http.Request, k *kobo) {
-	x := l.koboMine(w, r, k)
-	if x == nil {
-		return
-	}
-	if r.Method == http.MethodGet {
-		l.JSON(w, http.StatusOK, []any{})
-		return
-	}
-	ok := object{"Result": "Success"}
-	l.JSON(w, http.StatusOK, object{"RequestResult": "Success", "UpdateResults": []object{{
-		"EntitlementId": x.uuid, "CurrentBookmarkResult": ok, "StatisticsResult": ok, "StatusInfoResult": ok,
-	}}})
 }
 
 // koboDelete: a book deleted on the Kobo stays away from it, and stays on
@@ -778,7 +784,7 @@ func (l *library) koboImage(w http.ResponseWriter, r *http.Request, k *kobo) {
 			url.PathEscape(chi.URLParam(r, "width")), url.PathEscape(chi.URLParam(r, "height"))), http.StatusTemporaryRedirect)
 		return
 	}
-	b, err := l.load(r, x.of)
+	b, err := l.koboBookOf(r, x)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -798,13 +804,43 @@ func (l *library) koboGet(w http.ResponseWriter, r *http.Request, k *kobo) {
 		http.NotFound(w, r)
 		return
 	}
-	b, err := l.load(r, x.of)
+	b, err := l.koboBookOf(r, x)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	l.sendBook(w, r, b, format, k.file(&b.bookInfo, x.uuid, "epub"))
+	// The Kobo only says that a download failed: what happened is told here.
+	sent, start := &counting{ResponseWriter: w}, time.Now()
+	l.sendBook(sent, r, b, format, k.file(&b.bookInfo, x.uuid, "epub"))
+	log, msg := slog.Info, "books: sent to a Kobo"
+	if want := w.Header().Get("Content-Length"); r.Context().Err() != nil || sent.status >= 400 || r.Method == http.MethodGet && want != "" && want != strconv.FormatInt(sent.n, 10) {
+		log, msg = slog.Warn, "books: a Kobo didn't get all of a book"
+	}
+	log(msg, "book", b.ID, "title", b.Title, "format", format, "status", sent.status, "bytes", sent.n, "took", time.Since(start).Round(time.Millisecond))
 }
+
+// counting notes what an answer was.
+type counting struct {
+	http.ResponseWriter
+	status int
+	n      int64
+}
+
+func (c *counting) WriteHeader(status int) {
+	c.status = status
+	c.ResponseWriter.WriteHeader(status)
+}
+
+func (c *counting) Write(b []byte) (int, error) {
+	if c.status == 0 {
+		c.status = http.StatusOK
+	}
+	n, err := c.ResponseWriter.Write(b)
+	c.n += int64(n)
+	return n, err
+}
+
+func (c *counting) Unwrap() http.ResponseWriter { return c.ResponseWriter }
 
 // ---- collections made on the Kobo ----
 

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { CircleCheck, TriangleAlert } from 'lucide-react'
+import { CircleCheck, TabletSmartphone, TriangleAlert } from 'lucide-react'
 import { CopyButton } from '../../components/ShareDialog'
 import { Button, Field, Input, Modal, errorText } from '../../components/ui'
 import { useConfirmed } from '../../lib/reauth'
+import { formatDate } from '../../lib/format'
 import { cancelled } from '../../lib/webauthn'
 import { booksApi, type Reader } from './api'
 
@@ -136,6 +137,7 @@ function KoboSync() {
   const qc = useQueryClient()
   const shelves = useQuery({ queryKey: ['books', 'shelves'], queryFn: booksApi.shelves })
   const chosen = useQuery({ queryKey: ['books', 'kobo-shelves'], queryFn: booksApi.koboShelves })
+  const kobos = useQuery({ queryKey: ['books', 'kobos'], queryFn: booksApi.kobos })
   const [line, setLine] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -155,7 +157,32 @@ function KoboSync() {
       <h3 id="kobo-sync" className="text-base font-medium">
         Kobo, with its Sync button
       </h3>
-      <p className="text-slate-400">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go.</p>
+      <p className="text-slate-400">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go. How far you read on the Kobo shows here.</p>
+      {!!kobos.data?.length && (
+        <ul aria-label="Your Kobos" className="divide-y divide-slate-800 rounded-lg border border-slate-800">
+          {kobos.data.map((k) => (
+            <li key={k.id} className="flex items-center gap-3 px-3 py-2">
+              <TabletSmartphone className="h-5 w-5 shrink-0 text-sky-400" />
+              <div className="min-w-0 flex-1">
+                <p>{k.model ? `Kobo ${k.model}` : 'Kobo'}</p>
+                <p className="text-xs text-slate-400">
+                  {k.synced ? `Last synced ${formatDate(new Date(k.synced * 1000).toISOString())}` : 'Not synced yet'} · {k.books} {k.books === 1 ? 'book' : 'books'}
+                  {k.firmware && ` · version ${k.firmware}`}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                aria-label={`Remove ${k.model ? `Kobo ${k.model}` : 'Kobo'} from this list`}
+                title="Remove from this list. If it syncs again, it comes back: to disconnect it, revoke it in Account."
+                onClick={() => run(async () => void qc.setQueryData(['books', 'kobos'], await booksApi.unlistKobo(k.id)))}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
       {shelves.data?.length === 0 && <p>You have no shelves yet. Make one in Books, Shelves.</p>}
       {chosen.data && !!shelves.data?.length && (
         <fieldset disabled={busy}>
@@ -223,9 +250,9 @@ function KoboSync() {
           Set up a Kobo
         </Button>
       )}
-      {(error || shelves.isError || chosen.isError) && (
+      {(error || shelves.isError || chosen.isError || kobos.isError) && (
         <p role="alert" className="text-red-400">
-          {error || errorText(shelves.error ?? chosen.error)}
+          {error || errorText(shelves.error ?? chosen.error ?? kobos.error)}
         </p>
       )}
     </section>

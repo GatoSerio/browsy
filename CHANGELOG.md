@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.25.0] - 2026-12-26
+
+What you read on your Kobo shows in Browsy.
+
+- **Your place from the Kobo.** When the Kobo syncs, how far you read shows on the book, and **Read** goes on from there. Books finished on the Kobo are finished here. The latest place counts, wherever you read. What you read in Browsy doesn't go to the Kobo yet.
+- **Your Kobos** are listed in **Books**, **E-readers**, with when each last synced.
+- **Fix:** on a Kobo that synced with another server before (Calibre-Web, Grimmory), the books bought at Kobo didn't sync: Kobo's server failed each time.
+- The log says whether each book sent to a Kobo got there, for when a download fails on it.
+
 ## [1.24.0] - 2026-12-26
 
 What you listened to, kept and shared as you like.
