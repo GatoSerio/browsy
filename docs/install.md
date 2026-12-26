@@ -26,7 +26,7 @@ Save as `~/browsy/compose.yaml`, with your user and group, and your own folders 
 ```yaml
 services:
   browsy:
-    image: gatoserio/browsy:latest
+    image: ghcr.io/gatoserio/browsy:latest
     container_name: browsy
     restart: unless-stopped
     user: "1000:1000"
@@ -127,7 +127,7 @@ Settings combine: Tailscale serve and Caddy on the same machine both come from t
 docker compose pull && docker compose up -d
 ```
 
-**What's new** in Browsy lists every release. Pin a version instead of `latest` (for example `gatoserio/browsy:1.2`) to update only when you choose.
+**What's new** in Browsy lists every release. Pin a version instead of `latest` (for example `ghcr.io/gatoserio/browsy:1.2`) to update only when you choose.
 
 ## Optional
 

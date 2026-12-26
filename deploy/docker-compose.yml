@@ -1,6 +1,6 @@
 services:
   browsy:
-    image: gatoserio/browsy:latest
+    image: ghcr.io/gatoserio/browsy:latest
     # Or build on the server from a checkout:  build: ..
     container_name: browsy
     restart: unless-stopped

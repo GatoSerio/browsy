@@ -14,7 +14,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 
 ### Install and run
 
-- One Docker image (`gatoserio/browsy`) with the web app built in. SQLite database; no other services needed (no database server, Redis or cron).
+- One Docker image (`ghcr.io/gatoserio/browsy`) with the web app built in. SQLite database; no other services needed (no database server, Redis or cron).
 - Runs as an unprivileged user with a read-only image and no capabilities. SMART needs none with the mount helper; without it, one (`SYS_RAWIO`).
 - Installs as an app (PWA) on desktop and phones, with home-screen icons.
 - Health check for Docker (`docker ps` shows healthy).

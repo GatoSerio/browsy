@@ -184,8 +184,8 @@ Instead of mounting disks in `/etc/fstab` (step 2) or by hand, a small helper on
 **Install** (once; re-run to update the helper after pulling a new Browsy image):
 
 ```bash
-docker run --rm --entrypoint cat gatoserio/browsy:latest /usr/local/share/browsy/install-mounter.sh > install-mounter.sh
-sudo bash install-mounter.sh gatoserio/browsy:latest
+docker run --rm --entrypoint cat ghcr.io/gatoserio/browsy:latest /usr/local/share/browsy/install-mounter.sh > install-mounter.sh
+sudo bash install-mounter.sh ghcr.io/gatoserio/browsy:latest
 ```
 
 The first run creates `/etc/browsy-mounter.conf` and lists the USB disks that are plugged in, each with a line ready to paste:
