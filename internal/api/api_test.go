@@ -45,7 +45,14 @@ func newEnvWith(t *testing.T, mod func(*config.Config)) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { d.Close() })
+	t.Cleanup(func() {
+		d.Close()
+		// Close doesn't wait for a query still running, such as a job noting
+		// that it ended: it would write while the folder is removed.
+		for end := time.Now().Add(10 * time.Second); d.Stats().OpenConnections > 0 && time.Now().Before(end); {
+			time.Sleep(5 * time.Millisecond)
+		}
+	})
 	cfg := config.Config{DataDir: base, DisksRoot: disks, RequireMount: false, RescanEvery: time.Hour}
 	if mod != nil {
 		mod(&cfg)
