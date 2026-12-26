@@ -238,6 +238,7 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - E-books and PDFs sent to a Kindle by e-mail, with one button.
 - AZW3 and MOBI books (not copy-protected) open in Browsy's reader, and download as EPUBs on e-readers.
 - E-readers with a browser, such as Kobo: connected with a code, they list the books to download, converted to Kobo's format (KEPUB).
+- A Kobo's own Sync button brings the books of the shelves you choose, each shelf a collection. The Kobo shop goes on working.
 - An OPDS catalog for KOReader and other reading apps.
 - E-readers and reading apps get a password that opens only the books, and can be revoked.
 - Books keep their shelves and corrected details when their files are moved or renamed, also outside Browsy.
@@ -411,5 +412,5 @@ Know these before you install it.
 - **No cloud or remote storage connectors** (S3, Google Drive, FTP): mount them into the container yourself.
 - **English only,** with six colour themes (one light) but no branding options.
 - **No plugins to install.** Optional parts ([modules](modules.md)) come with Browsy and are turned on in the compose file.
-- **No Kobo sync** (books are downloaded by hand) in the Books module yet.
+- **A Kobo's place in a book** isn't synced: only the books and shelves are.
 - **Not for many servers:** one container, one SQLite database.

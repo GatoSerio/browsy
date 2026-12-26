@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.23.0] - 2026-12-26
+
+Books that arrive on your Kobo by themselves.
+
+- **Kobo sync.** Choose shelves in **Books**, **E-readers**, and their books arrive when you press **Sync** on the Kobo, with covers and series, each shelf a collection. A book taken off its shelves leaves the Kobo. It takes changing one line in a file on the Kobo, once; the page shows which.
+- The Kobo shop and the books you bought there go on working.
+- Your place in a book isn't synced yet: it stays on the Kobo.
+
 ## [1.22.0] - 2026-12-26
 
 Your music, in Browsy and in any Subsonic app, and a player that stays with you.

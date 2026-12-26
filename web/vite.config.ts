@@ -51,7 +51,7 @@ export default defineConfig({
         // Only app pages fall back to the cached app. API calls, file
         // downloads, WebDAV, calendar links and the Nextcloud endpoints (whose
         // login page the sync apps open in this browser) always go to the server.
-        navigateFallbackDenylist: [/^\/(api|dav|cal|caldav|\.well-known|remote\.php|ocs|status\.php|index\.php|login|public\.php|m|kobo|rest)(\/|$)/],
+        navigateFallbackDenylist: [/^\/(api|dav|cal|caldav|\.well-known|remote\.php|ocs|status\.php|index\.php|login|public\.php|m|kobo|kobosync|rest)(\/|$)/],
         // The formatter (Prettier, a few MB) is fetched when someone presses
         // Format, and the 3D viewer when a model is opened: not kept offline
         // for everyone.
