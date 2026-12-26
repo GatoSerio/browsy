@@ -15,6 +15,8 @@ export default function ReadersDialog({ onClose }: { onClose: () => void }) {
     <Modal title="E-readers" onClose={onClose}>
       <Kobo />
       <hr className="my-6 border-slate-800" />
+      <KoboSync />
+      <hr className="my-6 border-slate-800" />
       <Apps />
       <hr className="my-6 border-slate-800" />
       <Kindle />
@@ -60,7 +62,7 @@ function Kobo() {
   return (
     <section aria-labelledby="kobo">
       <h3 id="kobo" className="mb-2 font-medium">
-        Kobo and other e-readers with a browser
+        Kobo and other e-readers, in their browser
       </h3>
       {done ? (
         <p role="status" className="flex gap-2 text-sm text-emerald-300">
@@ -122,6 +124,108 @@ function Kobo() {
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-400">
           {error}
+        </p>
+      )}
+    </section>
+  )
+}
+
+// The Kobo's own Sync button: the books of the shelves chosen here arrive by
+// themselves. The Kobo is told the address over USB.
+function KoboSync() {
+  const qc = useQueryClient()
+  const shelves = useQuery({ queryKey: ['books', 'shelves'], queryFn: booksApi.shelves })
+  const chosen = useQuery({ queryKey: ['books', 'kobo-shelves'], queryFn: booksApi.koboShelves })
+  const [line, setLine] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const confirmed = useConfirmed()
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    try {
+      await fn()
+    } catch (e) {
+      if (!cancelled(e)) setError(errorText(e))
+    }
+    setBusy(false)
+  }
+  return (
+    <section aria-labelledby="kobo-sync" className="space-y-3 text-sm">
+      <h3 id="kobo-sync" className="text-base font-medium">
+        Kobo, with its Sync button
+      </h3>
+      <p className="text-slate-400">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go.</p>
+      {shelves.data?.length === 0 && <p>You have no shelves yet. Make one in Books, Shelves.</p>}
+      {chosen.data && !!shelves.data?.length && (
+        <fieldset disabled={busy}>
+          <legend className="mb-1">Shelves on your Kobo</legend>
+          <ul>
+            {shelves.data.map((s) => (
+              <li key={s.id}>
+                <label className="flex min-h-10 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 shrink-0 accent-sky-500"
+                    checked={chosen.data.includes(s.id)}
+                    onChange={(e) => {
+                      const on = e.target.checked
+                      const was = chosen.data
+                      const show = (ids: number[]) => qc.setQueryData(['books', 'kobo-shelves'], ids)
+                      show(on ? [...was, s.id] : was.filter((id) => id !== s.id))
+                      run(async () => {
+                        try {
+                          show(await booksApi.setKoboShelf(s.id, on))
+                        } catch (err) {
+                          show(was)
+                          throw err
+                        }
+                      })
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 break-words">
+                    {s.name} <span className="text-slate-400">({s.books})</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+      {line ? (
+        <div className="space-y-3 rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
+          <p>This line is for one Kobo. Copy it now: it will not be shown again. Whoever has it can open your books.</p>
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 font-mono break-all">{line}</span>
+            <CopyButton text={line} label="Copy" />
+          </div>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              Connect the Kobo to a computer and open <b>.kobo/Kobo/Kobo eReader.conf</b>. The .kobo folder is hidden. Keep a copy of the file.
+            </li>
+            <li>
+              Under <b>[OneStoreServices]</b>, put this line in place of the one that starts with <b>api_endpoint=</b>.
+            </li>
+            <li>Save, eject the Kobo, and press Sync on it.</li>
+          </ol>
+        </div>
+      ) : (
+        <Button
+          busy={busy}
+          onClick={() =>
+            run(async () => {
+              const { password } = await confirmed(() => booksApi.readerPassword('Kobo sync'))
+              setLine(`api_endpoint=${location.origin}/kobosync/${password}`)
+              qc.invalidateQueries({ queryKey: ['app-passwords'] })
+            })
+          }
+        >
+          Set up a Kobo
+        </Button>
+      )}
+      {(error || shelves.isError || chosen.isError) && (
+        <p role="alert" className="text-red-400">
+          {error || errorText(shelves.error ?? chosen.error)}
         </p>
       )}
     </section>

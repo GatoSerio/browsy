@@ -6,6 +6,11 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.23.0] - 2026-12-26
 
+Books that arrive on your Kobo by themselves, and your plays and playlists from Navidrome.
+
+- **Kobo sync.** Choose shelves in **Books**, **E-readers**, and their books arrive when you press **Sync** on the Kobo, with covers and series, each shelf a collection. A book taken off its shelves leaves the Kobo. It takes changing one line in a file on the Kobo, once; the page shows which.
+- The Kobo shop and the books you bought there go on working.
+- Your place in a book isn't synced yet: it stays on the Kobo.
 - **Bring your music from Navidrome**, or another Subsonic server: number of plays, favourites, ratings and playlists. In **Music**, the button at the top beside **Apps**. You see what would come, and which songs aren't in Browsy, before anything changes. Each person brings their own, and can do it again later: nothing is counted twice.
 - While the music is read for the first time, covers show as it goes, not only at the end.
 - **Fix:** on a phone, the search box and **Shuffle all** were on top of each other while songs were being read.

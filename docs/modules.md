@@ -131,13 +131,31 @@ A Kindle takes EPUB and PDF books by e-mail. AZW3 and MOBI books are sent as EPU
 - The e-reader must be able to reach Browsy. One at home can't use a Tailscale address: it needs an address on your own network or a public one.
 - Lost it? Revoke it in **Account**, under app passwords. It only ever opened your books.
 
+### A Kobo's own sync
+
+The books on the shelves you choose arrive on the Kobo by themselves when it syncs, and each shelf is a collection there.
+
+1. In **Books**, **E-readers**, under **Kobo, with its Sync button**, tick the shelves and press **Set up a Kobo**. It shows a line that starts with `api_endpoint=`, for that Kobo alone.
+2. Connect the Kobo to a computer. In `.kobo/Kobo/Kobo eReader.conf` (a hidden folder; keep a copy of the file), under `[OneStoreServices]`, put that line in place of the one that starts with `api_endpoint=`.
+3. Eject it and press **Sync**.
+
+- EPUB, AZW3 and MOBI books go, converted as above. PDFs and comics don't: download those in the Kobo's browser.
+- A book taken off its shelves leaves the Kobo at the next sync. One deleted on the Kobo stays away from it, and stays on its shelf here; to have it back, take it off the shelf, sync, and put it back.
+- Corrected details and covers reach the Kobo's lists. The text inside a book already downloaded changes only if you download it again.
+- Shelves are changed in Browsy. Collections made on the Kobo stay there.
+- The Kobo shop and the books bought there go on working: Browsy passes those requests on to Kobo, with the Kobo's own login. It doesn't keep that login, and doesn't tell Kobo about your shelves.
+- To go back, put `api_endpoint=https://storeapi.kobo.com` in that file.
+- The address holds a password that opens only your books. Revoke it in **Account**, under app passwords. A proxy in front of Browsy that logs addresses logs it too.
+- Kobo doesn't document how its sync works, so an update of the Kobo could break this.
+
+Not there yet: your place in a book, which stays on the Kobo.
+
 ### KOReader and other reading apps
 
 They use the OPDS catalog, at your Browsy address followed by `/m/books/opds`. **Books**, **E-readers** makes a password for it that opens only your books. An ordinary app password works too. A folder of MP3s downloads as a zip.
 
 Not there yet:
 
-- Kobo's own sync (books arriving by themselves).
 - Details inside AZW3 and MOBI files.
 
 ## Music
