@@ -3,7 +3,7 @@ import { Bookmark, FastForward, ListOrdered, Rewind, SkipBack, SkipForward, X } 
 import { rawUrl, type Chapter } from '../../api'
 import { BookmarkList, useBookmarks } from '../../components/Bookmarks'
 import FileIcon from '../../components/FileIcon'
-import { ChapterBar, ChapterList, SleepMenu, SpeedControl, chapterAt, loadSpeed, useSleepTimer } from '../../components/MediaExtras'
+import { ChapterBar, ChapterList, SleepMenu, SpeedControl, chapterAt, loadSpeed, useQuietAfter, useSleepTimer } from '../../components/MediaExtras'
 import { IconButton, cx } from '../../components/ui'
 import { openLayer } from '../../lib/layers'
 import { loadPlace, savePlace, type PlaceKeeper } from '../../lib/place'
@@ -36,6 +36,7 @@ export default function Listen({ file, title, by, place, onClose }: { file: Book
   }, [chapters])
 
   const audio = useRef<HTMLAudioElement>(null)
+  useQuietAfter(audio)
   // The track that plays, and where in it to start.
   const [now, setNow] = useState(() => {
     const at = loadPlace(key, place)?.at ?? 0

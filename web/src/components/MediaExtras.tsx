@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Moon } from 'lucide-react'
 import type { Chapter, ChapterInfo } from '../api'
@@ -207,4 +207,14 @@ export function SleepMenu({ chapters, trackLabel, left }: { chapters: boolean; t
       )}
     </div>
   )
+}
+
+// Gone from the page, a player falls silent. Safari can let it play on, or
+// start once loaded, with nothing left to stop it.
+export function useQuietAfter(ref: RefObject<HTMLMediaElement | null>) {
+  const last = useRef<HTMLMediaElement>(null)
+  useEffect(() => {
+    if (ref.current) last.current = ref.current
+  })
+  useEffect(() => () => last.current?.pause(), [])
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bookmark, BookmarkCheck, List } from 'lucide-react'
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import type { Bars } from '../lib/bars'
 import { loadPlace, savePlace, type PlaceKeeper } from '../lib/place'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Spinner, cx } from './ui'
@@ -10,7 +11,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
 // Renders every page to a canvas, lazily as it scrolls into view. Works the
 // same on phones, where browsers don't show PDFs inline.
-export default function PdfView({ url, place }: { url: string; place?: PlaceKeeper }) {
+export default function PdfView({ url, place, bars }: { url: string; place?: PlaceKeeper; bars?: Bars }) {
   const [doc, setDoc] = useState<pdfjs.PDFDocumentProxy | null>(null)
   const [error, setError] = useState('')
   const [ratio, setRatio] = useState('') // of its first page, which the others mostly share
@@ -66,7 +67,7 @@ export default function PdfView({ url, place }: { url: string; place?: PlaceKeep
   if (error) return <p className="p-6 text-center text-red-400">{/password/i.test(error) ? 'This PDF is protected with a password. Download it to open it with a PDF app.' : `Could not open this PDF: ${error}`}</p>
   if (!doc) return <Spinner className="h-8 w-8" />
   const pages = (
-    <div ref={scroller} className={cx('w-full overflow-y-auto bg-slate-800 py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
+    <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-y-auto bg-slate-800 py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
       {Array.from({ length: doc.numPages }, (_, i) => (
         <Page key={i} doc={doc} num={i + 1} ratio={ratio} />
       ))}
@@ -77,7 +78,7 @@ export default function PdfView({ url, place }: { url: string; place?: PlaceKeep
   const tool = 'flex min-h-8 items-center gap-1 rounded-md px-2 text-slate-300 hover:bg-slate-800'
   return (
     <div className="relative flex h-full w-full flex-col">
-      <div className="flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs">
+      <div className={cx('flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
         <button className={cx(tool, list && 'bg-slate-800')} aria-expanded={list} onClick={() => setList((l) => !l)}>
           <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
         </button>
@@ -100,6 +101,7 @@ export default function PdfView({ url, place }: { url: string; place?: PlaceKeep
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
         {pages}
+        {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
           <nav aria-label="Bookmarks" className="absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
             <BookmarkList

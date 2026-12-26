@@ -4,6 +4,19 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.21.1] - 2026-12-26
+
+- **Full screen** for books, comics and PDFs, with the button at the top. On a phone, a tap on the page (in its middle, page by page) hides the buttons and brings them back.
+
+### Fixed
+
+- Reading a book, **Previous** and **Next** are always at the bottom of the screen, also in short chapters, and a tap outside the letter settings, the contents, the bookmarks, the details or a word's meaning closes them.
+- Reading a Kindle book, swiping down no longer closes it, nor swiping sideways opens the next one.
+- Leaving a song, an audiobook or a video stops it. On some phones it played on with no way to stop it.
+- Books: tall covers lost their top in Safari (iPhone, iPad, Mac).
+- Books, on a phone: the choices in **Details** stay on one line, with shorter names (**Find online**, **Save beside**, **Save inside**), and so do the two filters under the search box. The chosen view is always in sight in the bar at the top.
+- A folder renamed or moved in Browsy is watched again: what other programs changed in it only showed after the next full scan.
+
 ## [1.21.0] - 2026-12-26
 
 Comics, Kindle's formats, and audiobooks in MP3, in the Books module.

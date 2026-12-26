@@ -11,16 +11,16 @@ const AT_ONCE = 10
 // online, and what was corrected written to the disk.
 export default function Details({ reading, mode, onMode, onBook }: { reading: boolean; mode: string; onMode: (m: string) => void; onBook: (id: number) => void }) {
   const tab = (m: string, label: string) => (
-    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 rounded-md px-3 text-sm', mode === m ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
+    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 flex-1 rounded-md px-3 text-sm whitespace-nowrap', mode === m ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
       {label}
     </button>
   )
   return (
     <div>
-      <div role="group" aria-label="What to do" className="mb-4 flex w-fit max-w-full flex-wrap rounded-lg border border-slate-700 p-0.5">
+      <div role="group" aria-label="What to do" className="mb-4 flex max-w-md overflow-x-auto rounded-lg border border-slate-700 p-0.5">
         {tab('', 'Find online')}
-        {tab('beside', 'Save next to the books')}
-        {tab('inside', 'Put inside the EPUBs')}
+        {tab('beside', 'Save beside')}
+        {tab('inside', 'Save inside')}
       </div>
       {mode === 'beside' || mode === 'inside' ? <Write key={mode} inside={mode === 'inside'} reading={reading} onBook={onBook} /> : <Many onBook={onBook} />}
     </div>
@@ -74,7 +74,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
       </p>
       {inside && others > 0 && (
         <p className="mb-4 text-sm text-slate-400">
-          {others} {others === 1 ? 'PDF or audiobook differs' : 'PDFs and audiobooks differ'} too: for those, save next to the book.
+          {others} {others === 1 ? 'PDF or audiobook differs' : 'PDFs and audiobooks differ'} too: for those, use Save beside.
         </p>
       )}
       <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">

@@ -93,14 +93,14 @@ What goes, goes to the trash with its cover and details file, and can be restore
 **Books**, **Details** is for admins, and has three parts. Each lists what it would do first.
 
 - **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
-- **Save next to the books** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
-- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. Kindle books, PDFs, comics and audiobooks can't be written yet.
+- **Save beside** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
+- **Save inside** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. Kindle books, PDFs, comics and audiobooks can't be written yet.
 
 Writing inside changes only the book's own details: the new file is checked, chapter by chapter, against the old one before it takes its place, and the old one is kept for 30 days among the file's versions (in **Files**). If it can't be kept, or the book is protected (DRM), nothing is written.
 
 ### Reading
 
-An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling or page by page (two pages side by side on a wide screen), six colours or your own, the size and kind of the letters, the space between lines and their length. This is kept in each browser, as a phone and a computer want different sizes. Turn pages with the arrow keys, the wheel, a swipe, or a tap at the side.
+An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling or page by page (two pages side by side on a wide screen), six colours or your own, the size and kind of the letters, the space between lines and their length. This is kept in each browser, as a phone and a computer want different sizes. Turn pages with the arrow keys, the wheel, a swipe, or a tap at the side. **Full screen**, at the top, leaves only the page; on a phone, a tap on it (in the middle, page by page) hides the buttons or brings them back.
 
 The place is kept by the text, not the page: changing the size, the way of reading or the device leaves you at the same words.
 

@@ -5,6 +5,7 @@ import { BookText } from '../lib/bookText'
 import { openEpub, resolveHref, type Book } from '../lib/epub'
 import { isSvg, rasterUrl, svgDataUrl } from '../lib/blobs'
 import { loadPlace, savePlace, type Mark, type PlaceKeeper, type Progress } from '../lib/place'
+import type { Bars } from '../lib/bars'
 import { FONTS, WIDTHS, loadReaderPrefs, pageColours, saveReaderPrefs, type ReaderPrefs } from '../lib/readerPrefs'
 import { cleanHtmlFragment } from '../lib/sanitize'
 import { BookmarkList, useBookmarks } from './Bookmarks'
@@ -13,7 +14,7 @@ import ReaderSettings from './ReaderSettings'
 import WordPanel from './WordPanel'
 import { Spinner, cx } from './ui'
 
-export function EpubReader({ url, size, place }: { url: string; size: number; place?: PlaceKeeper }) {
+export function EpubReader({ url, size, place, bars }: { url: string; size: number; place?: PlaceKeeper; bars?: Bars }) {
   const { data, error } = useFileBytes(url, size)
   const [book, setBook] = useState<Book | null>(null)
   const [bad, setBad] = useState<string | null>(null)
@@ -28,7 +29,7 @@ export function EpubReader({ url, size, place }: { url: string; size: number; pl
   if (error || bad) return <Failed error={error ?? bad!} />
   if (!book) return <Spinner className="h-8 w-8" />
   if (!book.chapters.length) return <Failed error="This book has no pages." />
-  return <Reader book={book} placeKey={url} place={place} />
+  return <Reader book={book} placeKey={url} place={place} bars={bars} />
 }
 
 // chapterOf is a chapter, cleaned of scripts and styles, with its pictures
@@ -75,7 +76,7 @@ function chapterOf(book: Book, path: string, blobUrl: (path: string) => string |
 type Spot = { frac?: number; anchor?: string; end?: boolean }
 type Shown = { chapter: number; text: BookText }
 
-function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place?: PlaceKeeper }) {
+function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string; place?: PlaceKeeper; bars?: Bars }) {
   const saved = useMemo(() => loadPlace(placeKey, place), [placeKey, place])
   const [chapter, setChapter] = useState(() => Math.min(saved?.at ?? 0, book.chapters.length - 1))
   const [prefs, setPrefs] = useState(loadReaderPrefs)
@@ -438,7 +439,7 @@ function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs">
+      <div className={cx('flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
         {tabs.length > 0 && (
           <button className={cx(tool, 'min-h-8', side && 'bg-slate-800')} onClick={() => setSide((s) => (s ? null : tabs[0]))} aria-expanded={!!side} aria-label={tabs.length > 1 ? 'Contents and bookmarks' : 'Contents'}>
             <List className="h-4 w-4" /> <span className="max-sm:hidden">Contents</span>
@@ -460,6 +461,17 @@ function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place
         </button>
       </div>
       <div className="relative flex min-h-0 flex-1">
+        {(settings || side) && (
+          // A tap outside closes them. The contents stay beside a wide page.
+          <div
+            aria-hidden
+            className={cx('absolute inset-0 z-10', !settings && 'lg:hidden')}
+            onClick={() => {
+              setSettings(false)
+              closeSide()
+            }}
+          />
+        )}
         {side && (
           <nav aria-label={side === 'contents' ? 'Contents' : 'Bookmarks'} className="absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-slate-800 bg-slate-950 text-sm shadow-xl lg:static lg:shadow-none">
             {tabs.length > 1 && (
@@ -492,7 +504,7 @@ function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place
             </div>
           </nav>
         )}
-        <div className="book-page relative flex min-w-0 flex-1 flex-col" style={pageColours(prefs)}>
+        <div className={cx('book-page relative flex min-w-0 flex-1 flex-col', bars?.hidden && 'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]')} style={pageColours(prefs)}>
           <div
             ref={scroller}
             data-paged={paged || undefined}
@@ -516,13 +528,17 @@ function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place
                 }
                 return
               }
-              if (!paged || document.getSelection()?.toString()) return
+              if (document.getSelection()?.toString()) return
+              if (word) return setWord(null)
+              if (picked) return
+              if (!paged) return bars?.tap()
               // A finger turns at either side; the mouse only in the margins,
               // as it also picks words.
               const r = e.currentTarget.getBoundingClientRect()
               const edge = pointer.current === 'mouse' ? margin : r.width * 0.25
               if (e.clientX - r.left > r.width - edge) forward()
               else if (e.clientX - r.left < edge) back()
+              else bars?.tap()
             }}
           >
             <article
@@ -544,36 +560,22 @@ function Reader({ book, placeKey, place }: { book: Book; placeKey: string; place
                   : { ...type, maxWidth: `min(${measure}px, 100% - 2.5rem)` }
               }
             />
-            {!paged && (
-              <div className="mx-auto flex max-w-[38rem] items-center justify-between px-5 pb-10 text-sm">
-                <button className="book-nav" disabled={chapter === 0} onClick={() => open(chapter - 1, {})}>
-                  <ChevronLeft className="h-4 w-4" /> Previous
-                </button>
-                <span className="book-muted text-xs">
-                  {chapter + 1} of {book.chapters.length}
-                </span>
-                <button className="book-nav" disabled={chapter + 1 >= book.chapters.length} onClick={() => open(chapter + 1, {})}>
-                  Next <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
           </div>
-          {paged && (
-            <div className="flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-xs">
-              <button className="book-nav" aria-label="Previous page" disabled={chapter === 0 && page.n === 0} onClick={back}>
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <span className="book-muted min-w-0 truncate tabular-nums">
-                {labelOf(chapter) && <span className="max-sm:hidden">{labelOf(chapter)} · </span>}
-                {page.n + 1} of {page.of}
-              </span>
-              <button className="book-nav" aria-label="Next page" disabled={chapter + 1 >= book.chapters.length && page.n + 1 >= page.of} onClick={forward}>
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          )}
+          {/* Always at the bottom of the screen, however short the chapter. */}
+          <div className={cx('flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-xs', bars?.hidden && 'hidden')}>
+            <button className="book-nav" aria-label={paged ? 'Previous page' : 'Previous chapter'} disabled={chapter === 0 && (!paged || page.n === 0)} onClick={() => (paged ? back() : open(chapter - 1, {}))}>
+              <ChevronLeft className="h-5 w-5" /> {!paged && 'Previous'}
+            </button>
+            <span className="book-muted min-w-0 truncate tabular-nums">
+              {labelOf(chapter) && <span className="max-sm:hidden">{labelOf(chapter)} · </span>}
+              {paged ? `${page.n + 1} of ${page.of}` : `${chapter + 1} of ${book.chapters.length}`}
+            </span>
+            <button className="book-nav" aria-label={paged ? 'Next page' : 'Next chapter'} disabled={chapter + 1 >= book.chapters.length && (!paged || page.n + 1 >= page.of)} onClick={() => (paged ? forward() : open(chapter + 1, {}))}>
+              {!paged && 'Next'} <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
           {picked && !word && (term || place?.marks) && (
-            <div className="absolute inset-x-0 bottom-10 z-10 flex justify-center px-3">
+            <div className="absolute inset-x-0 bottom-[calc(2.5rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-3">
               {/* The selection must outlive the press. */}
               <div className="flex max-w-full items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm text-slate-100 shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
                 {term && (
