@@ -42,6 +42,7 @@ type library struct {
 	refreshing chan struct{} // for one book at a time, of many
 
 	mail mailer
+	kobo koboSync
 	dict dictionary // words looked up lately
 
 	todo, done atomic.Int64 // files to read in this sync, and read
@@ -55,6 +56,8 @@ func start(h module.Host) (*module.Running, error) {
 		// /kobo is short to type on an e-reader.
 		DeviceRoutes: l.deviceRoutes,
 		Shortcut:     "kobo",
+		AppPath:      koboSyncAt,
+		AppRoutes:    l.koboSyncRoutes,
 		Moved:        l.moved,
 		Run: func(ctx context.Context) {
 			go module.Every(ctx, time.Minute, nil, func() { l.lookIncoming(ctx) })

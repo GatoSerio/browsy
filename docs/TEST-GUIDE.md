@@ -387,6 +387,7 @@ Do these from outside the home network as well as from home.
 - [ ] **17.28 Audiobook in MP3.** Put a folder of MP3s in the library, better one with `CD1` and `CD2` inside: it is one book. **Listen**: at the end of a file the next starts by itself, and the chapters are in order. Jump 30 seconds over the end of one, bookmark a moment, and set the sleep timer to the end of the chapter. Close and **Continue**: the same place, also on another device. On a phone it goes on with the screen locked.
 - [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
 - [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
+- [ ] **17.31 Kobo sync.** In **Books**, **E-readers**, tick a shelf, press **Set up a Kobo** and put the line in the Kobo's file as it says. Press **Sync** on the Kobo: the shelf's books arrive with their covers, and open. The shelf is a collection. Take a book off the shelf and sync: it goes. Add another: it comes. A book bought in the Kobo shop still opens, and the shop still works.
 
 ## 18. Music (optional module)
 

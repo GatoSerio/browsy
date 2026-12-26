@@ -115,6 +115,8 @@ export const booksApi = {
   shelve: (shelf: number, book: number, on: boolean) => request(on ? 'PUT' : 'DELETE', `${at}/shelves/${shelf}/books/${book}`),
   checkReader: (code: string) => request<Reader>('POST', `${at}/devices/check`, { code }),
   connectReader: (code: string) => request('POST', `${at}/devices/connect`, { code }),
+  koboShelves: () => get<number[]>('/kobo/shelves'),
+  setKoboShelf: (id: number, on: boolean) => request<number[]>(on ? 'PUT' : 'DELETE', `${at}/kobo/shelves/${id}`),
   readerPassword: (name: string) => request<{ username: string; password: string }>('POST', `${at}/devices/password`, { name }),
   folders: () => get<LibraryFolder[]>('/admin/folders'),
   addFolder: (disk: string, path: string, incoming = false) => request<LibraryFolder[]>('POST', `${at}/admin/folders`, { disk, path, incoming }),

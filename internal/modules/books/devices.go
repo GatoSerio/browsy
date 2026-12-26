@@ -295,7 +295,12 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	format := chi.URLParam(r, "format")
+	l.sendBook(w, r, b, chi.URLParam(r, "format"), fileURL(&b.bookInfo, "epub"))
+}
+
+// sendBook answers with a book in a format. plain is where its EPUB is, for
+// when it can't be converted for a Kobo.
+func (l *library) sendBook(w http.ResponseWriter, r *http.Request, b *bookDetail, format, plain string) {
 	var i int
 	epub := format == "epub" || format == "kepub"
 	if epub {
@@ -381,7 +386,7 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if r.Context().Err() == nil {
 			slog.Warn("books: not converted for Kobo, sent as it is", "path", path.Base(b.Files[i].Path), "err", err)
-			http.Redirect(w, r, fileURL(&b.bookInfo, "epub"), http.StatusFound)
+			http.Redirect(w, r, plain, http.StatusFound)
 		}
 		return
 	}
