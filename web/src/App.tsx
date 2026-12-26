@@ -1,0 +1,163 @@
+import { lazy, Suspense } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { api, ApiError, type User } from './api'
+import { Spinner, Waiting } from './components/ui'
+import { EventReminders } from './lib/reminders'
+import { ActivityProvider } from './lib/activity'
+import Shell from './components/Shell'
+import { modulesFor } from './modules'
+import Login from './pages/Login'
+import Setup from './pages/Setup'
+import Home from './pages/Home'
+import Browser from './pages/Browser'
+import Trash from './pages/Trash'
+import Search from './pages/Search'
+const CalendarPage = lazy(() => import('./pages/Calendar'))
+
+const Admin = lazy(() => import('./pages/Admin'))
+const Account = lazy(() => import('./pages/Account'))
+const WhatsNew = lazy(() => import('./pages/WhatsNew'))
+const About = lazy(() => import('./pages/About'))
+const Duplicates = lazy(() => import('./pages/Duplicates'))
+const Compare = lazy(() => import('./pages/Compare'))
+const SpeedTest = lazy(() => import('./pages/SpeedTest'))
+const Shares = lazy(() => import('./pages/Shares'))
+const ConnectClient = lazy(() => import('./pages/ConnectClient'))
+const ShareInbox = lazy(() => import('./pages/ShareInbox'))
+const PublicShare = lazy(() => import('./pages/PublicShare'))
+const PublicUpload = lazy(() => import('./pages/PublicUpload')) // upload requests
+const AccountLink = lazy(() => import('./pages/AccountLink'))
+const DisksOverview = lazy(() => import('./pages/Disks').then((m) => ({ default: m.DisksOverview })))
+const DiskDetail = lazy(() => import('./pages/Disks').then((m) => ({ default: m.DiskDetail })))
+
+export default function App() {
+  // Share links are public: no login, no app shell.
+  // So are invite and password reset links.
+  const path = useLocation().pathname
+  if (path.startsWith('/s/') || path.startsWith('/u/') || path.startsWith('/join/') || path.startsWith('/reset/'))
+    return (
+      <Suspense fallback={<FullScreen><Spinner className="h-8 w-8" /></FullScreen>}>
+        <Routes>
+          <Route path="/s/:token" element={<PublicShare />} />
+          <Route path="/u/:token" element={<PublicUpload />} />
+          <Route path="/join/:token" element={<AccountLink />} />
+          <Route path="/reset/:token" element={<AccountLink />} />
+        </Routes>
+      </Suspense>
+    )
+  return <LoggedIn />
+}
+
+function LoggedIn() {
+  const setup = useQuery({ queryKey: ['setup'], queryFn: api.setupNeeded })
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: api.me,
+    enabled: setup.data?.needed === false,
+    // While logged out, a refetch on focus would put the query back into its
+    // loading state (it has no data yet) and remount the login form, losing a
+    // half-done two-step login when you switch to a password manager and back.
+    refetchOnWindowFocus: (q) => q.state.data !== undefined,
+    refetchOnReconnect: (q) => q.state.data !== undefined,
+  })
+
+  if (setup.isLoading || me.isLoading)
+    return (
+      <FullScreen>
+        <Waiting
+          label={setup.isLoading ? 'Connecting to Browsy…' : 'Loading your account…'}
+          hint={setup.isLoading
+            ? (setup.failureCount > 0 ? 'The server didn’t answer; trying again.' : 'The server or the connection to it is slow to answer.')
+            : 'The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.'}
+        />
+      </FullScreen>
+    )
+  if (setup.isError) return <FullScreen><p className="text-red-400">Cannot reach the Browsy server.</p></FullScreen>
+  if (setup.data?.needed) return <Setup />
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />
+  if (!me.data) return <FullScreen><p className="text-red-400">{String(me.error)}</p></FullScreen>
+  if (me.data.clients === 'apps' && me.data.role !== 'admin') return <AppsOnly user={me.data} />
+
+  return (
+    <ActivityProvider>
+      <EventReminders />
+      <Shell user={me.data}>
+        <Suspense fallback={<Spinner className="m-8" />}>
+          <Routes>
+            <Route path="/" element={<Home user={me.data} />} />
+            <Route path="/files/:disk/*" element={<Browser user={me.data} />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/trash" element={<Trash me={me.data} />} />
+            <Route path="/calendar" element={<CalendarPage user={me.data} />} />
+            <Route path="/disks" element={<DisksOverview user={me.data} />} />
+            <Route path="/duplicates" element={<Duplicates />} />
+            <Route path="/compare" element={<Compare />} />
+            <Route path="/speedtest" element={<SpeedTest user={me.data} />} />
+            <Route path="/disks/:disk" element={<DiskDetail user={me.data} />} />
+            <Route path="/account" element={<Account user={me.data} />} />
+            <Route path="/whats-new" element={<WhatsNew />} />
+            <Route path="/about" element={<About user={me.data} />} />
+            <Route path="/shares" element={<Shares user={me.data} />} />
+            <Route path="/share" element={<ShareInbox user={me.data} />} />
+            <Route path="/connect/:token" element={<ConnectClient user={me.data} />} />
+            {modulesFor(me.data).map((m) => (
+              <Route key={m.id} path={`/${m.id}/*`} element={<m.Page user={me.data} />} />
+            ))}
+            {me.data.role === 'admin' && <Route path="/admin" element={<Admin me={me.data} />} />}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Shell>
+    </ActivityProvider>
+  )
+}
+
+// For people who use the apps only: their account, and approving an app's login.
+function AppsOnly({ user }: { user: User }) {
+  return (
+    <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
+      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
+        <Link to="/" className="flex items-center gap-2">
+          <img src="/icon.svg" alt="" className="h-8 w-8" />
+          <span className="text-lg font-semibold">Browsy</span>
+        </Link>
+        <span className="flex-1" />
+        <Link to="/account" className="text-sm text-slate-300 hover:text-slate-50">
+          {user.username}
+        </Link>
+      </header>
+      <Suspense fallback={<Spinner className="m-8" />}>
+        <Routes>
+          <Route path="/connect/:token" element={<ConnectClient user={user} />} />
+          <Route path="/account" element={<Account user={user} />} />
+          <Route path="/whats-new" element={<WhatsNew />} />
+          <Route path="/about" element={<About user={user} />} />
+          <Route
+            path="*"
+            element={
+              <div className="mx-auto max-w-xl space-y-4 p-6 text-sm text-slate-300">
+                <h1 className="text-xl font-semibold text-slate-100">Use the Nextcloud apps</h1>
+                <p>
+                  Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the
+                  app with this address, <span className="font-mono text-slate-100">{window.location.origin}</span>, and approve it here when asked.
+                </p>
+                <p>
+                  Other apps (a network drive, WebDAV apps) log in with an app password, made in{' '}
+                  <Link to="/account" className="text-sky-300 underline">
+                    Account
+                  </Link>
+                  .
+                </p>
+              </div>
+            }
+          />
+        </Routes>
+      </Suspense>
+    </div>
+  )
+}
+
+export function FullScreen({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-dvh items-center justify-center p-4">{children}</div>
+}

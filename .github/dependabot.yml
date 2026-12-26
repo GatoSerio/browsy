@@ -1,0 +1,24 @@
+# Weekly pull requests for newer versions: the Dockerfile's base images
+# (pinned by digest), Go modules, the web app's npm packages, and the
+# GitHub Actions used by CI (pinned by commit SHA, with the version in a
+# comment; Dependabot updates both).
+# A pull request that moves the Dockerfile's golang image to another Go
+# version fails CI until go.mod's `toolchain` line says the same version.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

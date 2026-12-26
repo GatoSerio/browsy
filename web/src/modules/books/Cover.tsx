@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { BookOpen, Check, Headphones } from 'lucide-react'
+import { thumbUrl } from '../../api'
+import { chosenCover, currentFile, leftOf, type Book } from './api'
+
+// A book's cover, from its best file that has one; without any, its title.
+export function Cover({ book, large }: { book: Book; large?: boolean }) {
+  const [skip, setSkip] = useState(0)
+  // The picture chosen for it, then its files' own.
+  const n = skip - (book.cover ? 1 : 0)
+  const f = book.files[n]
+  const src = n < 0 ? chosenCover(book) : f && `${thumbUrl(f.disk, f.path, large ? 1600 : 256)}&v=${f.mtime}`
+  const audio = book.files.some((x) => x.format === 'm4b')
+  const text = book.files.some((x) => x.format !== 'm4b')
+  const now = currentFile(book)
+  const finished = !now && book.files.some((x) => x.place?.finished)
+  return (
+    <span className="relative flex aspect-[2/3] w-full items-end justify-center overflow-hidden rounded-md bg-slate-900">
+      {src ? (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setSkip(skip + 1)}
+          className="max-h-full w-full rounded-md object-contain"
+        />
+      ) : (
+        <span aria-hidden className="line-clamp-6 self-center p-3 text-center font-serif text-sm text-slate-300">
+          {book.title}
+        </span>
+      )}
+      {now && (
+        <span className="absolute inset-x-0 bottom-0 h-1 bg-black/70" role="img" aria-label={leftOf(now)}>
+          <span className="block h-full bg-sky-400" style={{ width: `${Math.max(2, now.place!.progress * 100)}%` }} />
+        </span>
+      )}
+      <span className="absolute right-1.5 bottom-2 flex gap-1">
+        {finished && (
+          <span title="Finished" className="keep-dark rounded bg-black/70 p-1 text-white">
+            <Check className="h-3.5 w-3.5" aria-label="Finished" />
+          </span>
+        )}
+        {audio && (
+          <span title="Audiobook" className="keep-dark rounded bg-black/70 p-1 text-white">
+            <Headphones className="h-3.5 w-3.5" aria-label="Audiobook" />
+          </span>
+        )}
+        {audio && text && (
+          <span title="Also to read" className="keep-dark rounded bg-black/70 p-1 text-white">
+            <BookOpen className="h-3.5 w-3.5" aria-label="Also to read" />
+          </span>
+        )}
+      </span>
+    </span>
+  )
+}

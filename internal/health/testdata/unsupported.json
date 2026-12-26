@@ -1,0 +1,3 @@
+{
+  "smartctl": {"version": [7, 3], "messages": [{"string": "/dev/sdd: Unknown USB bridge [0x152d:0x0578 (0x0209)]", "severity": "error"}, {"string": "Please specify device type with the -d option.", "severity": "error"}], "exit_status": 1}
+}

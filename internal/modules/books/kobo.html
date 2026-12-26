@@ -1,0 +1,95 @@
+{{define "top"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .Refresh}}<meta http-equiv="refresh" content="8;url={{.Refresh}}">
+{{end}}<title>{{.Title}}</title>
+<style>
+body { margin: 0; padding: 0 3% 2em; background: #fff; color: #000; font: 18px/1.4 Georgia, serif; }
+a { color: #000; }
+h1 { font-size: 1.4em; line-height: 1.2; margin: .8em 0 .5em; }
+.tabs { border-bottom: 2px solid #000; margin: 0 -3%; padding: 0 2%; white-space: nowrap; }
+.tabs a { display: inline-block; padding: .8em .5em; text-decoration: none; }
+.tabs a.on { font-weight: bold; border-bottom: 5px solid #000; }
+form { margin: .9em 0; }
+input { font: inherit; padding: .5em; border: 1px solid #000; background: #fff; color: #000; border-radius: 0; -webkit-appearance: none; box-sizing: border-box; -webkit-box-sizing: border-box; }
+input[type=search] { width: 72%; }
+input[type=submit] { width: 26%; }
+.book { display: inline-block; width: 31%; margin: 0 1% 1.2em; vertical-align: top; text-decoration: none; font-size: .85em; }
+.frame { display: block; height: 0; padding-bottom: 150%; position: relative; border: 1px solid #000; overflow: hidden; margin-bottom: .4em; }
+.frame img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.frame b { position: absolute; top: 8%; left: 6%; right: 6%; font-weight: normal; }
+.name { display: block; max-height: 2.8em; overflow: hidden; font-weight: bold; }
+.by { display: block; max-height: 1.4em; overflow: hidden; }
+.row { display: block; padding: .75em 0; border-bottom: 1px solid #999; text-decoration: none; }
+.row span { float: right; }
+.pages { clear: both; text-align: center; margin: 1em 0; }
+.button { display: inline-block; padding: .8em 1.2em; border: 2px solid #000; text-decoration: none; margin: 0 .4em .6em 0; }
+.main { background: #000; color: #fff; }
+.cover { float: left; width: 34%; margin: 0 5% 1em 0; }
+.text { clear: both; padding-top: .5em; white-space: pre-line; }
+.code { font: bold 2.6em/1.2 monospace; letter-spacing: .08em; margin: .5em 0; }
+</style>
+</head>
+<body>
+{{end}}
+
+{{define "tabs"}}<div class="tabs">
+<a href="{{at "/"}}"{{if eq .Tab "new"}} class="on"{{end}}>New</a>
+<a href="{{at "/?sort=title"}}"{{if eq .Tab "titles"}} class="on"{{end}}>Titles</a>
+<a href="{{at "/authors"}}"{{if eq .Tab "authors"}} class="on"{{end}}>Authors</a>
+<a href="{{at "/series"}}"{{if eq .Tab "series"}} class="on"{{end}}>Series</a>
+<a href="{{at "/shelves"}}"{{if eq .Tab "shelves"}} class="on"{{end}}>Shelves</a>
+</div>
+{{end}}
+
+{{define "pages"}}{{if gt .Pages 1}}<p class="pages">
+{{if .Prev}}<a class="button" href="{{.Prev}}">Previous</a>{{end}}
+{{.Page}} of {{.Pages}}
+{{if .Next}}&nbsp;<a class="button" href="{{.Next}}">Next</a>{{end}}
+</p>{{end}}{{end}}
+
+{{define "books"}}{{template "top" .}}{{template "tabs" .}}
+{{if .Heading}}<h1>{{.Heading}}</h1>
+{{else}}<form action="{{at "/"}}" method="get"><input type="search" name="q" value="{{.Query}}" placeholder="Title, author or series"> <input type="submit" value="Search"></form>
+{{end}}{{if .Note}}<p>{{.Note}}</p>{{end}}
+<div>{{range .Books}}<a class="book" href="{{at "/book/"}}{{.ID}}"><span class="frame"><b>{{.Title}}</b><img src="{{at "/cover/"}}{{.ID}}" alt=""></span><span class="name">{{.Title}}</span><span class="by">{{authors .Authors}}</span></a>{{end}}</div>
+{{template "pages" .}}
+</body></html>{{end}}
+
+{{define "names"}}{{template "top" .}}{{template "tabs" .}}
+{{if .Note}}<p>{{.Note}}</p>{{end}}
+{{range .Names}}<a class="row" href="{{$.NameURL .}}"><span>{{.Books}}</span>{{.Name}}</a>
+{{end}}{{template "pages" .}}
+</body></html>{{end}}
+
+{{define "book"}}{{template "top" .}}{{template "tabs" .}}
+<h1>{{.Book.Title}}</h1>
+<img class="cover" src="{{at "/cover/"}}{{.Book.ID}}" alt="">
+<p>{{range .Book.Authors}}<a href="{{$.AuthorURL .}}">{{.Name}}</a><br>{{end}}
+{{if .Book.Series}}<a href="{{.SeriesURL .Book.Series}}">{{.Book.Series}}</a>{{if .Book.SeriesIndex}}, book {{number .Book.SeriesIndex}}{{end}}<br>{{end}}
+{{if .Book.Year}}{{.Book.Year}}{{end}}</p>
+{{$b := .Book}}<p>
+{{if .EPUB}}{{if .Kobo}}<a class="button main" href="{{fileURL $b.Info "kepub"}}">Download</a>
+<a class="button" href="{{fileURL $b.Info "epub"}}">Plain EPUB</a>
+{{else}}<a class="button main" href="{{fileURL $b.Info "epub"}}">Download</a>
+<a class="button" href="{{fileURL $b.Info "kepub"}}">For Kobo</a>
+{{end}}{{end}}{{if .PDF}}<a class="button{{if not .EPUB}} main{{end}}" href="{{fileURL $b.Info "pdf"}}">{{if .EPUB}}PDF{{else}}Download PDF{{end}}</a>
+{{end}}{{if not (or .EPUB .PDF)}}This book is only here as an audiobook.{{end}}</p>
+{{if .Book.Description}}<p class="text">{{.Book.Description}}</p>{{end}}
+</body></html>{{end}}
+
+{{define "pair"}}{{template "top" .}}
+<h1>{{.Title}}</h1>
+<p>On your phone or computer, open Browsy. Under <b>Books</b>, choose <b>E-readers</b> and type this code:</p>
+<p class="code">{{.Code}}</p>
+<p>Your books show here once you have. If the page doesn’t change by itself:</p>
+<p><a class="button main" href="{{.Refresh}}">Continue</a></p>
+</body></html>{{end}}
+
+{{define "message"}}{{template "top" .}}
+<h1>{{.Title}}</h1>
+<p>{{.Note}}</p>
+<p><a class="button" href="{{at "/"}}">Start again</a></p>
+</body></html>{{end}}

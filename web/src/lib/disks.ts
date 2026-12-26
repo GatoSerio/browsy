@@ -1,0 +1,45 @@
+import type { Disk, DiskType } from '../api'
+import { formatBytes } from './format'
+
+export const diskType = (d: Disk): DiskType => d.type ?? 'usb'
+
+// A disk of its own: has SMART health and a capacity worth showing.
+export const isDrive = (d: Disk) => diskType(d) === 'usb' || diskType(d) === 'drive'
+
+// Folders share the host's drive: their free space is the host's, not theirs.
+export const isFolder = (d: Disk) => diskType(d) === 'folder' || diskType(d) === 'space'
+
+export const isSpace = (d: Disk) => diskType(d) === 'space'
+
+export const TYPE_LABEL: Record<DiskType, string> = {
+  usb: 'USB disk',
+  drive: 'Drive',
+  folder: 'Folder',
+  network: 'Network share',
+  space: 'Space',
+}
+
+// Spaces, then disks, then "Folders & shares"; empty groups are dropped.
+export function groupDisks(list: Disk[]): [string, Disk[]][] {
+  const groups: [string, Disk[]][] = [
+    ['Spaces', list.filter(isSpace)],
+    ['Disks', list.filter(isDrive)],
+    ['Folders & shares', list.filter((d) => !isDrive(d) && !isSpace(d))],
+  ]
+  return groups.filter(([, l]) => l.length > 0)
+}
+
+export function spaceText(d: Disk) {
+  if (!d.mounted) return 'Not connected'
+  if (isSpace(d)) return `${formatBytes(d.freeBytes)} free`
+  if (isFolder(d)) return `${formatBytes(d.freeBytes)} free on the host’s drive`
+  return `${formatBytes(d.freeBytes)} free of ${formatBytes(d.totalBytes)}`
+}
+
+// The disks to list at the user's top level, as the server decides: whole
+// disks and spaces; not the folder of home folders (My files opens theirs;
+// admins see it if they ask in Account), nor disks only partly open (their
+// folders are under Shared with me).
+export function shownDisks(list: Disk[]): Disk[] {
+  return list.filter((d) => d.top)
+}

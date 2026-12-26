@@ -1,0 +1,79 @@
+services:
+  browsy:
+    image: gatoserio/browsy:latest
+    # Or build on the server from a checkout:  build: ..
+    container_name: browsy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # only reachable through `tailscale serve` (or a tunnel/proxy on the server), never directly
+
+    # The user Browsy runs as. Best its own user (host-setup.md, step 4):
+    #   echo "BROWSY_UID=$(id -u browsy)" > .env; echo "BROWSY_GID=$(id -g browsy)" >> .env
+    # (.env next to this file). Then only Browsy can use the mount helper's
+    # socket, not every program your login user runs. Without .env it runs
+    # as 1000:1000, usually your login user, as before. ./data and the
+    # folders Browsy writes to must belong to this user.
+    user: "${BROWSY_UID:-1000}:${BROWSY_GID:-1000}"
+
+    # Hardening: read-only image, no capabilities, no way to gain any.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    environment:
+      TZ: Europe/Lisbon
+      # BROWSY_BASE_URL: https://browsy.your-tailnet.ts.net   # links in alerts; passkeys use this host
+      # BROWSY_SHARE_URL: https://files.example.org  # address put in share links (default: BASE_URL, else the address you're on)
+      # BROWSY_CONTENT_SEARCH: "false"  # stop reading text from documents for content search
+      # BROWSY_HEALTH_MINUTES: "60"  # SMART check interval; 0 turns checks off
+      # BROWSY_RESCAN_HOURS: "24"    # how often each disk is fully re-indexed
+      # BROWSY_HOMES: homes          # a private "My files" folder per user, on the disk named here (step 12)
+      # BROWSY_SPACES: spaces        # top-level folders admins make under Admin -> Spaces, inside this folder (step 12)
+      # Public access (deploy/host-setup.md, step 10):
+      # BROWSY_MODULES: books        # optional parts, comma-separated: books (docs/modules.md)
+      # BROWSY_REQUIRE_2FA: outside  # off | outside (logins from public addresses need a passkey or code) | all
+      # BROWSY_TRUSTED_PROXIES: loopback,private  # proxies whose X-Forwarded-For is believed (CIDRs too)
+      # BROWSY_CLIENT_IP_HEADER: CF-Connecting-IP # behind Cloudflare Tunnel
+      # BROWSY_CLIENT_IP_HEADER_FROM: 172.30.0.10  # cloudflared's address: the only peer that may set it (default: none, header ignored)
+      # BROWSY_HOME_PROXIES: 172.18.0.1  # proxies whose visitors may count as home, e.g. the Docker gateway `tailscale serve` comes from (default: none)
+      # BROWSY_SETUP_TOKEN: <long random string>   # setup code for making the first admin, 16+ letters/digits (default: random, printed in the log)
+    volumes:
+      - ./data:/data              # database + thumbnail cache, on the server's internal disk
+      - type: bind
+        source: /mnt/disks
+        target: /mnt/disks
+        bind:
+          propagation: rshared    # disks mounted later still appear in the container
+      # Other folders can be disks too (see host-setup.md, step 2):
+      # - /home/you/Photos:/mnt/disks/photos
+      # Mount and unmount disks from Browsy, and disk health (host-setup.md,
+      # step 11): the folder holding browsy-mounter's socket. Harmless if the
+      # helper isn't installed.
+      - /run/browsy-mounter:/run/browsy-mounter
+
+    # Disk health (SMART): with browsy-mounter installed (host-setup.md,
+    # step 11), it reads SMART data on the host for the disks in its config,
+    # and the container needs no access to the disks at all. Nothing to add.
+    #
+    # Without the helper, SMART needs the disks passed in: uncomment the
+    # lines below and remove `security_opt: no-new-privileges` above (it
+    # stops smartctl's file capability). List each disk by its stable name
+    # (`ls -l /dev/disk/by-id/ | grep -v part`), read-only, and add the group
+    # that owns /dev/sd* (`stat -c %g /dev/sda`; 6 = "disk").
+    # Be aware: SMART through a USB bridge needs CAP_SYS_RAWIO, and with it
+    # a compromised Browsy could still send write commands to these disks
+    # (raw SCSI commands ignore `permissions: r`), whatever the helper's
+    # modes= says. Prefer the helper. A disk replugged while Browsy runs needs
+    # `docker compose restart browsy` before SMART works again.
+    # group_add:
+    #   - "6"
+    # cap_add:
+    #   - SYS_RAWIO
+    # devices:
+    #   - source: /dev/disk/by-id/usb-YOUR_DISK-0:0
+    #     target: /dev/disk/by-id/usb-YOUR_DISK-0:0
+    #     permissions: r

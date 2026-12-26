@@ -1,0 +1,56 @@
+# browsy-mounter: mounts and unmounts the disks in /etc/browsy-mounter.conf on
+# request from Browsy. Installed by deploy/install-mounter.sh (host-setup.md, step 11).
+[Unit]
+Description=Browsy mount helper
+After=local-fs.target systemd-udevd.service
+Before=docker.service
+
+[Service]
+ExecStart=/usr/local/bin/browsy-mounter -config /etc/browsy-mounter.conf
+Restart=on-failure
+RestartSec=5
+# A disk mounted with ntfs-3g (the NTFS fallback) is served by an ntfs-3g
+# process started from here. Stopping or restarting the helper must not kill
+# it (that would break the mount), so only the helper itself is stopped; the
+# disks stay mounted and are unmounted at shutdown as usual.
+KillMode=process
+
+# It must mount in the host's own mount namespace, so none of systemd's file
+# system sandboxing (ProtectSystem, PrivateTmp, ProtectHome, ReadOnlyPaths…):
+# each of those gives the service a private namespace and its mounts would be
+# invisible to the host and to Browsy. What it can do is limited instead:
+NoNewPrivileges=yes
+# mount (SYS_ADMIN), give the socket to Browsy's group (CHOWN), see which
+# programs hold files on a disk that won't unmount (SYS_PTRACE, DAC_READ_SEARCH),
+# read SMART data through USB bridges for Browsy (SYS_RAWIO; NVMe uses SYS_ADMIN).
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_CHOWN CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_SYS_RAWIO
+# No network at all: only its own Unix socket. (Not PrivateNetwork=: it
+# implies a private mount namespace in current systemd, see above.)
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# Files and folders it makes are private unless it says otherwise (it sets
+# the mount root, the mount points and the socket folder to 0755 itself).
+UMask=0077
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+# System calls none of its programs (the helper, mount, ntfs-3g, blkid,
+# smartctl) make: setting the clock, loading kernel modules, ptrace and
+# other debugging, swap, reboot/kexec, port I/O and old ones. Refused with
+# EPERM rather than killing the process.
+SystemCallFilter=~@clock @cpu-emulation @debug @module @obsolete @raw-io @reboot @swap
+SystemCallErrorNumber=EPERM
+# Deliberately not set, because they would break mounting or SMART:
+# ProtectClock= (it implies DeviceAllow=char-rtc, which shuts every other
+# device, so mount couldn't open the disks or /dev/fuse), DevicePolicy=closed
+# (same), ProtectKernelModules=/ProtectKernelTunables=/ProtectControlGroups=
+# (each needs a private mount namespace), and an allow-list such as
+# SystemCallFilter=@system-service (mount, ntfs-3g and smartctl need mount,
+# FUSE and SCSI/NVMe ioctls outside it).
+# No MemoryMax: it would also cap the ntfs-3g processes left in this cgroup.
+
+[Install]
+WantedBy=multi-user.target

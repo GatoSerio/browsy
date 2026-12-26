@@ -1,0 +1,537 @@
+# What's new in Browsy
+
+Each release has a number: the first part changes for big steps, the second for new features, the last for fixes. Newest first.
+
+To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
+
+## [1.20.0] - 2026-12-25
+
+Optional parts, and the first one: a library for your books.
+
+- **Modules.** Parts of Browsy that not everyone needs now come switched off. Turn them on in the compose file, for example `BROWSY_MODULES: books`. Off, they do nothing.
+- **Books.** Choose the folders with your e-books (EPUB), audiobooks (M4B) and PDFs, and **Books** shows them with their covers, by title, author and series. The files stay where they are.
+- **Read or listen.** An e-book and its audiobook show as one book, opened in Browsy's reader and player or downloaded.
+- **Shelves.** Everyone makes their own. Admins can make shelves for everyone too. Each person sees only the books they can open in Files.
+- **Find a book's details online**, cover included, in Open Library and Google Books, by title, author or ISBN. Admins can turn on Goodreads, Apple Books and Audible too. What was found is set beside the book: take one field, only the cover, or everything, and e-readers get it in the books they download.
+- **Put your books in order.** Drop new books in a folder, check them, and move them to the library with folders and names from a pattern you choose; or do it to the whole library. You see the list first, and nothing is ever replaced.
+- **Complete and save the details of many books.** Look up what is missing in all of them, choose what to take, and write it in an `.opf` next to each book or inside the EPUBs. The old file is kept as a version.
+- **Find duplicate books.** Identical files and other copies of the same book are shown side by side: choose what stays, and the rest goes to the trash. An e-book and its audiobook can be joined.
+- **A better reader for e-books.** Scroll, or turn pages, two side by side on a wide screen. Choose the colours (or make your own), the letters, their size and the space between lines. Changing them keeps you at the same words.
+- **Bookmarks with notes** in e-books, PDFs and audiobooks opened from **Books**. Only you see yours, on any device.
+- **What a word means.** Select a word while reading and ask: it is explained in English or Portuguese, from Wiktionary. Only that word is sent, and admins can turn it off.
+- **Go on where you were**, on any device, in books, PDFs and audiobooks. The first page shows what you are in the middle of and the newest books.
+- **On your Kobo.** Open `/kobo` in its browser, type the code it shows in Browsy, and download the books you want, converted to Kobo's own format. Other e-readers with a browser work too.
+- **To your Kindle.** A button sends an EPUB or PDF by e-mail, with the mail server set in **Admin**, **Alerts**.
+- **In reading apps** such as KOReader, through an OPDS catalog. E-readers and apps get a password that opens only your books.
+- **Correct a book's details** by hand: title, authors, series, year, ISBN and more. The file isn't changed, and you can go back to what it says.
+
+## [1.19.0] - 2026-12-22
+
+Calendar reminders, and events that move by dragging.
+
+- **Reminders.** An event can remind you when it starts, or minutes, hours or days before; all-day events remind you at a time of day. Phones and calendar apps that sync with Browsy ring by themselves, and reminders set there show here.
+- **Remind me in this browser.** Turn it on under the list of calendars to get notifications while Browsy is open. It is off until you do, and needs HTTPS.
+- **Drag an event to move it:** to another day in the month, or to another day and hour in the week and day views. On a touch screen, press for a moment first. **Undo** puts it back and Escape cancels. For an event that repeats, Browsy asks whether to move only that one or all of them.
+- **Fix:** an event made in another time zone stays in it when you change it here, so its repeats no longer drift by an hour for part of the year.
+- **Fix:** a message with Undo could cover the buttons of a dialog.
+
+## [1.18.0] - 2026-12-22
+
+The calendar, recipes, PDF tools and admin pages, gone over one by one.
+
+- **Change or delete one repeat of an event.** Open a repeating event and choose **Only this one** or **Every repeat**. Phones and other calendar apps follow.
+- **Fix: repeating events from other apps on the wrong day.** "The second Tuesday", "the last Friday", "the last working day" and "every two weeks" showed on other dates in Browsy (the phone was right). Events in another time zone could be an hour off for some weeks of the year, and all-day events could spill into the next day when the clocks change.
+- **Calendar:** "3 more" opens that day, a new event goes to the calendar you used last, an event saved to a hidden calendar shows it, and **All day** no longer adds a day to an evening event.
+- **Kitchen timers keep going.** They stay on screen when you leave the recipe or reload the page, and ring for up to a minute until you dismiss them.
+- **Recipes remember where you were.** Ticked ingredients and steps are still there when you come back to a recipe in the same tab; **Untick all** starts over.
+- **Search without accents.** "acucar" finds "Açúcar" in recipes and when filtering a folder.
+- **Meal plan:** opens at the current week, and after a break offers to plan this week instead of one long gone.
+- **PDF tools:** move a page by its number (dragging doesn't work on phones), turn all pages at once, and split into many files without reading the PDF again for each. What you typed in a form stays when you look at another tab.
+- **Nothing typed is lost by a stray tap.** Event, admin and PDF windows ask before closing with unsaved changes.
+- **Admin asks before changing what someone can do:** making an admin, disabling an account, removing the two-step login. Removing access to a folder has **Undo**.
+- **Admin pages have their own address,** so reloading and Back stay where you were. When one can't load, it says why, with **Try again**. The activity log reads as words.
+- **Alerts:** a saved password or token can be removed, and the page says when something isn't saved yet.
+- **Fix:** long PDFs could use up a phone's memory; pages out of sight are now let go.
+- **Fix:** copy buttons in recipes did nothing when Browsy was opened without HTTPS.
+- **Fix:** Delete pressed in cooking mode, or while viewing a file inside an archive, asked to delete the file behind it.
+- **Fix:** an admin couldn't remove someone's email address.
+
+## [1.17.0] - 2026-12-22
+
+Easier to get around, with the keyboard too.
+
+- **Undo a delete.** After moving something to the trash, **Undo** puts it straight back.
+- **Files from the keyboard.** The arrows, Home and End move through a folder, in the list and the grid. Shift with an arrow selects on the way, Space selects, Enter opens, and the menu key (or Shift+F10) opens the item's menu. Screen readers can use the list too.
+- **Share or delete from the preview.** Both buttons are at the top of an open file. After deleting, the next file opens, which makes sorting through photos quick.
+- **Back does what you expect.** After closing a file, Back leaves the folder instead of opening the file again.
+- **Safer dialogs.** Keys no longer reach the files behind an open dialog (Backspace used to leave the folder, and Delete asked to delete). Escape closes only what is on top, and Enter on "Delete permanently?" now means Cancel.
+- **Browser tabs are named** after the folder, file or page that is open.
+- **A trash that empties itself, if you want it to.** Admins can choose, on the Trash page, to delete things for good after 7, 30, 90 or 365 days. It is off until an admin turns it on. A disk that isn't connected keeps its trash until it is back.
+- **Trash:** select everything at once, see how many items there are, and a message with **Try again** when it can't be loaded.
+- **Phones:** a file's menu fits the screen (its top used to be cut off), the search box has the full width, **Shares** is on the start page, and the tab you are in stays lit inside folders.
+- **Fix:** a busy database could show the login page to someone who was logged in.
+- **Fix:** closing the filter box left the filter on, hiding files with nothing to show for it.
+- **Fix:** files that were gone still counted as selected.
+- **Fix:** a file dropped on a read-only folder made the browser leave Browsy to open it.
+- **Fix:** a new browser no longer says Browsy "was updated", and at most three messages show at a time (a failed upload of many files used to fill the screen).
+
+## [1.16.0] - 2026-12-22
+
+Faster and lighter, and folders that update by themselves.
+
+- **Folders follow changes made outside Browsy.** A file added, changed or removed over Samba, rsync or a shell now shows in open browsers within seconds, without a refresh.
+- **Try failed uploads again.** The Activity panel lists failed uploads first, with **Try again** on each and one button for all of them. An upload carries on from where it stopped.
+- **Quicker to open.** The app is sent compressed: opening it takes about a fifth of the data it did. The text editor and these notes load only when you open them. Long folder listings and searches are compressed too.
+- **Less work for the server.** Looking at a folder again writes only what changed to the index, Browsy does less while nothing happens, and uploads of thousands of files no longer slow the page down.
+- **Security fix:** the live updates a browser receives now stop within seconds when its session ends, its role changes or its web access is removed. Before, a page left open kept receiving them until it was closed.
+- **Fix:** a folder moved while its disk was being scanned could be missing from search until the next scan.
+- **Fix:** calendar subscription links opened in a browser with Browsy installed as an app showed the app instead of the calendar.
+- **Fix:** the top folder of a disk now updates by itself, like the folders inside it.
+- **Fix:** a thumbnail could fail to load when someone else asking for the same one closed the page.
+
+## [1.15.0] - 2026-12-15
+
+- **Duplicates and similar images stay up to date.** After you scan once, Browsy checks new and changed files on the same disks by itself, a few minutes after the changes stop, or at least every hour while they keep coming. Only files that are new or changed are read. Both pages show when they were last checked, and **Keep up to date as files change** turns it off.
+- **Renaming or moving keeps what Browsy knows about a file.** Renamed or moved files and folders no longer have to be read again to find their duplicates, and they stay in the results.
+
+## [1.14.0] - 2026-12-14
+
+A calendar, and a quicker start.
+
+- **Calendar.** Browsy is now a calendar server too. Each person has their own calendars, synced both ways with the iPhone, iPad and Mac Calendar apps, DAVx⁵ on Android, eM Client and Thunderbird (CalDAV, at `/caldav/`; apps find it from Browsy's address). A new **Calendar** page shows the month, a week or a day (hours down the side; click an empty hour to add an event there) or a list, with events to add, change and delete, repeats included. Calendars can be shared with people and groups (to see or to change) and published as a read-only subscription link, which is also how Outlook shows them. **Connect your apps** on the page says what to tap on each device and makes the app password. Apps keep what they store (alarms, invitations' details), even when an event is edited in Browsy.
+- **Colour themes.** Account, Colours: Night blue (as before), Black (true black, kind to OLED phone screens), Dark grey, Joyful (purple with pink), Forest (green with teal) and Light, for bright rooms and sunshine (the photo and video viewer stays dark). Chosen per device.
+- **Quicker start.** The app and the Nextcloud apps no longer wait while Browsy adds up how much space your files take. It used to read every file in your home folder each time it was more than a minute old, which took up to half a minute on a big folder or a disk that was asleep. They now show the last figure (or the index's, the first time) and Browsy adds it up again in the background, one count at a time. Space limits are still checked against the real figure.
+- **See what it's waiting for.** While the app starts, loads your disks or opens a folder, it says what it's doing, and after a few seconds how long it has waited and why it may take a while, or that the device is offline.
+- **Fix:** in calendar files, an occurrence moved in another app no longer shows twice, and events that have repeated for years show in every month.
+- **Disks in `/etc/fstab`** are now the recommended setup (host-setup.md, step 2): they come back after every reboot with nothing to run. The mount helper stays available for those who plug disks in and out often.
+
+### Before you upgrade
+
+- Calendar apps sign in with an **app password** (Account, App passwords, or Calendar, Connect your apps), and only on accounts allowed to use apps.
+- Behind a proxy, `/.well-known/caldav`, `/caldav/` and `/cal/` (subscription links) must reach Browsy: they do if the whole site is proxied. With Cloudflare Access, exclude them like the Nextcloud paths (host-setup.md, step 10). Set `BROWSY_BASE_URL` so the addresses shown match the one apps use.
+
+## [1.13.1] - 2026-12-12
+
+Tags with spaces can be searched for.
+
+- **Fix:** search can now find a tag with spaces: put it in quotes, `tag:"summer trip"` (or `#"summer trip"`). Single quotes and the curly quotes phone keyboards type work too.
+## [1.13.0] - 2026-12-12
+
+A second security release. Two more reviews of 1.12.0 found ways around some of its fixes and a few new problems; all of them are closed. Read **Before you upgrade**: some settings changed.
+
+### Before you upgrade
+
+- **Setup always needs the code**, from home too: it is printed in Browsy's log while there is no account (`docker logs browsy 2>&1 | grep "setup code"`). A `BROWSY_SETUP_TOKEN` shorter than 16 letters or digits is ignored.
+- **Who counts as at home:** behind a proxy, nobody counts as home unless the proxy is listed in the new `BROWSY_HOME_PROXIES`. With `tailscale serve`, set it to the Docker gateway (`172.18.0.1`, say) so your tailnet devices count as home. Tailscale Funnel visitors are always outside.
+- **`BROWSY_CLIENT_IP_HEADER`** (Cloudflare) is now ignored until `BROWSY_CLIENT_IP_HEADER_FROM` names `cloudflared`'s address. Give `cloudflared` a fixed IP of its own; don't use the gateway if Caddy or `tailscale serve` also reach Browsy (Browsy warns at startup). An address from that header never counts as home.
+- **Direct LAN install** (no proxy): set `BROWSY_TRUSTED_PROXIES: none`.
+- **Mount helper:** `modes=rw` alone is refused; write `modes=ro,rw`. SMART self-tests run only on a mounted disk. Install the new helper and check that an NTFS disk still mounts and can be switched to writable.
+- **Browsy's own user (recommended, optional):** run Browsy as a `browsy` user nobody logs in as, and give the mount helper's socket to its group with the new `socket-group` line, so only Browsy can use the helper, not every program your login user runs. `docker-compose.yml` now takes the user from `BROWSY_UID`/`BROWSY_GID` in `.env` (default 1000:1000, as before). Steps in host-setup.md, step 11, "Browsy's own user". Old helper configs keep working; the helper warns about them.
+- **Password-protected upload links:** guests enter the password once more after the upgrade.
+- **Logged in over https:** you'll be asked to log in once more (the login cookie now has a stricter name).
+
+### Accounts and logins
+
+- Over https the login cookie is `__Host-browsy_session`, and only that one is read there.
+- The right setup code always works, even after many wrong guesses (they are slowed down instead).
+- Home folders are matched to usernames exactly (ignoring case only on FAT/exFAT/Mac disks).
+- Login cookies are secure whenever the request is https or uses your public address, so logging in at home over `http://` works again.
+- Pending app logins and passkey sign-ins are limited per network (/24 or /48), so many addresses can't push out yours. One person can keep at most 3 open app logins from being pushed out.
+- Wrong setup codes are limited per network and to 50 an hour in all. Once set up, the setup page just says so.
+
+### Sharing
+
+- Nothing can be copied, moved, renamed, extracted or uploaded onto a path an admin closed to you, at any depth.
+- Your Shares page also lists admin grants above your home (read-only), and "no access" grants no longer come along when someone moves a folder into your home. The Nextcloud app's share list matches the web page.
+- **WebDAV locks:** lock tokens are random and only work for whoever took the lock. People you share with can't lock you out of your own folder, their locks end when they lose write access, and you can unlock anything in your home.
+- Moving a folder into someone else's home drops admin grants that gave access to it. Admin grants in your home show on your Shares page.
+- No links to the disk that holds everyone's home. Deleting an account while the homes disk is offline is refused.
+- New items never take a name that is closed to you ("finance (1)" instead), so names you can't see stay hidden. Restoring from the trash into a folder you can only read now stops with an error.
+- Markdown, notebooks and books can't draw anything outside their box (no fake "sign in again" screens).
+
+### Uploads
+
+- Upload links: numbers are never reused; the size limit holds with many guests at once; starting and cancelling uploads can't use up a link's hourly allowance; a guest sending very slowly makes room for others when the link is busy (their upload resumes). Empty folders of abandoned uploads are removed.
+- The Nextcloud app sends at most 8 pieces at once per person.
+- Unfinished uploads take room only for what has arrived, 1 MB at a time, so a slow or stalled upload can't hold the disk or someone's quota. Cancelling an upload ends any part still arriving.
+- Upload links: you can see and cancel unfinished uploads; a guest's uploads go into a new folder named after them, never into one that was already there. The page resumes or cancels failed uploads. Wrong passwords slow down further tries instead of locking the guest out.
+- Deleting an upload link removes its unfinished uploads.
+- Nextcloud app uploads count against your quota while they arrive.
+
+### Files
+
+- Extracting an archive reserves its room; a `.gz` takes room as it grows instead of all free space at once.
+- Office, EPUB and WebDAV XML is checked for depth and size before it is read, and zip files for the number of entries. Previews of Office files are cached for 5 minutes and limited per visitor.
+- Nextcloud search has a time limit and one search per person at a time.
+
+### Disks
+
+- Switching a disk between read-only and writable keeps the files' owner (NTFS). If switching an ntfs-3g disk fails, it is mounted read-only again, and a disk that could only be mounted read-only is reported as such.
+- SMART reads the device the helper mounted; a disk that hangs blocks only itself, also when smartctl is stuck in the kernel and can't be stopped: other disks keep working.
+- The mount helper's socket can belong to a group (`socket-group`): mode 0660, root and that group only; the helper still answers only `allow-uid` and root.
+
+### Build
+
+- CI's GitHub Actions are pinned by commit, and the image is built with the same Go as CI tests with (1.26.12).
+
+## [1.12.0] - 2026-12-12
+
+A security release, ahead of putting Browsy on the internet. A full review found ways around the rules for who sees what, ways to fill a disk or slow the server down, and ways a file could run code in the browser; all of them are closed. Some things work differently, and the mount helper needs a change to its config (see **Before you upgrade**).
+
+### Before you upgrade
+
+- **Mount helper:** every disk line in `/etc/browsy-mounter.conf` needs `fs=` (`fs=ext4`, `fs=ntfs`, ...; `lsblk -f` shows it). Install `smartmontools` on the host and run the installer again. The folders the helper uses (`/mnt/disks`, `/run/browsy-mounter`, `/var/lib/browsy-mounter`) must belong to root and not be writable by others.
+- **docker-compose.yml:** the container no longer gets the disks' devices, `SYS_RAWIO` or the `disk` group; disk health is read through the mount helper. Take the new file.
+- **Public address:** set `BROWSY_SHARE_URL` (or `BROWSY_BASE_URL`) to your https address. **Forgot password?** only works with it.
+
+### Accounts and logins
+
+- **Setting up from outside needs a code.** Until the first account exists, setup works from the home network (or Tailscale), or with the setup code printed in Browsy's log (`docker logs browsy`) or set in `BROWSY_SETUP_TOKEN`. Before, anyone who reached a new Browsy first became its admin.
+- **Password reset emails** always use the public address, never the one the request named.
+- **Failed logins are counted before the password is checked**, so many tries at once can't get past the limit, and an unknown name gets the same answer as a real one.
+- **Home or outside:** an address that only a forwarding header gives counts as outside, and `BROWSY_CLIENT_IP_HEADER` is believed only from `BROWSY_CLIENT_IP_HEADER_FROM`. Your proxy must replace `X-Forwarded-For`, not pass it on.
+- **Passkeys** are removed when an admin resets a password, and can be removed with a reset link or a password change. Login cookies are always secure when the public address is https.
+- **App logins:** the approval page warns when the request came from another address or from outside.
+
+### Sharing
+
+- **Shares stay with their owner.** A share someone made no longer moves with a folder into someone else's home, and the owner of a home can end any share in it. People you share with can't make share links or upload links on your things; links they made stop working, and you see them on the Shares page.
+- **Trash and versions:** in a home, deleted items are seen only by its owner and by whoever deleted them. Old versions go to the trash with their file and are deleted with it.
+- **The sync app** can't delete or move a shared folder itself.
+- **A deleted account's home** is renamed to `<name> (deleted <date>)`, so a new account with the same name doesn't get it.
+
+### Files
+
+- **Zip downloads** of a whole disk leave out its trash, versions and unfinished uploads.
+- **Thumbnails** are made only for known file types, read as that type.
+- **Files never run as code:** `.js` and `.css` files open as text and can't be loaded as scripts; pictures in e-books and things shared into Browsy are shown in a way that can't run anything.
+- **Office previews** have limits on size and time, and at most two are made at once.
+- **Space limits:** unfinished uploads count against them, and are deleted after 6 hours without activity. At most 50 uploads can be open per person or per upload link. Extracting an archive keeps within the limit. Each file sent through an upload link counts as at least 4 KB, and a link takes at most 500 files an hour.
+- **Network drive:** a lock covers only the real file locked, lasts at most an hour, and each person can hold at most 200.
+- **Disks** come back read-only after a reboot or replug; make them writable again in Browsy.
+- Browsy's data folder and database can only be read by Browsy.
+
+## [1.11.0] - 2026-12-12
+
+A big release: a meal plan, pantry and bread schedule for recipes; photos by date and on a map, chapters and audiobooks; linked notes and PDF tools; upload links, tags and smart folders; and early warnings for wearing disks with a check that backups really match.
+
+### Recipes
+
+Plan the week's meals, keep a pantry, and time a bread.
+
+- **Meal plan.** In a recipe library, **Meal plan** opens a week of days to fill with recipes, each with its own servings. Add next week, open a recipe from its day, and change things from any device. The plan is a plain `Meal plan.md` file in the folder that you can also edit by hand; **Text** shows it as written.
+- **One shopping list for the week.** The meal plan adds up what every meal needs, at its servings and in the units you choose, says which recipes use each thing, and lets you tick off what you have and copy the rest.
+- **Pantry.** Write what you have at home in `pantry.conf` (Cooklang's pantry format), or tap the box next to a shopping list line to add it there. Shopping lists, for one recipe or the whole week, tick off what's in the pantry by themselves and say so. **Pantry** in the library opens it as a list, with what's used up and what's past its date.
+- **Schedule.** In a recipe with timers, **Schedule** works back from when you want it ready, say 8:00 on Sunday for a sourdough, and shows when to start each step. Steps without a timer count as 5 minutes, which you can change.
+- **Reminders.** The schedule can remind you of each step in your browser while the page stays open. Admins can have the reminders sent to their phone by ntfy, Telegram or email (the alerts set on the Admin page), even with Browsy closed.
+- **Photos from the recipe.** A recipe's `image:` can name a photo in the library folder (`photos/bread.jpg`), and the library card shows it.
+
+### Photos, films and audiobooks
+
+Photos by date and on a map, frames on hover, chapters, and audiobooks.
+
+- **Photos by date.** In a folder of photos, the photos button shows every photo in it and the folders inside it by the date it was taken, newest first, grouped into days and into events: photos less than a day and a half apart, like a trip's, stay together. A photo that doesn't say when it was taken goes by the file's date. Only folders you may open are looked in. Click a photo to see it, and the arrow keys go through them all in order. What each photo says is read once and remembered, so a big folder only takes a while the first time.
+- **Photos on a map.** **Map** shows where the photos were taken. Photos close together are one marker with their number; click it to zoom in, and click a photo to open it. Zoom with the wheel, by pinching or with the buttons, and drag to move. Browsy fetches nothing from map sites, so the photos sit on lines of latitude and longitude with a scale, and a link opens the area in OpenStreetMap. Share links never show it.
+- **Frames on hover.** In the grid, moving the mouse across a video shows frames from through the video, start to end. They're made once and kept, like thumbnails.
+- **Chapters.** Films and audiobooks with chapters (MP4, M4B, M4A, MOV, MKV and WebM) show them as marks under the player, with the chapter playing and a list to jump to.
+- **Audiobooks.** `.m4b` files play in the music player, with their chapters. **Speed** plays from 0.75× to 2× (remembered), and the **sleep timer** stops playing in 15, 30, 45 or 60 minutes, at the end of the chapter or at the end of the book. Long books carry on where you stopped, as before.
+- **Fix:** carrying on where you stopped sometimes started from the beginning when the browser already knew the file.
+
+### Documents
+
+Notes that link to each other, and tools for PDFs.
+
+- **Linked notes.** In Markdown notes, `[[Note name]]` links to another note, found by its name in any folder: `[[Note name|other words]]` shows other words, `[[folder/Note]]` picks one in a given folder, and `[[Note#Heading]]` opens it at that heading. Links to notes that don't exist yet are shown dimmer; tap one to create the note and start writing. Notes are looked for in the note's folder and the folders inside it; put an empty file named `.notes` in a bigger folder to link notes across all of it. Only notes you can open are ever listed.
+- **Linked from.** Under each note, the notes that link to it, with the line that does.
+- **Find a note.** **Ctrl+K** (Cmd+K on a Mac), or the notebook button, finds a note by a few letters of its name; Enter opens it, or creates it when there's none.
+- **Link as you type.** In the editor, typing `[[` offers the names of your notes.
+- **PDF tools.** From a PDF's preview or its menu: turn, remove and reorder pages (drag them, or use the arrows), add pages from other PDFs, split a PDF by ranges of pages or into single pages, and fill in its form (text, tick boxes, lists and choices), optionally flattened so the answers can't be changed. Select several PDFs and **Merge PDFs** puts them together. The result is always saved as a new file next to the original, which is never changed. Everything happens in your browser; the PDF tools are downloaded the first time they're used.
+
+### Files and sharing
+
+Ask people for files, see how your links are used, find things again with tags and smart folders, and compare versions.
+
+- **Request files.** “Request files…” in a folder’s menu makes a link that lets people without an account send you files. They see only a title, never what is in the folder, and nothing they send replaces anything: a name already used gets a number. They can give their name, and their files go into a folder by that name (or get it in front of each file’s name). Set when the link ends, the largest file, how much it takes in all, and a password. Files count toward your space, and the link stops working if you can no longer change the folder. Manage these links under **Shares**.
+- **How your links are used.** Shares and the Share dialog show when each link ends, and how often it was opened and downloaded, with the last download (thumbnails don’t count). Change when a link ends right there.
+- **Emails about your links.** Tick “Email me when someone opens this link”, or for an upload link, when files are uploaded (“3 files were uploaded to …”). Several uses at once make one email, and you get at most one an hour per link. This needs email set up on the server and an address in your account.
+- **Tags and colours.** Give any file or folder your own tags and one of seven colours: in the details panel, from “Tags and colour…” in its menu, or for several selected items at once. Colours show as a dot and tags as small labels in the file list. Only you see yours.
+- **Search by tag.** Type `tag:holidays` (or `#holidays`, or `label:red`), choose a tag or colour in the search filters, or type the start of a tag. New filters: a year, between two dates, and under 1 or 10 MB.
+- **Smart folders.** “Save search” keeps a search with its filters under a name (“Photos from 2025”, “PDFs over 10 MB”). It shows in the sidebar and on the home page, and always lists what matches now.
+- **Compare versions.** In Versions… of a text file, pick two versions (or one and the file as it is now) and see what changed, side by side or as one list. Compare shows text files side by side too.
+- **On phones**, a folder's less used buttons (favorite, grid view, new folder, new text file, who can use it) are under **⋮**, so the bar has room for the notes, recipe and photo views.
+- **Fix:** two uploads of the same name finishing at the same moment with “Keep both” could overwrite each other; now one always gets a number.
+
+### Home-server care
+
+Early warnings for wearing disks, a check that your backups really match, and what fills each disk.
+
+- **Disks that are wearing out.** Browsy now watches whether a disk's bad sectors keep growing. When the reallocated or pending sectors rose over the last 30 days, the disk shows a warning in plain words ("Reallocated sectors rose from 8 to 24 in the last 30 days: the disk is wearing out; keep your backups current") and you get one alert, and another only if they grow further. A few old bad sectors that stay the same don't warn.
+- **Bad sectors over time.** A disk's Health page shows its reallocated, pending and uncorrectable sectors as charts over 30 days, 90 days or a year, next to the temperature, with how much each grew ("Up 16 in 90 days, about 5 a month").
+- **Backup check.** Each scheduled copy can be checked against its original: every file is looked for on the copy, and a sample (the newest files and some at random) is read on both sides and compared byte for byte, which catches a copy that went bad on the disk. You see the files missing on the copy, those that differ, and in a mirror those the original no longer has. **Check now** is on each scheduled copy in Admin; every copy is also checked once a week, with a report by email when alert email is set up. The check never changes anything, and a disk that isn't connected is never read.
+- **What's on each disk.** A disk's Space page shows how its space is shared between videos, photos, music, documents, archives, backups and everything else, as a bar with sizes and percentages. Scheduled copies, Backup and Time Machine folders and backup files (.bak and the like) count as backups, and only once.
+
+## [1.10.0] - 2026-12-11
+
+A big release: code in colour with a Format button, spreadsheets as tables, photo details, a music player and subtitles, e-books and comics, fonts, contacts, calendars, GPS tracks, patches and notebooks, a recipe library with import from a link, and 3D models.
+
+### Code
+
+Code looks like code everywhere, and the editor can tidy it.
+
+- **Colours in the preview.** Code and settings files show in colour when you open them, as in the editor, with line numbers and **Ctrl+F** to search. Arrow keys move inside the file instead of jumping to the next one.
+- **Format.** In the editor, **Format** (or Shift+Alt+F) tidies the layout of JavaScript, TypeScript, JSON, CSS, SCSS, Less, HTML, Vue, YAML, Markdown and GraphQL files. It keeps the file's own style: tabs or spaces, semicolons, single or double quotes. JSON is laid out one value per line and its numbers stay exactly as written. A file with a mistake isn't changed, and you're told the line. Formatting is one change, so Ctrl+Z undoes it, and it works while others edit the file live. The formatter is downloaded the first time someone uses it, so the app isn't any bigger for everyone else.
+- **Logs** show errors in red, warnings in amber, info in blue and debug lines dimmed, with the time set apart.
+- **Diffs and patches** show added lines in green and removed lines in red.
+- **More files open as text**, in the editor and the preview, and are found by what's in them in search: Lua, Swift, Dart, R, Perl, PowerShell, batch files, Scala, Groovy and Gradle, Haskell, Clojure, Lisp, Scheme, Julia, Fortran, CMake, Visual Basic, Pascal, Erlang, Elixir, Elm, Crystal, D, Tcl, F#, OCaml, Verilog, VHDL, Sass and Less, Vue, Svelte and Astro, LaTeX and BibTeX, Protocol Buffers, GraphQL, Terraform, Nix, Gherkin, diffs and patches, emails (`.eml`), `.editorconfig`, `.gitignore` and other settings files, JSON5 and JSON with comments, GeoJSON, notebooks (`.ipynb`), GPX and KML, subtitles and lyrics (`.ass`, `.lrc`), playlists (`.m3u`, `.pls`, `.cue`), reStructuredText, AsciiDoc and Org. Files known by their name open as text too: `Makefile`, `Dockerfile`, `Gemfile`, `Jenkinsfile`, `Caddyfile`, `Procfile` and others. Most of them are in colour.
+
+### Spreadsheets and photos
+
+Spreadsheets as tables, and what the camera wrote in a photo.
+
+- **CSV and TSV as tables.** A `.csv` or `.tsv` file opens as a table, with **Text** beside it to see the file as written. Browsy works out whether values are separated by commas, semicolons, tabs or bars, and reads files saved by older Excel versions with their accents intact. Click a heading to sort (numbers as numbers, also written with a decimal comma), type to filter the rows, and turn **First row is headings** off when the file has none. Large files stay smooth: only the rows on screen are drawn. The editor shows the table beside the text too.
+- **Photo details.** **Details** (ⓘ) on a photo shows when it was taken, the camera and lens, the exposure (aperture, shutter, ISO, focal length and its full-frame equivalent, flash), the size in pixels and megapixels, and the caption, author, copyright and editing app when the photo says them. Read from JPEG, HEIC, PNG, WebP, TIFF and camera RAW files, without loading the whole file.
+- **Where it was taken.** When a photo has a location, its coordinates and altitude are shown with links to open them in OpenStreetMap or Google Maps. Browsy draws no map itself, so nothing is sent to a map service until you click. Share links never show a photo's location.
+
+### Music and films
+
+Music and films.
+
+- **A music player.** A song opens with its cover, title, artist, album and year, read from the file's tags (MP3, FLAC, Ogg, Opus, M4A and WAV). A song without a cover shows the folder's `cover.jpg` or `folder.jpg`.
+- **Play a folder.** When a song ends the next one in the folder plays, so opening the first song plays the album. **This folder** lists the songs with their track numbers and lengths; tap one to play it. **Shuffle**, **Repeat** (the folder or one song), and Back and Next buttons, which also work from the phone's lock screen and the keyboard's media keys.
+- **Lyrics.** Lyrics in the song's tags are shown under **Lyrics**. A `.lrc` file next to the song (same name) is shown in time with the music, the line being sung picked out; tap a line to jump there.
+- **Song details.** **Details** (ⓘ) on a song shows its tags and the audio quality: format, bitrate, sample rate, bit depth, mono or stereo, and length.
+- **Subtitles.** A video plays with the subtitles next to it: `Film.srt`, `Film.en.vtt`, `Film.pt-BR.ass` and so on for `Film.mp4`. SubRip (`.srt`), WebVTT and SubStation Alpha (`.ass`, `.ssa`) are understood, also in the older Windows encoding. They're named by their language and chosen from the player's subtitles menu; those in your language are switched on.
+- **Carry on where you stopped.** Videos longer than 10 minutes and audio longer than 20 (audiobooks, podcasts) start again where you left them, on that device, with **Start over** to go back to the beginning.
+- **Fix:** several uploads to a home folder at once (as the sync apps send them) could now and then together go a little past its space limit.
+
+### Books, comics, fonts and more
+
+Books, comics, fonts, contacts, calendars, maps, patches and notebooks open as what they are.
+
+- **E-books (EPUB).** Read a book in Browsy: chapter by chapter, with its contents, its pictures, and links between chapters. Dark, sepia or white pages and larger or smaller text (remembered). The arrow keys, Page Up/Down and Space turn the page, and on to the next chapter at the end of one. The book opens where you stopped. The book's own styling is left out so every book reads alike, and nothing in it can run.
+- **Comics (.cbz).** Page through a comic: tap or click the sides, swipe, or use the arrow keys; jump with the slider. **Two pages** side by side (the cover alone first), **Fit width** for tall pages, and **Right to left** for manga (switched on by itself when the comic says so). Series, number and title come from the comic's ComicInfo.xml. The comic opens on the page where you stopped.
+- **Covers in the grid.** Comics show their first page and e-books their cover as thumbnails.
+- **Fonts (.ttf, .otf, .woff, .woff2).** A font shows its name in its own letters, a sample at six sizes (type your own text), the alphabet, figures and accents, every character it has, and its version, designer, copyright and licence.
+- **Contacts (.vcf).** An address book exported from a phone or mail app opens as a list of contacts with their photos, to search and open: phone numbers and e-mail addresses to tap, addresses with a link to the map, birthdays and notes. vCard 2.1, 3.0 and 4.0.
+- **Calendars (.ics).** A calendar opens as an agenda, by month and day: what's coming up or everything, with times in your time zone, places, notes, and repeating events (every week on Monday and Wednesday, every year…) worked out for the next two years. Searchable.
+- **GPS tracks and places (.gpx, .kml, .geojson).** A run, ride or walk shows its distance, time, moving time, speed, climb and height, the track drawn from above with its start, end and places, and the height along the way (move over it to see where you were). Browsy fetches nothing from other sites, so there is no map underneath; a link opens the area in OpenStreetMap.
+- **Patches and diffs (.diff, .patch).** **Changes** shows each file changed, with lines added and removed, before-and-after line numbers, and parts you can fold away.
+- **Jupyter notebooks (.ipynb).** A notebook shows its text, its code in colour, and what the code printed: tables, charts and pictures, and errors. Nothing in it runs.
+- Each of these has **Text** beside it to see the file as written. Contacts and calendars are found by what's in them in search.
+
+### Recipes
+
+More for recipes.
+
+- **A recipe library.** In a folder of recipes, the chef's hat button shows them as cards: photo, title, time, servings and tags, from that folder and the folders inside it. Find a recipe by its name, a tag or an ingredient ("farinha", "chocolate"), or tap a tag to see only those.
+- **Import a recipe from a link.** **Import from a link** in the library reads the recipe on a web page (most recipe sites describe theirs in a way Browsy can read) and saves it as a `.cook` file, with its photo next to it. Ingredients are marked in the steps that use them, so servings and units work at once. Browsy only fetches from the public internet, never from addresses on your own network.
+- **Baker's percentages.** In a recipe with flour, **Baker's** shows each ingredient as a share of the flour's weight, and the dough's hydration. Type the flour you have (say 1000 g) and the whole recipe scales to it.
+- **Links at your servings and units.** **Link** copies a link that opens the recipe at the servings and units you chose (`?servings=8&units=metric`).
+
+### 3D models
+
+3D models.
+
+- **3D models (.stl, .obj, .ply, .gltf, .glb, .3mf).** A model opens to turn around and look at: drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. It shows its size (width × depth × height, in millimetres for most 3D prints), its triangles and points, and how many parts it has. **Wireframe** shows how it is built, **Floor** a grid under it, **Z up** turns a model whose top faces the wrong way, and **Reset view** brings it back. OBJ files use their materials (`.mtl`), glTF its textures and other files from the same folder, and glTF animations play. The 3D viewer is fetched the first time a model is opened, so the app stays as quick to load as before.
+
+## [1.9.0] - 2026-12-11
+
+Recipes: Browsy opens Cooklang `.cook` files, the plain-text format Cooky uses, as recipes you can cook from, and edits them with the recipe beside the text.
+
+- **Recipe view.** A `.cook` file opens as a recipe: title, photo, description, time, author, source link and tags, then the ingredients and cookware, and numbered steps with the ingredients, cookware and timers picked out. Switch to **Code** to see the file as written, in colour.
+- **Servings.** Change the number of servings and every amount follows, in the list and in the steps. Amounts written as fixed (`@salt{=1%tsp}`) stay as they are. A recipe that says no servings is scaled by ½, 1, 1½, 2…
+- **Units.** Show amounts **As written**, in **Metric** or in **US** measures, and oven temperatures in °C or °F. Weights stay weights and volumes stay volumes (turning grams of flour into cups needs the flour's density); hover an amount to see it as written. Your choice is remembered.
+- **Shopping list.** Tick off what you have, and **Copy list** copies the rest. The same ingredient used in several steps is added up; in Metric or US, even when the steps write it in different units.
+- **Timers.** Tap a timer in a step to start it. Several can run at once, with pause and cancel; when one ends it rings and, on phones, vibrates.
+- **Cook.** One big step at a time, with what that step uses and its timers, and the screen kept on. Arrow keys or **Back** and **Next** move between steps.
+- **Print.** Only the recipe, black on white, at the servings and in the units you chose.
+- **Photos.** `Recipe.jpg` next to `Recipe.cook` is the recipe's photo, and `Recipe.3.jpg` the photo of step 3, as in other Cooklang apps.
+- **Editing.** `.cook` files are edited like other text files (live, with others), with colours for the Cooklang marks, the recipe side by side (or as a tab on phones), and buttons that add an ingredient, cookware, a timer, a section, a note, a comment or the title and servings. A new text file named `….cook` starts with a short example.
+- Recipes are found by what's in them in search (**Contents**).
+
+## [1.8.0] - 2026-12-07
+
+- **Folder sizes in the file list.** Each folder shows how much it holds, with everything inside it, so you can sort folders by size. The figures come from the index, so they follow changes within seconds, and appear once a disk's first scan is done. A folder with something inside you may not open shows no size.
+
+## [1.7.0] - 2026-12-07
+
+Edit text files together, live, with people who have an account and with people who only have a link.
+
+- **Live editing.** Text files (Markdown, notes, code, settings) open for everyone in them at once. You see what the others type as they type it, with their cursor and name, and their pictures at the top. Changes save on their own a moment after you stop typing, at most every 10 seconds while you keep typing, and when the last person closes the file. The top shows **Saving…**, **Saved**, **Not saved** or **Reconnecting…**. Ctrl+S saves straight away.
+- **Nothing is lost.** Earlier versions are kept in **Versions**: one when editing starts, then at most one every 10 minutes. If the file is changed some other way (an app, the network drive) while nobody has unsaved changes, the editor reloads it. If someone does, their text wins and the other version is kept in **Versions**, with a note saying so. If the connection drops, typing carries on and is sent when it's back. If something you typed can't be sent, you can save it as a copy. When Browsy restarts, it saves first and the editors reconnect.
+- People who may only read the file see the changes live but can't type.
+- **Edit links.** When sharing a text file with a link, tick **Let them edit it**. Whoever opens the link can press **Edit**, type a name, and edit alongside you; others see it as “Maria (guest)”. Their changes are saved under your name, with their name in the activity log, and earlier versions are kept. **Stop editing** on the link turns it back into a read-only link. Only someone who may change the file can make an edit link, and a password on the link is asked first.
+- Text files in an older encoding than UTF-8 open in the editor as before, without live editing, so saving doesn't change characters nobody touched.
+- The Nextcloud apps now show the space you really use. They counted everything in the disk instead of only your own files, so a 66 MB folder could show as 7 GB.
+- **Deleted files** no longer lists files from a disk that isn't mounted. They couldn't be restored or deleted until the disk was back; now they show again when it is.
+
+## [1.6.1] - 2026-12-07
+
+- **Docker shows Browsy as healthy again.** The container's health check always failed, so `docker ps` showed Browsy as `unhealthy` even when it worked. It now asks Browsy itself, and fails only when Browsy doesn't answer or its database doesn't respond.
+
+## [1.6.0] - 2026-12-06
+
+Profile pictures, limits per person and per group, and inviting people without choosing their password.
+
+- **Profile pictures.** In **Account**, choose a picture, then drag and zoom it under the round mask (pinch on a phone). Admins can set or remove anyone's picture in **Admin**. Pictures show in the menu, in sharing and in the Nextcloud apps. Without one, your initials show on a colour.
+- **Limits**, under **Limits…** on each person in **Admin**:
+  - **Space** for their own files (My files), any size in MB, GB or TB. Their trash, the old versions of their files, and what others add to folders they share count too. Uploads, copies and the apps stop with “not enough space” before going past it. Everyone sees how much they use on the home page and in **Account**.
+  - **Largest file** they may upload or make.
+  - **Download and upload speed**, for all their transfers together, in the web app and the apps.
+  - **Sharing with people** and **share links** on or off. Turning links off also stops the links they made.
+  - **Share link rules**: links must have a password, and last at most a number of days.
+- **Group defaults.** Set the same limits on a group in **Admin → Groups**. A limit set on the person wins; someone in several groups gets the most generous value. Admins are never limited by groups, and can always share.
+- **Account end date.** After it, the person can't log in, and their apps and share links stop; their files stay. Change the date to let them back.
+- **Invite links.** Add a person without a password: Browsy makes a link where they choose their own. It works once, for 7 days. Copy it, show it as a QR code for their phone, or have it emailed when email is set up (**Admin → Alerts**). Make a new one or cancel it from their card.
+- **Password reset links.** For someone who forgot their password, an admin makes a link the same way. Their old password keeps working until they use it, and using it logs them out everywhere else.
+- **Forgot password?** on the login page, when email is set up: people with an email address get a link that works for an hour. Requests are limited, and the page never tells whether an account exists.
+- **Email address per person**, set by them in **Account** or by an admin.
+- **The Nextcloud apps follow the limits.** Tested with the desktop client: a folder over its space shows “exceeds the quota for the folder” and waits for room, a file over the largest size is skipped for a day instead of retried in a loop, and uploads running side by side can't together pass the limit. The apps' share screens ask for the link password and expiry the person's rules need, and hide what they may not share.
+- Not limited yet: scheduled copies between disks, and downloads through public share links.
+- The Nextcloud apps and the network drive no longer get a false “wrong password” when they send many requests at once.
+- Browsy no longer refuses folders when `BROWSY_DISKS_ROOT` or `BROWSY_DATA` is a relative path such as `./disks`.
+
+## [1.5.0] - 2026-12-06
+
+A network test: see how fast each place you use Browsy from reaches it.
+
+- **Network test**, in the menu and among the tools on the home page, for everyone. It measures latency, jitter, download and upload between your browser and Browsy, the way you are connected right now: home network, Tailscale or a Cloudflare tunnel.
+- **The details from both sides.** What Browsy sees (your address, the route, HTTPS, the Cloudflare data centre and country, the Tailscale user) and what your browser tells (system, browser, HTTP version, screen, time zone, its own network estimate). Your location comes from your browser if you allow it, or else the country from Cloudflare.
+- **Save a result** with a label such as “Office wifi” to compare places later. Each person keeps their last 50; admins can see everyone's. Nothing is kept unless you save it.
+- Test traffic doesn't count in the traffic statistics. Each person may move up to 16 GB in 10 minutes, so the test can't be used to fill the server's connection.
+
+## [1.4.0] - 2026-12-06
+
+Everyone sees their own files, the disks and what is shared with them, as in Nextcloud. And sharing with people.
+
+- **A simpler top level.** In the web app and the Nextcloud apps, each person sees their own files (My files), the disks and spaces they can open, and the folders shared with them, each by its own name. The folder with everyone's home folders is gone from the list for people who aren't admins, and so are disks they can only partly open: the folders open to them are listed instead. Old links and paths keep working.
+- **Admins choose to see the home folders.** Off by default: **Account → Show the folder with everyone's home folders**.
+- **Share with people.** Share a file or folder in My files with other people or groups, to look at or to change: **Share…** in its menu, or the share button in the Nextcloud apps. Shares you made are listed under **Shares** (the old Share links page), where you can stop them.
+- **Shared folders are yours to arrange.** Rename one or hide it from your top level, in **Shared with me** on the home page or in the Nextcloud apps (where deleting it hides it). It changes nothing for anyone else, and the original's owner renaming it doesn't rename it for you. A name already taken gets the owner's name added, like “Photos (ana)”.
+- **Web app, apps or both, per person.** In **Admin**, choose for each person: the web app and the apps, the web app only, or the apps only. With apps only, the website just lets them manage their account and approve the login of a new phone or computer. Admins can always use both.
+- Over the network drive, write access to a shared folder no longer lets someone delete or move the folder itself, as in the web app.
+
+## [1.3.0] - 2026-12-06
+
+The Nextcloud phone apps, for real: tested on Android and iPhone.
+
+- **Nextcloud phone apps work.** Logging in finishes on Android (it stayed on “complete login in your browser”), and the iPhone lists your files (it showed an empty folder). After approving, a **Back to the Nextcloud app** button returns to the Android app.
+- **Auto upload.** With home folders, what the apps make at the top level, such as the auto upload folder (Photos, InstantUpload), goes into My files, and the apps show My files at the top level beside the disks.
+- **Deleted files in the apps.** The apps’ trash screen shows Browsy’s trash: restore, delete for good or empty it. As in the web app, you see what was deleted from folders you can change.
+- **Versions in the apps.** List, open and restore the kept versions of a file.
+- The apps’ profile shows the space of the disk with My files, and their Recent view lists files changed in the last two weeks.
+- Features Browsy doesn’t have (notifications, activity, avatars) are skipped quietly by the apps.
+- **Log in with a password manager on Android.** Bitwarden and others recognise the username, password and code fields, and switching to one to copy the code no longer sends you back to the password step.
+- Each step of a Nextcloud app login is in the server log (`docker logs browsy`), to follow an app that gets stuck.
+
+## [1.2.0] - 2026-12-06
+
+Spaces, and safer to expose after a full security review.
+
+- **Spaces.** Admins make folders at the top level, beside the disks, for a family or a project, under **Admin → Spaces**. Give access to them like any folder. Renaming one keeps its access and share links; a deleted one is kept on the server for 30 days.
+- **Remove old folders from the list.** An empty folder left behind by an old mount (shown as *Not connected*) can be removed from its page in **Health & space**.
+- **Install guide for any machine** (docs/install.md).
+- **Confirm it’s you.** Adding a passkey, an app password, an authenticator or a Nextcloud app asks for your password again if you haven’t given it in the last 10 minutes.
+- **Logged-in browsers.** Account lists where you are logged in. Log out any one of them, or all the others. A login now lasts at most 90 days, so everyone logs in once more after this update.
+- **About page.** The version, when it was built, how long it has been running, and for admins the machine, its memory and disks, and Browsy’s traffic.
+- Authenticator codes work only once. An admin’s password reset also removes that person’s app passwords.
+- People only see files, folders, events, sizes and share details from folders they can open, everywhere: sync apps, compare, duplicates, favorites, folder sizes and share links.
+- Copied and restored files keep their folder access, and deleted folders take their share links with them.
+- Limits on what a visitor or a user can make the server do: login attempts, uploads, archives, documents being indexed and WebDAV requests.
+- Email alerts need an encrypted connection to the mail server (port 465 or 587 with STARTTLS).
+- Copying a folder that holds links to other folders over the network drive is refused.
+
+## [1.1.0] - 2026-12-05
+
+A step towards replacing Nextcloud.
+
+- **Favorites, recent files and “Shared with me”.** Star files and folders; favorite folders are in the sidebar, and the home page lists favorites, what you opened, uploaded or edited lately, and the folders shared with you. Stars set in the Nextcloud apps are the same favorites.
+- **File versions.** When a save replaces a file (the editor, the network drive, the sync apps), the old one is kept for 30 days. **Versions…** in a file’s menu opens, downloads or restores one.
+- **A real code editor.** Syntax highlighting for common languages, search and replace (Ctrl/Cmd+F), line numbers for code. Markdown keeps its toolbar and preview.
+- **Share into Browsy from your phone.** On Android, Browsy appears in other apps’ Share menu: photos, videos, documents and links go to My files or a folder you pick.
+- **Scheduled copies.** Admins keep a folder copied to another disk at set times, as a copy or a mirror. Replaced and removed files go to that disk’s trash, and nothing is written to an unplugged disk.
+- **Share links from the Nextcloud apps.** Create, change and remove share links from the desktop and phone apps; they are ordinary Browsy share links.
+- The Nextcloud apps notice access changes at their next check.
+- Fixed: people who aren’t admins couldn’t move or copy files into My files or into folders shared with them.
+- How much memory and CPU Browsy uses, and a script to compare it with Nextcloud on your machine (docs/resources.md).
+
+## [1.0.0] - 2026-12-05
+
+Browsy is ready for the whole family.
+
+- **Access per folder, for people and groups.** Give a whole disk or a single folder (no access, read, or read & write) to a person or a group like "Family". A folder's setting covers everything inside it until a folder inside says otherwise, and people see only what they can open.
+- **Who can use this folder.** Admins open it from the shield button in Files: who has access, why, and what to change.
+- **Groups.** A new tab under Admin: add people, give the group disks and folders, and they all get the same access.
+- **My files.** Everyone gets a private folder on the server's own drive. Only they (and admins) can see it.
+- **Text and Markdown editor.** Create and edit text files with a formatting toolbar and a side-by-side preview. If someone else saved the file meanwhile, nothing is lost: keep both, replace, or reload.
+- **Archives.** Look inside zip, tar, tar.gz and other archives, open or download a single file from them, and extract all or some. Compress files into zip or tar.gz.
+- **More file tools.** Duplicate, and properties with folder size and a checksum (SHA-256) to check copies.
+- **Home screen icons** look right on iPhone and aren't cut off by Android's round corners.
+- **Version and What's new.** The version is shown under Account, and this page tells you what changed after an update.
+
+## [0.9.1] - 2026-12-05
+
+- Windows (NTFS) disks mounted from Browsy stay mounted when the mount helper restarts.
+
+## [0.9.0] - 2026-12-05
+
+- **Mount and unmount from Browsy.** Admins mount a disk read-only or writable, switch between the two, and unmount it so it's safe to unplug. A small helper on the server does the mounting, limited to the disks in its config file, and remembers each disk's state across reboots.
+
+## [0.8.1] - 2026-12-05
+
+- USB disks, internal drives, folders and network shares each get their own icon and label, and folders are listed apart from disks.
+- Share links use Browsy's public address when one is set, even when made from home.
+- Fixed: the installed app could open its own page instead of a download or a sync app's login.
+- Fixed: the selection toolbar didn't fit on phones.
+
+## [0.8.0] - 2026-12-05
+
+- **Sync app with offline files.** The free Nextcloud desktop app (Windows, Mac, Linux) works with Browsy: disks in Explorer or Finder, files downloaded when opened, folders kept offline.
+- **Nextcloud phone apps** connect too, with thumbnails and a Media tab of all photos and videos.
+- **Safe to publish on the internet:** two-step login can be required from outside home, real visitor addresses behind a proxy, and logins attackers can't use to lock you out.
+- Any folder or network share mounted into Browsy can be served next to the USB disks.
+
+## [0.7.1] - 2026-12-05
+
+- Fixed: sync clients could ask for changes twice when a file changed during a check.
+
+## [0.7.0] - 2026-12-05
+
+- **Sync API** for desktop sync apps: file IDs that survive renames and moves, a live feed of changes, and uploads that never silently overwrite another device's work.
+
+## [0.6.0] - 2026-12-05
+
+- **Network drive.** Your disks in Windows Explorer, the Mac Finder, the iPhone Files app and Linux file managers (WebDAV), each device with its own app password.
+
+## [0.5.0] - 2026-12-05
+
+- **Share links:** a read-only link to a file or folder, with an optional password and expiry date.
+- **Passkeys:** log in with a fingerprint, face or device PIN.
+- **Search inside files:** text files, PDFs and Office documents.
+- **Office previews** for Word, Excel and PowerPoint.
+- **Similar images:** finds resized and re-saved copies of photos.
+- **Activity log** with filters and CSV export.
+
+## [0.4.0] - 2026-12-05
+
+- **Duplicates:** finds files with the same content on any disks, and moves the extra copies to the trash (never the last one).
+- **Compare** two folders or two files, and copy what's missing in one click.
+
+## [0.3.0] - 2026-12-05
+
+- **Disk health:** hourly SMART checks with a plain verdict (healthy, warning, failing), temperature, age and history.
+- **Alerts** to your phone or email when a disk starts failing, runs hot, fills up or disconnects.
+- **Space:** a map of what fills each disk, and a forecast of when it will be full.
+
+## [0.2.0] - 2026-12-05
+
+- **Search** across every disk as you type, ignoring accents, with filters for type, disk, size and date.
+- **Thumbnails and grid view** for photos, videos, PDFs and album art.
+
+## [0.1.0] - 2026-12-04
+
+The first version: a file manager for a home server's disks that installs as an app on phones and computers.
+
+- Accounts, with an admin who chooses who can use each disk, and optional two-step login.
+- Browse, preview (images, video, audio, PDF, text), upload files and folders, download, rename, copy and move.
+- A trash on every disk, and live progress for uploads and copies.

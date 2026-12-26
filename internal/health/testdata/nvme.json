@@ -1,0 +1,17 @@
+{
+  "smartctl": {"version": [7, 3], "exit_status": 0},
+  "device": {"name": "/dev/sdc", "type": "sntrealtek", "protocol": "NVMe"},
+  "model_name": "Samsung SSD 980 1TB",
+  "serial_number": "S64ANS0T123456",
+  "firmware_version": "3B4QFXO7",
+  "user_capacity": {"bytes": 1000204886016},
+  "smart_status": {"passed": true, "nvme": {"value": 0}},
+  "nvme_smart_health_information_log": {
+    "critical_warning": 0, "temperature": 41, "available_spare": 100, "available_spare_threshold": 10,
+    "percentage_used": 3, "data_units_read": 1234567, "data_units_written": 2345678, "power_cycles": 87,
+    "power_on_hours": 2100, "unsafe_shutdowns": 12, "media_errors": 0, "num_err_log_entries": 0
+  },
+  "temperature": {"current": 41},
+  "power_cycle_count": 87,
+  "power_on_time": {"hours": 2100}
+}

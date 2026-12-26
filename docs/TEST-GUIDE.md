@@ -1,0 +1,388 @@
+# Browsy test guide
+
+Steps to try every feature by hand, before a release or before going public. Each step says what to do and what you should see. Tick the box when it works; when it doesn't, note the step number, what you saw, and the browser or app.
+
+The list of features is in [FEATURES.md](FEATURES.md). Keep the two in step: a new feature gets a test here.
+
+Last checked against version 1.13.1 (December 2026).
+
+## 0. Set up a test install
+
+Never test on the real install with family files. Use a separate test install.
+
+- [ ] **0.1 Test install.** Install from [install.md](install.md) on a spare machine or a second compose project, on another port and data folder.
+  - Set `BROWSY_HOMES: homes` and `BROWSY_SPACES: spaces`.
+  - Mount two test disks or folders, `media` and `backup`.
+- [ ] **0.2 Test files.** Run `scripts/test-photos.sh` to fill `media` with photos. Also add at least one of each:
+  - a video (with an `.srt` next to it), a song with tags, an `.m4b`
+  - a PDF and a PDF form
+  - `.docx`, `.xlsx`, `.pptx`, `.epub`, `.cbz`
+  - `.csv`, `.ttf`, `.vcf`, `.ics`, `.gpx`, `.stl`, `.ipynb`, `.patch`, `.cook`
+  - a zip and a `.tar.gz`
+  - two copies of one photo, and a folder of Markdown notes
+- [ ] **0.3 Devices.** Have ready:
+  - a desktop browser (Chrome and Firefox; Safari if you can)
+  - an Android phone and an iPhone with the Nextcloud app
+  - a computer with the Nextcloud desktop app
+  - a phone on mobile data (for "outside" tests)
+- [ ] **0.4 Accounts made in section 2:**
+  - `admin`
+  - `ana` (a user)
+  - `kid` (a user in group `Family`)
+  - `apponly` (apps only)
+
+## 1. Install and first visit
+
+- [ ] **1.1 Health.** `docker ps` shows Browsy as `healthy` within a minute.
+- [ ] **1.2 Setup code.** Open Browsy. Setup asks for a code. `docker logs browsy 2>&1 | grep "setup code"` shows it.
+- [ ] **1.3 Wrong code.** A wrong code is refused. Many wrong codes are slowed down, but the right code still works afterwards.
+- [ ] **1.4 Create the admin.** Enter the right code and create the admin. You land on the home page.
+- [ ] **1.5 Setup closed.** Opening `/setup` again just says Browsy is set up.
+- [ ] **1.6 Install as an app.** Install Browsy as an app from the browser and from a phone's home screen. The icon looks right and the app opens without the browser bar.
+- [ ] **1.7 About.** **About** shows the version, commit and build date; as admin, also the machine and records. **What's new** shows the changelog.
+- [ ] **1.8 Restart.** `docker restart browsy`. You are still logged in, and nothing is lost.
+
+## 2. Accounts and logins
+
+- [ ] **2.1 Add a person.** In **Admin → Users & access**, add `ana` with a password. Log in as ana in a private window.
+- [ ] **2.2 Invite link.** Add `kid` with an **invite link**: copy it, show the QR code, and email it if email is set up.
+  - Open it, choose a password, and log in.
+  - The link doesn't work a second time.
+- [ ] **2.3 Reset link.** An admin makes a **password reset link** for ana. Ana's old password still works until she uses it; using it logs her out elsewhere.
+- [ ] **2.4 Forgot password.** With email and `BROWSY_SHARE_URL` set: **Forgot password?** on the login page emails a link that works for an hour.
+  - An unknown username gets the same answer.
+- [ ] **2.5 Wrong passwords.** Several wrong passwords for ana slow her logins down. The right password from your own browser still works.
+- [ ] **2.6 Authenticator.** In **Account**, add an authenticator app.
+  - Log out and log in: the code is asked.
+  - The same code doesn't work twice.
+- [ ] **2.7 Passkey** (over https). Add a passkey and log in with it, with no password.
+- [ ] **2.8 Confirm it's you.** More than 10 minutes after logging in, adding a passkey or app password asks for the password again.
+- [ ] **2.9 Logged-in browsers.** **Account** lists where you're logged in.
+  - Log out another browser: it is logged out at its next click.
+  - **Log out all others** does the same for every other browser.
+- [ ] **2.10 Profile picture.** Choose one, drag and zoom it, and save. It shows in the menu, on shares and in the Nextcloud app. An admin can change or remove anyone's.
+- [ ] **2.11 Email.** Set an email address in Account; an admin can also set it.
+- [ ] **2.12 Account end date.** Give ana an end date in the past.
+  - She can't log in, her app passwords and share links stop, and her files stay.
+  - Move the date forward: everything works again.
+- [ ] **2.13 Web app, apps or both.** Set `apponly` to **Apps only**.
+  - In the browser they can only manage their account and approve an app login.
+  - The Nextcloud app works.
+- [ ] **2.14 Two-step login from outside.** Set `BROWSY_REQUIRE_2FA: outside`. From the phone on mobile data, a password alone is refused; with a code or passkey it works.
+  - From home, a password alone works.
+  - The **Activity log** shows `"outside":true` for the phone, with its public address.
+- [ ] **2.15 Logout.** Log out; the back button doesn't show your files.
+
+## 3. People, groups and access
+
+- [ ] **3.1 Group.** In **Admin → Groups**, make `Family` and add kid. Give Family **read & write** on `media/Family`.
+- [ ] **3.2 Closed folder.** Give kid **no access** on `media/Family/Finance`. As kid:
+  - Family is there; Finance is not listed.
+  - Typing its address gives an error.
+- [ ] **3.3 Read only.** Give ana **read** on `media/Photos`. As ana:
+  - She can open and download.
+  - Upload, rename, delete and new folder are refused (also over WebDAV, step 10).
+- [ ] **3.4 Only the way in.** As ana, only `Photos` shows in `media`, not its other folders.
+- [ ] **3.5 Can't get around it.** As kid, try to reach Finance by each of these; each is refused:
+  - copy, move, rename, zip or delete `Family`
+  - share it (not allowed outside My files anyway)
+  - extract an archive into Finance
+  - upload a folder into it
+- [ ] **3.6 Who can use this folder.** As admin, open it on `Family/Finance`: it shows kid has no access, and why.
+- [ ] **3.7 My files.** Each person has **My files**, made at first login. Others don't see it.
+- [ ] **3.8 Admins and home folders.** The folder with everyone's homes is hidden from admins until **Account → Show the folder with everyone's home folders** is on.
+- [ ] **3.9 Spaces.** In **Admin → Spaces**, make `Projects`. It appears beside the disks.
+  - Give access to it like a folder.
+  - Rename it: access and links stay.
+  - Delete it: it is kept for 30 days.
+- [ ] **3.10 Limits.** Set ana's space to 100 MB and largest file to 20 MB. Uploading past either is refused with a clear message. Ana's home page shows the space used.
+- [ ] **3.11 Speed limits.** Set ana's download speed to 1 MB/s. A large download runs at about that.
+- [ ] **3.12 Sharing switches.** Turn ana's share links off: her links stop, and she can't make new ones. Turn them back on.
+- [ ] **3.13 Link rules.** Turn on "links must have a password" and a maximum of 7 days. Ana can't make a link without a password or longer than 7 days, in the web app or the Nextcloud app.
+- [ ] **3.14 Group defaults.** Set a limit on Family. Kid gets it. A limit set on kid wins over the group's.
+
+## 4. Browsing and file management
+
+- [ ] **4.1 Folders.** Open a folder with thousands of files: it scrolls smoothly.
+  - Sort by name, date and size, and use the filter box.
+  - Switch between list and grid.
+- [ ] **4.2 Folder sizes.** Folders show their sizes after the first scan, and update within seconds of a change.
+- [ ] **4.3 Upload files.** Upload several files with the button and by drag and drop. **Activity** shows progress.
+- [ ] **4.4 Upload a folder.** Upload a whole folder; its structure is kept.
+- [ ] **4.5 Resume.** Upload a 1 GB file, turn wifi off for 30 seconds, and turn it back on. The upload carries on and the file is complete (compare SHA-256 in **Properties**).
+- [ ] **4.6 Same name.** Upload or copy a file whose name exists: **Keep both**, **Replace** and **Skip** each do what they say.
+- [ ] **4.7 Downloads.** Download a file, and a folder as zip. The zip opens.
+- [ ] **4.8 Everyday actions.** New folder, new text file, rename (F2), duplicate and delete (the Delete key) all work.
+- [ ] **4.9 Copy and move within a disk.** Both work, with progress and cancel.
+- [ ] **4.10 Move between disks.** Move a folder from `media` to `backup`. It arrives whole before the original is removed.
+- [ ] **4.11 Trash.**
+  - Deleted items are in **Trash**.
+  - **Undo** in the message after deleting puts the item back.
+  - Restore one: it is back where it was.
+  - Delete one for good, then empty the trash.
+  - As an admin, set **Empty by itself** to 7 days: it asks first, and newly deleted files stay. Set it back to **never**.
+- [ ] **4.12 Versions.**
+  - Edit a text file three times; **Versions…** lists the old ones.
+  - Open, download and restore one; the current file becomes a version too.
+  - **Compare** two versions.
+- [ ] **4.13 Properties.** Shows the size, folder size and a SHA-256 on request.
+- [ ] **4.14 Archives.**
+  - Open a zip and a `.tar.gz`, preview one file inside, and download one.
+  - Extract all, and extract a selection.
+  - Compress a selection into zip and into tar.gz.
+- [ ] **4.15 Favorites and recent.**
+  - Star a folder: it shows in the sidebar and on the home page.
+  - Recent files list what you opened, uploaded or edited; clear them.
+- [ ] **4.16 Tags and colours.** Tag a file `holidays` and colour it red. Tag several files at once. Ana doesn't see your tags.
+- [ ] **4.17 Keyboard and touch.**
+  - With the arrows, Shift+arrows, Space and Enter alone, select three files and open a folder, in the list and the grid.
+  - Ctrl/Cmd-click and Shift-click select, and so do Ctrl+A, Delete, F2, Backspace (up) and Esc.
+  - On a phone, long-press selects.
+- [ ] **4.18 Share into Browsy.** On Android, share a photo from the gallery to Browsy. **Save to Browsy** opens; pick a folder and save. The folder is remembered.
+
+## 5. Search
+
+- [ ] **5.1 Search box.** Press `/` and type part of a name: results appear as you type.
+- [ ] **5.2 Accents and word starts.** `relatorio 2023` finds `Relatório_2023.pdf`.
+- [ ] **5.3 Filters.** Try type, disk, size, a year, between two dates, tag and colour. Sort by newest, oldest, largest and name.
+- [ ] **5.4 Tags.** `tag:holidays`, `#holidays`, `label:red` and `tag:"summer trip"` each find the tagged files.
+- [ ] **5.5 Contents.** Turn on search inside files in **Admin → Indexing**. Search **Contents** for a word that is only inside a PDF and a `.docx`: both are found.
+- [ ] **5.6 Outside changes.** Make a file on the disk from a shell or Samba: search finds it within seconds, and a browser with that folder open shows it without a refresh.
+- [ ] **5.7 Smart folders.** **Save search** shows it in the sidebar, and it lists new matches.
+- [ ] **5.8 Only what you can open.** As kid, search finds nothing inside `Family/Finance`.
+
+## 6. Previews and viewers
+
+Open each test file from section 0.2. Swipe or use the arrow keys to go to the next file.
+
+- [ ] **6.1 Photos.** JPEG, HEIC, a camera RAW and a TIFF show, with thumbnails.
+  - **Details** (ⓘ) shows the camera, exposure and location, with map links.
+- [ ] **6.2 Photos by date.** Photos are grouped into events and days. **Map** shows markers; clicking one zooms in.
+- [ ] **6.3 Similar images.** It finds a resized copy of a photo.
+- [ ] **6.4 Video.**
+  - It plays and seeks, and the subtitles are in its menu.
+  - Chapters show under the player.
+  - In the grid, moving the mouse across a video shows frames.
+  - A long video carries on where you stopped.
+- [ ] **6.5 Music.**
+  - Cover, tags and lyrics show, and synced `.lrc` lyrics follow the song.
+  - The next song in the folder plays; shuffle and repeat work.
+  - The phone's lock screen controls it.
+- [ ] **6.6 Audiobook.** An `.m4b` shows its chapters. Speed and the sleep timer work.
+- [ ] **6.7 PDF.** It opens and scrolls.
+- [ ] **6.8 Office.** `.docx`, `.xlsx`, `.pptx` and an `.odt` show a readable preview.
+- [ ] **6.9 E-book.** An EPUB opens with its contents. Theme and text size work, and it opens again at the page you left.
+- [ ] **6.10 Comic.** A `.cbz` opens. Two pages, fit width and right to left work, and it remembers the page.
+- [ ] **6.11 CSV.** It is a table: sort a column and filter the rows.
+- [ ] **6.12 Code.** It shows in colour with line numbers, and Ctrl+F searches. A log shows errors in red.
+- [ ] **6.13 Font, contacts, calendar, GPS track.** Each has its own view, with **Text** beside it.
+- [ ] **6.14 Patch and notebook.** A patch shows its changes. A notebook shows its code and outputs; nothing runs.
+- [ ] **6.15 3D model.** An STL turns, zooms and shows its size. Wireframe, Floor and Z up work.
+
+## 7. Editing and tools
+
+- [ ] **7.1 Editor.**
+  - Edit a Markdown file with the toolbar and preview; Ctrl+S saves.
+  - Search and replace work.
+  - **Format** tidies a JSON file.
+- [ ] **7.2 Changed elsewhere.** Change the file over WebDAV while it is open in a non-live editor: you are offered keep both, replace or reload.
+- [ ] **7.3 Live editing.** Open one text file as admin and as ana (with write access) in two browsers.
+  - Each sees the other's typing, cursor and name.
+  - "Saved" appears.
+  - Pull one browser's network: it shows Reconnecting… and catches up when back.
+- [ ] **7.4 Edit link.** Share a text file with **Let them edit it**. In a private window, open the link, press **Edit** and type a name: you see "Name (guest)".
+- [ ] **7.5 Notes.**
+  - Type `[[` in a note: names are offered.
+  - A link to a missing note is dimmer; tap it to create the note.
+  - **Linked from** lists the notes that link here.
+  - **Ctrl+K** finds a note.
+- [ ] **7.6 PDF tools.**
+  - Turn, remove and reorder pages.
+  - Split a PDF, and merge two.
+  - Fill in a form, flattened and not flattened.
+  - Each result is a new file, and the original is unchanged.
+  - Click a page's number to move it. Close without saving: it asks first.
+- [ ] **7.7 Compare.**
+  - Two folders: **Copy what is missing** and **Update the older side** work.
+  - Two text files show a diff, and two images a slider.
+- [ ] **7.8 Duplicates.** Both copies of a photo are found.
+  - Keep one with a rule; the other goes to the trash.
+  - Browsy won't remove the last copy.
+- [ ] **7.9 Recipes.** Open a `.cook` file.
+  - Change the servings and units, tick the shopping list, start a timer, use cook mode, and print.
+  - With a timer running, go to another page: it floats there, and rings until dismissed. Back in the recipe, the ticks are still there.
+- [ ] **7.10 Recipe library.**
+  - **Import from a link** saves a recipe.
+  - **Baker's** shows percentages.
+  - **Meal plan** adds up one shopping list.
+  - The pantry ticks off what you have.
+  - **Schedule** shows start times and reminds you.
+- [ ] **7.11 Network test.** It runs, and shows latency, download and upload. Save a result with a label; admins see everyone's.
+
+## 8. Sharing
+
+- [ ] **8.1 Share with a person.** In ana's My files, share a folder with kid to look at.
+  - Kid sees it at the top level and in **Shared with me**.
+  - Kid can't change anything in it.
+  - Change the share to "change": kid can now edit.
+- [ ] **8.2 Arrange shared folders.** Kid renames the shared folder and hides it. Ana's folder is unchanged.
+- [ ] **8.3 Share with a group.** Share with Family: all its members get it.
+- [ ] **8.4 Share link.** Make a link to a folder, with a password and an end date. In a private window:
+  - The password is asked.
+  - You can browse, preview and download, and the folder downloads as a zip.
+  - Photo details don't show a location.
+  - Nothing outside the folder can be reached by changing the address.
+- [ ] **8.5 Link to one file.** A link to a single file shows a preview and a download.
+- [ ] **8.6 Link ends.** After its end date, or when deleted on **Shares**, the link says it's gone.
+- [ ] **8.7 Link follows access.** Remove ana's access to a folder she shared: her link stops at once.
+- [ ] **8.8 Request files.** Make an upload link with a password, a 10 MB largest file and a total of 50 MB. In a private window:
+  - The folder's contents aren't shown.
+  - Upload a file with your name: it lands in a folder by that name.
+  - A file with an existing name gets a number; nothing is replaced.
+  - Files over the limits are refused.
+- [ ] **8.9 Big file through an upload link.** Upload a 500 MB file. It arrives whole (compare SHA-256), and counts toward the owner's space.
+- [ ] **8.10 Shares page.** It lists every link and share with open and download counts, and lets you change an end date.
+- [ ] **8.11 Link emails.** With "Email me when someone opens this link" ticked, opening the link sends one email, and no more for an hour.
+
+## 9. Nextcloud apps
+
+- [ ] **9.1 Desktop login.** Point the Nextcloud desktop app at Browsy's address. It opens a browser to approve; after approving, the app connects.
+- [ ] **9.2 Files on demand.** Files show in Explorer or Finder and download when opened. A folder set to "always keep" stays offline.
+- [ ] **9.3 Two-way sync.** A file changed on the computer shows in the web app, and the other way round.
+- [ ] **9.4 Conflict.** Change one file on both sides while offline: a "conflicted copy" is made and nothing is lost.
+- [ ] **9.5 Read-only folders.** Ana's read-only `Photos` stays read-only in the app.
+- [ ] **9.6 Space limit.** Over ana's space limit, the app says the folder exceeds its quota and waits.
+- [ ] **9.7 Phone login.** On Android and iPhone, logging in finishes, and the app returns from the browser.
+- [ ] **9.8 Phone browsing.** Folders, thumbnails, **Media**, **Recent** and **Favorites** show. A star set in the app shows in the web app.
+- [ ] **9.9 Auto upload.** New phone photos land in My files.
+- [ ] **9.10 Sharing from the phone.** Make a share link and a share with a person from the app: both show in Browsy's **Shares**.
+- [ ] **9.11 Deleted files and versions** in the app: restore a deleted file, and a version.
+- [ ] **9.12 Remove an app.** In **Account**, remove the app's app password: the app is logged out.
+
+## 10. Network drive (WebDAV)
+
+- [ ] **10.1 Connect.** Make an app password in **Account**. Connect from:
+  - Windows Explorer (`https://…/dav/`)
+  - the Mac Finder
+  - the iPhone Files app
+  - a Linux file manager
+- [ ] **10.2 Everyday work.** Browse, open, copy a large file in and out, rename and delete. Deleted files are in Browsy's trash.
+- [ ] **10.3 Same access.** As ana, read-only folders refuse writes, and Finance is not listed for kid.
+- [ ] **10.4 Locks.** Open a Word file over the network drive in Office; another person can't save over it at the same time.
+- [ ] **10.5 Outside changes.** A file saved over WebDAV shows in search and in an open browser within seconds.
+
+## 11. Disks and health
+
+These steps need a real USB disk and the mount helper ([host-setup.md](../deploy/host-setup.md), step 11).
+
+- [ ] **11.1 Mount helper.** `sudo browsy-mounter check` reports the config is fine, and `systemctl status browsy-mounter` shows it running.
+- [ ] **11.2 Mount and switch.** On the disk's page, as admin:
+  - Mount read-only; nobody can write to it.
+  - Switch to writable, then unmount.
+  - The disk shows "Not connected", and nothing is written to the empty folder.
+- [ ] **11.3 NTFS and exFAT.** An NTFS disk and an exFAT disk each mount, can be made writable, and keep their files.
+- [ ] **11.4 Unplug while mounted.** Browsy shows the disk as not connected, and writes nothing to the system disk.
+- [ ] **11.5 SMART.** **Health** shows a verdict, temperature and age. **Check now** and a short self-test work. A sleeping disk isn't woken by the hourly check.
+- [ ] **11.6 Space.** The treemap opens and drills down. The type bar, largest items and forecast show.
+- [ ] **11.7 Scheduled copy.** In **Admin → Scheduled copies**, copy `media/Photos` to `backup`.
+  - It runs at its time.
+  - A changed file is copied again; a removed file (mirror) goes to backup's trash.
+- [ ] **11.8 Backup check.** **Check now** reports no differences. Change a byte in a file on the copy: the next check reports it.
+- [ ] **11.9 Remove an old folder.** An old empty mount folder can be removed from the list.
+
+## 12. Alerts and admin
+
+- [ ] **12.1 Alert channels.** In **Admin → Alerts**, set up ntfy, Telegram and email, and send a test for each.
+- [ ] **12.2 Disk alerts.** A disk over its space or temperature threshold sends one alert, and another when it recovers.
+- [ ] **12.3 Activity log.**
+  - Logins, uploads, shares and deletes are listed.
+  - Filter by person, action, disk, date and path.
+  - Export to CSV.
+- [ ] **12.4 Indexing.** **Admin → Indexing** shows each disk's scan. A rescan runs.
+
+## 13. Security checks
+
+Do these from outside the home network as well as from home.
+
+- [ ] **13.1 Not logged in.** Opening `/api/fs/list?disk=media&path=` gives 401.
+- [ ] **13.2 Other people's files.** As ana, change the address to open kid's My files: refused.
+- [ ] **13.3 Path tricks.** Paths with `../`, `%2e%2e` or a symlink pointing outside a disk are refused, in the web app, share links and WebDAV.
+- [ ] **13.4 Cookie and headers.** Over https:
+  - The login cookie is `__Host-browsy_session`, Secure and HttpOnly.
+  - Responses carry `Strict-Transport-Security` and a `Content-Security-Policy`.
+- [ ] **13.5 Scripts in files.** Upload an `.html` and an `.svg` with a script in them, and open them: the script doesn't run in Browsy's page.
+- [ ] **13.6 Address check.** After logging in from the phone on mobile data, the **Activity log** shows the phone's public address, not `172.x` or `127.0.0.1`.
+- [ ] **13.7 Limits on visitors.** Many fast wrong logins, or many fast upload-link uploads, are slowed down or refused. Your own logins from home keep working.
+- [ ] **13.8 Ports.** From another machine, scan the server: only your proxy's ports are open, not Browsy's 8080 or 8094.
+- [ ] **13.9 Image.** `docker inspect browsy` shows:
+  - a non-root user
+  - a read-only root filesystem
+  - capabilities dropped (except `SYS_RAWIO` where SMART is used)
+
+## 14. Upgrades and backups
+
+- [ ] **14.1 Upgrade.** Install the previous release, use it, then upgrade to the new image.
+  - Accounts, shares, tags, favorites and versions are all there.
+  - Read **Before you upgrade** in the changelog first.
+- [ ] **14.2 Restore.** Stop Browsy, copy its data folder away, start it, and change some things. Stop it, put the copy back, and start it: it is as it was.
+- [ ] **14.3 Two browsers.** Run sections 4 and 6 in Firefox and Safari, as well as Chrome.
+
+## 15. Calendar
+
+- [ ] **15.1 First visit.** Open **Calendar**: a calendar called "Calendar" is there, and today is marked.
+- [ ] **15.2 New event.** Press **+ Event**, give a title, a time, a place, and save. It shows on its day and in the day's list.
+- [ ] **15.2b Week and day.** Switch to **Week**: events sit at their hours, two at the same time side by side, and a red line marks now. Click an empty hour: a new event starts then. Click a day's name: that day opens in **Day**. The arrows move a week, or a day.
+- [ ] **15.3 All day and several days.** An all-day event from Friday to Sunday shows on all three days, and in the list as "All day".
+- [ ] **15.4 Repeats.** An event every 2 weeks until the end of next month shows every other week and stops there. Edit it: the change shows on every repeat. Delete it: every repeat goes.
+- [ ] **15.5 Calendars.** Make a second calendar with another colour. Untick it: its events hide. Rename it and change the colour.
+- [ ] **15.6 Phone (iPhone).** **Connect your apps** (phone icon), **Make an app password**, then add a CalDAV account on the phone with the server, username and that password. Both calendars appear in the phone's Calendar app. An event made on the phone shows in Browsy after a refresh, and one made in Browsy shows on the phone (pull down to refresh).
+- [ ] **15.7 Android.** The same with DAVx⁵: events show in the phone's calendar app both ways. A reminder set on the phone is still there after editing the event in Browsy.
+- [ ] **15.8 Desktop.** The same with eM Client or Thunderbird, and the Mac Calendar app.
+- [ ] **15.9 Sharing.** Share a calendar with ana to see only: she sees it under **Shared with me**, can't edit its events, and her phone shows it read-only. Change her access to change: she can add an event, and you see it.
+- [ ] **15.10 Subscription link.** In the calendar's settings, **Make a link**, and add it to Outlook (Add calendar, From the internet) or Google Calendar: the events show. **Turn off** the link: the app stops updating it (apps can take hours to notice).
+- [ ] **15.11 Limits.** Turn off "share with people" for an account (Admin): calendars shared by it disappear for the others. Turn off "share links": its subscription links stop working.
+- [ ] **15.12 Other people's calendars.** As kid, the address of ana's calendar (`/caldav/calendars/ana/…`) is refused.
+- [ ] **15.13 Delete a calendar.** Delete the second calendar: its events go, and the phone loses it at the next sync.
+- [ ] **15.14 One repeat.** Make a weekly event. Open its second week, **Only this one**, and rename it: the others keep their name. Delete the third week's the same way. The phone shows both changes. Move **Every repeat** an hour later: the deleted one doesn't come back.
+- [ ] **15.15 Repeats from other apps.** On the phone, make an event on the last Friday of each month: Browsy shows it on the same days.
+- [ ] **15.16 Reminders.** Give an event a reminder 5 minutes before: the synced phone rings. Tick **Remind me in this browser** and leave Browsy open: a notification shows, once, even with two tabs. A reminder set on the phone shows in the event here.
+- [ ] **15.17 Drag to move.** Drag an event to another day in the month, and to another hour in the week. **Undo** puts it back; Escape while dragging cancels. On a phone, press and drag in the day view; a quick swipe still scrolls. A repeating event asks whether to move one or all.
+
+## 16. Colours
+
+- [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
+- [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
+
+## 17. Books (optional module)
+
+- [ ] **17.1 Off by default.** Without `BROWSY_MODULES`, there is no **Books** in the menu.
+- [ ] **17.2 Set up.** Set `BROWSY_MODULES: books` and restart. As admin, open **Books**, **Choose folders**, and add a folder with EPUB, M4B and PDF files. The books appear while it reads them, with covers, titles and authors.
+- [ ] **17.3 One book, two formats.** An EPUB and an M4B with the same title and author show as one book, with **Read** and **Listen**.
+- [ ] **17.4 Find.** Search without accents ("eca" finds "Eça"), filter by format, sort, and open an author and a series.
+- [ ] **17.5 Access.** `ana` sees only the books in folders she can open. Close one book's folder to her: the book goes.
+- [ ] **17.6 Shelves.** Make a shelf from a book's window. Another person doesn't see it.
+- [ ] **17.7 Correct details.** Change a title: everyone sees it. With read-only access there is no **Edit details**. **Use the files' details** undoes it.
+- [ ] **17.8 Move files.** Rename a book's file in Files, and another one from a shell: both stay on their shelves.
+- [ ] **17.9 Phone.** The grid and a book's window fit the screen.
+- [ ] **17.10 Kobo.** On the Kobo's browser open `/kobo`; type its code under **Books**, **E-readers**. The books show on the Kobo. Download one: it opens in the Kobo's own reader, with chapter progress. Close the browser and open `/kobo` again: no new code is asked.
+- [ ] **17.11 Reading app.** Add the OPDS address in KOReader with the password made there: browse, search and download.
+- [ ] **17.12 Only the books.** That password is refused by the network drive. Revoke the Kobo in **Account**: it shows a code again.
+- [ ] **17.13 Find online.** **Edit details**, **Find online**: search by title, then by ISBN. **Compare** sets a result beside the book. Take only the cover with its arrow: nothing else changes. Pressing it again puts it back; **Use all** and **Put all back** do it for every field. **Other results** keeps what you took. Save: the grid shows the new cover. **Use the file's cover** brings the old one back.
+- [ ] **17.14 On the e-reader.** Download that book on the Kobo: it has the new title and cover. The file on the disk is unchanged.
+- [ ] **17.15 More sources.** **Library folders**, **What Browsy asks online**: turn on Goodreads, and Apple Books with your country. Search for a Portuguese book: results from both appear, and **Compare** on a Goodreads one brings its description. Turned off, they are no longer named under the search.
+- [ ] **17.16 Go on where you were.** From **Books**, read some pages of an EPUB and listen to a minute of an audiobook. The first page shows both under **Continue**, with how far you are; on another device each opens at the same place. **Mark as finished** takes it out. Another person sees nothing of this.
+- [ ] **17.17 New books.** **Books**, **Put in order**: choose a folder for new books and copy two into it from another computer. Within a minute or two they are listed, with where they would go. Correct one's title: its new name follows. **Move**: both are in the library, and the folder is empty but still there.
+- [ ] **17.18 The whole library.** In a test folder, **The whole library** lists what would move. Change the pattern: the list follows; a wrong one says what is wrong. Untick one and press **Move**: that one stays. A second copy of a book says the name is taken. The place where you were reading is kept.
+- [ ] **17.19 Duplicates.** Copy a book you are reading to another folder of the library. **Books**, **Duplicates** shows both, one marked for the trash. Mark both: it says one has to stay. Move one to the trash: the other keeps your place and shelves. Restore it from the trash: it is on the list again.
+- [ ] **17.20 Many books' details.** **Books**, **Details**, **Look them up**: books are filled in one by one, with what they lack ticked. A book you corrected by hand is never offered a replacement. **Save** some.
+- [ ] **17.21 Details on the disk.** Correct a book, then **Save next to the books**: an `.opf` with its name appears in **Files**. Then **Put inside the EPUBs**, with the `.opf` going to the trash: the book opens as before, another program shows the new details, and **Versions** in **Files** has the old file.
+- [ ] **17.22 How a book looks.** Open an EPUB from **Books** and press **T**: change the size, letters, colours and spacing, and switch between **Scroll** and **Pages**. You stay at the same words each time. In **Pages**, turn with the arrow keys, the wheel, and on a phone with a swipe and a tap at each side. No line is cut at the bottom.
+- [ ] **17.23 Bookmarks.** Mark a page, and a passage you select. Write a note on one. They are in the list by the contents, and open the right place, also on another device. Try them in a PDF and an audiobook. Another person doesn't see them.
+- [ ] **17.24 A word.** Double-click a word (hold it on a phone) and press **Meaning of**: its meanings appear, in English or Portuguese. In **What Browsy asks online**, turn off Wiktionary: asking says so. Turned on again, it takes a contact and **Remove** clears it.
+- [ ] **17.25 Shelves for everyone.** As an admin, **Books**, **Shelves**: make a shelf for everyone and put two books on it, one that another person can't open. That person sees the shelf with the other book, and can't change it.
+- [ ] **17.26 To a Kindle.** Set up e-mail in **Admin**, **Alerts**. In **Books**, **E-readers**, save your Kindle's address, and approve the sender on Amazon's site. Open a book and press the send button: it arrives on the Kindle in a few minutes.
+
+## After testing
+
+- File each failure as a GitHub issue, with the step number.
+- When a feature changed, update [FEATURES.md](FEATURES.md) and this guide in the same pull request.

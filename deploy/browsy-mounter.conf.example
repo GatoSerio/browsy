@@ -1,0 +1,40 @@
+# /etc/browsy-mounter.conf — the disks Browsy may mount and unmount.
+# Browsy can only name a disk listed here and ask for read-only, writable or
+# unmount; devices, folders and mount options all come from this file.
+# After editing: sudo browsy-mounter check && sudo systemctl restart browsy-mounter
+
+# Disks are mounted at <root>/<name>; the folder Browsy serves (docker-compose.yml).
+root /mnt/disks
+
+# Who may use the socket besides root: the user Browsy runs as (`user:` in
+# docker-compose.yml). Best Browsy's own user (host-setup.md, step 4:
+# `id -u browsy`), not your login user: every program a user runs could use
+# the helper. install-mounter.sh fills in the browsy user's ids if it exists.
+allow-uid 1000
+
+# The socket's group: the socket is root:<group>, mode 0660, so only that
+# group and root can open it (and the helper still answers only allow-uid
+# and root). Use Browsy's own group (`id -g browsy`). Without this line the
+# socket belongs to the allow-uid user instead, and the helper warns.
+socket-group 1000
+
+# Owner of files on disks without Unix owners (NTFS, exFAT, FAT): Browsy's
+# user and group, so it can write there.
+owner 1000:1000
+
+# One line per disk:  disk <name> uuid=<UUID> fs=<type> [modes=ro|ro,rw]
+#   name   the folder under root, and the disk's name in Browsy
+#   uuid   from `lsblk -o NAME,FSTYPE,LABEL,UUID` (or `sudo browsy-mounter check`,
+#          which lists plugged-in USB disks that aren't here yet, with their line)
+#   fs     required: the FSTYPE lsblk shows (ext4, ntfs, exfat, vfat, xfs, btrfs,
+#          hfsplus…). ntfs uses the kernel driver, then ntfs-3g; ntfs3 or ntfs-3g
+#          force one. A disk whose filesystem doesn't match is not mounted.
+#   modes  ro (default: never writable) or ro,rw. Always include ro: disks are
+#          mounted again read-only after a reboot, so modes=rw alone is refused.
+# Mac (HFS+) disks are always read-only: Linux can't write to them safely.
+# After a reboot or a replug, disks are mounted again read-only; make one
+# writable again in Browsy.
+#
+# disk media   uuid=1FDC8F255637B68D fs=ntfs  modes=ro,rw
+# disk backup  uuid=36185A4B185A0A6F fs=ext4  modes=ro,rw
+# disk old     uuid=D29A7C609A7C4351 fs=ntfs                # failing: read-only only

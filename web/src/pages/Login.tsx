@@ -1,0 +1,186 @@
+import { useState } from 'react'
+import { KeyRound } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
+import { api, ApiError } from '../api'
+import { Button, Field, Input, errorText } from '../components/ui'
+import { FullScreen } from '../App'
+import { cancelled, getPasskey, passkeysSupported } from '../lib/webauthn'
+
+export default function Login() {
+  const qc = useQueryClient()
+  const [params] = useSearchParams()
+  const canReset = useQuery({ queryKey: ['setup'], queryFn: api.setupNeeded }).data?.canReset ?? false
+  const [forgot, setForgot] = useState(false)
+  const [sent, setSent] = useState('')
+  const [username, setUsername] = useState(params.get('user') ?? '')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [needCode, setNeedCode] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api.login(username, password, needCode ? code : undefined)
+      await qc.resetQueries()
+    } catch (err) {
+      if (err instanceof ApiError && err.data.totpRequired) {
+        if (needCode) setError(errorText(err))
+        setNeedCode(true)
+        setCode('')
+      } else {
+        setError(errorText(err))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const passkey = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const begin = await api.passkeyLoginBegin()
+      const cred = await getPasskey(begin.options)
+      await api.passkeyLoginFinish(begin.id, cred)
+      await qc.resetQueries()
+    } catch (err) {
+      if (!cancelled(err)) setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (forgot)
+    return (
+      <FullScreen>
+        <form
+          className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            setError('')
+            try {
+              setSent((await api.forgotPassword(username)).message)
+            } catch (err) {
+              setError(errorText(err))
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          <div className="mb-2 flex items-center gap-3">
+            <img src="/icon.svg" alt="" className="h-10 w-10" />
+            <h1 className="text-2xl font-semibold">Forgot password</h1>
+          </div>
+          {sent ? (
+            <p className="text-sm text-slate-300">{sent.charAt(0).toUpperCase() + sent.slice(1)}. Check your email (and its spam folder); the link works for an hour.</p>
+          ) : (
+            <>
+              <p className="text-sm text-slate-400">Enter your username or email. If your account has an email address, a link to choose a new password is sent there.</p>
+              <Field label="Username or email">
+                <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="off" autoFocus required />
+              </Field>
+              {error && <p className="text-sm text-red-400">{error}</p>}
+              <Button type="submit" variant="primary" busy={busy} className="w-full">
+                Send link
+              </Button>
+            </>
+          )}
+          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setForgot(false), setSent(''), setError(''))}>
+            Back to login
+          </button>
+        </form>
+      </FullScreen>
+    )
+
+  return (
+    <FullScreen>
+      <form onSubmit={submit} method="post" action="/api/auth/login" className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+        <div className="mb-2 flex items-center gap-3">
+          <img src="/icon.svg" alt="" className="h-10 w-10" />
+          <h1 className="text-2xl font-semibold">Browsy</h1>
+        </div>
+        {!needCode ? (
+          <>
+            <Field label="Username">
+              <Input
+                id="username"
+                name="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Username"
+                autoFocus={!username}
+                required
+              />
+            </Field>
+            <Field label="Password">
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                placeholder="Password"
+                autoFocus={!!username}
+                required
+              />
+            </Field>
+          </>
+        ) : (
+          <Field label="Code from your authenticator app">
+            {/* Tells password managers which account the code is for. */}
+            <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
+            <Input
+              id="totp"
+              name="totp"
+              type="text"
+              placeholder="6-digit code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              autoFocus
+              required
+            />
+          </Field>
+        )}
+        {error && <p className="text-sm text-red-400">{error}</p>}
+        <Button type="submit" variant="primary" busy={busy} className="w-full">
+          {needCode ? 'Verify' : 'Log in'}
+        </Button>
+        {needCode && (
+          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setNeedCode(false), setCode(''), setPassword(''), setError(''))}>
+            Log in as someone else
+          </button>
+        )}
+        {!needCode && canReset && (
+          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setForgot(true), setError(''))}>
+            Forgot password?
+          </button>
+        )}
+        {!needCode && passkeysSupported() && (
+          <>
+            <div className="flex items-center gap-3 text-xs text-slate-500">
+              <span className="h-px flex-1 bg-slate-800" /> or <span className="h-px flex-1 bg-slate-800" />
+            </div>
+            <Button type="button" onClick={passkey} disabled={busy} className="w-full">
+              <KeyRound className="h-4 w-4" /> Log in with a passkey
+            </Button>
+          </>
+        )}
+      </form>
+    </FullScreen>
+  )
+}

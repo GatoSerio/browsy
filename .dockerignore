@@ -1,0 +1,6 @@
+.git
+data
+bin
+dev-disks
+web/node_modules
+web/dist

@@ -1,0 +1,152 @@
+# Modules
+
+A module is an optional part of Browsy: it comes in the image, but does nothing until it is turned on. Off, it has no routes, no background work, no tables and no menu entry.
+
+## Turning modules on
+
+List them in the compose file and restart:
+
+```yaml
+environment:
+  BROWSY_MODULES: books        # several: books,another
+```
+
+An unknown name, or a module that can't start, is logged and left off; the rest of Browsy works as usual. Turning a module off again keeps its data for when it comes back.
+
+| Module | What it is |
+|---|---|
+| `books` | A library of e-books (EPUB), audiobooks (M4B) and PDFs. See below. |
+
+## Books
+
+An admin opens **Books** and chooses the library's folders. The files stay where they are unless you [put them in order](#putting-files-in-order), and what is in them is only changed if you [put the details inside](#details-of-many-books).
+
+- **Details** come from the EPUB or M4B file itself. An `.opf` file next to the book wins over them: one with the book's own name, or `metadata.opf` (Calibre) when the folder holds one book. When a file says nothing, as most PDFs, they are guessed from a name like `Author - Title.pdf`. Details typed in Browsy win over all of these, and are kept in Browsy's database.
+- **One book, several files:** an EPUB, a PDF and an M4B with the same title and first author are one book. A second file of the same format is a book of its own.
+- **Access** is that of the files: people see the books they can open a file of, and only those files. Changing a book's details takes write access to all its files. The details are the same for everyone, so when files of one book are in folders of different people, each sees what the others typed.
+- **Shelves** are each person's own.
+- **Files that go away** (deleted, or moved out) take the book off the library, but its shelves and typed details are kept for 90 days in case it comes back. A file moved or renamed, in Browsy or outside it, stays the same book.
+
+### Going on where you were
+
+Opened from **Books**, an EPUB, PDF or audiobook remembers where you are on the server, for you alone: start on the computer and go on with the phone. The first page shows what you are in the middle of under **Continue**, straight to where you left, and under **New books** the last ones added. A book and its audiobook go on apart.
+
+One you reach the end of leaves **Continue**; **Mark as finished** does it by hand, and **Forget my place** starts it over. Opened from **Files** instead, the place is kept only in that browser. What you read on an e-reader isn't known here.
+
+### Finding details online
+
+In a book's window, **Edit details**, **Find online** looks it up by title and author, or by ISBN. **Compare** sets a result beside the book, field by field, cover included: the arrow takes one and pressing again puts it back. **Use all** takes everything and **Only what's missing** leaves what is there. **Other results** goes back to the list, so the cover can come from one and the description from another. Nothing is saved until you press **Save**, and everything can still be changed.
+
+Admins choose where it looks, in **Books**, **Library folders**, **What Browsy asks online**:
+
+| Source | At first | Good to know |
+| --- | --- | --- |
+| Open Library | on | Free and open. |
+| Google Books | on | Often refuses questions without a key. Make a free one in the Google Cloud console: turn on the Books API, then create an API key. |
+| Goodreads | off | It stopped giving programs access in 2020, so Browsy reads its web pages: one to three for each book you look up. **Its terms of use don't allow robots**, so turning it on is your choice. It may stop working, or refuse you, at any time. |
+| Apple Books | off | E-books, or audiobooks for a book that is only that. Set your country. Has no publisher or language. |
+| Audible | off | Audiobooks, with their narrator and series. Uses the service its own apps use, which isn't promised to others. Always asked by title: it has no ISBNs. |
+
+Only the title, author or ISBN you search for is sent, and only when you press **Search**. Browsy does the asking, covers too: your browser contacts none of them, though they see your server's address.
+
+### Putting files in order
+
+**Books**, **Put in order** is for admins. It lists where each file would go, and moves only the ones you leave ticked.
+
+- **New books.** Choose a folder to drop them in, such as `Books/_New`: it can be inside the library. Whatever you put there, from Browsy, a network share or another program, shows up here (within a minute on a network disk). The books can be read already; check their details, correct them if needed, and press **Move**. Nothing leaves the folder by itself.
+- **The whole library.** The same for the books already in it. If Calibre or another program manages these folders, don't use it: it would lose track of its files.
+
+A pattern says the folder and the name. At first it is:
+
+```
+<{author}/><{series}/><{seriesIndex}. >{title}< - {author}>< ({year})>
+```
+
+which gives `Arthur Conan Doyle/Sherlock Holmes/05. The Hound of the Baskervilles - Arthur Conan Doyle (1902).epub`. A `/` makes a folder, and what is between `<` and `>` is left out when the book doesn't say it. The fields are `{title}`, `{author}` (the first), `{authors}`, `{series}`, `{seriesIndex}`, `{year}`, `{language}`, `{publisher}` and `{isbn}`.
+
+- **Nothing is ever replaced.** When something has that name already, the file stays and the list says so: it may be the same book twice.
+- **What goes along:** files with the book's name (`Dune.jpg`, `Dune.opf`), and the `metadata.opf` and cover of a folder that held only that book, renamed after it. Shelves, details, places, favorites and links follow too. Folders left empty are removed, except ones someone has access to or shared.
+- **Access** follows the folder, so a move can change who may open a book. Those are marked, and not ticked at first.
+- A file changed in the last minute waits: it may still be arriving.
+- Each file stays in its own library folder; new books go to the one you choose. Between two disks a file is copied and checked, and the original goes to the trash.
+- There is no undo. Each move is in the activity log (**Admin**), with where the file was.
+
+### Duplicates
+
+**Books**, **Duplicates** is for admins. It shows, side by side, books that are there more than once:
+
+- **The same file** more than once. All but one are marked for the trash; **Keep one of each identical** does it for all of them.
+- **The same ISBN**, or the same title and author: other copies or editions. What they don't agree on is in blue, and nothing is marked until you choose.
+- **Almost the same title**, such as one with a subtitle.
+- **An e-book and an audiobook** whose titles differ a little: **Make them one book** joins them. No file changes.
+
+What goes, goes to the trash with its cover and details file, and can be restored from there. One file of each format always stays, and files said to be identical are compared to the last byte first. Shelves pass to the book that stays; so does each person's place when the files are identical, and otherwise only that they finished it. If the one that stays is in a folder fewer people can open, the page says so.
+
+**Not the same book** (or **Keep them all**) takes them off the list for good.
+
+### Details of many books
+
+**Books**, **Details** is for admins, and has three parts. Each lists what it would do first.
+
+- **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
+- **Save next to the books** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for EPUBs, PDFs and audiobooks, and other programs can read it. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
+- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. PDFs and audiobooks can't be written yet.
+
+Writing inside changes only the book's own details: the new file is checked, chapter by chapter, against the old one before it takes its place, and the old one is kept for 30 days among the file's versions (in **Files**). If it can't be kept, or the book is protected (DRM), nothing is written.
+
+### Reading
+
+An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling or page by page (two pages side by side on a wide screen), six colours or your own, the size and kind of the letters, the space between lines and their length. This is kept in each browser, as a phone and a computer want different sizes. Turn pages with the arrow keys, the wheel, a swipe, or a tap at the side.
+
+The place is kept by the text, not the page: changing the size, the way of reading or the device leaves you at the same words.
+
+- **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, where each can have a note. PDFs and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
+- **What a word means.** Double-click a word, or hold it on a phone, then press **Meaning of**. It is explained in English or Portuguese, from [Wiktionary](https://www.wiktionary.org). Nothing is sent until you press it, and then only that word, by the server. Admins can turn it off in **Books**, **Library folders**, **What Browsy asks online**. There they can also give a contact, a web or e-mail address, as Wiktionary limits programs without one more. It is empty at first: Browsy then says only its own name.
+
+### Shelves
+
+Everyone makes their own shelves, which nobody else sees. Admins can also make shelves **for everyone**, or show one of their own to everyone, and only admins change those. Each person sees on them only the books they can open in **Files**; a shelf with none of those doesn't show at all. Shelves for everyone are also on connected e-readers and in reading apps.
+
+### On a Kindle, by e-mail
+
+A Kindle takes EPUB and PDF books by e-mail. Browsy uses the mail server set in **Admin**, **Alerts**. Each person then saves their Kindle's address in **Books**, **E-readers**, and adds the address Browsy sends from to the approved senders on Amazon's site. A button next to each EPUB and PDF sends it. Details corrected in Browsy go along.
+
+- Amazon takes up to 50 MB, and many mail servers less (Gmail about 18 MB for a book). A bigger one isn't sent, and Browsy says so.
+- The book passes through your mail provider and Amazon.
+- As the mail goes out in the owner's name, people can only send to e-reader services (Kindle, PocketBook), up to 30 books a day. Admins may use any address.
+
+### On a Kobo or another e-reader
+
+1. On the e-reader, open its web browser (Kobo: More, Beta features, Web browser) and go to your Browsy address followed by `/kobo`. It shows a code.
+2. In Browsy, on a phone or computer, open **Books**, **E-readers**, type the code and press **Connect**.
+3. The e-reader now lists your books, to download the ones you want.
+
+- A Kobo gets EPUBs converted to its own format (KEPUB) as they are downloaded, by [kepubify](https://github.com/pgaskin/kepubify): faster page turns and progress by chapter. The file on the disk isn't changed. **Plain EPUB** isn't converted, nor are copy-protected books and ones that can't be.
+- Details changed in Browsy, and a cover chosen there, are written into the copy the e-reader downloads. PDFs go as they are.
+- The e-reader must be able to reach Browsy. One at home can't use a Tailscale address: it needs an address on your own network or a public one.
+- Lost it? Revoke it in **Account**, under app passwords. It only ever opened your books.
+
+### KOReader and other reading apps
+
+They use the OPDS catalog, at your Browsy address followed by `/m/books/opds`. **Books**, **E-readers** makes a password for it that opens only your books. An ordinary app password works too.
+
+Not there yet:
+
+- Kobo's own sync (books arriving by themselves).
+
+## Writing a module
+
+A module is a Go package plus, usually, a page in the web app. Adding one must not need changes in the rest of Browsy: if it does, `internal/module` is missing something.
+
+1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`).
+2. **One import** in `cmd/browsy/modules.go`.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `Home` it also adds something to Browsy’s first page.
+
+Rules:
+
+- Start every table's name with `<id>_`, and refer to `users(id)` with `ON DELETE CASCADE`.
+- Reach files, the index and people's access only through `Host`. `Files` and `Open` don't check anyone's access: filter with `Readable`, `CanRead` or `CanWrite` before showing what came from them. Write files only with `Save`, which keeps the old one as a version. Move files only with `Move`, and delete them only with `Trash`: they check access, never replace or destroy a file, and keep what belongs to it.
+- Work on files from strangers that could crash or never end belongs in a command (`Commands`): it runs in a process of its own, without Browsy's settings.
+- A module runs inside Browsy with all its rights. There is no sandbox: only compile in code you trust.
+
+The interface is new, and will change as the next modules need it. It is inside `internal/`, so modules can't live in another repository yet.

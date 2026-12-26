@@ -1,0 +1,130 @@
+import { qs, request } from '../../api'
+import type { Mark, Place, Progress, WordEntry } from '../../lib/place'
+
+export type Format = 'epub' | 'pdf' | 'm4b'
+export type BookFile = { disk: string; path: string; format: Format; size: number; mtime: number; narrator?: string; duration?: number; place?: Progress & { updated: number } }
+export type Book = {
+  id: number
+  title: string
+  authors: { id: number; name: string }[]
+  series?: string
+  seriesIndex?: number
+  year?: number
+  cover?: number // when a picture was chosen for it
+  files: BookFile[] // best for a cover first
+}
+export type BookDetail = Book & { language?: string; publisher?: string; description?: string; isbn?: string; edited: boolean; canEdit: boolean; shelves: number[] }
+export type BookEdit = { title: string; authors: string[]; series: string; seriesIndex: number; year: number; language: string; publisher: string; description: string; isbn: string; cover: string }
+// A book as an online source describes it.
+export type Found = { source: string; title: string; authors: string[]; series?: string; seriesIndex?: number; year?: number; language?: string; publisher?: string; description?: string; isbn?: string; narrator?: string; cover?: string; more?: string }
+export type Source = { id: string; name: string; on: boolean; region?: string; regions?: string[]; takesKey?: boolean; hasKey?: boolean; takesContact?: boolean; contact?: string }
+export type Counted = { id: number; name: string; books: number; shared?: boolean } // shared: a shelf everyone sees
+export type Mail = { address: string; from: string } // from: "" when e-mail isn't set up
+export type LibraryFolder = { id: number; disk: string; path: string; incoming?: boolean }
+export type MoveState = 'ready' | 'audience' | 'taken' | 'arriving' | 'denied'
+export type Move = { id: number; book: number; title: string; disk: string; from: string; toDisk: string; to: string; along: number; state: MoveState }
+export type TidyAsk = { pattern: string; incoming: boolean; folder: number }
+export type TidyPlan = { pattern: string; default: string; fields: string[]; folder: number; moves: Move[]; total: number; counts: Partial<Record<MoveState, number>>; inPlace: number }
+export type DoubleFile = {
+  id: number
+  book: number
+  title: string
+  authors: string[]
+  series?: string
+  seriesIndex?: number
+  year?: number
+  language?: string
+  publisher?: string
+  isbn?: string
+  edited?: boolean
+  cover?: number
+  disk: string
+  path: string
+  format: Format
+  size: number
+  mtime: number
+  narrator?: string
+  duration?: number
+  incoming?: boolean
+  same?: number // identical files share it
+  audience: number // files that the same people can open share it
+  locked?: boolean
+}
+export type Doubles = { why: 'identical' | 'isbn' | 'title' | 'similar'; files: DoubleFile[]; join?: boolean }
+// What writing a book's details to the disk would change.
+export type Written = { id: number; book: number; title: string; disk: string; path: string; to: string; changes: { field: string; from?: string; to?: string }[]; state: 'ready' | 'arriving' | 'denied'; stamp: string }
+export type Lacking = { id: number; title: string; authors: string[]; missing: string[] }
+export type Suggestion = { field: string; from?: string; to: string; seriesIndex?: number; source: string; missing: boolean }
+export type Status = { setUp: boolean; reading: boolean; todo: number; done: number; arrived: number }
+
+export type Reader = { name: string; ip: string; outside: boolean; sameNetwork: boolean }
+
+const at = '/api/m/books'
+const get = <T,>(p: string) => request<T>('GET', at + p)
+
+// A cover on offer, fetched by the server: the browser contacts nobody else.
+export const coverOnline = (id: string) => `${at}/lookup/cover?${qs({ id })}`
+export const currentCover = (id: number) => `${at}/books/${id}/cover`
+export const chosenCover = (b: Book) => `${at}/books/${b.id}/cover?v=${b.cover}`
+
+export const booksApi = {
+  lookup: (id: number, q: { title: string; author: string; isbn: string }) => request<{ results: Found[]; failed: { source: string; busy: boolean; key: boolean }[] }>('POST', `${at}/books/${id}/lookup`, q),
+  more: (id: string) => get<Found>(`/lookup/more?${qs({ id })}`),
+  lookupSources: () => get<string[]>('/lookup/sources'),
+  settings: () => get<Source[]>('/admin/settings'),
+  setSource: (id: string, v: { on?: boolean; region?: string; key?: string; contact?: string }) => request<Source[]>('PATCH', `${at}/admin/settings/${id}`, v),
+  list: (p: Record<string, string | undefined>) => get<{ books: Book[]; total: number }>(`/?${qs(p)}`),
+  book: (id: number) => get<BookDetail>(`/books/${id}`),
+  edit: (id: number, b: BookEdit) => request<BookDetail>('PATCH', `${at}/books/${id}`, b),
+  unedit: (id: number) => request<BookDetail>('DELETE', `${at}/books/${id}/edits`),
+  home: () => get<{ reading: Book[]; added: Book[] }>('/home'),
+  // keepalive: it is also sent as the page closes.
+  savePlace: (f: BookFile, p: Progress) =>
+    fetch(`${at}/places`, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'X-Browsy': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ disk: f.disk, path: f.path, ...p }) }),
+  bookmarks: (f: BookFile) => get<Mark[]>(`/bookmarks?${qs({ disk: f.disk, path: f.path })}`),
+  addBookmark: (f: BookFile, m: Place & { label: string }) => request<Mark[]>('POST', `${at}/bookmarks`, { disk: f.disk, path: f.path, ...m }),
+  noteBookmark: (id: number, note: string) => request<void>('PATCH', `${at}/bookmarks/${id}`, { note }),
+  removeBookmark: (id: number) => request<void>('DELETE', `${at}/bookmarks/${id}`),
+  word: (word: string, of: string | undefined, language: string) => get<WordEntry[]>(`/word?${qs({ word, of, in: language })}`),
+  mail: () => get<Mail>('/mail'),
+  setMail: (address: string) => request<Mail>('PUT', `${at}/mail`, { address }),
+  sendMail: (f: BookFile) => request<{ to: string }>('POST', `${at}/mail/send`, { disk: f.disk, path: f.path }),
+  finish: (id: number) => request<BookDetail>('PUT', `${at}/books/${id}/finished`),
+  forget: (id: number) => request<BookDetail>('DELETE', `${at}/books/${id}/place`),
+  status: () => get<Status>('/status'),
+  authors: () => get<Counted[]>('/authors'),
+  series: () => get<Counted[]>('/series'),
+  shelves: () => get<Counted[]>('/shelves'),
+  addShelf: (name: string, shared?: boolean) => request<Counted>('POST', `${at}/shelves`, { name, shared }),
+  changeShelf: (id: number, v: { name?: string; shared?: boolean }) => request('PATCH', `${at}/shelves/${id}`, v),
+  deleteShelf: (id: number) => request('DELETE', `${at}/shelves/${id}`),
+  shelve: (shelf: number, book: number, on: boolean) => request(on ? 'PUT' : 'DELETE', `${at}/shelves/${shelf}/books/${book}`),
+  checkReader: (code: string) => request<Reader>('POST', `${at}/devices/check`, { code }),
+  connectReader: (code: string) => request('POST', `${at}/devices/connect`, { code }),
+  readerPassword: (name: string) => request<{ username: string; password: string }>('POST', `${at}/devices/password`, { name }),
+  folders: () => get<LibraryFolder[]>('/admin/folders'),
+  addFolder: (disk: string, path: string, incoming = false) => request<LibraryFolder[]>('POST', `${at}/admin/folders`, { disk, path, incoming }),
+  tidyPlan: (a: TidyAsk) => get<TidyPlan>(`/admin/tidy?${qs({ pattern: a.pattern || undefined, incoming: a.incoming ? '1' : undefined, folder: a.folder ? String(a.folder) : undefined })}`),
+  tidyMove: (a: TidyAsk, moves: Move[]) => request<{ moved: number; failed: { id: number; error: string }[] }>('POST', `${at}/admin/tidy`, { ...a, moves: moves.map((m) => ({ id: m.id, toDisk: m.toDisk, to: m.to })) }),
+  doubles: () => get<{ groups: Doubles[]; total: number }>('/admin/duplicates'),
+  trashDoubles: (keep: number[], trash: number[]) => request('POST', `${at}/admin/duplicates/trash`, { keep, trash }),
+  joinDoubles: (books: number[]) => request('POST', `${at}/admin/duplicates/join`, { books }),
+  distinctDoubles: (books: number[]) => request('POST', `${at}/admin/duplicates/distinct`, { books }),
+  writePlan: (inside: boolean) => get<{ files: Written[]; total: number; others: number }>(`/admin/details${inside ? '?inside=1' : ''}`),
+  writeDetails: (inside: boolean, trashOpf: boolean, files: Written[]) =>
+    request<{ done: number; failed: { id: number; error: string }[] }>('POST', `${at}/admin/details`, { inside, trashOpf, files: files.map((f) => ({ id: f.id, stamp: f.stamp })) }),
+  lacking: () => get<Lacking[]>('/admin/lookup'),
+  lookupMany: (id: number) => request<{ changes: Suggestion[]; found: boolean; silent: boolean; failed: { source: string; busy: boolean }[] }>('POST', `${at}/admin/lookup/${id}`),
+  takeMany: (id: number, set: Record<string, string>, seriesIndex: number) => request('POST', `${at}/admin/lookup/${id}/take`, { set, seriesIndex }),
+  removeFolder: (id: number) => request<LibraryFolder[]>('DELETE', `${at}/admin/folders/${id}`),
+}
+
+export function hours(s: number) {
+  const m = Math.round(s / 60)
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+}
+
+export const started = (f: BookFile) => !!f.place && !f.place.finished && f.place.progress > 0
+// The file someone is in the middle of: the last one they opened.
+export const currentFile = (b: Book) => b.files.filter(started).sort((x, y) => y.place!.updated - x.place!.updated)[0] as BookFile | undefined
+export const leftOf = (f: BookFile) => (f.format === 'm4b' && f.duration ? `${hours(f.duration * (1 - f.place!.progress))} left` : `${Math.max(1, Math.floor(f.place!.progress * 100))}% read`)

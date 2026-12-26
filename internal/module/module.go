@@ -1,0 +1,249 @@
+// Package module is how optional parts of Browsy (a book library, later a
+// music server…) plug into it. A module is a Go package that registers
+// itself; it is compiled in, but does nothing until its ID is listed in
+// BROWSY_MODULES: no routes, no background work, no tables.
+//
+// A module reaches Browsy only through Host, so adding one doesn't change
+// the rest of the program. It runs inside Browsy with all of Browsy's own
+// rights: only compile in modules you trust. See docs/modules.md.
+package module
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"os/exec"
+	"regexp"
+	"sort"
+	"time"
+
+	"github.com/GatoSerio/browsy/internal/notify"
+	"github.com/go-chi/chi/v5"
+)
+
+// Module describes one module. ID is its name in BROWSY_MODULES, in its
+// routes (/api/m/<ID>) and in front of its tables (<ID>_…).
+type Module struct {
+	ID   string
+	Name string // shown to people
+	// Migrations holds NNNN_name.sql files at its top, applied in order the
+	// first time the module is on. May be nil.
+	Migrations fs.FS
+	// New starts the module: its tables are there. An error leaves it off;
+	// Browsy itself carries on.
+	New func(Host) (*Running, error)
+	// Commands are jobs run in a process of their own (see Command): work
+	// on files from strangers that could crash or never end.
+	Commands map[string]func() error
+}
+
+// Running is a module that is on. Every field may be nil.
+type Running struct {
+	// Routes adds routes under /api/m/<ID>, for people who are logged in.
+	Routes func(chi.Router)
+	// AdminRoutes adds routes under /api/m/<ID>/admin, for admins.
+	AdminRoutes func(chi.Router)
+	// DeviceRoutes adds routes under /m/<ID>, for e-readers and apps that
+	// can't use the web app. Nobody has logged in there: each handler asks
+	// Host.Device who it is. Only GET and HEAD: they have no protection
+	// against forged requests.
+	DeviceRoutes func(chi.Router)
+	// Shortcut is a short address that leads to /m/<ID>/, for typing on a
+	// device: "kobo" for /kobo. Add it to navigateFallbackDenylist in
+	// web/vite.config.ts.
+	Shortcut string
+	// Run works in the background until ctx ends. If it crashes, it is
+	// started again after a minute.
+	Run func(ctx context.Context)
+	// Moved is told that a file or folder was renamed or moved through
+	// Browsy, before the file index knows. Changes made outside Browsy only
+	// show in the index (Host.Files).
+	Moved func(fromDisk, from, toDisk, to string)
+}
+
+// User is the person making a request.
+type User struct {
+	ID    int64
+	Name  string
+	Admin bool
+}
+
+// File is a file in Browsy's index.
+type File struct {
+	Disk, Path  string
+	Size, MTime int64 // bytes, unix seconds
+}
+
+// Why Host.Save didn't replace a file.
+var (
+	ErrChanged   = errors.New("the file changed meanwhile")
+	ErrNoVersion = errors.New("the file as it was couldn't be kept")
+)
+
+// ErrMailTooBig is why Host.Mail didn't send.
+var ErrMailTooBig = notify.ErrTooBig
+
+// Attachment is a file sent by e-mail. Name is plain letters.
+type Attachment = notify.Attachment
+
+// Host is what Browsy offers a module.
+//
+// Folder, Readable, CanRead and CanWrite apply the person's access. Files
+// and Open don't, as they serve background work for nobody in particular:
+// what comes from them must be filtered before it is shown to anyone.
+type Host interface {
+	DB() *sql.DB
+	User(r *http.Request) User
+
+	// Readable is an SQL condition for the rows of a table with columns disk
+	// and path, under the alias f, that the person may read.
+	Readable(r *http.Request) (cond string, args []any, err error)
+	CanRead(r *http.Request, disk, path string) bool
+	CanWrite(r *http.Request, disk, path string) bool
+	// Folder checks that a folder exists and the person may read it, and
+	// returns its path as it is on the disk. If not, it has answered.
+	Folder(w http.ResponseWriter, r *http.Request, disk, path string) (string, bool)
+
+	// Files lists the indexed files inside a folder ("" for the whole disk)
+	// with one of the given extensions (".epub"), hidden ones left out.
+	Files(ctx context.Context, disk, dir string, exts []string) ([]File, error)
+	// IndexVersion changes whenever the index of a disk does.
+	IndexVersion(disk string) int64
+	// Open opens a regular file for reading. Links are refused.
+	Open(disk, path string) (*os.File, error)
+
+	// Look reads a folder again now, for one that can't tell of its changes
+	// by itself (a network disk).
+	Look(ctx context.Context, disk, dir string) error
+	// Move moves or renames one file as the person asking, making the
+	// folders it needs. What belongs to it in Browsy goes along. It never
+	// replaces a file (fs.ErrExist). Between disks the file is copied and
+	// the original goes to the trash.
+	Move(r *http.Request, disk, from, toDisk, to string) error
+	// Save writes a file as the person asking, all at once: nobody sees it
+	// half done. was nil makes a new one, and never replaces (fs.ErrExist).
+	// Else the file must still be as was says (ErrChanged), and is kept
+	// among its versions (ErrNoVersion if it can't be).
+	Save(r *http.Request, disk, path string, was *File, src io.Reader, size int64) error
+	// Trash moves one file to its disk's trash, as the person asking.
+	Trash(r *http.Request, disk, path string) error
+	// RemoveEmpty removes the folder dir if nothing is in it, and then the
+	// ones above it, up to but not including stop. Folders someone was given
+	// access to, or shared, stay.
+	RemoveEmpty(r *http.Request, disk, dir, stop string)
+	// Audience tells who can open or change what is in a folder, which need
+	// not exist yet: for two places where it differs, a file moved from one
+	// to the other is seen by other people.
+	Audience(ctx context.Context, disk, dir string) (string, error)
+
+	// Thumb answers with a file's small picture, if the person may read it.
+	Thumb(w http.ResponseWriter, r *http.Request, disk, path string)
+	// CacheDir is a folder for files that may go at any time.
+	CacheDir() (string, error)
+
+	// Device finds who a request to DeviceRoutes is from: an app password
+	// sent with it (HTTP Basic), or one kept by KeepDevice. Carry on with
+	// the writer and request it returns. If nobody, it has not answered.
+	Device(w http.ResponseWriter, r *http.Request) (http.ResponseWriter, *http.Request, bool)
+	// AskPassword answers 401, for apps that then send an app password.
+	AskPassword(w http.ResponseWriter)
+	// NewDevice makes the person an app password that opens only this
+	// module's DeviceRoutes. They see it, and can revoke it, in Account. If
+	// it can't (they must give their password again), it has answered.
+	NewDevice(w http.ResponseWriter, r *http.Request, name string) (password string, ok bool)
+	// KeepDevice makes the browser asking keep an app password from
+	// NewDevice, in a cookie.
+	KeepDevice(w http.ResponseWriter, r *http.Request, password string)
+	// From is the address a request comes from, its network (for limits on
+	// what strangers may start), and whether that is at home.
+	From(r *http.Request) (ip, network string, home bool)
+
+	// MailFrom is the address Browsy sends e-mail from; "" if an admin
+	// hasn't set it up.
+	MailFrom(ctx context.Context) string
+	// Mail sends one e-mail, with a file or nil. It waits until the mail
+	// server has it all. ErrMailTooBig if that server says so.
+	Mail(ctx context.Context, to, subject, body string, file *Attachment) error
+
+	Audit(r *http.Request, action, disk, path string, detail any)
+
+	JSON(w http.ResponseWriter, status int, v any)
+	Fail(w http.ResponseWriter, status int, msg string)
+	Error(w http.ResponseWriter, err error) // logs it and answers with its status
+	// Read reads a JSON body into v. If it can't, it has answered.
+	Read(w http.ResponseWriter, r *http.Request, v any) bool
+}
+
+var (
+	registry = map[string]Module{}
+	validID  = regexp.MustCompile(`^[a-z][a-z0-9]{1,30}$`)
+)
+
+// Register makes a module available. Call it from the package's init.
+func Register(m Module) {
+	if !validID.MatchString(m.ID) || m.New == nil {
+		panic("module: bad module " + m.ID)
+	}
+	if _, dup := registry[m.ID]; dup {
+		panic("module: registered twice: " + m.ID)
+	}
+	registry[m.ID] = m
+}
+
+// Get returns a registered module.
+func Get(id string) (Module, bool) { m, ok := registry[id]; return m, ok }
+
+// IDs lists the registered modules, sorted.
+func IDs() []string {
+	out := make([]string, 0, len(registry))
+	for id := range registry {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Command prepares one of a module's Commands to run as a process: this
+// same program, without its environment. The caller sets Stdin and Stdout.
+func Command(ctx context.Context, id, name string) (*exec.Cmd, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, self, "module", id, name)
+	cmd.Env = []string{} // it needs none of Browsy's settings and secrets
+	cmd.WaitDelay = 5 * time.Second
+	return cmd, nil
+}
+
+// RunCommand is the other side: it runs the command that args (os.Args)
+// name. ran is false if they don't name one.
+func RunCommand(args []string) (ran bool, err error) {
+	if len(args) != 4 || args[1] != "module" {
+		return false, nil
+	}
+	fn := registry[args[2]].Commands[args[3]]
+	if fn == nil {
+		return false, nil
+	}
+	return true, fn()
+}
+
+// Every calls fn now, and then each time d has passed or wake receives,
+// until ctx ends.
+func Every(ctx context.Context, d time.Duration, wake <-chan struct{}, fn func()) {
+	t := time.NewTicker(d)
+	defer t.Stop()
+	for ctx.Err() == nil {
+		fn()
+		select {
+		case <-ctx.Done():
+		case <-t.C:
+		case <-wake:
+		}
+	}
+}
