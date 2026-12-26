@@ -16,7 +16,7 @@ import { KindleHelp } from './ReadersDialog'
 import { usePlace } from './usePlace'
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-const FORMAT_LABEL = { epub: 'E-book (EPUB)', cbz: 'Comic (CBZ)', cbr: 'Comic (CBR)', pdf: 'PDF', m4b: 'Audiobook', mp3: 'Audiobook (MP3)' }
+const FORMAT_LABEL = { epub: 'E-book (EPUB)', azw3: 'E-book (AZW3)', mobi: 'E-book (MOBI)', cbz: 'Comic (CBZ)', cbr: 'Comic (CBR)', pdf: 'PDF', m4b: 'Audiobook', mp3: 'Audiobook (MP3)' }
 
 function languageName(code: string) {
   try {
@@ -117,6 +117,7 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
                       {FORMAT_LABEL[f.format]} <span className="text-slate-400">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
                     </p>
                     {started(f) && <p className="text-xs text-sky-300">{leftOf(f)}</p>}
+                    {f.protected && <p className="text-xs text-amber-200">Copy-protected: it opens only in the Kindle it was bought for</p>}
                     {f.place?.finished && <p className="text-xs text-slate-400">Finished</p>}
                     {f.narrator && <p className="truncate text-xs text-slate-400">Read by {f.narrator}</p>}
                     <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-xs text-slate-500 hover:text-sky-300" title={`Show in Files: ${f.disk}/${f.path}`}>
@@ -127,10 +128,12 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
                   <a href={downloadUrl(f)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title={f.folder ? 'Download as a zip' : 'Download'} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
                     <Download className="h-4 w-4" />
                   </a>
-                  <Button variant="primary" onClick={() => read(f)}>
-                    {isAudio(f) ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
-                    {started(f) ? 'Continue' : isAudio(f) ? 'Listen' : 'Read'}
-                  </Button>
+                  {!f.protected && (
+                    <Button variant="primary" onClick={() => read(f)}>
+                      {isAudio(f) ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+                      {started(f) ? 'Continue' : isAudio(f) ? 'Listen' : 'Read'}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -222,7 +225,7 @@ function OnShelves({ book }: { book: BookDetail }) {
   )
 }
 
-// Sends an EPUB or PDF to the person's Kindle, asking for its address the
+// Sends an e-book or PDF to the person's Kindle, asking for its address the
 // first time.
 function SendButton({ file }: { file: BookFile }) {
   const mail = useQuery({ queryKey: ['books', 'mail'], queryFn: booksApi.mail })
@@ -230,7 +233,7 @@ function SendButton({ file }: { file: BookFile }) {
   const toast = useToast()
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
-  if (!mail.data?.from || !['epub', 'pdf'].includes(file.format)) return null
+  if (!mail.data?.from || !['epub', 'pdf', 'azw3', 'mobi'].includes(file.format) || file.protected) return null
   const { address, from } = mail.data
   return (
     <IconButton

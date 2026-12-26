@@ -289,7 +289,7 @@ function Body({
       </div>
     )
   if (failed) return <NoPreview file={file} onDownload={onDownload} reason="Your browser can’t show this format." />
-  const reader = isEpub(file.name) ? EpubReader : isComic(file.name) || (place && /\.cbr$/i.test(file.name)) ? ComicReader : null
+  const reader = isEpub(file.name) || (place && /\.(azw3|mobi)$/i.test(file.name)) ? EpubReader : isComic(file.name) || (place && /\.cbr$/i.test(file.name)) ? ComicReader : null
   if (reader) {
     const Reader = reader
     return (

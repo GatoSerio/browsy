@@ -39,7 +39,7 @@ const (
 )
 
 // readable are the formats an e-reader opens: audiobooks aren't.
-var readable = []string{"epub", "cbz", "cbr", "pdf"}
+var readable = []string{"epub", "azw3", "mobi", "cbz", "cbr", "pdf"}
 
 type koboPage struct {
 	Tab, Title string
@@ -236,8 +236,8 @@ func (l *library) koboBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := koboPage{Title: b.Title, Book: b, Kobo: isKobo(r)}
+	p.EPUB = asEPUB(b.Files) >= 0
 	for _, f := range b.Files {
-		p.EPUB = p.EPUB || f.Format == "epub"
 		if f.Format != "epub" && slices.Contains(readable, f.Format) && !slices.Contains(p.Other, f.Format) {
 			p.Other = append(p.Other, f.Format)
 		}

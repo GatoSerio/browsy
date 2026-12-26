@@ -6,9 +6,10 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.21.0] - 2026-12-26
 
-Comics, and audiobooks in MP3, in the Books module.
+Comics, Kindle's formats, and audiobooks in MP3, in the Books module.
 
 - **Comics.** CBZ and CBR files in your library's folders are in **Books**, with their cover, series and number (from their `ComicInfo.xml`, or their name). They open in Browsy's comic reader, which now has bookmarks and keeps your page on any device.
+- **Kindle's formats.** AZW3 and MOBI files are in **Books** too, and open in the same reader as EPUBs, with their contents, links, bookmarks and your place. E-readers and a Kindle's e-mail address get them as EPUBs. Copy-protected ones are listed, but don't open.
 - **Audiobooks in MP3.** A folder of MP3s is one book, with a file for each chapter; its `CD1`, `CD2` folders are joined. The player goes from one to the next as if they were one recording: chapters, speed, sleep timer, bookmarks, and going on where you were, on any device. Downloads as one zip.
 - **All that Books does works with them:** put in order (a folder moves whole), duplicates, details online and in an `.opf`, shelves, reading apps. A Kobo gets comics too.
 - **Fix:** the length of some MP3s of variable quality was shown wrong.

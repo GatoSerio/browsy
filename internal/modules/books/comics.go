@@ -210,6 +210,11 @@ func (l *library) keepCover(z *zip.Reader, print string) (name string, err error
 	if err != nil {
 		return "", err
 	}
+	return l.saveCover(b, print)
+}
+
+// saveCover keeps a picture as a file's cover.
+func (l *library) saveCover(b []byte, print string) (name string, err error) {
 	if b, err = asCover(b); err != nil {
 		return "", err
 	}
@@ -236,7 +241,7 @@ func (l *library) keepCover(z *zip.Reader, print string) (name string, err error
 	return name, err
 }
 
-// showComicCover answers with the cover of a comic Browsy itself can't show.
+// showComicCover answers with the cover of a file Browsy itself can't show.
 func (l *library) showComicCover(w http.ResponseWriter, r *http.Request, f *fileInfo) {
 	var print string
 	if err := l.DB().QueryRowContext(r.Context(), `SELECT print FROM books_files WHERE disk = ? AND path = ?`, f.Disk, f.Path).Scan(&print); err != nil {
@@ -273,6 +278,17 @@ func (l *library) makeCover(ctx context.Context, f *fileInfo, print string) (str
 		return "", err
 	}
 	defer src.Close()
+	if isKindle(f.Format) {
+		st, err := src.Stat()
+		if err != nil {
+			return "", err
+		}
+		m, err := openMobi(src, st.Size())
+		if err != nil {
+			return "", err
+		}
+		return l.keepKindleCover(m, print)
+	}
 	z, zf, err := l.comic(ctx, src, true)
 	if err != nil {
 		return "", err
@@ -283,7 +299,7 @@ func (l *library) makeCover(ctx context.Context, f *fileInfo, print string) (str
 	return l.keepCover(z, print)
 }
 
-// forgetCovers removes covers of comics that aren't in the library any more.
+// forgetCovers removes covers of files that aren't in the library any more.
 func (l *library) forgetCovers(ctx context.Context) error {
 	dir, err := l.CacheDir()
 	if err != nil {
@@ -293,7 +309,7 @@ func (l *library) forgetCovers(ctx context.Context) error {
 	if err != nil || len(all) == 0 {
 		return err
 	}
-	rows, err := l.DB().QueryContext(ctx, `SELECT print FROM books_files WHERE format IN ('cbz', 'cbr')`)
+	rows, err := l.DB().QueryContext(ctx, `SELECT print FROM books_files WHERE format IN ('cbz', 'cbr', 'azw3', 'mobi')`)
 	if err != nil {
 		return err
 	}
@@ -335,14 +351,15 @@ func (l *library) showFileCover(w http.ResponseWriter, r *http.Request, f *fileI
 	}
 }
 
-// comicPages answers with a comic as a zip, for the reader.
+// comicPages answers with a comic as a zip, or a Kindle book as an EPUB, for
+// the reader.
 func (l *library) comicPages(w http.ResponseWriter, r *http.Request) {
 	_, f, ok := l.fileInfoAt(w, r)
 	if !ok {
 		return
 	}
-	if f.Format != "cbz" && f.Format != "cbr" {
-		l.Fail(w, http.StatusBadRequest, "that isn't a comic")
+	if f.Format != "cbz" && f.Format != "cbr" && !isKindle(f.Format) {
+		l.Fail(w, http.StatusBadRequest, "that isn't a comic, nor a Kindle book")
 		return
 	}
 	src, err := l.Open(f.Disk, f.Path)
@@ -351,15 +368,25 @@ func (l *library) comicPages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer src.Close()
-	_, z, err := l.comic(r.Context(), src, false)
+	kind := "application/zip"
+	var z *os.File
+	if isKindle(f.Format) {
+		kind = mimeTypes["epub"]
+		z, err = l.unmobi(r.Context(), src)
+	} else {
+		_, z, err = l.comic(r.Context(), src, false)
+	}
 	if err != nil {
 		if r.Context().Err() != nil {
 			return
 		}
-		slog.Warn("books: comic", "path", f.Path, "err", err)
-		msg := "this comic couldn't be opened: the file may be damaged"
-		if strings.Contains(err.Error(), errLocked.Error()) {
+		slog.Warn("books: not opened", "path", f.Path, "err", err)
+		msg := "this book couldn't be opened: the file may be damaged"
+		switch {
+		case strings.Contains(err.Error(), errLocked.Error()):
 			msg = "this comic is protected with a password"
+		case strings.Contains(err.Error(), errDRM.Error()):
+			msg = "this book is copy-protected: it opens only in the Kindle it was bought for"
 		}
 		l.Fail(w, http.StatusUnprocessableEntity, msg)
 		return
@@ -367,7 +394,7 @@ func (l *library) comicPages(w http.ResponseWriter, r *http.Request) {
 	if z != src {
 		defer z.Close()
 	}
-	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Type", kind)
 	w.Header().Set("Cache-Control", "private, no-cache")
 	http.ServeContent(w, r, "", time.Time{}, z)
 }

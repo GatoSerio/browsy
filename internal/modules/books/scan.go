@@ -24,9 +24,9 @@ import (
 
 // Formats, best first: the first one a book has gives it its cover and,
 // where files disagree, its details.
-var formats = []string{"epub", "cbz", "cbr", "pdf", "m4b", "mp3"}
+var formats = []string{"epub", "azw3", "mobi", "cbz", "cbr", "pdf", "m4b", "mp3"}
 
-var exts = []string{".epub", ".cbz", ".cbr", ".pdf", ".m4b", ".mp3", ".opf"}
+var exts = []string{".epub", ".azw3", ".mobi", ".cbz", ".cbr", ".pdf", ".m4b", ".mp3", ".opf"}
 
 const sidecarName = "metadata.opf"
 
@@ -483,6 +483,8 @@ func (l *library) read(ctx context.Context, f item, sidecar int64) (print string
 			own, err = readEPUB(r, f.Size)
 		case "m4b":
 			own, err = readM4B(r, f.Size)
+		case "azw3", "mobi":
+			own, more.Locked, err = l.readKindle(r, f.Size, print)
 		case "cbz", "cbr":
 			own, more.Rar, err = l.readComicFile(ctx, r, f.format, print)
 		case "mp3":

@@ -144,8 +144,11 @@ func (l *library) mailSend(w http.ResponseWriter, r *http.Request) {
 	case to == "":
 		l.Fail(w, http.StatusConflict, "say first where your e-reader takes books, in E-readers")
 		return
-	case i < 0 || b.Files[i].Format != "epub" && b.Files[i].Format != "pdf":
-		l.Fail(w, http.StatusBadRequest, "only EPUB and PDF books can be sent")
+	case i < 0 || !slices.Contains([]string{"epub", "pdf", "azw3", "mobi"}, b.Files[i].Format):
+		l.Fail(w, http.StatusBadRequest, "only EPUB, PDF, AZW3 and MOBI books can be sent")
+		return
+	case b.Files[i].Locked:
+		l.Fail(w, http.StatusBadRequest, "this book is copy-protected: it can't be sent")
 		return
 	}
 	// Someone who was an admin may have an address they can't have now.
@@ -163,6 +166,16 @@ func (l *library) mailSend(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 	format := b.Files[i].Format
+	if isKindle(format) { // Amazon takes EPUBs, but not its own old formats
+		e, err := l.unmobi(ctx, f)
+		if err != nil {
+			slog.Warn("books: not made into an EPUB", "path", path.Base(req.Path), "err", err)
+			l.Fail(w, http.StatusUnprocessableEntity, "this book couldn't be made into an EPUB, which is what Amazon takes")
+			return
+		}
+		defer e.Close()
+		f, format = e, "epub"
+	}
 	if format == "epub" && b.Edited {
 		if mine := l.detailed(ctx, b, f, req.Path); mine != nil {
 			defer mine.Close()

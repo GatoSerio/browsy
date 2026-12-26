@@ -384,6 +384,7 @@ Do these from outside the home network as well as from home.
 - [ ] **17.27 Comics.** Put a `.cbz` and a `.cbr` in the library: both show with their first page as cover. Open each from **Books**, turn some pages and bookmark one. On another device it opens at the same page. The Kobo lists them, and opens what it downloads.
 - [ ] **17.28 Audiobook in MP3.** Put a folder of MP3s in the library, better one with `CD1` and `CD2` inside: it is one book. **Listen**: at the end of a file the next starts by itself, and the chapters are in order. Jump 30 seconds over the end of one, bookmark a moment, and set the sleep timer to the end of the chapter. Close and **Continue**: the same place, also on another device. On a phone it goes on with the screen locked.
 - [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
+- [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
 
 ## After testing
 

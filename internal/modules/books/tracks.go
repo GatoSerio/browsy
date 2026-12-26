@@ -36,7 +36,8 @@ type track struct {
 
 // extra is what is known of a file besides its details.
 type extra struct {
-	Rar     bool    `json:"rar,omitempty"` // a comic, whatever its name says
+	Rar     bool    `json:"rar,omitempty"`    // a comic, whatever its name says
+	Locked  bool    `json:"locked,omitempty"` // a Kindle book that is copy-protected
 	Tracks  []track `json:"tracks,omitempty"`
 	Picture string  `json:"picture,omitempty"` // a folder's picture, or its track with one
 	Since   int64   `json:"since,omitempty"`   // when its tracks were first as they are now

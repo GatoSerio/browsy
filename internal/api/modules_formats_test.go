@@ -511,3 +511,143 @@ func TestBooksFormatsOnDevices(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBooksKindle(t *testing.T) {
+	limit, refuse := 0, false
+	port, got := mailServer(t, &limit, &refuse)
+	e := newEnvWith(t, func(c *config.Config) { c.Modules = []string{"books"} })
+	s := srvOf(e)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	lib := filepath.Join(e.disks, "media", "Livros")
+	sample := func(name string) []byte {
+		b, err := os.ReadFile("../modules/books/testdata/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	azw3 := sample("farol.azw3")
+	writeAt(t, filepath.Join(lib, "farol.azw3"), azw3)
+	writeAt(t, filepath.Join(lib, "old", "farol.mobi"), sample("farol.mobi"))
+	// Another, bought: its header says it is encrypted.
+	locked := bytes.ReplaceAll(bytes.Clone(azw3), []byte("O Farol & a Ilha"), []byte("O Fardo & a Ilha"))
+	locked[binary.BigEndian.Uint32(locked[78:])+13] = 2
+	writeAt(t, filepath.Join(lib, "bought.azw3"), locked)
+	writeAt(t, filepath.Join(lib, "Broken.mobi"), []byte("not a book"))
+	admin, ana := e.client(), e.client()
+	admin.ok("POST", "/api/setup", map[string]string{"username": "rita", "password": "a-long-password"}, 200)
+	admin.ok("POST", "/api/admin/users", map[string]any{"username": "ana", "password": "ana-password-1"}, 200)
+	ana.ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "ana-password-1"}, 200)
+	s.startModules(ctx)
+	s.Index.ScanDisk(ctx, "media")
+	admin.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Livros"}, 200)
+	soon(t, "books", func() bool { return len(admin.books("format=epub,azw3,mobi")) == 3 })
+	id := map[string]int64{}
+	for _, b := range admin.books("") {
+		id[b.Title] = b.ID
+	}
+	farol, fardo := id["O Farol & a Ilha"], id["O Fardo & a Ilha"]
+	if farol == 0 || fardo == 0 || id["Broken"] == 0 {
+		t.Fatal(id)
+	}
+	var b struct {
+		Files []struct {
+			Path, Format       string
+			Convert, Protected bool
+		}
+	}
+	json.Unmarshal(admin.ok("GET", fmt.Sprintf("/api/m/books/books/%d", farol), nil, 200), &b)
+	if len(b.Files) != 2 || b.Files[0].Format != "azw3" || !b.Files[0].Convert || b.Files[0].Protected {
+		t.Fatalf("%+v", b)
+	}
+	json.Unmarshal(admin.ok("GET", fmt.Sprintf("/api/m/books/books/%d", fardo), nil, 200), &b)
+	if len(b.Files) != 1 || !b.Files[0].Protected {
+		t.Fatalf("%+v", b)
+	}
+
+	// Read as an EPUB, and its cover.
+	q := func(p string) string { return url.Values{"disk": {"media"}, "path": {"Livros/" + p}}.Encode() }
+	text := func(b []byte) string {
+		t.Helper()
+		z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := ""
+		for _, f := range z.File {
+			if strings.HasSuffix(f.Name, "html") || strings.HasSuffix(f.Name, ".opf") {
+				r, _ := f.Open()
+				d, _ := io.ReadAll(r)
+				out += string(d)
+			}
+		}
+		return out
+	}
+	for _, p := range []string{"farol.azw3", "old/farol.mobi"} {
+		if s := text(admin.ok("GET", "/api/m/books/files/pages?"+q(p), nil, 200)); strings.Count(s, "a maré subia") != 90 {
+			t.Fatal(p)
+		}
+		ana.ok("GET", "/api/m/books/files/pages?"+q(p), nil, 404)
+	}
+	if b := string(admin.ok("GET", "/api/m/books/files/pages?"+q("bought.azw3"), nil, 422)); !strings.Contains(b, "copy-protected") {
+		t.Fatal(b)
+	}
+	admin.ok("GET", "/api/m/books/files/pages?"+q("Broken.mobi"), nil, 422)
+	for range 2 { // also after its cache is gone
+		if _, err := jpeg.Decode(bytes.NewReader(admin.ok("GET", "/api/m/books/files/cover?"+q("farol.azw3"), nil, 200))); err != nil {
+			t.Fatal(err)
+		}
+		os.RemoveAll(filepath.Join(s.Cfg.DataDir, "cache", "books"))
+	}
+
+	// On an e-reader: an EPUB made of it, with the details typed here.
+	admin.ok("PATCH", fmt.Sprintf("/api/m/books/books/%d", farol), map[string]any{"title": "O Farol Novo", "authors": []string{"Rita Exemplo"}}, 200)
+	var pw struct{ Username, Password string }
+	json.Unmarshal(admin.ok("POST", "/api/m/books/devices/password", map[string]string{"name": "Reader"}, 200), &pw)
+	auth := "Basic " + base64.StdEncoding.EncodeToString([]byte(pw.Username+":"+pw.Password))
+	get := func(want int, p string) []byte {
+		t.Helper()
+		c, b := e.client().do("GET", p, nil, "Authorization", auth)
+		if c != want {
+			t.Fatalf("%s: %d %s", p, c, b)
+		}
+		return b
+	}
+	at := fmt.Sprintf("/m/books/get/%d/", farol)
+	page := string(get(200, fmt.Sprintf("/m/books/book/%d", farol)))
+	for _, x := range []string{"epub/", "kepub/", "azw3/", "mobi/"} {
+		if !strings.Contains(page, `href="`+at+x) {
+			t.Fatal(x, page)
+		}
+	}
+	if s := text(get(200, at+"epub/x.epub")); !strings.Contains(s, "O Farol Novo") || strings.Count(s, "a maré subia") != 90 {
+		t.Fatal(s[:min(len(s), 2000)])
+	}
+	if s := text(get(200, at+"kepub/x.kepub.epub")); !strings.Contains(s, "koboSpan") {
+		t.Fatal("not for Kobo")
+	}
+	if !bytes.Equal(get(200, at+"azw3/x.azw3"), azw3) {
+		t.Fatal("not the file")
+	}
+	if p := string(get(200, fmt.Sprintf("/m/books/book/%d", fardo))); strings.Contains(p, "/epub/") || !strings.Contains(p, "Download AZW3") {
+		t.Fatal(p)
+	}
+	get(404, fmt.Sprintf("/m/books/get/%d/epub/x.epub", fardo))
+	if f := string(get(200, "/m/books/opds/books")); strings.Count(f, at+"epub/") != 1 || strings.Count(f, at+"kepub/") != 1 || strings.Contains(f, fmt.Sprintf("/get/%d/epub/", fardo)) {
+		t.Fatal(f)
+	}
+
+	// Amazon takes EPUBs only.
+	admin.ok("PUT", "/api/admin/alerts", map[string]any{"smtpHost": "127.0.0.1", "smtpPort": port, "mailFrom": "browsy@example.org"}, 200)
+	admin.ok("PUT", "/api/m/books/mail", map[string]string{"address": "rita@kindle.com"}, 200)
+	send := func(p string, want int) {
+		t.Helper()
+		admin.ok("POST", "/api/m/books/mail/send", map[string]string{"disk": "media", "path": "Livros/" + p}, want)
+	}
+	send("bought.azw3", 400)
+	send("old/farol.mobi", 200)
+	if m := <-got; !strings.Contains(m[1], "O Farol Novo - Rita Exemplo.epub") || !strings.Contains(m[1], "application/epub+zip") {
+		t.Fatal(m[1][:min(len(m[1]), 1000)])
+	}
+}

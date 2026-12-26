@@ -15,13 +15,14 @@ An unknown name, or a module that can't start, is logged and left off; the rest 
 
 | Module | What it is |
 |---|---|
-| `books` | A library of e-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). See below. |
+| `books` | A library of e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). See below. |
 
 ## Books
 
 An admin opens **Books** and chooses the library's folders. The files stay where they are unless you [put them in order](#putting-files-in-order), and what is in them is only changed if you [put the details inside](#details-of-many-books).
 
 - **Details** come from the EPUB or M4B file itself. An `.opf` file next to the book wins over them: one with the book's own name, or `metadata.opf` (Calibre) when the folder holds one book. When a file says nothing, as most PDFs, they are guessed from a name like `Author - Title.pdf`. Details typed in Browsy win over all of these, and are kept in Browsy's database.
+- **Kindle books** (AZW3, MOBI) are made into an EPUB as they are opened or sent, in a process of its own with limits; the file isn't changed and the EPUB isn't kept. Copy-protected ones, which is most of what Amazon sells, show with their details but can't be opened or converted. Newer or rarer kinds (KFX, `.azw`, `.prc`) aren't read.
 - **Comics** (CBZ, CBR) say their details in a `ComicInfo.xml` inside, which most comic programs write. Without one they are guessed from a name like `Saga 001 (2012).cbz`. A CBR is a RAR: Browsy unpacks it to read, in a process of its own with limits, and keeps only its cover. Ones with a password, in several parts, or made by RAR before version 2 don't open.
 - **Audiobooks in MP3.** All the MP3s in a folder are one book, and each is a chapter. Folders inside it called `CD1`, `Disc 2` or `Part 3` are part of it. The title is the album in their tags, or the folder's name. They play in the order of their track numbers, or of their names if some have none. An MP3 is a book by itself when it is directly in a folder of the library, alone in its folder, or in one where each names another album. As albums of music would be books too, don't choose a folder with music.
 - **One book, several files:** an EPUB, a PDF and an audiobook with the same title and first author are one book. A second file of the same format is a book of its own.
@@ -93,7 +94,7 @@ What goes, goes to the trash with its cover and details file, and can be restore
 
 - **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
 - **Save next to the books** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
-- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. PDFs, comics and audiobooks can't be written yet.
+- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. Kindle books, PDFs, comics and audiobooks can't be written yet.
 
 Writing inside changes only the book's own details: the new file is checked, chapter by chapter, against the old one before it takes its place, and the old one is kept for 30 days among the file's versions (in **Files**). If it can't be kept, or the book is protected (DRM), nothing is written.
 
@@ -112,7 +113,7 @@ Everyone makes their own shelves, which nobody else sees. Admins can also make s
 
 ### On a Kindle, by e-mail
 
-A Kindle takes EPUB and PDF books by e-mail. Browsy uses the mail server set in **Admin**, **Alerts**. Each person then saves their Kindle's address in **Books**, **E-readers**, and adds the address Browsy sends from to the approved senders on Amazon's site. A button next to each EPUB and PDF sends it. Details corrected in Browsy go along.
+A Kindle takes EPUB and PDF books by e-mail. AZW3 and MOBI books are sent as EPUBs, as Amazon wants them. Browsy uses the mail server set in **Admin**, **Alerts**. Each person then saves their Kindle's address in **Books**, **E-readers**, and adds the address Browsy sends from to the approved senders on Amazon's site. A button next to each EPUB and PDF sends it. Details corrected in Browsy go along.
 
 - Amazon takes up to 50 MB, and many mail servers less (Gmail about 18 MB for a book). A bigger one isn't sent, and Browsy says so.
 - The book passes through your mail provider and Amazon.
@@ -125,7 +126,7 @@ A Kindle takes EPUB and PDF books by e-mail. Browsy uses the mail server set in 
 3. The e-reader now lists your books, to download the ones you want.
 
 - A Kobo gets EPUBs converted to its own format (KEPUB) as they are downloaded, by [kepubify](https://github.com/pgaskin/kepubify): faster page turns and progress by chapter. The file on the disk isn't changed. **Plain EPUB** isn't converted, nor are copy-protected books and ones that can't be.
-- Details changed in Browsy, and a cover chosen there, are written into the copy the e-reader downloads. PDFs and comics (CBZ, CBR) go as they are.
+- Details changed in Browsy, and a cover chosen there, are written into the copy the e-reader downloads. So they are in the EPUB made from an AZW3 or MOBI; those files themselves, PDFs and comics (CBZ, CBR) go as they are.
 - The e-reader must be able to reach Browsy. One at home can't use a Tailscale address: it needs an address on your own network or a public one.
 - Lost it? Revoke it in **Account**, under app passwords. It only ever opened your books.
 
@@ -136,7 +137,7 @@ They use the OPDS catalog, at your Browsy address followed by `/m/books/opds`. *
 Not there yet:
 
 - Kobo's own sync (books arriving by themselves).
-- Kindle's formats (MOBI, AZW3).
+- Details inside AZW3 and MOBI files.
 
 ## Writing a module
 

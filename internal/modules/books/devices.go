@@ -227,7 +227,7 @@ func (l *library) cover(w http.ResponseWriter, r *http.Request) {
 	l.showCover(w, r, b)
 }
 
-var mimeTypes = map[string]string{"epub": "application/epub+zip", "kepub": "application/epub+zip", "pdf": "application/pdf", "m4b": "audio/mp4", "mp3": "audio/mpeg",
+var mimeTypes = map[string]string{"epub": "application/epub+zip", "azw3": "application/vnd.amazon.mobi8-ebook", "mobi": "application/x-mobipocket-ebook", "kepub": "application/epub+zip", "pdf": "application/pdf", "m4b": "audio/mp4", "mp3": "audio/mpeg",
 	"cbz": "application/vnd.comicbook+zip", "cbr": "application/vnd.comicbook-rar", "zip": "application/zip"}
 
 // asSent is the format a file goes out in: a folder of MP3s is a zip.
@@ -296,11 +296,13 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	format := chi.URLParam(r, "format")
-	from := format
-	if format == "kepub" {
-		from = "epub"
+	var i int
+	epub := format == "epub" || format == "kepub"
+	if epub {
+		i = asEPUB(b.Files)
+	} else {
+		i = slices.IndexFunc(b.Files, func(f fileInfo) bool { return f.Format == format })
 	}
-	i := slices.IndexFunc(b.Files, func(f fileInfo) bool { return f.Format == from })
 	if i < 0 {
 		http.NotFound(w, r)
 		return
@@ -337,10 +339,21 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Length", fmt.Sprint(size))
 		io.Copy(w, f)
 	}
-	changed := from == "epub" && b.Edited // the copy gets the details typed here
-	if r.Method == http.MethodHead && (changed || format == "kepub") {
+	changed := epub && b.Edited // the copy gets the details typed here
+	made := epub && isKindle(b.Files[i].Format)
+	if r.Method == http.MethodHead && (changed || made || format == "kepub") {
 		head(format)
 		return
+	}
+	if made {
+		e, err := l.unmobi(r.Context(), f)
+		if err != nil {
+			slog.Warn("books: not made into an EPUB", "path", b.Files[i].Path, "err", err)
+			http.Error(w, "This book couldn't be made into an EPUB. Try its own format.", http.StatusUnprocessableEntity)
+			return
+		}
+		defer e.Close()
+		f = e
 	}
 	if changed {
 		if mine := l.detailed(r.Context(), b, f, b.Files[i].Path); mine != nil {
@@ -351,7 +364,7 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if format != "kepub" {
-		if changed {
+		if changed || made {
 			send(f)
 			return
 		}

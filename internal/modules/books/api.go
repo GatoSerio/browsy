@@ -96,9 +96,10 @@ type fileInfo struct {
 
 // fileLook is what else the web app has to know to show a file.
 type fileLook struct {
-	Folder  bool   `json:"folder,omitempty"`  // a folder of MP3s
-	Picture string `json:"picture,omitempty"` // the file that has its picture, if another
-	Convert bool   `json:"convert,omitempty"` // a comic that only this module can open
+	Folder  bool   `json:"folder,omitempty"`    // a folder of MP3s
+	Picture string `json:"picture,omitempty"`   // the file that has its picture, if another
+	Convert bool   `json:"convert,omitempty"`   // one that only this module can open
+	Locked  bool   `json:"protected,omitempty"` // and it can't: it is copy-protected
 }
 
 func (e *extra) look(p, format string) (f fileLook) {
@@ -110,7 +111,7 @@ func (e *extra) look(p, format string) (f fileLook) {
 			f.Picture = path.Join(p, e.Tracks[0].Path)
 		}
 	}
-	f.Convert = e.Rar || format == "cbr"
+	f.Convert, f.Locked = e.Rar || format == "cbr" || isKindle(format), e.Locked
 	return f
 }
 

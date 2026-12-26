@@ -220,7 +220,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 
 Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 
-- A library of the e-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, and folders of MP3s) in the folders an admin chooses. The files stay where they are.
+- A library of the e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, and folders of MP3s) in the folders an admin chooses. The files stay where they are.
 - Title, authors, series, year, publisher, language, ISBN and description from the files (or Calibre's `metadata.opf`), corrected by hand or found online for everyone.
 - Details missing in many books looked up at once, and written next to each book (`.opf`) or inside the EPUBs, with the old file kept as a version.
 - Duplicates side by side: identical files, other editions, and an e-book and audiobook to join. What you don't keep goes to the trash.
@@ -232,7 +232,8 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - An audiobook that is a folder of MP3s plays as one recording, each file a chapter.
 - An e-book and its audiobook are one book, to read, listen to or download.
 - Everyone sees only the books they can open, and has shelves of their own. Admins can make shelves for everyone.
-- EPUBs and PDFs sent to a Kindle by e-mail, with one button.
+- E-books and PDFs sent to a Kindle by e-mail, with one button.
+- AZW3 and MOBI books (not copy-protected) open in Browsy's reader, and download as EPUBs on e-readers.
 - E-readers with a browser, such as Kobo: connected with a code, they list the books to download, converted to Kobo's format (KEPUB).
 - An OPDS catalog for KOReader and other reading apps.
 - E-readers and reading apps get a password that opens only the books, and can be revoked.

@@ -1,11 +1,12 @@
 import { qs, rawUrl, request, thumbUrl } from '../../api'
 import type { Mark, Place, Progress, WordEntry } from '../../lib/place'
 
-export type Format = 'epub' | 'cbz' | 'cbr' | 'pdf' | 'm4b' | 'mp3'
+export type Format = 'epub' | 'azw3' | 'mobi' | 'cbz' | 'cbr' | 'pdf' | 'm4b' | 'mp3'
 // folder: an audiobook of many MP3s, whose path is the folder's. picture:
-// the file that shows its cover, if another. convert: a comic (RAR) that
+// the file that shows its cover, if another. convert: a comic (RAR) or a
+// Kindle book that
 // the server opens for the reader.
-type Look = { folder?: boolean; picture?: string; convert?: boolean }
+type Look = { folder?: boolean; picture?: string; convert?: boolean; protected?: boolean }
 export type Track = { path: string; size: number; seconds: number; title?: string }
 export type BookFile = { disk: string; path: string; format: Format; size: number; mtime: number; narrator?: string; duration?: number; place?: Progress & { updated: number }; tracks?: Track[] } & Look
 export type Book = {
