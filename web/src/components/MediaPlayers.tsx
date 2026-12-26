@@ -8,7 +8,7 @@ import type { PlaceKeeper } from '../lib/place'
 import { clock, currentLine, lyricsFor, parseLRC, subtitlesFor, toVTT } from '../lib/subtitles'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import FileIcon from './FileIcon'
-import { ChapterBar, ChapterList, SleepMenu, SpeedControl, chapterAt, loadSpeed, setSleep, useChapters, useSleep, useSleepTimer } from './MediaExtras'
+import { ChapterBar, ChapterList, SleepMenu, SpeedControl, chapterAt, loadSpeed, setSleep, useChapters, useQuietAfter, useSleep, useSleepTimer } from './MediaExtras'
 import { cx } from './ui'
 
 const stem = (name: string) => name.replace(/\.[^.]+$/, '')
@@ -145,6 +145,7 @@ export function AudioPlayer({
   const path = joinPath(dir, file.name)
   const url = source.raw(path)
   const audio = useRef<HTMLAudioElement>(null)
+  useQuietAfter(audio)
   const tagsQ = useMusicTags(source.tags(path))
   const tags = tagsQ.data
   const [prefs, setPrefs] = useState(loadPrefs)
@@ -472,6 +473,7 @@ export function MusicDetails({ url, className }: { url: string; className?: stri
 export function VideoPlayer({ source, dir, files, file, poster, onFailed }: { source: FileSource; dir: string; files: Entry[]; file: Entry; poster: string; onFailed: () => void }) {
   const url = source.raw(joinPath(dir, file.name))
   const video = useRef<HTMLVideoElement>(null)
+  useQuietAfter(video)
   const [resumed, clearResumed] = useResume(video, url, 10 * 60)
   const chapters = useChapters(source.chapters(joinPath(dir, file.name)), file.name)
   const [time, setTime] = useState(0)
