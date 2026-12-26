@@ -398,7 +398,8 @@ Do these from outside the home network as well as from home.
 - [ ] **18.6 An app.** **Music**, **Apps**: make a password, and connect a Subsonic app with the address, your username and that password. Albums, covers, search, stars and playlists work. On mobile data with a lower quality set, songs still play and seek.
 - [ ] **18.7 The same queue.** Play some songs, pause, and open Browsy on another device: the bar shows the same song, stopped at the same place.
 - [ ] **18.8 Other programs.** Change a song's tags with a tagger, and add an album from another program: both show within seconds (on a network disk, within minutes, or after the app's **Scan**). A renamed song keeps its heart.
-- [ ] **18.9 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
+- [ ] **18.9 From Navidrome.** **Music**, the button beside **Apps**: give its address, and your username and password there. The numbers look right, and the songs listed as missing really aren't in Browsy. **Bring them**: plays, hearts and playlists are here. Do it again: nothing doubles.
+- [ ] **18.10 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
 
 ## After testing
 

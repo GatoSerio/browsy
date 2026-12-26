@@ -30,6 +30,21 @@ export type Status = { setUp: boolean; reading: boolean; todo: number; done: num
 export type Folder = { id: number; disk: string; path: string }
 export type MyFolder = Folder & { name: string; hidden: boolean }
 
+export type BringPlan = {
+  songs: number // there
+  found: number // of them, here
+  played: number
+  plays: number
+  starred: number
+  rated: number
+  albums: number
+  artists: number
+  playlists: { name: string; songs: number; found: number; state: 'new' | 'update' | 'same' | 'changed' }[]
+  missing: number
+  missingList: { title: string; artist: string; album: string; plays: number }[]
+}
+export type Bringing = { server: string; step: '' | 'reading' | 'ready' | 'failed'; read?: number; problem?: string; from?: string; username?: string; plan?: BringPlan }
+
 type Params = Record<string, string | number | boolean | undefined | (string | number)[]>
 function form(p: Params) {
   const sp = new URLSearchParams()
@@ -89,6 +104,10 @@ export const musicApi = {
     const body = form(id.length ? { id, currentIndex, position: Math.floor(seconds * 1000) } : {})
     return fetch(`${at}/rest/savePlayQueueByIndex`, { method: 'POST', credentials: 'same-origin', headers: { 'X-Browsy': '1' }, body, keepalive: closing && body.toString().length < 60_000 })
   },
+  bringing: () => request<Bringing>('GET', `${at}/bring`),
+  bring: (server: string, username: string, password: string) => request<Bringing>('POST', `${at}/bring`, { server, username, password }),
+  bringStop: () => request<Bringing>('DELETE', `${at}/bring`),
+  bringSave: () => request<BringPlan>('POST', `${at}/bring/save`),
   scan: () => post('startScan', {}),
   folders: () => request<Folder[]>('GET', `${at}/admin/folders`),
   addFolder: (disk: string, path: string) => request<Folder[]>('POST', `${at}/admin/folders`, { disk, path }),

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ListPlus, Pencil, Plus, Search, Settings2, Shuffle, Smartphone, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Import, ListPlus, Pencil, Plus, Search, Settings2, Shuffle, Smartphone, Trash2, Users } from 'lucide-react'
 import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
 import { Button, IconButton, Input, LoadError, Spinner, Waiting, cx, useDialogs } from '../../components/ui'
 import { fold } from '../../lib/fold'
 import { ALBUMS, SONGS, coverUrl, lasts, musicApi, type Song } from './api'
+import BringDialog from './BringDialog'
 import { AppsDialog, FoldersDialog } from './Dialogs'
 import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, SongList, Star, artistLink, playAnything, useRun, useStarred } from './parts'
 
@@ -43,17 +44,20 @@ export default function Music({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
   const [folders, setFolders] = useState(false)
   const [apps, setApps] = useState(false)
+  const [bring, setBring] = useState(false)
   const status = useQuery({ queryKey: ['music', 'status'], queryFn: musicApi.status, refetchInterval: (q) => (q.state.data?.reading ? 2000 : 30_000) })
   const qc = useQueryClient()
   const run = useRun()
   const reading = !!status.data?.reading
   const done = status.data?.done ?? 0
-  // What is found shows as it goes.
-  const batch = Math.floor(done / 200)
+  // What is found shows as it goes, some seconds apart.
+  const shown = useRef({ at: 0, reading: false })
   useEffect(() => {
-    if (status.data) qc.invalidateQueries({ queryKey: ['music'], predicate: (q) => q.queryKey[1] !== 'status' })
+    if (!status.data || (reading && shown.current.reading && Date.now() - shown.current.at < 6000)) return
+    shown.current = { at: Date.now(), reading }
+    qc.invalidateQueries({ queryKey: ['music'], predicate: (q) => q.queryKey[1] !== 'status' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reading, batch])
+  }, [reading, done])
 
   const p = (k: string) => params.get(k) ?? ''
   const view = p('view')
@@ -74,6 +78,11 @@ export default function Music({ user }: { user: User }) {
         <Button onClick={() => setApps(true)}>
           <Smartphone className="h-4 w-4" /> Apps
         </Button>
+        {status.data?.setUp && (
+          <IconButton label="Bring from another server" onClick={() => setBring(true)}>
+            <Import className="h-5 w-5" />
+          </IconButton>
+        )}
         <IconButton label="Music folders" onClick={() => setFolders(true)}>
           <Settings2 className="h-5 w-5" />
         </IconButton>
@@ -92,7 +101,7 @@ export default function Music({ user }: { user: User }) {
           </nav>
           {status.data?.setUp && (
             <>
-              <div className="relative min-w-0 flex-1 sm:max-w-sm sm:min-w-52">
+              <div className="relative min-w-36 flex-1 sm:max-w-sm sm:min-w-52">
                 <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-500" />
                 <Input type="search" aria-label="Search music" placeholder="Song, album or artist" value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
               </div>
@@ -102,7 +111,7 @@ export default function Music({ user }: { user: User }) {
             </>
           )}
           {reading && (
-            <span role="status" className="flex items-center gap-2 text-sm text-slate-400">
+            <span role="status" className="flex items-center gap-2 text-sm text-slate-400 max-sm:w-full">
               <Spinner className="h-4 w-4" />
               {status.data!.todo > 0 ? `Reading songs, ${done.toLocaleString()} of ${status.data!.todo.toLocaleString()}` : 'Looking for songs'}
             </span>
@@ -149,6 +158,7 @@ export default function Music({ user }: { user: User }) {
         )}
       </div>
       {folders && <FoldersDialog user={user} onClose={() => setFolders(false)} />}
+      {bring && <BringDialog user={user} onClose={() => setBring(false)} />}
       {apps && <AppsDialog user={user} onClose={() => setApps(false)} />}
     </div>
   )

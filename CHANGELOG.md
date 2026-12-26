@@ -4,6 +4,12 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.23.0] - 2026-12-26
+
+- **Bring your music from Navidrome**, or another Subsonic server: number of plays, favourites, ratings and playlists. In **Music**, the button at the top beside **Apps**. You see what would come, and which songs aren't in Browsy, before anything changes. Each person brings their own, and can do it again later: nothing is counted twice.
+- While the music is read for the first time, covers show as it goes, not only at the end.
+- **Fix:** on a phone, the search box and **Shuffle all** were on top of each other while songs were being read.
+
 ## [1.22.0] - 2026-12-26
 
 Your music, in Browsy and in any Subsonic app, and a player that stays with you.

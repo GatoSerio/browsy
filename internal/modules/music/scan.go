@@ -289,6 +289,7 @@ func (l *library) sync(ctx context.Context, folders []folder, touched map[place]
 	l.done.Store(0)
 	l.todo.Store(int64(len(jobs)))
 	defer l.todo.Store(0)
+	shown := time.Now()
 	for _, j := range jobs {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -297,6 +298,13 @@ func (l *library) sync(ctx context.Context, folders []folder, touched map[place]
 			return err
 		}
 		l.done.Add(1)
+		// A first reading can take long: covers show as it goes.
+		if time.Since(shown) > picturesEvery {
+			if err := l.pictures(ctx); err != nil {
+				return err
+			}
+			shown = time.Now()
+		}
 	}
 	return l.tidyUp(ctx)
 }
@@ -461,6 +469,8 @@ func (l *library) gone(ctx context.Context, tx *sql.Tx, at place, s stamp, x son
 	return 0, rows.Err()
 }
 
+const picturesEvery = 5 * time.Second
+
 // tidyUp finishes a sync.
 func (l *library) tidyUp(ctx context.Context) error {
 	// The new place of a song can show in the index before the old one goes:
@@ -497,17 +507,18 @@ func (l *library) tidyUp(ctx context.Context) error {
 			return err
 		}
 	}
-	for _, q := range []string{
-		`DELETE FROM music_songs WHERE missing_since < unixepoch() - ` + strconv.Itoa(int(keepMissing/time.Second)),
-		// An album's songs mostly have the same picture: apps fetch it once.
-		`UPDATE music_songs AS s SET art = x.first FROM (SELECT id, CASE WHEN picture = 0 THEN 0 ELSE min(id) OVER (PARTITION BY album_key, folder_id, picture, cover) END AS first
-			FROM music_songs WHERE missing_since IS NULL) AS x WHERE x.id = s.id AND s.art != x.first`,
-	} {
-		if _, err := l.DB().ExecContext(ctx, q); err != nil {
-			return err
-		}
+	if _, err := l.DB().ExecContext(ctx, `DELETE FROM music_songs WHERE missing_since < unixepoch() - `+strconv.Itoa(int(keepMissing/time.Second))); err != nil {
+		return err
 	}
-	return nil
+	return l.pictures(ctx)
+}
+
+// pictures says which song's picture each one shows. An album's songs mostly
+// have the same: apps fetch it once.
+func (l *library) pictures(ctx context.Context) error {
+	_, err := l.DB().ExecContext(ctx, `UPDATE music_songs AS s SET art = x.first FROM (SELECT id, CASE WHEN picture = 0 THEN 0 ELSE min(id) OVER (PARTITION BY album_key, folder_id, picture, cover) END AS first
+			FROM music_songs WHERE missing_since IS NULL) AS x WHERE x.id = s.id AND s.art != x.first`)
+	return err
 }
 
 // join gives the old song the new one's file, and what people did with the new one.

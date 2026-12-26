@@ -55,6 +55,7 @@ type library struct {
 	ffmpeg  string // "" if there is none
 	making  chan struct{}
 	playing nowPlaying
+	brings  brings
 }
 
 func start(h module.Host) (*module.Running, error) {

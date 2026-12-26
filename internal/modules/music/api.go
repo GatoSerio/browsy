@@ -20,6 +20,10 @@ func (l *library) routes(r chi.Router) {
 	r.Get("/folders", l.myFolders)
 	r.Put("/folders/{id}", l.showFolder)
 	r.Post("/apps", l.newApp)
+	r.Get("/bring", l.bringState)
+	r.Post("/bring", l.bringStart)
+	r.Post("/bring/save", l.bringSave)
+	r.Delete("/bring", l.bringStop)
 }
 
 func (l *library) adminRoutes(r chi.Router) {

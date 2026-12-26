@@ -161,6 +161,20 @@ In the player's full view, **Sound** has the same volume for all songs, songs th
 - Apps prove they know the password without sending it, which needs Browsy to be able to read it. So these passwords are kept encrypted, unlike the others, with a key in the file `apps.key` in Browsy's data folder. Back the two up together: without that file the apps need new passwords.
 - A song is sent as it is unless the app asks for less (on mobile data). Then Browsy converts it as it plays, a few at a time.
 
+### Coming from Navidrome
+
+**Bring from another server**, at the top of **Music**, reads what you have in Navidrome, or another server that speaks Subsonic, and shows what would come before it saves anything:
+
+- how many times you played each song, and when last. Not the day of each time, which the server doesn't tell;
+- your favourites (songs, albums, artists) and the ratings of songs;
+- your own playlists, in their order. A smart playlist comes with the songs it has now. They are only yours here, also those everyone saw there.
+
+A song is found by its title and artist, and its album or length, so the folders can be others. Those that aren't here are listed, those you played most first. Bring the music itself first, as what is missing is skipped.
+
+You can do it again, for example after using both for some days. Of two numbers of plays the larger stays, and a rating given in Browsy wins. A playlist that came before is brought up to date, unless you changed it here. A favourite you took out in Browsy comes back if it still is one there.
+
+Each person does it with their own username and password there, which is used once and not kept. An admin goes first, as only admins say which server it is. Nothing changes on the other server.
+
 ### Taggers and downloaders
 
 Programs that change tags or add songs can work on the same folders. On local disks what they do shows within seconds, even when they put the file's old date back. On network disks, or if something is missed, it shows when the program asks for a scan (`startScan`), or twice a day.
