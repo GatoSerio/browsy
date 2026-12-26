@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/GatoSerio/browsy/internal/config"
 	"github.com/GatoSerio/browsy/internal/modules/books"
@@ -46,6 +47,10 @@ func (k *koboShop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(k.init)
 		io.WriteString(w, `{"Resources":{"image_host":"https://kobo.example","store_home":"kobo.example/home"}}`)
 	case "/v1/library/sync":
+		if t := r.Header.Get("X-Kobo-Synctoken"); t != "" && !strings.HasPrefix(t, "shop.") {
+			w.WriteHeader(500)
+			return
+		}
 		w.Header().Set("x-kobo-synctoken", "shop.2")
 		io.WriteString(w, `[{"NewEntitlement":{"BookEntitlement":{"Id":"bought"}}}]`)
 	default:
@@ -88,7 +93,7 @@ func (k *tKobo) sync(lost bool) {
 	k.t.Helper()
 	k.kinds, k.pages = nil, 0
 	for {
-		res, b := k.do("GET", "/v1/library/sync?Filter=ALL", "", "X-Kobo-Synctoken", k.token, "Authorization", "Bearer theirs", "X-Forwarded-For", "192.0.2.1", "Cookie", "a=b")
+		res, b := k.do("GET", "/v1/library/sync?Filter=ALL", "", "X-Kobo-Synctoken", k.token, "Authorization", "Bearer theirs", "X-Forwarded-For", "192.0.2.1", "Cookie", "a=b", "User-Agent", "Mozilla/5.0 (Linux; U; Android 2.0; en-us;) AppleWebKit/538.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/538.1 (Kobo Touch 0388/4.38.21908)")
 		if res.StatusCode != 200 {
 			k.t.Fatal(res.StatusCode, string(b))
 		}
@@ -184,7 +189,10 @@ func TestBooksKoboSync(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	lib := filepath.Join(e.disks, "media", "Livros")
-	realEPUB(t, filepath.Join(lib, "maias.epub"), "Os Maias", "Eça de Queirós", nil)
+	realEPUB(t, filepath.Join(lib, "maias.epub"), "Os Maias", "Eça de Queirós", map[string]string{
+		"b.opf":        `<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Os Maias</dc:title><dc:creator>Eça de Queirós</dc:creator></metadata><manifest><item id="t" href="t.xhtml" media-type="application/xhtml+xml"/><item id="c" href="in/c%202.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="t"/><itemref idref="c"/></spine></package>`,
+		"in/c 2.xhtml": `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>Dois.</p></body></html>`,
+	})
 	realEPUB(t, filepath.Join(lib, "emma.epub"), "Emma", "Jane Austen", nil)
 	realEPUB(t, filepath.Join(lib, "Kid", "hobbit.epub"), "The Hobbit", "J.R.R. Tolkien", nil)
 	realEPUB(t, filepath.Join(lib, "drm.epub"), "Protected", "Shop", map[string]string{"META-INF/rights.xml": "<rights/>"})
@@ -244,6 +252,16 @@ func TestBooksKoboSync(t *testing.T) {
 	if res, _ := (&tKobo{t: t, at: e.ts.URL + "/kobosync/aaaa-aaaa"}).do("GET", "/v1/library/sync", ""); res.StatusCode != 401 {
 		t.Fatal(res.StatusCode)
 	}
+
+	// One that synced with another server before has a token Kobo fails on.
+	k.token = "OTHER.eyJhIjoxfQ=="
+	k.sync(false)
+	k.sync(false)
+	shop.set(func() {
+		if n := len(shop.asked); shop.last.Get("X-Kobo-Synctoken") != "shop.2" || n < 3 {
+			t.Fatal(shop.asked, shop.last)
+		}
+	})
 
 	// Nothing is on it until shelves are chosen; what was bought at Kobo is.
 	k.token = "shop.1"
@@ -340,7 +358,61 @@ func TestBooksKoboSync(t *testing.T) {
 	}
 
 	// Where she is, and collections: answered here for books from here.
+	place := func() string {
+		var b struct {
+			Files []struct {
+				Place *struct {
+					At             int64
+					Frac, Progress float64
+					Finished       bool
+				}
+			}
+		}
+		json.Unmarshal(ana.ok("GET", fmt.Sprintf("/api/m/books/books/%d", id["Os Maias"]), nil, 200), &b)
+		if b.Files[0].Place == nil {
+			return "none"
+		}
+		return fmt.Sprint(*b.Files[0].Place)
+	}
+	tell := func(status, when, bookmark string) {
+		t.Helper()
+		res, b := k.do("PUT", "/v1/library/"+maias+"/state", `{"ReadingStates":[{"EntitlementId":"`+maias+`","LastModified":"`+when+`","StatusInfo":{"LastModified":"`+when+`","Status":"`+status+`"},"Statistics":null,"CurrentBookmark":`+bookmark+`}]}`)
+		if res.StatusCode != 200 || !strings.Contains(string(b), `"RequestResult":"Success"`) {
+			t.Fatal(res.StatusCode, string(b))
+		}
+	}
+	at := func(percent, in int) string {
+		return fmt.Sprintf(`{"ProgressPercent":%d,"ContentSourceProgressPercent":%d,"Location":{"Source":"in/c 2.xhtml","Type":"KoboSpan","Value":"kobo.1.1"}}`, percent, in)
+	}
 	n := len(shop.asked)
+	for i, c := range []struct{ status, when, bookmark, want string }{
+		{"ReadyToRead", "2026-01-01T10:00:00Z", `{"ProgressPercent":0}`, "none"},
+		{"Reading", "2026-01-02T10:00:00Z", at(60, 25), "{1 0.25 0.6 false}"},
+		{"Reading", "2026-01-01T10:00:00Z", at(10, 5), "{1 0.25 0.6 false}"}, // older
+		{"Reading", "2026-01-03T10:00:00.0000000Z", at(70, 50), "{1 0.5 0.7 false}"},
+		{"Reading", "2026-01-04T10:00:00Z", `{"ProgressPercent":100}`, "{1 1 1 false}"},
+		{"Finished", "2026-01-05T10:00:00Z", `null`, "{0 0 1 true}"},
+		{"Reading", "2026-01-06T10:00:00Z", at(55, 10), "{1 0.1 0.55 false}"},  // again
+		{"Reading", "2999-01-06T10:00:00Z", at(56, 12), "{1 0.12 0.56 false}"}, // its clock is wrong
+	} {
+		if tell(c.status, c.when, c.bookmark); place() != c.want {
+			t.Fatal(i, place(), c.want)
+		}
+	}
+	if b := string(ana.ok("GET", "/api/m/books/home", nil, 200)); !strings.Contains(strings.Split(b, `"reading"`)[1], "Os Maias, II") {
+		t.Fatal(b)
+	}
+	// Read on in Browsy since: that stays.
+	ana.ok("PUT", "/api/m/books/places", map[string]any{"disk": "media", "path": "Livros/maias.epub", "at": 1, "frac": 0.9, "progress": 0.95}, 204)
+	if tell("Reading", "2026-01-07T10:00:00Z", at(56, 12)); place() != "{1 0.9 0.95 false}" {
+		t.Fatal(place())
+	}
+	// A shelf isn't a book, whatever its number.
+	for tag := range k.tags {
+		if res, _ := k.do("GET", "/v1/library/"+tag+"/metadata", ""); res.StatusCode != 404 {
+			t.Fatal(res.StatusCode)
+		}
+	}
 	if res, b := k.do("PUT", "/v1/library/"+maias+"/state", `{"ReadingStates":[{}]}`); res.StatusCode != 200 || !strings.Contains(string(b), `"RequestResult":"Success"`) {
 		t.Fatal(res.StatusCode, string(b))
 	}
@@ -368,6 +440,33 @@ func TestBooksKoboSync(t *testing.T) {
 	delete(k.books, maias)
 	k.sync(false)
 	k.has("Emma, Protected", "Family: Emma; To read: Emma, Protected", "ChangedTag")
+
+	// Her Kobos, and nobody else's.
+	devices := func(c *client) (out []struct {
+		ID, Synced      int64
+		Model, Firmware string
+		Books           int
+	}) {
+		json.Unmarshal(c.ok("GET", "/api/m/books/kobo/devices", nil, 200), &out)
+		return out
+	}
+	d := devices(ana)
+	if len(d) != 1 || d[0].Synced < time.Now().Unix()-60 || d[0].Model != "Libra 2" || d[0].Firmware != "4.38.21908" || d[0].Books != 2 {
+		t.Fatal(d)
+	}
+	admin.ok("DELETE", "/api/m/books/kobo/devices/"+itoa(d[0].ID), nil, 200)
+	if o := devices(admin); len(o) != 1 || o[0].Synced != 0 || len(devices(ana)) != 1 {
+		t.Fatal(o)
+	}
+	ana.ok("DELETE", "/api/m/books/kobo/devices/"+itoa(d[0].ID), nil, 200)
+	if len(devices(ana)) != 0 {
+		t.Fatal("still listed")
+	}
+	k.sync(false)
+	k.has("Emma, Protected", "Family: Emma; To read: Emma, Protected", "")
+	if len(devices(ana)) != 1 {
+		t.Fatal("it syncs, and isn't listed")
+	}
 
 	// Off a shelf it stays if another has it; off all, or deleted, it goes.
 	ana.ok("DELETE", fmt.Sprintf("/api/m/books/shelves/%s/books/%d", mine, id["Emma"]), nil, 200)

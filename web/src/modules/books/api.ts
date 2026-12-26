@@ -8,6 +8,7 @@ export type Format = 'epub' | 'azw3' | 'mobi' | 'cbz' | 'cbr' | 'pdf' | 'm4b' | 
 // the server opens for the reader.
 type Look = { folder?: boolean; picture?: string; convert?: boolean; protected?: boolean }
 export type Track = { path: string; size: number; seconds: number; title?: string }
+export type KoboDevice = { id: number; model?: string; firmware?: string; synced?: number; books: number }
 export type BookFile = { disk: string; path: string; format: Format; size: number; mtime: number; narrator?: string; duration?: number; place?: Progress & { updated: number }; tracks?: Track[] } & Look
 export type Book = {
   id: number
@@ -115,6 +116,8 @@ export const booksApi = {
   shelve: (shelf: number, book: number, on: boolean) => request(on ? 'PUT' : 'DELETE', `${at}/shelves/${shelf}/books/${book}`),
   checkReader: (code: string) => request<Reader>('POST', `${at}/devices/check`, { code }),
   connectReader: (code: string) => request('POST', `${at}/devices/connect`, { code }),
+  kobos: () => get<KoboDevice[]>('/kobo/devices'),
+  unlistKobo: (id: number) => request<KoboDevice[]>('DELETE', `${at}/kobo/devices/${id}`),
   koboShelves: () => get<number[]>('/kobo/shelves'),
   setKoboShelf: (id: number, on: boolean) => request<number[]>(on ? 'PUT' : 'DELETE', `${at}/kobo/shelves/${id}`),
   readerPassword: (name: string) => request<{ username: string; password: string }>('POST', `${at}/devices/password`, { name }),

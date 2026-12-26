@@ -47,6 +47,8 @@ func (l *library) routes(r chi.Router) {
 	r.Post("/devices/check", l.deviceCheck)
 	r.Post("/devices/connect", l.deviceConnect)
 	r.Post("/devices/password", l.devicePassword)
+	r.Get("/kobo/devices", l.koboDevices)
+	r.Delete("/kobo/devices/{id}", l.koboUnlist)
 	r.Get("/kobo/shelves", l.koboShelves)
 	r.Put("/kobo/shelves/{id}", l.koboShelfSet)
 	r.Delete("/kobo/shelves/{id}", l.koboShelfSet)

@@ -388,6 +388,7 @@ Do these from outside the home network as well as from home.
 - [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
 - [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
 - [ ] **17.31 Kobo sync.** In **Books**, **E-readers**, tick a shelf, press **Set up a Kobo** and put the line in the Kobo's file as it says. Press **Sync** on the Kobo: the shelf's books arrive with their covers, and open. The shelf is a collection. Take a book off the shelf and sync: it goes. Add another: it comes. A book bought in the Kobo shop still opens, and the shop still works.
+- [ ] **17.32 Reading on a Kobo.** Read some pages of a synced book on the Kobo, close it and press **Sync**. In Browsy the book shows how much is read, and **Read** opens it near that page. **E-readers** lists the Kobo, with the time of that sync.
 
 ## 18. Music (optional module)
 
