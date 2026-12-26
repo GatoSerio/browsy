@@ -78,6 +78,14 @@ func (s *Server) unsealPassword(sealed, hash string) (string, error) {
 	return string(pw), err
 }
 
+func (h moduleHost) Seal(secret, what string) (string, error) {
+	return h.s.sealPassword(secret, "module:"+h.id+":"+what)
+}
+
+func (h moduleHost) Unseal(sealed, what string) (string, error) {
+	return h.s.unsealPassword(sealed, "module:"+h.id+":"+what)
+}
+
 func (h moduleHost) App(w http.ResponseWriter, r *http.Request, name, password string, proof func(string) bool) (http.ResponseWriter, *http.Request, bool) {
 	u, ok := h.app(r, name, password, proof)
 	if !ok {

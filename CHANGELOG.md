@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.24.0] - 2026-12-26
+
+What you listened to, kept and shared as you like.
+
+- **Listening**, in **Music**: what plays now, what you played and when, in Browsy or in a music app, and what you played most. The list starts with this version.
+- **Only yours, unless you say so.** Each person can show it to the others. Nobody else sees it otherwise, not even admins, and nobody sees a song they can't open.
+- **ListenBrainz.** Give your token and what you play goes there. Without a connection it waits. If Navidrome sends it too, turn that off.
+
 ## [1.23.0] - 2026-12-26
 
 Books that arrive on your Kobo by themselves, and your plays and playlists from Navidrome.

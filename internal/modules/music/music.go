@@ -56,10 +56,12 @@ type library struct {
 	making  chan struct{}
 	playing nowPlaying
 	brings  brings
+	brainz  brainz
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: make(chan struct{}, 4)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: make(chan struct{}, 4),
+		brainz: brainz{wake: make(chan struct{}, 1), now: make(chan nowThere, 50)}}
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
 	if _, err := l.allFolders(context.Background()); err != nil {
 		return nil, err
@@ -71,7 +73,10 @@ func start(h module.Host) (*module.Running, error) {
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Touched:     l.touched,
-		Run:         func(ctx context.Context) { module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) }) },
+		Run: func(ctx context.Context) {
+			l.sendPlays(ctx)
+			module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) })
+		},
 	}, nil
 }
 

@@ -10,7 +10,8 @@ import { fold } from '../../lib/fold'
 import { ALBUMS, SONGS, coverUrl, lasts, musicApi, type Song } from './api'
 import BringDialog from './BringDialog'
 import { AppsDialog, FoldersDialog } from './Dialogs'
-import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, SongList, Star, artistLink, playAnything, useRun, useStarred } from './parts'
+import Listening from './Listening'
+import { AddToPlaylist, AlbumGrid, ArtistGrid, Empty, End, PlayBoth, Section, SongList, Star, artistLink, playAnything, useRun, useStarred } from './parts'
 
 const VIEWS = [
   ['', 'Albums'],
@@ -19,6 +20,7 @@ const VIEWS = [
   ['genres', 'Genres'],
   ['playlists', 'Playlists'],
   ['favourites', 'Favourites'],
+  ['listening', 'Listening'],
 ] as const
 const SORTS = [
   ['newest', 'Newest'],
@@ -153,6 +155,8 @@ export default function Music({ user }: { user: User }) {
           <Playlists user={user} onOpen={(id) => setParams({ playlist: id })} />
         ) : view === 'favourites' ? (
           <Favourites />
+        ) : view === 'listening' ? (
+          <Listening />
         ) : (
           <Albums sort={p('sort') || 'newest'} onSort={(sort) => setParams(sort === 'newest' ? {} : { sort }, { replace: true })} />
         )}
@@ -160,25 +164,6 @@ export default function Music({ user }: { user: User }) {
       {folders && <FoldersDialog user={user} onClose={() => setFolders(false)} />}
       {bring && <BringDialog user={user} onClose={() => setBring(false)} />}
       {apps && <AppsDialog user={user} onClose={() => setApps(false)} />}
-    </div>
-  )
-}
-
-const Empty = ({ children }: { children: ReactNode }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>
-
-// The next page loads as its end comes near.
-function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
-  const end = useRef<HTMLDivElement>(null)
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
-  useEffect(() => {
-    if (!end.current || !hasNextPage || isFetchingNextPage) return
-    const io = new IntersectionObserver((es) => es[0].isIntersecting && fetchNextPage(), { rootMargin: '800px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return (
-    <div ref={end} className="flex h-16 items-center justify-center">
-      {isFetchingNextPage && <Spinner />}
     </div>
   )
 }
@@ -272,15 +257,6 @@ function Genres() {
         </li>
       ))}
     </ul>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mb-8" aria-label={title}>
-      <h2 className="mb-3 text-sm font-medium tracking-wide text-slate-400 uppercase">{title}</h2>
-      {children}
-    </section>
   )
 }
 

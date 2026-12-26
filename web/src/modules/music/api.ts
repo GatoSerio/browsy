@@ -45,6 +45,17 @@ export type BringPlan = {
 }
 export type Bringing = { server: string; step: '' | 'reading' | 'ready' | 'failed'; read?: number; problem?: string; from?: string; username?: string; plan?: BringPlan }
 
+type Person = { id: number; name: string }
+export type Listening = {
+  me: number
+  now: { person: Person; app: string; since: number; song: Song }[]
+  people: Person[] // the others who show what they listen to
+  shown: boolean
+  listenbrainz: { name: string; problem: string; waiting: number }
+}
+export type Played = { at: number; app: string; title: string; artist: string; album: string; song?: Song }
+export type Most = { plays: number; seconds: number; songs: { plays: number; song: Song }[]; artists: { id: string; name: string; plays: number }[] }
+
 type Params = Record<string, string | number | boolean | undefined | (string | number)[]>
 function form(p: Params) {
   const sp = new URLSearchParams()
@@ -82,7 +93,7 @@ export const musicApi = {
   },
   random: async (genre?: string) => (await get<{ randomSongs: { song?: Song[] } }>('getRandomSongs', { size: 500, genre })).randomSongs.song ?? [],
   star: (id: string, on: boolean) => post(on ? 'star' : 'unstar', { id }),
-  scrobble: (id: string, submission: boolean) => post('scrobble', { id, submission }),
+  scrobble: (id: string, submission: boolean) => post('scrobble', { id, submission, c: 'Browsy' }),
   playlists: async () => (await get<{ playlists: { playlist?: Playlist[] } }>('getPlaylists')).playlists.playlist ?? [],
   playlist: async (id: string) => (await get<{ playlist: Playlist }>('getPlaylist', { id })).playlist,
   createPlaylist: async (name: string, songId: string[] = []) => (await post<{ playlist: Playlist }>('createPlaylist', { name, songId })).playlist,
@@ -108,6 +119,13 @@ export const musicApi = {
   bring: (server: string, username: string, password: string) => request<Bringing>('POST', `${at}/bring`, { server, username, password }),
   bringStop: () => request<Bringing>('DELETE', `${at}/bring`),
   bringSave: () => request<BringPlan>('POST', `${at}/bring/save`),
+  listening: () => request<Listening>('GET', `${at}/listening`),
+  showListening: (shown: boolean) => request<Listening>('PUT', `${at}/listening`, { shown }),
+  plays: (person?: number, before = '') => request<{ plays: Played[]; next: string }>('GET', `${at}/plays?${form({ person, before })}`),
+  forgetPlays: () => request<Listening>('DELETE', `${at}/plays`),
+  most: (person: number | undefined, days: number) => request<Most>('GET', `${at}/most?${form({ person, days })}`),
+  brainz: (token: string) => request<Listening>('PUT', `${at}/listenbrainz`, { token }),
+  brainzStop: () => request<Listening>('DELETE', `${at}/listenbrainz`),
   scan: () => post('startScan', {}),
   folders: () => request<Folder[]>('GET', `${at}/admin/folders`),
   addFolder: (disk: string, path: string) => request<Folder[]>('POST', `${at}/admin/folders`, { disk, path }),

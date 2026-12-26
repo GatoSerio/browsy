@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Disc3, Download, EllipsisVertical, Heart, ListEnd, ListPlus, ListStart, Play, Plus, Shuffle, User as Person } from 'lucide-react'
@@ -269,6 +269,34 @@ export function AddToPlaylist({ songs, onClose }: { songs: Song[]; onClose: () =
         </Button>
       </form>
     </Modal>
+  )
+}
+
+export const Empty = ({ children }: { children: ReactNode }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>
+
+// The next page loads as its end comes near.
+export function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
+  const end = useRef<HTMLDivElement>(null)
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
+  useEffect(() => {
+    if (!end.current || !hasNextPage || isFetchingNextPage) return
+    const io = new IntersectionObserver((es) => es[0].isIntersecting && fetchNextPage(), { rootMargin: '800px' })
+    io.observe(end.current)
+    return () => io.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  return (
+    <div ref={end} className="flex h-16 items-center justify-center">
+      {isFetchingNextPage && <Spinner />}
+    </div>
+  )
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-8" aria-label={title}>
+      <h2 className="mb-3 text-sm font-medium tracking-wide text-slate-400 uppercase">{title}</h2>
+      {children}
+    </section>
   )
 }
 

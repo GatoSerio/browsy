@@ -179,6 +179,15 @@ In the player's full view, **Sound** has the same volume for all songs, songs th
 - Apps prove they know the password without sending it, which needs Browsy to be able to read it. So these passwords are kept encrypted, unlike the others, with a key in the file `apps.key` in Browsy's data folder. Back the two up together: without that file the apps need new passwords.
 - A song is sent as it is unless the app asks for less (on mobile data). Then Browsy converts it as it plays, a few at a time.
 
+### What you listened to
+
+**Music**, **Listening** shows what plays now, what you played and when, and what you played most. A song counts when half of it was heard, or 4 minutes, in Browsy; a music app decides for itself.
+
+- It is yours alone. **Sharing and ListenBrainz** there has a choice to show it to the others, what you played before included. They see only the songs they can open. Admins see no more than anyone else in Browsy, but whoever runs the server can read its database.
+- The list starts with version 1.24.0: plays from before, or brought from Navidrome, are only numbers. It stays until you press **Forget what I listened to**, which leaves those numbers.
+- With your token from [listenbrainz.org](https://listenbrainz.org/settings/), what you play from then on goes there: the song's title, artist, album, length, number and ISRC, when you played it, and the app's name. Diaries there are public. What can't go waits, and goes later. The token is kept encrypted, with the key in `apps.key`.
+- If Navidrome or another program sends your plays there too, turn that off, or they count twice.
+
 ### Coming from Navidrome
 
 **Bring from another server**, at the top of **Music**, reads what you have in Navidrome, or another server that speaks Subsonic, and shows what would come before it saves anything:
@@ -199,7 +208,7 @@ Programs that change tags or add songs can work on the same folders. On local di
 
 If they connect to Navidrome or another Subsonic server, for a scan, playlists or play counts, give them Browsy's address and a password from **Apps**. They do what the person it belongs to can do. A program that uses Navidrome's own interface or its database won't work.
 
-Not there yet: podcasts, internet radio, sharing from the apps, biographies and pictures of artists from the internet, and sending plays to Last.fm or ListenBrainz.
+Not there yet: podcasts, internet radio, sharing from the apps, biographies and pictures of artists from the internet, and sending plays to Last.fm.
 
 ## Writing a module
 

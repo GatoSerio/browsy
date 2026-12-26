@@ -177,6 +177,12 @@ type Host interface {
 	// Carry on with the writer and request it returns. If nobody, it has not
 	// answered.
 	App(w http.ResponseWriter, r *http.Request, name, password string, proof func(password string) bool) (http.ResponseWriter, *http.Request, bool)
+	// Seal makes a secret the module must read back (a token for another
+	// service) safe to keep in its tables: a copy of the database alone
+	// doesn't give it away. Unseal reads it, with the same words for what it
+	// is; it fails if the key was lost.
+	Seal(secret, what string) (string, error)
+	Unseal(sealed, what string) (string, error)
 	// KeepDevice makes the browser asking keep an app password from
 	// NewDevice, in a cookie.
 	KeepDevice(w http.ResponseWriter, r *http.Request, password string)

@@ -179,17 +179,43 @@ func (c *call) scrobble() (obj, error) {
 		return nil, err
 	}
 	now := time.Now()
+	app := clean(c.q.Get("c"), 60)
 	if c.q.Get("submission") == "false" {
-		c.playing.set(c.user.ID, c.q.Get("c"), ids[len(ids)-1], now)
+		song := ids[len(ids)-1]
+		var seconds float64
+		if err := c.DB().QueryRowContext(c.r.Context(), `SELECT duration FROM music_songs WHERE id = ?`, song).Scan(&seconds); err != nil {
+			return nil, err
+		}
+		c.playing.set(c.user.ID, app, playingSong{song, now, time.Duration(seconds * float64(time.Second))})
+		select {
+		case c.brainz.now <- nowThere{c.user.ID, song}:
+		default: // it isn't keeping up, and this is of no use later
+		}
 		return nil, nil
 	}
+	defer c.sendSoon()
 	return nil, c.change(func(tx *sql.Tx) error {
+	plays:
 		for i, n := range ids {
-			at := now.Unix()
+			at, told := now.Unix(), false
 			if times := c.q["time"]; i < len(times) { // apps that were offline tell when
 				if ms, err := strconv.ParseInt(times[i], 10, 64); err == nil && ms > 0 && ms/1000 < at {
-					at = ms / 1000
+					at, told = ms/1000, true
 				}
+			}
+			for tries := 1; ; tries++ {
+				res, err := tx.Exec(`INSERT OR IGNORE INTO music_plays(user_id, song_id, at, app, title, artist, album) SELECT ?, id, ?, ?, title, artist, album FROM music_songs WHERE id = ?`,
+					c.user.ID, at, app, n)
+				if err != nil {
+					return err
+				}
+				if new, _ := res.RowsAffected(); new > 0 {
+					break
+				}
+				if told || tries == 50 { // the same play again (the app missed the answer), or the song is gone
+					continue plays
+				}
+				at-- // several at once from an app that doesn't tell when
 			}
 			if _, err := tx.Exec(`INSERT INTO music_marks(user_id, song_id, plays, played) VALUES (?, ?, 1, ?)
 				ON CONFLICT(user_id, song_id) DO UPDATE SET plays = plays + 1, played = max(coalesce(played, 0), excluded.played)`, c.user.ID, n, at); err != nil {
@@ -207,11 +233,12 @@ type nowPlaying struct {
 }
 
 type playingSong struct {
-	song int64
-	at   time.Time
+	song  int64
+	at    time.Time
+	lasts time.Duration
 }
 
-func (p *nowPlaying) set(user int64, app string, song int64, at time.Time) {
+func (p *nowPlaying) set(user int64, app string, s playingSong) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.by == nil {
@@ -220,31 +247,35 @@ func (p *nowPlaying) set(user int64, app string, song int64, at time.Time) {
 	if p.by[user] == nil || len(p.by[user]) > 20 {
 		p.by[user] = map[string]playingSong{}
 	}
-	p.by[user][clean(app, 60)] = playingSong{song, at}
+	p.by[user][app] = s
 }
 
-// getNowPlaying tells what the person's own apps play, not other people's.
-func (c *call) getNowPlaying() (obj, error) {
-	c.playing.mu.Lock()
-	now := map[string]playingSong{}
-	for app, p := range c.playing.by[c.user.ID] {
-		if time.Since(p.at) < 10*time.Minute {
-			now[app] = p
+// of is what someone's apps play. None says when it stops: a song is over
+// when its time has passed, and a little for a pause.
+func (p *nowPlaying) of(user int64) map[string]playingSong {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := map[string]playingSong{}
+	for app, s := range p.by[user] {
+		if time.Since(s.at) < s.lasts+time.Minute {
+			out[app] = s
 		}
 	}
-	c.playing.mu.Unlock()
+	return out
+}
+
+// getNowPlaying tells what the person plays, and those who show it.
+func (c *call) getNowPlaying() (obj, error) {
+	now, err := c.now()
+	if err != nil {
+		return nil, err
+	}
 	out := []obj{}
-	n := 0
-	for app, p := range now {
-		s, err := c.songs(`f.id = ?`, ``, p.song)
-		if err != nil {
-			return nil, err
-		}
-		if len(s) > 0 {
-			n++
-			s[0]["username"], s[0]["playerName"], s[0]["playerId"], s[0]["minutesAgo"] = c.user.Name, app, n, int(time.Since(p.at).Minutes())
-			out = append(out, s[0])
-		}
+	for i, x := range now {
+		s := x["song"].(obj)
+		s["username"], s["playerName"], s["playerId"] = x["person"].(person).Name, x["app"], i+1
+		s["minutesAgo"] = (time.Now().Unix() - x["since"].(int64)) / 60
+		out = append(out, s)
 	}
 	return obj{"nowPlaying": obj{"entry": out}}, nil
 }

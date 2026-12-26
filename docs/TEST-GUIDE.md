@@ -401,6 +401,8 @@ Do these from outside the home network as well as from home.
 - [ ] **18.8 Other programs.** Change a song's tags with a tagger, and add an album from another program: both show within seconds (on a network disk, within minutes, or after the app's **Scan**). A renamed song keeps its heart.
 - [ ] **18.9 From Navidrome.** **Music**, the button beside **Apps**: give its address, and your username and password there. The numbers look right, and the songs listed as missing really aren't in Browsy. **Bring them**: plays, hearts and playlists are here. Do it again: nothing doubles.
 - [ ] **18.10 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
+- [ ] **18.11 What you listened to.** Hear half of a song in Browsy, and one in a music app: **Music**, **Listening** shows both, with the time and the app. Another person doesn't see it, an admin neither, until you tick it in **Sharing and ListenBrainz**; then they see only the songs they can open.
+- [ ] **18.12 ListenBrainz.** Give your token there. A song shows on your ListenBrainz page as playing, and as played after half of it. Take the server off the internet, play two songs, and connect it again: they arrive within some minutes.
 
 ## After testing
 

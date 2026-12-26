@@ -24,6 +24,13 @@ func (l *library) routes(r chi.Router) {
 	r.Post("/bring", l.bringStart)
 	r.Post("/bring/save", l.bringSave)
 	r.Delete("/bring", l.bringStop)
+	r.Get("/listening", l.listening)
+	r.Put("/listening", l.showListening)
+	r.Get("/plays", l.plays)
+	r.Delete("/plays", l.forgetPlays)
+	r.Get("/most", l.mostPlayed)
+	r.Put("/listenbrainz", l.brainzConnect)
+	r.Delete("/listenbrainz", l.brainzDisconnect)
 }
 
 func (l *library) adminRoutes(r chi.Router) {
