@@ -23,7 +23,9 @@ export function Cover({ book, large }: { book: Book; large?: boolean }) {
           loading="lazy"
           decoding="async"
           onError={() => setSkip(skip + 1)}
-          className="max-h-full w-full rounded-md object-contain"
+          // Out of the flow: only then does Safari keep max-h-full in a box whose
+          // height comes from its aspect ratio. Else tall covers are cut.
+          className="absolute inset-x-0 bottom-0 max-h-full w-full rounded-md object-contain"
         />
       ) : (
         <span aria-hidden className="line-clamp-6 self-center p-3 text-center font-serif text-sm text-slate-300">

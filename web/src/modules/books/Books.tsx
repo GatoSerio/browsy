@@ -38,6 +38,17 @@ const SORTS = [
 
 const selectCls = 'h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100'
 
+// On a phone the bar of views is wider than the screen: the chosen one is
+// scrolled into it, without moving the page.
+const inSight = (el: HTMLElement | null) => {
+  const bar = el?.parentElement
+  if (!el || !bar) return
+  const a = el.getBoundingClientRect()
+  const b = bar.getBoundingClientRect()
+  if (a.right > b.right) bar.scrollLeft += a.right - b.right + 4
+  else if (a.left < b.left) bar.scrollLeft -= b.left - a.left + 4
+}
+
 export default function Books({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
   const p = (k: string) => params.get(k) ?? ''
@@ -86,6 +97,7 @@ export default function Books({ user }: { user: User }) {
                 <button
                   key={v}
                   aria-current={on ? 'page' : undefined}
+                  ref={on ? inSight : undefined}
                   onClick={() => setParams(v ? { view: v } : {})}
                   className={cx('min-h-10 shrink-0 rounded-md px-3', on ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}
                 >
@@ -207,7 +219,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
         </div>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-52 flex-1 sm:max-w-sm">
+        <div className="relative w-full sm:w-auto sm:max-w-sm sm:min-w-52 sm:flex-1">
           <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-500" />
           <Input type="search" aria-label="Search books" placeholder="Title, author, series or ISBN" value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
         </div>

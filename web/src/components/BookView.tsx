@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { ArrowLeftRight, Bookmark, BookmarkCheck, BookOpen, Columns2, List } from 'lucide-react'
 import { rasterUrl } from '../lib/blobs'
 import { loadPlace, savePlace, type PlaceKeeper } from '../lib/place'
+import type { Bars } from '../lib/bars'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Failed, tool, useFileBytes, useReaderKeys } from './readerParts'
 import { Spinner, cx } from './ui'
@@ -12,7 +13,7 @@ import { Spinner, cx } from './ui'
 const IMAGE = /\.(jpe?g|png|gif|webp|avif|bmp)$/i
 const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-export function ComicReader({ url, size, place }: { url: string; size: number; place?: PlaceKeeper }) {
+export function ComicReader({ url, size, place, bars }: { url: string; size: number; place?: PlaceKeeper; bars?: Bars }) {
   const { data, error } = useFileBytes(url, size)
   const comic = useMemo(() => {
     if (!data) return null
@@ -44,10 +45,10 @@ export function ComicReader({ url, size, place }: { url: string; size: number; p
   if (error) return <Failed error={error} />
   if (!comic || !data) return <Spinner className="h-8 w-8" />
   if (!comic.names.length) return <Failed error={'broken' in comic ? 'This comic couldn’t be opened.' : 'There are no pictures in this comic.'} />
-  return <ComicPages data={data} names={comic.names} title={comic.title} defaultRtl={comic.rtl} placeKey={url} place={place} />
+  return <ComicPages data={data} names={comic.names} title={comic.title} defaultRtl={comic.rtl} placeKey={url} place={place} bars={bars} />
 }
 
-function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data: Uint8Array; names: string[]; title?: string; defaultRtl: boolean; placeKey: string; place?: PlaceKeeper }) {
+function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: { data: Uint8Array; names: string[]; title?: string; defaultRtl: boolean; placeKey: string; place?: PlaceKeeper; bars?: Bars }) {
   const [page, setPage] = useState(() => Math.min(loadPlace(placeKey, place)?.at ?? 0, names.length - 1))
   const [spread, setSpread] = useState(() => localStorage.getItem('browsy.comic.spread') === '1' && window.innerWidth >= 900)
   const [rtl, setRtl] = useState(defaultRtl)
@@ -116,7 +117,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data:
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex flex-wrap items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs">
+      <div className={cx('flex flex-wrap items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
         {place?.marks && (
           <button className={cx(tool, list && 'bg-slate-800')} aria-expanded={list} onClick={() => setList((l) => !l)}>
             <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
@@ -156,6 +157,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data:
         )}
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
+        {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
           <nav aria-label="Bookmarks" className="absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
             <BookmarkList
@@ -182,6 +184,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data:
             const x = (e.clientX - r.left) / r.width
             if (x > 0.65) (rtl ? backward : forward)()
             else if (x < 0.35) (rtl ? forward : backward)()
+            else bars?.tap()
           }}
         >
           <div className={cx('flex justify-center', fitWidth ? 'w-full' : 'h-full w-full items-center')}>
@@ -197,7 +200,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data:
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-3 border-t border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-400">
+      <div className={cx('flex items-center gap-3 border-t border-slate-800 bg-slate-950 px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-xs text-slate-400', bars?.hidden && 'hidden')}>
         <span className="tabular-nums">
           {shown.map((i) => i + 1).join('–')} of {names.length}
         </span>

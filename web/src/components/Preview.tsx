@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, FileCog, Info, Link2, Pencil, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, FileCog, Info, Link2, Maximize, Minimize, Pencil, Trash2, X } from 'lucide-react'
 import type { Entry, FileSource } from '../api'
 import { isCook, isPantry } from '../lib/cooklang'
 import { isMealPlan } from '../lib/mealplan'
@@ -9,6 +9,7 @@ import type { RecipeImages } from './RecipeView'
 import type { Folder, KitchenCtx } from './Kitchen'
 import { browserImage, canOpenArchive, formatBytes, formatDate, isComic, isEpub, isFont, isModel, joinPath, joinRelative, kindOf, maybeUnsupported, officePreview } from '../lib/format'
 import type { PlaceKeeper } from '../lib/place'
+import { useBars, type Bars } from '../lib/bars'
 import FileIcon from './FileIcon'
 import { Button, IconButton, Spinner, cx } from './ui'
 import { openLayer } from '../lib/layers'
@@ -43,6 +44,11 @@ const isMarkdown = (name: string) => /\.(md|markdown)$/i.test(name)
 
 const TEXT_LIMIT = 512 * 1024
 
+// Books and comics have readers of their own. Those browsers can't open by
+// themselves only where something can (the library's).
+const readerFor = (name: string, place?: PlaceKeeper) =>
+  isEpub(name) || (place && /\.(azw3|mobi)$/i.test(name)) ? EpubReader : isComic(name) || (place && /\.cbr$/i.test(name)) ? ComicReader : null
+
 export default function Preview(props: {
   source: FileSource
   location: string // shown in the details panel
@@ -67,6 +73,7 @@ export default function Preview(props: {
   const prev = idx > 0 ? files[idx - 1] : null
   const next = idx >= 0 && idx < files.length - 1 ? files[idx + 1] : null
   const touch = useRef<{ x: number; y: number } | null>(null)
+  const { bars, native, enter, leave, finger } = useBars(name)
 
   useTitle(name)
   const box = useRef<HTMLDivElement>(null)
@@ -83,7 +90,11 @@ export default function Preview(props: {
       // Keys typed in the code view (moving its cursor, its search box) are its own.
       const inCode = e.target instanceof Element && e.target.closest('.cm-editor')
       if (inCode && (e.key !== 'Escape' || e.target.closest('.cm-panel'))) return
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        if (bars.hidden) return leave()
+        if (showInfo) return setShowInfo(false)
+        onClose()
+      }
       if (e.key === 'ArrowLeft' && prev) onNavigate(prev.name)
       if (e.key === 'ArrowRight' && next) onNavigate(next.name)
       if (e.key === 'Delete' && onDelete && file && !(e.target as Element).closest?.('input, textarea, select')) onDelete(file.name)
@@ -94,7 +105,7 @@ export default function Preview(props: {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [prev, next, file, onClose, onNavigate, onDelete])
+  }, [prev, next, file, onClose, onNavigate, onDelete, bars.hidden, leave, showInfo])
 
   if (!file) {
     return (
@@ -109,6 +120,7 @@ export default function Preview(props: {
   const big = source.thumb(joinPath(dir, file.name), 1600)
   const officeUrl = source.office(joinPath(dir, file.name))
   const kind = kindOf(file.name)
+  const reading = !!readerFor(file.name, place) || kind === 'pdf'
 
   return (
     <div
@@ -117,9 +129,10 @@ export default function Preview(props: {
       aria-label={`Preview of ${file.name}`}
       tabIndex={-1}
       className="fixed inset-0 z-50 flex flex-col bg-black outline-none"
+      onPointerDownCapture={(e) => (finger.current = e.pointerType === 'touch' || e.pointerType === 'pen')}
       onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {
-        if (!touch.current || kind === 'pdf' || kind === 'text' || kind === 'document' || kind === 'archive') return
+        if (!touch.current || reading || kind === 'text' || kind === 'document' || kind === 'archive') return
         const dx = e.changedTouches[0].clientX - touch.current.x
         const dy = e.changedTouches[0].clientY - touch.current.y
         touch.current = null
@@ -131,7 +144,17 @@ export default function Preview(props: {
         }
       }}
     >
-      <header className="keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-slate-100">
+      {bars.hidden && (
+        <button
+          aria-label="Show the buttons"
+          title="Leave full screen (Esc)"
+          onClick={leave}
+          className="keep-dark absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-30 rounded-full bg-black/60 p-2 text-white opacity-30 hover:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only"
+        >
+          <Minimize className="h-5 w-5" />
+        </button>
+      )}
+      <header className={cx('keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-slate-100', bars.hidden && 'hidden')}>
         <IconButton label="Close" onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
@@ -144,6 +167,11 @@ export default function Preview(props: {
         {onEdit && kind === 'text' && (
           <IconButton label="Edit" onClick={() => onEdit(file.name)}>
             <Pencil className="h-5 w-5" />
+          </IconButton>
+        )}
+        {reading && (
+          <IconButton label={native ? 'Leave full screen' : 'Full screen'} onClick={native ? leave : enter}>
+            {native ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
           </IconButton>
         )}
         {docs?.pdfTools && kind === 'pdf' && (
@@ -183,6 +211,7 @@ export default function Preview(props: {
           recipeImages={isCook(file.name) ? recipeImages(files, file.name, (n) => source.raw(joinPath(dir, n))) : undefined}
           kitchen={kitchen}
           place={place}
+          bars={bars}
           archiveView={
             archive && canOpenArchive(file.name) ? (
               <Suspense fallback={<Spinner className="h-8 w-8" />}>
@@ -196,7 +225,7 @@ export default function Preview(props: {
           }}
           docs={docs}
         />
-        {prev && (
+        {prev && !bars.hidden && (
           <button
             aria-label="Previous"
             onClick={() => onNavigate(prev.name)}
@@ -205,7 +234,7 @@ export default function Preview(props: {
             <ChevronLeft className="h-6 w-6" />
           </button>
         )}
-        {next && (
+        {next && !bars.hidden && (
           <button
             aria-label="Next"
             onClick={() => onNavigate(next.name)}
@@ -214,8 +243,9 @@ export default function Preview(props: {
             <ChevronRight className="h-6 w-6" />
           </button>
         )}
+        {showInfo && <div aria-hidden className="absolute inset-0 z-20" onClick={() => setShowInfo(false)} />}
         {showInfo && (
-          <div className="absolute right-2 bottom-2 left-2 max-h-[calc(100%-1rem)] overflow-y-auto rounded-xl bg-slate-900/95 p-4 text-sm sm:left-auto sm:w-80">
+          <div className="absolute right-2 bottom-2 left-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-xl bg-slate-900/95 p-4 text-sm sm:left-auto sm:w-80">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
               <dt className="text-slate-400">Name</dt>
               <dd className="break-all">{file.name}</dd>
@@ -259,6 +289,7 @@ function Body({
   docs,
   kitchen,
   place,
+  bars,
 }: {
   kind: ReturnType<typeof kindOf>
   url: string
@@ -273,6 +304,7 @@ function Body({
   docs?: DocsHost
   kitchen?: KitchenCtx
   place?: PlaceKeeper
+  bars: Bars
 }) {
   const [failed, setFailed] = useState(false)
   // Images the browser can't decode (HEIC, TIFF, RAW) are shown as a large
@@ -289,12 +321,12 @@ function Body({
       </div>
     )
   if (failed) return <NoPreview file={file} onDownload={onDownload} reason="Your browser can’t show this format." />
-  const reader = isEpub(file.name) || (place && /\.(azw3|mobi)$/i.test(file.name)) ? EpubReader : isComic(file.name) || (place && /\.cbr$/i.test(file.name)) ? ComicReader : null
+  const reader = readerFor(file.name, place)
   if (reader) {
     const Reader = reader
     return (
       <Suspense fallback={<Spinner className="h-8 w-8" />}>
-        <Reader url={url} size={file.size} place={place} />
+        <Reader url={url} size={file.size} place={place} bars={bars} />
       </Suspense>
     )
   }
@@ -335,7 +367,7 @@ function Body({
     case 'pdf':
       return (
         <Suspense fallback={<Spinner className="h-8 w-8" />}>
-          <PdfView url={url} place={place} />
+          <PdfView url={url} place={place} bars={bars} />
         </Suspense>
       )
     case 'text':

@@ -158,6 +158,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Office** (Word, Excel, PowerPoint, OpenDocument): a readable, simplified preview. Viewing only, no editing.
 - **E-books (EPUB):** a reader that scrolls or turns pages, with contents, your choice of colours, letters, size and spacing, remembering your place.
 - **Comics (.cbz):** two pages, fit width, right to left, remembering your page.
+- **Full screen** for books, comics and PDFs: only the page, with the buttons a tap away.
 - **CSV and TSV** as sortable, filterable tables.
 - **Text and code** in colour for more than 50 languages, with line numbers and search; logs and diffs are coloured too.
 - **Fonts:** samples, every character, and the font's details.

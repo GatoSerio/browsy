@@ -122,15 +122,29 @@ func TestOutsideChangesAreReported(t *testing.T) {
 	}
 	os.WriteFile(filepath.Join(root, "media/Docs/new.txt"), []byte("x"), 0o644)
 	expect("media:Docs")
+	// A folder renamed through Browsy, which tells the index itself, is
+	// still watched, and so is what is in it.
+	os.Rename(filepath.Join(root, "media/Photos"), filepath.Join(root, "media/Pictures"))
+	if err := ix.Moved(ctx, "media", "Photos", "media", "Pictures"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; !ix.w.watching(filepath.Join(root, "media/Pictures/Holidays 2023")); i++ {
+		if i > 100 {
+			t.Fatal("a renamed folder isn't watched")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	os.WriteFile(filepath.Join(root, "media/Pictures/Holidays 2023/late.txt"), []byte("x"), 0o644)
+	expect("media:Pictures/Holidays 2023")
 	watched := ix.w.count()
 	os.Remove(filepath.Join(root, "media/Docs/new.txt"))
 	expect("media:Docs")
 	if ix.w.count() != watched {
 		t.Fatal("deleting a file changed the watched folders")
 	}
-	os.RemoveAll(filepath.Join(root, "media/Photos"))
+	os.RemoveAll(filepath.Join(root, "media/Pictures"))
 	expect("media:")
-	if ix.w.watching(filepath.Join(root, "media/Photos/Holidays 2023")) {
+	if ix.w.watching(filepath.Join(root, "media/Pictures/Holidays 2023")) {
 		t.Fatal("a deleted folder is still watched")
 	}
 }
