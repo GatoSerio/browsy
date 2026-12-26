@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,6 +20,7 @@ import (
 var koboFS embed.FS
 
 var koboPages = template.Must(template.New("").Funcs(template.FuncMap{
+	"upper":   strings.ToUpper,
 	"at":      func(p string) string { return devicesAt + p },
 	"fileURL": fileURL,
 	"number":  func(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) },
@@ -37,7 +39,7 @@ const (
 )
 
 // readable are the formats an e-reader opens: audiobooks aren't.
-var readable = []string{"epub", "pdf"}
+var readable = []string{"epub", "cbz", "cbr", "pdf"}
 
 type koboPage struct {
 	Tab, Title string
@@ -52,7 +54,7 @@ type koboPage struct {
 	Book  *bookDetail
 	Kobo  bool
 	EPUB  bool
-	PDF   bool
+	Other []string // formats
 
 	Page, Pages int
 	Prev, Next  string
@@ -236,7 +238,9 @@ func (l *library) koboBook(w http.ResponseWriter, r *http.Request) {
 	p := koboPage{Title: b.Title, Book: b, Kobo: isKobo(r)}
 	for _, f := range b.Files {
 		p.EPUB = p.EPUB || f.Format == "epub"
-		p.PDF = p.PDF || f.Format == "pdf"
+		if f.Format != "epub" && slices.Contains(readable, f.Format) && !slices.Contains(p.Other, f.Format) {
+			p.Other = append(p.Other, f.Format)
+		}
 	}
 	l.koboShow(w, "book", p)
 }

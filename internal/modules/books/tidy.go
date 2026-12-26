@@ -213,12 +213,15 @@ type move struct {
 	// ToDisk is where it goes when that is another disk.
 	ToDisk string `json:"toDisk"`
 	Along  int    `json:"along"` // files that go with it
+	// Tracks: it is a folder with this many MP3s, and so is To.
+	Tracks int    `json:"tracks,omitempty"`
 	State  string `json:"state"`
 
 	base  folder // the library folder it goes in
 	home  folder // the one it is in
 	size  int64
 	along [][2]string // from, to
+	extra extra
 }
 
 type tidyAsk struct {
@@ -271,6 +274,12 @@ func (l *library) moves(r *http.Request, ask tidyAsk, all []folder) (out []*move
 
 	// What is on the disks now, ignoring case as some disks do.
 	has := map[place]bool{}
+	under := map[place]bool{} // folders with something in them
+	fill := func(disk, p string) {
+		for d := dirOf(p); d != "" && !under[place{disk, d}]; d = dirOf(d) {
+			under[place{disk, d}] = true
+		}
+	}
 	dirs := map[place][]string{} // folder → the files that could go along
 	for _, f := range all {
 		found, err := l.Files(ctx, f.Disk, f.Path, slices.Concat(exts, alongExts))
@@ -283,6 +292,7 @@ func (l *library) moves(r *http.Request, ask tidyAsk, all []folder) (out []*move
 				continue
 			}
 			has[at] = true
+			fill(at.disk, at.path)
 			if !slices.Contains(formats, formatOf(x.Path)) {
 				d := place{x.Disk, dirOf(x.Path)}
 				dirs[d] = append(dirs[d], x.Path)
@@ -291,7 +301,7 @@ func (l *library) moves(r *http.Request, ask tidyAsk, all []folder) (out []*move
 	}
 	booksIn := map[place]map[int64]bool{}
 	for _, f := range files {
-		d := place{f.disk, dirOf(f.path)}
+		d := place{f.disk, homeOf(f.path, f.extra.folder())}
 		if booksIn[d] == nil {
 			booksIn[d] = map[int64]bool{}
 		}
@@ -330,28 +340,40 @@ func (l *library) moves(r *http.Request, ask tidyAsk, all []folder) (out []*move
 		}
 		stem := path.Join(base.Path, rel)
 		m := &move{ID: f.id, Book: f.book, Title: f.meta.Title, Disk: f.disk, From: f.path, ToDisk: base.Disk,
-			To: stem + strings.ToLower(f.path[len(stemOf(f.path)):]), State: stReady, base: base, home: home, size: f.size}
-		if m.Disk == m.ToDisk && m.From == m.To {
+			State: stReady, base: base, home: home, size: f.size, Tracks: len(f.extra.Tracks), extra: f.extra}
+		folder := f.extra.folder()
+		switch {
+		case folder:
+			m.To = stem
+		case f.format == "mp3":
+			// Next to others it would be taken for a part of a book with them.
+			stem = path.Join(stem, path.Base(stem))
+			fallthrough
+		default:
+			m.To = stem + strings.ToLower(f.path[len(stemOf(f.path)):])
+		}
+		if m.Disk == m.ToDisk && (m.From == m.To || folder && strings.EqualFold(m.From, m.To)) {
 			inPlace++
 			continue
 		}
 		to := place{m.ToDisk, strings.ToLower(m.To)}
 		sameButCase := m.Disk == m.ToDisk && strings.EqualFold(m.From, m.To)
-		a, err := seenBy(m.Disk, dirOf(m.From))
+		fromDir, toDir := homeOf(m.From, folder), homeOf(m.To, folder)
+		a, err := seenBy(m.Disk, fromDir)
 		if err != nil {
 			return nil, 0, err
 		}
-		b, err := seenBy(m.ToDisk, dirOf(m.To))
+		b, err := seenBy(m.ToDisk, toDir)
 		if err != nil {
 			return nil, 0, err
 		}
 		in, inOK := folderOf(all, m.ToDisk, m.To)
 		switch {
-		case !l.CanWrite(r, m.Disk, dirOf(m.From)) || !l.CanWrite(r, m.ToDisk, dirOf(m.To)):
+		case !l.CanWrite(r, m.Disk, fromDir) || !l.CanWrite(r, m.ToDisk, toDir):
 			m.State = stDenied
-		case has[to] && !sameButCase, !inOK || in.Incoming:
+		case has[to] && !sameButCase, folder && under[to], !inOK || in.Incoming:
 			m.State = stTaken
-		case f.mtime > now-arriving && f.mtime <= now+arriving:
+		case f.mtime > now-arriving && f.mtime <= now+arriving, folder && ask.Incoming && f.extra.Since > now-arriving && f.extra.Since <= now+arriving:
 			m.State = stArriving
 		case a != b:
 			m.State = stAudience
@@ -361,7 +383,14 @@ func (l *library) moves(r *http.Request, ask tidyAsk, all []folder) (out []*move
 			continue
 		}
 		has[to] = true
-		l.goesAlong(m, stem, dirs, has, claimed, len(booksIn[place{f.disk, dirOf(f.path)}]) == 1)
+		fill(to.disk, to.path)
+		alone := len(booksIn[place{f.disk, fromDir}]) == 1
+		if folder {
+			under[to] = true
+			l.goesAlongFolder(m, dirs, has, claimed, alone)
+			continue
+		}
+		l.goesAlong(m, stem, dirs, has, claimed, alone)
 	}
 	slices.SortStableFunc(out, func(a, b *move) int {
 		return cmp.Or(slices.Index(states, a.State)-slices.Index(states, b.State), cmp.Compare(a.ToDisk, b.ToDisk), cmp.Compare(a.To, b.To))
@@ -411,9 +440,36 @@ func (l *library) goesAlong(m *move, stem string, dirs map[place][]string, has, 
 	}
 }
 
+// goesAlongFolder is goesAlong for a folder of MP3s: what is in it keeps
+// its name, unless that was the folder's.
+func (l *library) goesAlongFolder(m *move, dirs map[place][]string, has, claimed map[place]bool, alone bool) {
+	in := map[string]bool{m.From: true}
+	for _, t := range m.extra.Tracks {
+		in[dirOf(path.Join(m.From, t.Path))] = true
+	}
+	for dir := range in {
+		for _, p := range dirs[place{m.Disk, dir}] {
+			to := path.Join(m.To, inFolder(m.From, p))
+			if named := dir == m.From && stemOf(path.Base(p)) == path.Base(m.From); named {
+				to = path.Join(m.To, path.Base(m.To)+path.Ext(p))
+			} else if !alone {
+				continue
+			}
+			at := place{m.ToDisk, strings.ToLower(to)}
+			if claimed[place{m.Disk, p}] || has[at] {
+				continue
+			}
+			claimed[place{m.Disk, p}], has[at] = true, true
+			m.along = append(m.along, [2]string{p, to})
+			m.Along++
+		}
+	}
+}
+
 type tidyFile struct {
 	id, book, size, mtime int64
-	disk, path            string
+	disk, path, format    string
+	extra                 extra
 	meta                  Meta // of the book
 }
 
@@ -435,7 +491,7 @@ func (l *library) tidyFiles(ctx context.Context) ([]tidyFile, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	files, err := l.DB().QueryContext(ctx, `SELECT f.id, f.book_id, f.size, f.mtime, f.disk, f.path, b.title, b.series, b.series_index, b.year, b.language, b.publisher, b.isbn
+	files, err := l.DB().QueryContext(ctx, `SELECT f.id, f.book_id, f.size, f.mtime, f.disk, f.path, f.format, f.extra, b.title, b.series, b.series_index, b.year, b.language, b.publisher, b.isbn
 		FROM books_files f JOIN books_books b ON b.id = f.book_id WHERE f.missing_since IS NULL ORDER BY f.disk, f.path`)
 	if err != nil {
 		return nil, err
@@ -445,9 +501,11 @@ func (l *library) tidyFiles(ctx context.Context) ([]tidyFile, error) {
 	for files.Next() {
 		var f tidyFile
 		m := &f.meta
-		if err := files.Scan(&f.id, &f.book, &f.size, &f.mtime, &f.disk, &f.path, &m.Title, &m.Series, &m.SeriesIndex, &m.Year, &m.Language, &m.Publisher, &m.ISBN); err != nil {
+		var more string
+		if err := files.Scan(&f.id, &f.book, &f.size, &f.mtime, &f.disk, &f.path, &f.format, &more, &m.Title, &m.Series, &m.SeriesIndex, &m.Year, &m.Language, &m.Publisher, &m.ISBN); err != nil {
 			return nil, err
 		}
+		json.Unmarshal([]byte(more), &f.extra)
 		m.Authors = authors[f.book]
 		out = append(out, f)
 	}
@@ -552,7 +610,10 @@ func (l *library) tidyMove(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		moved++
-		left[place{m.Disk, dirOf(m.From)}] = m.home
+		left[place{m.Disk, homeOf(m.From, m.Tracks > 0)}] = m.home
+		for _, t := range m.extra.Tracks {
+			left[place{m.Disk, dirOf(path.Join(m.From, t.Path))}] = m.home
+		}
 	}
 	if moved > 0 { // the pattern was right
 		if err := errors.Join(l.saveSetting(r.Context(), "tidy_pattern", req.Pattern), l.saveSetting(r.Context(), "tidy_folder", strconv.FormatInt(req.Folder, 10))); err != nil {
@@ -584,7 +645,43 @@ func whyNot(err error) string {
 
 var errGrowing = errors.New("the file is still changing")
 
-func (l *library) moveBook(r *http.Request, m *move) error {
+// moveFolder moves the tracks of a book that is a folder: all, or none.
+func (l *library) moveFolder(r *http.Request, m *move) error {
+	for _, t := range m.extra.Tracks {
+		f, err := l.Open(m.Disk, path.Join(m.From, t.Path))
+		if err != nil {
+			return err
+		}
+		st, err := f.Stat()
+		f.Close()
+		if err != nil {
+			return err
+		}
+		if st.Size() != t.Size {
+			return errGrowing
+		}
+	}
+	for i, t := range m.extra.Tracks {
+		err := l.Move(r, m.Disk, path.Join(m.From, t.Path), m.ToDisk, path.Join(m.To, t.Path))
+		if err == nil {
+			continue
+		}
+		back := r.WithContext(context.WithoutCancel(r.Context()))
+		for _, t := range m.extra.Tracks[:i] {
+			if err := l.Move(back, m.ToDisk, path.Join(m.To, t.Path), m.Disk, path.Join(m.From, t.Path)); err != nil {
+				slog.Error("books: tidy: a track couldn't be put back", "disk", m.ToDisk, "path", path.Join(m.To, t.Path), "err", err)
+			}
+		}
+		return err
+	}
+	// Known at its new place at once: its tracks didn't take it along.
+	if _, err := l.DB().ExecContext(context.WithoutCancel(r.Context()), `UPDATE OR IGNORE books_files SET disk = ?, path = ? WHERE id = ?`, m.ToDisk, m.To, m.ID); err != nil {
+		slog.Warn("books: follow a move", "err", err)
+	}
+	return nil
+}
+
+func (l *library) moveOne(r *http.Request, m *move) error {
 	f, err := l.Open(m.Disk, m.From)
 	if err != nil {
 		return err
@@ -597,7 +694,15 @@ func (l *library) moveBook(r *http.Request, m *move) error {
 	if st.Size() != m.size {
 		return errGrowing
 	}
-	if err := l.Move(r, m.Disk, m.From, m.ToDisk, m.To); err != nil {
+	return l.Move(r, m.Disk, m.From, m.ToDisk, m.To)
+}
+
+func (l *library) moveBook(r *http.Request, m *move) error {
+	move := l.moveOne
+	if m.Tracks > 0 {
+		move = l.moveFolder
+	}
+	if err := move(r, m); err != nil {
 		return err
 	}
 	detail, _ := json.Marshal(map[string]string{"toDisk": m.ToDisk, "to": m.To})

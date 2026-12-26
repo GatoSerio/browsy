@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, Check, Headphones } from 'lucide-react'
-import { thumbUrl } from '../../api'
-import { chosenCover, currentFile, leftOf, type Book } from './api'
+import { chosenCover, currentFile, fileCover, isAudio, leftOf, type Book } from './api'
 
 // A book's cover, from its best file that has one; without any, its title.
 export function Cover({ book, large }: { book: Book; large?: boolean }) {
@@ -9,9 +8,9 @@ export function Cover({ book, large }: { book: Book; large?: boolean }) {
   // The picture chosen for it, then its files' own.
   const n = skip - (book.cover ? 1 : 0)
   const f = book.files[n]
-  const src = n < 0 ? chosenCover(book) : f && `${thumbUrl(f.disk, f.path, large ? 1600 : 256)}&v=${f.mtime}`
-  const audio = book.files.some((x) => x.format === 'm4b')
-  const text = book.files.some((x) => x.format !== 'm4b')
+  const src = n < 0 ? chosenCover(book) : f && fileCover(f, large)
+  const audio = book.files.some(isAudio)
+  const text = book.files.some((x) => !isAudio(x))
   const now = currentFile(book)
   const finished = !now && book.files.some((x) => x.place?.finished)
   return (

@@ -577,7 +577,7 @@ func (l *library) lookup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	from = slices.DeleteFunc(from, func(s chosen) bool { return !s.On })
-	audio := !slices.ContainsFunc(b.Files, func(f fileInfo) bool { return f.Format != "m4b" })
+	audio := !slices.ContainsFunc(b.Files, func(f fileInfo) bool { return !isAudio(f.Format) })
 	all, failed := lookup(r.Context(), q, primary(b.Language), audio, from)
 	l.JSON(w, http.StatusOK, map[string]any{"results": all, "failed": failed})
 }
@@ -632,7 +632,7 @@ func (l *library) showCover(w http.ResponseWriter, r *http.Request, b *bookDetai
 		l.Fail(w, http.StatusNotFound, "no cover")
 		return
 	}
-	l.Thumb(w, r, b.Files[0].Disk, b.Files[0].Path)
+	l.showFileCover(w, r, &b.Files[0])
 }
 
 func (l *library) bookCover(w http.ResponseWriter, r *http.Request) {

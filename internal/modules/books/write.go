@@ -151,7 +151,7 @@ func (l *library) toWrite(r *http.Request, inside bool) (out []*written, others 
 		if !ok {
 			continue
 		}
-		x := &written{ID: f.id, Book: f.book, Title: f.meta.Title, Disk: f.disk, Path: f.path, To: stemOf(f.path) + ".opf", State: stReady,
+		x := &written{ID: f.id, Book: f.book, Title: f.meta.Title, Disk: f.disk, Path: f.path, To: opfOf(f.path, f.extra.folder()), State: stReady,
 			size: f.size, mtime: f.mtime, want: f.meta}
 		x.want.Description = about[f.book]
 		have := s.meta
@@ -171,7 +171,7 @@ func (l *library) toWrite(r *http.Request, inside bool) (out []*written, others 
 			continue
 		}
 		switch {
-		case !l.CanWrite(r, f.disk, x.To) || !l.CanWrite(r, f.disk, dirOf(f.path)):
+		case !l.CanWrite(r, f.disk, x.To) || !l.CanWrite(r, f.disk, homeOf(f.path, f.extra.folder())):
 			x.State = stDenied
 		case inside && f.mtime > now-arriving && f.mtime <= now+arriving:
 			x.State = stArriving

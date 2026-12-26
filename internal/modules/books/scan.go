@@ -9,7 +9,9 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"os"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -22,9 +24,9 @@ import (
 
 // Formats, best first: the first one a book has gives it its cover and,
 // where files disagree, its details.
-var formats = []string{"epub", "pdf", "m4b"}
+var formats = []string{"epub", "cbz", "cbr", "pdf", "m4b", "mp3"}
 
-var exts = []string{".epub", ".pdf", ".m4b", ".opf"}
+var exts = []string{".epub", ".cbz", ".cbr", ".pdf", ".m4b", ".mp3", ".opf"}
 
 const sidecarName = "metadata.opf"
 
@@ -119,19 +121,47 @@ type place struct{ disk, path string }
 
 type known struct {
 	id, book, size, mtime, sidecar int64
+	print                          string
 	missing                        bool
 	meta                           Meta
+	extra                          extra
+}
+
+// item is a file of the library as it is on the disk: one file, or a folder
+// of MP3s.
+type item struct {
+	module.File
+	format string
+	album  *album // of a folder that must be read again
+	folder bool
+	// What a folder has.
+	tracks  []module.File
+	picture string
 }
 
 // sync makes the library match the file index.
 func (l *library) sync(ctx context.Context, folders []folder) error {
-	present := map[place]module.File{}
+	present := map[place]item{}
 	sidecars := map[place]int64{} // folder → mtime of its metadata.opf
 	own := map[place]int64{}      // book without extension → mtime of the .opf with its name
 	perFolder := map[place]int{}  // folder and format → files
 	crowded := map[place]bool{}   // folders with more than one book: whose is the metadata.opf?
+	pictures := map[place]string{}
+	mp3s := map[place]module.File{}
+	roots := map[place]bool{}
 	for _, f := range folders {
-		files, err := l.Files(ctx, f.Disk, f.Path, exts)
+		roots[place{f.Disk, f.Path}] = true
+	}
+	add := func(x item) {
+		present[place{x.Disk, x.Path}] = x
+		dir := place{x.Disk, homeOf(x.Path, x.folder)}
+		k := place{x.Disk, dir.path + "/" + x.format}
+		if perFolder[k]++; perFolder[k] > 1 {
+			crowded[dir] = true
+		}
+	}
+	for _, f := range folders {
+		files, err := l.Files(ctx, f.Disk, f.Path, slices.Concat(exts, folderPictures))
 		if err != nil {
 			return err
 		}
@@ -140,42 +170,51 @@ func (l *library) sync(ctx context.Context, folders []folder) error {
 			if _, dup := present[at]; dup {
 				continue // library folders inside one another
 			}
-			dir := place{x.Disk, path.Dir(x.Path)}
-			if formatOf(x.Path) == "opf" {
+			dir := place{x.Disk, dirOf(x.Path)}
+			switch format := formatOf(x.Path); format {
+			case "opf":
 				if path.Base(x.Path) == sidecarName {
 					sidecars[dir] = x.MTime
 				} else {
 					own[place{x.Disk, stemOf(x.Path)}] = x.MTime
 				}
-				continue
-			}
-			present[at] = x
-			k := place{x.Disk, dir.path + "/" + formatOf(x.Path)}
-			if perFolder[k]++; perFolder[k] > 1 {
-				crowded[dir] = true
+			case "mp3":
+				mp3s[at] = x
+			case "jpg", "jpeg", "png":
+				name := path.Base(x.Path)
+				i := slices.Index(folderPictures, strings.ToLower(name))
+				if old, ok := pictures[dir]; i >= 0 && (!ok || i < slices.Index(folderPictures, strings.ToLower(old))) {
+					pictures[dir] = name
+				}
+			default:
+				add(item{File: x, format: format})
 			}
 		}
 	}
 
 	have := map[place]known{}
-	rows, err := l.DB().QueryContext(ctx, `SELECT id, book_id, disk, path, size, mtime, sidecar, missing_since IS NOT NULL, meta FROM books_files`)
+	rows, err := l.DB().QueryContext(ctx, `SELECT id, book_id, disk, path, size, mtime, sidecar, print, missing_since IS NOT NULL, meta, extra FROM books_files`)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var k known
 		var at place
-		var meta string
-		if err := rows.Scan(&k.id, &k.book, &at.disk, &at.path, &k.size, &k.mtime, &k.sidecar, &k.missing, &meta); err != nil {
+		var meta, more string
+		if err := rows.Scan(&k.id, &k.book, &at.disk, &at.path, &k.size, &k.mtime, &k.sidecar, &k.print, &k.missing, &meta, &more); err != nil {
 			rows.Close()
 			return err
 		}
 		json.Unmarshal([]byte(meta), &k.meta)
+		json.Unmarshal([]byte(more), &k.extra)
 		have[at] = k
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err // an incomplete list would look like new files
+	}
+	if err := l.albums(ctx, mp3s, roots, pictures, have, add); err != nil {
+		return err
 	}
 
 	// Gone first, so that a file moved outside Browsy is known when it is
@@ -190,21 +229,21 @@ func (l *library) sync(ctx context.Context, folders []folder) error {
 	}
 
 	type job struct {
-		file    module.File
+		file    item
 		sidecar int64
 		old     *known
 	}
 	var jobs []job
 	for at, x := range present {
-		dir := place{at.disk, path.Dir(at.path)}
+		dir := place{at.disk, homeOf(at.path, x.folder)}
 		j := job{file: x}
-		if m := own[place{at.disk, stemOf(at.path)}]; m != 0 {
+		if m := own[place{at.disk, strings.TrimSuffix(opfOf(at.path, x.folder), ".opf")}]; m != 0 {
 			j.sidecar = m
 		} else if !crowded[dir] {
 			j.sidecar = sidecars[dir]
 		}
 		if k, ok := have[at]; ok {
-			if k.size == x.Size && k.mtime == x.MTime && k.sidecar == j.sidecar {
+			if k.size == x.Size && k.mtime == x.MTime && k.sidecar == j.sidecar && x.album == nil {
 				if k.missing { // back from the trash
 					if _, err := l.DB().ExecContext(ctx, `UPDATE books_files SET missing_since = NULL WHERE id = ?`, k.id); err != nil {
 						return err
@@ -236,9 +275,70 @@ func (l *library) sync(ctx context.Context, folders []folder) error {
 	return l.tidyUp(ctx)
 }
 
+// albums tells which MP3s are a book by themselves and which are one
+// together with those next to them.
+func (l *library) albums(ctx context.Context, mp3s map[place]module.File, roots map[place]bool, pictures map[place]string, have map[place]known, add func(item)) error {
+	groups := map[place][]module.File{}
+	alone := func(files ...module.File) {
+		for _, f := range files {
+			add(item{File: f, format: "mp3"})
+		}
+	}
+	for _, f := range mp3s {
+		if dir, ok := albumDir(roots, f); ok {
+			groups[dir] = append(groups[dir], f)
+		} else {
+			alone(f)
+		}
+	}
+	for dir, files := range groups {
+		if len(files) == 1 {
+			alone(files...)
+			continue
+		}
+		x := item{File: module.File{Disk: dir.disk, Path: dir.path}, format: "mp3", folder: true, tracks: files, picture: pictures[dir]}
+		for _, f := range files {
+			x.Size += f.Size
+			x.MTime = max(x.MTime, f.MTime)
+		}
+		k, known := have[dir]
+		known = known && k.extra.folder()
+		if known && k.extra.same(dir.path, files, pictures[dir]) {
+			// It must be read again for its .opf, or if its whole changed.
+			add(x)
+			continue
+		}
+		if !slices.ContainsFunc(files, func(f module.File) bool {
+			k, ok := have[place{f.Disk, f.Path}]
+			return !ok || k.missing || k.size != f.Size || k.mtime != f.MTime
+		}) {
+			alone(files...) // they were found to be many books
+			continue
+		}
+		a, err := l.readAlbum(ctx, dir.path, files, pictures[dir])
+		switch {
+		case ctx.Err() != nil:
+			return ctx.Err()
+		case err != nil:
+			// Not readable now: as it was, and tried again later.
+			slog.Debug("books: skip", "disk", dir.disk, "path", dir.path, "err", err)
+			if known && !k.missing {
+				x.Size, x.MTime = k.size, k.mtime
+				add(x)
+			}
+		case a.apart:
+			alone(files...)
+		default:
+			x.album = a
+			add(x)
+		}
+	}
+	return nil
+}
+
 // take reads one new or changed file into the library.
-func (l *library) take(ctx context.Context, f module.File, sidecar int64, old *known) error {
-	print, own, meta, err := l.read(f, sidecar)
+func (l *library) take(ctx context.Context, f item, sidecar int64, old *known) error {
+	print, own, meta, more, err := l.read(ctx, f, sidecar)
 	if err != nil {
 		// Not readable now (gone again, no permission): left as it is, and
 		// tried again when something on the disk changes.
@@ -247,9 +347,14 @@ func (l *library) take(ctx context.Context, f module.File, sidecar int64, old *k
 	}
 	mj, _ := json.Marshal(meta)
 	oj, _ := json.Marshal(own)
+	more.Since = time.Now().Unix()
+	if old != nil && old.print == print {
+		more.Since = old.extra.Since
+	}
+	xj, _ := json.Marshal(more)
 	var id, book int64
 	if old == nil {
-		if id, book, err = l.movedFrom(ctx, print, formatOf(f.Path)); err != nil {
+		if id, book, err = l.movedFrom(ctx, print, f.format); err != nil {
 			return err
 		}
 	}
@@ -261,8 +366,8 @@ func (l *library) take(ctx context.Context, f module.File, sidecar int64, old *k
 
 	if old == nil {
 		if id != 0 {
-			if _, err := tx.Exec(`UPDATE books_files SET disk = ?, path = ?, size = ?, mtime = ?, sidecar = ?, meta = ?, own = ?, missing_since = NULL WHERE id = ?`,
-				f.Disk, f.Path, f.Size, f.MTime, sidecar, mj, oj, id); err != nil {
+			if _, err := tx.Exec(`UPDATE books_files SET disk = ?, path = ?, size = ?, mtime = ?, sidecar = ?, meta = ?, own = ?, extra = ?, missing_since = NULL WHERE id = ?`,
+				f.Disk, f.Path, f.Size, f.MTime, sidecar, mj, oj, xj, id); err != nil {
 				return err
 			}
 			if err := rebuild(tx, book); err != nil {
@@ -270,11 +375,11 @@ func (l *library) take(ctx context.Context, f module.File, sidecar int64, old *k
 			}
 			return tx.Commit()
 		}
-		if book, err = bookFor(tx, meta, formatOf(f.Path)); err != nil {
+		if book, err = bookFor(tx, meta, f.format); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`INSERT INTO books_files(book_id, disk, path, format, size, mtime, sidecar, print, meta, own) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-			book, f.Disk, f.Path, formatOf(f.Path), f.Size, f.MTime, sidecar, print, mj, oj); err != nil {
+		if _, err := tx.Exec(`INSERT INTO books_files(book_id, disk, path, format, size, mtime, sidecar, print, meta, own, extra) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+			book, f.Disk, f.Path, f.format, f.Size, f.MTime, sidecar, print, mj, oj, xj); err != nil {
 			return err
 		}
 		if err := rebuild(tx, book); err != nil {
@@ -293,13 +398,13 @@ func (l *library) take(ctx context.Context, f module.File, sidecar int64, old *k
 			return err
 		}
 		if others > 0 {
-			if book, err = bookFor(tx, meta, formatOf(f.Path)); err != nil {
+			if book, err = bookFor(tx, meta, f.format); err != nil {
 				return err
 			}
 		}
 	}
-	if _, err := tx.Exec(`UPDATE books_files SET book_id = ?, size = ?, mtime = ?, sidecar = ?, print = ?, meta = ?, own = ?, missing_since = NULL WHERE id = ?`,
-		book, f.Size, f.MTime, sidecar, print, mj, oj, old.id); err != nil {
+	if _, err := tx.Exec(`UPDATE books_files SET book_id = ?, size = ?, mtime = ?, sidecar = ?, print = ?, meta = ?, own = ?, extra = ?, missing_since = NULL WHERE id = ?`,
+		book, f.Size, f.MTime, sidecar, print, mj, oj, xj, old.id); err != nil {
 		return err
 	}
 	for _, b := range []int64{old.book, book} {
@@ -343,14 +448,23 @@ func (l *library) movedFrom(ctx context.Context, print, format string) (id, book
 
 // read gets a file's fingerprint, what it says itself, and its details: with
 // the .opf next to it, and what can't be read guessed from its name.
-func (l *library) read(f module.File, sidecar int64) (print string, own, m Meta, err error) {
-	r, err := l.Open(f.Disk, f.Path)
-	if err != nil {
-		return "", own, m, err
-	}
-	defer r.Close()
-	if print, err = fingerprint(r, f.Size); err != nil {
-		return "", own, m, err
+func (l *library) read(ctx context.Context, f item, sidecar int64) (print string, own, m Meta, more extra, err error) {
+	var r *os.File
+	if f.folder {
+		if f.album == nil { // only its .opf changed
+			if f.album, err = l.readAlbum(ctx, f.Path, f.tracks, f.picture); err != nil {
+				return "", own, m, more, err
+			}
+		}
+		print = f.album.print
+	} else {
+		if r, err = l.Open(f.Disk, f.Path); err != nil {
+			return "", own, m, more, err
+		}
+		defer r.Close()
+		if print, err = fingerprint(r, f.Size); err != nil {
+			return "", own, m, more, err
+		}
 	}
 	if sidecar != 0 {
 		m = l.readSidecar(f)
@@ -364,20 +478,39 @@ func (l *library) read(f module.File, sidecar int64) (print string, own, m Meta,
 			}
 		}()
 		var err error
-		switch formatOf(f.Path) {
+		switch f.format {
 		case "epub":
 			own, err = readEPUB(r, f.Size)
 		case "m4b":
 			own, err = readM4B(r, f.Size)
+		case "cbz", "cbr":
+			own, more.Rar, err = l.readComicFile(ctx, r, f.format, print)
+		case "mp3":
+			if f.folder {
+				own, more = f.album.own, f.album.extra
+			} else {
+				own = readMP3(r, f.File)
+			}
 		}
 		if err != nil {
 			slog.Debug("books: details", "disk", f.Disk, "path", f.Path, "err", err)
 		}
 		return own
 	}()
+	if ctx.Err() != nil { // a comic may not have been read
+		return "", own, m, more, ctx.Err()
+	}
 	own.tidy()
 	m.fill(own)
-	guess := fromName(f.Path)
+	var guess Meta
+	switch {
+	case f.folder:
+		guess = fromName(f.Path + ".mp3") // a folder's name has no extension
+	case f.format == "cbz" || f.format == "cbr":
+		guess = comicName(f.Path)
+	default:
+		guess = fromName(f.Path)
+	}
 	if m.Title != "" && key(m.Title) != key(guess.Title) {
 		guess.Authors = nil // the name is about something else
 	}
@@ -386,13 +519,13 @@ func (l *library) read(f module.File, sidecar int64) (print string, own, m Meta,
 	if m.Title == "" {
 		m.Title = path.Base(f.Path)
 	}
-	return print, own, m, nil
+	return print, own, m, more, nil
 }
 
-func (l *library) readSidecar(f module.File) Meta {
-	r, err := l.Open(f.Disk, stemOf(f.Path)+".opf")
+func (l *library) readSidecar(f item) Meta {
+	r, err := l.Open(f.Disk, opfOf(f.Path, f.folder))
 	if err != nil {
-		r, err = l.Open(f.Disk, path.Join(path.Dir(f.Path), sidecarName))
+		r, err = l.Open(f.Disk, path.Join(homeOf(f.Path, f.folder), sidecarName))
 	}
 	if err != nil {
 		return Meta{}
@@ -524,7 +657,7 @@ func (l *library) tidyUp(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return l.forgetCovers(ctx)
 }
 
 // moved keeps library folders and files that Browsy renames or moves.

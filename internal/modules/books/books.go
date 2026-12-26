@@ -21,7 +21,9 @@ var migrations embed.FS
 func init() {
 	sub, _ := fs.Sub(migrations, "migrations")
 	module.Register(module.Module{ID: "books", Name: "Books", Migrations: sub, New: start,
-		Commands: map[string]func() error{"kepub": kepubCommand}})
+		Commands: map[string]func() error{"kepub": kepubCommand,
+			"unrar":       func() error { return unrarCommand(false) },
+			"unrar-first": func() error { return unrarCommand(true) }}})
 }
 
 // LookEvery is how often the library looks whether the file index changed. Tests shorten it.

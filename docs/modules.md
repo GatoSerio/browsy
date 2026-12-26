@@ -15,21 +15,23 @@ An unknown name, or a module that can't start, is logged and left off; the rest 
 
 | Module | What it is |
 |---|---|
-| `books` | A library of e-books (EPUB), audiobooks (M4B) and PDFs. See below. |
+| `books` | A library of e-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). See below. |
 
 ## Books
 
 An admin opens **Books** and chooses the library's folders. The files stay where they are unless you [put them in order](#putting-files-in-order), and what is in them is only changed if you [put the details inside](#details-of-many-books).
 
 - **Details** come from the EPUB or M4B file itself. An `.opf` file next to the book wins over them: one with the book's own name, or `metadata.opf` (Calibre) when the folder holds one book. When a file says nothing, as most PDFs, they are guessed from a name like `Author - Title.pdf`. Details typed in Browsy win over all of these, and are kept in Browsy's database.
-- **One book, several files:** an EPUB, a PDF and an M4B with the same title and first author are one book. A second file of the same format is a book of its own.
+- **Comics** (CBZ, CBR) say their details in a `ComicInfo.xml` inside, which most comic programs write. Without one they are guessed from a name like `Saga 001 (2012).cbz`. A CBR is a RAR: Browsy unpacks it to read, in a process of its own with limits, and keeps only its cover. Ones with a password, in several parts, or made by RAR before version 2 don't open.
+- **Audiobooks in MP3.** All the MP3s in a folder are one book, and each is a chapter. Folders inside it called `CD1`, `Disc 2` or `Part 3` are part of it. The title is the album in their tags, or the folder's name. They play in the order of their track numbers, or of their names if some have none. An MP3 is a book by itself when it is directly in a folder of the library, alone in its folder, or in one where each names another album. As albums of music would be books too, don't choose a folder with music.
+- **One book, several files:** an EPUB, a PDF and an audiobook with the same title and first author are one book. A second file of the same format is a book of its own.
 - **Access** is that of the files: people see the books they can open a file of, and only those files. Changing a book's details takes write access to all its files. The details are the same for everyone, so when files of one book are in folders of different people, each sees what the others typed.
 - **Shelves** are each person's own.
 - **Files that go away** (deleted, or moved out) take the book off the library, but its shelves and typed details are kept for 90 days in case it comes back. A file moved or renamed, in Browsy or outside it, stays the same book.
 
 ### Going on where you were
 
-Opened from **Books**, an EPUB, PDF or audiobook remembers where you are on the server, for you alone: start on the computer and go on with the phone. The first page shows what you are in the middle of under **Continue**, straight to where you left, and under **New books** the last ones added. A book and its audiobook go on apart.
+Opened from **Books**, an EPUB, PDF, comic or audiobook remembers where you are on the server, for you alone: start on the computer and go on with the phone. The first page shows what you are in the middle of under **Continue**, straight to where you left, and under **New books** the last ones added. A book and its audiobook go on apart.
 
 One you reach the end of leaves **Continue**; **Mark as finished** does it by hand, and **Forget my place** starts it over. Opened from **Files** instead, the place is kept only in that browser. What you read on an e-reader isn't known here.
 
@@ -69,6 +71,7 @@ which gives `Arthur Conan Doyle/Sherlock Holmes/05. The Hound of the Baskerville
 - **Access** follows the folder, so a move can change who may open a book. Those are marked, and not ticked at first.
 - A file changed in the last minute waits: it may still be arriving.
 - Each file stays in its own library folder; new books go to the one you choose. Between two disks a file is copied and checked, and the original goes to the trash.
+- An audiobook that is a folder of MP3s moves whole, to a folder with the name the pattern gives. Its files keep theirs. If one can't move, all go back. An audiobook that is one MP3 gets a folder of its own.
 - There is no undo. Each move is in the activity log (**Admin**), with where the file was.
 
 ### Duplicates
@@ -89,8 +92,8 @@ What goes, goes to the trash with its cover and details file, and can be restore
 **Books**, **Details** is for admins, and has three parts. Each lists what it would do first.
 
 - **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
-- **Save next to the books** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for EPUBs, PDFs and audiobooks, and other programs can read it. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
-- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. PDFs and audiobooks can't be written yet.
+- **Save next to the books** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
+- **Put inside the EPUBs** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. PDFs, comics and audiobooks can't be written yet.
 
 Writing inside changes only the book's own details: the new file is checked, chapter by chapter, against the old one before it takes its place, and the old one is kept for 30 days among the file's versions (in **Files**). If it can't be kept, or the book is protected (DRM), nothing is written.
 
@@ -100,7 +103,7 @@ An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling 
 
 The place is kept by the text, not the page: changing the size, the way of reading or the device leaves you at the same words.
 
-- **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, where each can have a note. PDFs and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
+- **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, where each can have a note. PDFs, comics and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
 - **What a word means.** Double-click a word, or hold it on a phone, then press **Meaning of**. It is explained in English or Portuguese, from [Wiktionary](https://www.wiktionary.org). Nothing is sent until you press it, and then only that word, by the server. Admins can turn it off in **Books**, **Library folders**, **What Browsy asks online**. There they can also give a contact, a web or e-mail address, as Wiktionary limits programs without one more. It is empty at first: Browsy then says only its own name.
 
 ### Shelves
@@ -122,17 +125,18 @@ A Kindle takes EPUB and PDF books by e-mail. Browsy uses the mail server set in 
 3. The e-reader now lists your books, to download the ones you want.
 
 - A Kobo gets EPUBs converted to its own format (KEPUB) as they are downloaded, by [kepubify](https://github.com/pgaskin/kepubify): faster page turns and progress by chapter. The file on the disk isn't changed. **Plain EPUB** isn't converted, nor are copy-protected books and ones that can't be.
-- Details changed in Browsy, and a cover chosen there, are written into the copy the e-reader downloads. PDFs go as they are.
+- Details changed in Browsy, and a cover chosen there, are written into the copy the e-reader downloads. PDFs and comics (CBZ, CBR) go as they are.
 - The e-reader must be able to reach Browsy. One at home can't use a Tailscale address: it needs an address on your own network or a public one.
 - Lost it? Revoke it in **Account**, under app passwords. It only ever opened your books.
 
 ### KOReader and other reading apps
 
-They use the OPDS catalog, at your Browsy address followed by `/m/books/opds`. **Books**, **E-readers** makes a password for it that opens only your books. An ordinary app password works too.
+They use the OPDS catalog, at your Browsy address followed by `/m/books/opds`. **Books**, **E-readers** makes a password for it that opens only your books. An ordinary app password works too. A folder of MP3s downloads as a zip.
 
 Not there yet:
 
 - Kobo's own sync (books arriving by themselves).
+- Kindle's formats (MOBI, AZW3).
 
 ## Writing a module
 

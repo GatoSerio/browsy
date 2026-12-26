@@ -227,7 +227,16 @@ func (l *library) cover(w http.ResponseWriter, r *http.Request) {
 	l.showCover(w, r, b)
 }
 
-var mimeTypes = map[string]string{"epub": "application/epub+zip", "kepub": "application/epub+zip", "pdf": "application/pdf", "m4b": "audio/mp4"}
+var mimeTypes = map[string]string{"epub": "application/epub+zip", "kepub": "application/epub+zip", "pdf": "application/pdf", "m4b": "audio/mp4", "mp3": "audio/mpeg",
+	"cbz": "application/vnd.comicbook+zip", "cbr": "application/vnd.comicbook-rar", "zip": "application/zip"}
+
+// asSent is the format a file goes out in: a folder of MP3s is a zip.
+func asSent(b *bookInfo, format string) string {
+	if format == "mp3" && slices.ContainsFunc(b.Files, func(f fileInfo) bool { return f.Format == format && f.Folder }) {
+		return "zip"
+	}
+	return format
+}
 
 // fileURL is where a book's file is downloaded. Its end is the file's name:
 // e-readers go by it.
@@ -249,7 +258,7 @@ func downloadName(b *bookInfo, format string) string {
 	if format == "kepub" {
 		format = "kepub.epub" // what makes a Kobo use its own reader
 	}
-	return name + "." + format
+	return name + "." + asSent(b, format)
 }
 
 func asciiName(s string) string {
@@ -294,6 +303,10 @@ func (l *library) download(w http.ResponseWriter, r *http.Request) {
 	i := slices.IndexFunc(b.Files, func(f fileInfo) bool { return f.Format == from })
 	if i < 0 {
 		http.NotFound(w, r)
+		return
+	}
+	if b.Files[i].Folder {
+		l.sendTracks(w, r, &b.Files[i], downloadName(&b.bookInfo, format))
 		return
 	}
 	f, err := l.Open(b.Files[i].Disk, b.Files[i].Path)

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Link2, Trash2, Unlink } from 'lucide-react'
 import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
-import { booksApi, hours, type Book, type DoubleFile, type Doubles as Group } from './api'
+import { booksApi, hours, isAudio, type Book, type DoubleFile, type Doubles as Group } from './api'
 import { Cover } from './Cover'
 
 const WHY = {
@@ -174,7 +174,7 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
             {f.title}
           </button>
           <p className="text-slate-300">
-            {f.format === 'm4b' ? 'Audiobook' : f.format.toUpperCase()}, {formatBytes(f.size)}
+            {isAudio(f) ? `Audiobook (${f.format.toUpperCase()})` : f.format.toUpperCase()}, {formatBytes(f.size)}
             {biggest && <span className="text-slate-400"> (the largest)</span>}
           </p>
           <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-xs">

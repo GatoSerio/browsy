@@ -381,6 +381,9 @@ Do these from outside the home network as well as from home.
 - [ ] **17.24 A word.** Double-click a word (hold it on a phone) and press **Meaning of**: its meanings appear, in English or Portuguese. In **What Browsy asks online**, turn off Wiktionary: asking says so. Turned on again, it takes a contact and **Remove** clears it.
 - [ ] **17.25 Shelves for everyone.** As an admin, **Books**, **Shelves**: make a shelf for everyone and put two books on it, one that another person can't open. That person sees the shelf with the other book, and can't change it.
 - [ ] **17.26 To a Kindle.** Set up e-mail in **Admin**, **Alerts**. In **Books**, **E-readers**, save your Kindle's address, and approve the sender on Amazon's site. Open a book and press the send button: it arrives on the Kindle in a few minutes.
+- [ ] **17.27 Comics.** Put a `.cbz` and a `.cbr` in the library: both show with their first page as cover. Open each from **Books**, turn some pages and bookmark one. On another device it opens at the same page. The Kobo lists them, and opens what it downloads.
+- [ ] **17.28 Audiobook in MP3.** Put a folder of MP3s in the library, better one with `CD1` and `CD2` inside: it is one book. **Listen**: at the end of a file the next starts by itself, and the chapters are in order. Jump 30 seconds over the end of one, bookmark a moment, and set the sleep timer to the end of the chapter. Close and **Continue**: the same place, also on another device. On a phone it goes on with the screen locked.
+- [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
 
 ## After testing
 

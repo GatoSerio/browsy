@@ -1,8 +1,13 @@
-import { qs, request } from '../../api'
+import { qs, rawUrl, request, thumbUrl } from '../../api'
 import type { Mark, Place, Progress, WordEntry } from '../../lib/place'
 
-export type Format = 'epub' | 'pdf' | 'm4b'
-export type BookFile = { disk: string; path: string; format: Format; size: number; mtime: number; narrator?: string; duration?: number; place?: Progress & { updated: number } }
+export type Format = 'epub' | 'cbz' | 'cbr' | 'pdf' | 'm4b' | 'mp3'
+// folder: an audiobook of many MP3s, whose path is the folder's. picture:
+// the file that shows its cover, if another. convert: a comic (RAR) that
+// the server opens for the reader.
+type Look = { folder?: boolean; picture?: string; convert?: boolean }
+export type Track = { path: string; size: number; seconds: number; title?: string }
+export type BookFile = { disk: string; path: string; format: Format; size: number; mtime: number; narrator?: string; duration?: number; place?: Progress & { updated: number }; tracks?: Track[] } & Look
 export type Book = {
   id: number
   title: string
@@ -22,7 +27,7 @@ export type Counted = { id: number; name: string; books: number; shared?: boolea
 export type Mail = { address: string; from: string } // from: "" when e-mail isn't set up
 export type LibraryFolder = { id: number; disk: string; path: string; incoming?: boolean }
 export type MoveState = 'ready' | 'audience' | 'taken' | 'arriving' | 'denied'
-export type Move = { id: number; book: number; title: string; disk: string; from: string; toDisk: string; to: string; along: number; state: MoveState }
+export type Move = { id: number; book: number; title: string; disk: string; from: string; toDisk: string; to: string; along: number; tracks?: number; state: MoveState }
 export type TidyAsk = { pattern: string; incoming: boolean; folder: number }
 export type TidyPlan = { pattern: string; default: string; fields: string[]; folder: number; moves: Move[]; total: number; counts: Partial<Record<MoveState, number>>; inPlace: number }
 export type DoubleFile = {
@@ -49,7 +54,7 @@ export type DoubleFile = {
   same?: number // identical files share it
   audience: number // files that the same people can open share it
   locked?: boolean
-}
+} & Look
 export type Doubles = { why: 'identical' | 'isbn' | 'title' | 'similar'; files: DoubleFile[]; join?: boolean }
 // What writing a book's details to the disk would change.
 export type Written = { id: number; book: number; title: string; disk: string; path: string; to: string; changes: { field: string; from?: string; to?: string }[]; state: 'ready' | 'arriving' | 'denied'; stamp: string }
@@ -66,6 +71,14 @@ const get = <T,>(p: string) => request<T>('GET', at + p)
 export const coverOnline = (id: string) => `${at}/lookup/cover?${qs({ id })}`
 export const currentCover = (id: number) => `${at}/books/${id}/cover`
 export const chosenCover = (b: Book) => `${at}/books/${b.id}/cover?v=${b.cover}`
+
+export const isAudio = (f: { format: Format }) => f.format === 'm4b' || f.format === 'mp3'
+const spot = (f: { disk: string; path: string; mtime: number }) => qs({ disk: f.disk, path: f.path, v: String(f.mtime) })
+export const fileCover = (f: { disk: string; path: string; mtime: number } & Look, large?: boolean) =>
+  f.convert ? `${at}/files/cover?${spot(f)}` : `${thumbUrl(f.disk, f.picture ?? f.path, large ? 1600 : 256)}&v=${f.mtime}`
+// Where a book's reader gets it, which is also how this browser knows it.
+export const openUrl = (f: BookFile) => (f.convert ? `${at}/files/pages?${qs({ disk: f.disk, path: f.path })}` : rawUrl(f.disk, f.path))
+export const downloadUrl = (f: BookFile) => (f.folder ? `${at}/files/zip?${qs({ disk: f.disk, path: f.path })}` : rawUrl(f.disk, f.path, true))
 
 export const booksApi = {
   lookup: (id: number, q: { title: string; author: string; isbn: string }) => request<{ results: Found[]; failed: { source: string; busy: boolean; key: boolean }[] }>('POST', `${at}/books/${id}/lookup`, q),
@@ -127,4 +140,4 @@ export function hours(s: number) {
 export const started = (f: BookFile) => !!f.place && !f.place.finished && f.place.progress > 0
 // The file someone is in the middle of: the last one they opened.
 export const currentFile = (b: Book) => b.files.filter(started).sort((x, y) => y.place!.updated - x.place!.updated)[0] as BookFile | undefined
-export const leftOf = (f: BookFile) => (f.format === 'm4b' && f.duration ? `${hours(f.duration * (1 - f.place!.progress))} left` : `${Math.max(1, Math.floor(f.place!.progress * 100))}% read`)
+export const leftOf = (f: BookFile) => (isAudio(f) && f.duration ? `${hours(f.duration * (1 - f.place!.progress))} left` : `${Math.max(1, Math.floor(f.place!.progress * 100))}% read`)

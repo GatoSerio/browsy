@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -59,9 +60,14 @@ type double struct {
 	Audience int  `json:"audience"`
 	Locked   bool `json:"locked,omitempty"` // can't be changed
 
+	fileLook
+
 	meta  Meta
 	print string
+	extra extra
 }
+
+func (d *double) home() string { return homeOf(d.Path, d.extra.folder()) }
 
 type doubles struct {
 	Why   string    `json:"why"`
@@ -140,7 +146,7 @@ func (l *library) doubleFiles(ctx context.Context) ([]*double, error) {
 		m := f.meta
 		d := &double{ID: f.id, Book: f.book, Title: m.Title, Authors: []string{}, Series: m.Series, SeriesIndex: m.SeriesIndex, Year: m.Year,
 			Language: m.Language, Publisher: m.Publisher, ISBN: m.ISBN, Edited: x.edited, Cover: x.cover, Disk: f.disk, Path: f.path, Format: x.format,
-			Size: f.size, MTime: f.mtime, Narrator: x.narrator, Duration: x.duration, Incoming: home.Incoming, meta: m, print: x.print}
+			Size: f.size, MTime: f.mtime, Narrator: x.narrator, Duration: x.duration, Incoming: home.Incoming, meta: m, print: x.print, extra: f.extra, fileLook: f.extra.look(f.path, x.format)}
 		for _, a := range m.Authors {
 			d.Authors = append(d.Authors, a.Name)
 		}
@@ -314,7 +320,7 @@ func (l *library) doublesList(w http.ResponseWriter, r *http.Request) {
 	numbers := map[string]int{}
 	for _, g := range shown {
 		for _, d := range g.Files {
-			a, err := l.Audience(r.Context(), d.Disk, dirOf(d.Path))
+			a, err := l.Audience(r.Context(), d.Disk, d.home())
 			if err != nil {
 				l.Error(w, err)
 				return
@@ -323,7 +329,7 @@ func (l *library) doublesList(w http.ResponseWriter, r *http.Request) {
 				numbers[a] = len(numbers)
 			}
 			d.Audience = numbers[a]
-			d.Locked = !l.CanWrite(r, d.Disk, d.Path) || !l.CanWrite(r, d.Disk, dirOf(d.Path))
+			d.Locked = !l.CanWrite(r, d.Disk, d.Path) || !l.CanWrite(r, d.Disk, d.home())
 		}
 	}
 	l.JSON(w, http.StatusOK, map[string]any{"groups": shown, "total": len(all)})
@@ -416,7 +422,7 @@ func (l *library) doublesTrash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, d := range gone {
-		if err := l.Trash(r, d.Disk, d.Path); err != nil {
+		if err := l.trashBook(r, d); err != nil {
 			slog.Warn("books: duplicates", "disk", d.Disk, "path", d.Path, "err", err)
 			l.changed()
 			l.Fail(w, http.StatusConflict, "“"+d.Path+"” couldn't be moved to the trash")
@@ -436,6 +442,50 @@ func (l *library) doublesTrash(w http.ResponseWriter, r *http.Request) {
 // really checks two files before one goes: both are there, are as they were
 // when listed, aren't one file, and are identical if that is what was said.
 func (l *library) really(ctx context.Context, keep, gone *double) error {
+	if a, b := keep.tracks(), gone.tracks(); len(a) > 1 || len(b) > 1 {
+		same := keep.print == gone.print
+		if same && len(a) != len(b) {
+			return errors.New("they only look identical")
+		}
+		// Each track with the one in its place, or with any to see that it
+		// is there and isn't the same file.
+		for i := range max(len(a), len(b)) {
+			x, y := *a[i%len(a)], *b[i%len(b)]
+			if !same {
+				x.print, y.print = "a", "b"
+			}
+			if err := l.reallyOne(ctx, &x, &y); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return l.reallyOne(ctx, keep, gone)
+}
+
+// tracks are the files of a book: itself, or those in its folder.
+func (d *double) tracks() []*double {
+	if !d.extra.folder() {
+		return []*double{d}
+	}
+	var out []*double
+	for _, t := range d.extra.Tracks {
+		out = append(out, &double{Disk: d.Disk, Path: path.Join(d.Path, t.Path), Size: t.Size, MTime: t.MTime})
+	}
+	return out
+}
+
+// trashBook sends a file to the trash, or each track of a folder.
+func (l *library) trashBook(r *http.Request, d *double) error {
+	for _, t := range d.tracks() {
+		if err := l.Trash(r, t.Disk, t.Path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (l *library) reallyOne(ctx context.Context, keep, gone *double) error {
 	var fs [2]*os.File
 	var st [2]os.FileInfo
 	for i, d := range []*double{keep, gone} {
@@ -547,7 +597,8 @@ func (l *library) trashAlong(r *http.Request, d *double, folders []folder) {
 	if !ok {
 		return
 	}
-	dir := dirOf(d.Path)
+	folder := d.extra.folder()
+	dir := d.home()
 	found, err := l.Files(r.Context(), d.Disk, dir, slices.Concat(exts, []string{".mobi", ".azw", ".azw3", ".fb2"}, pictureExts))
 	if err != nil {
 		return
@@ -555,25 +606,30 @@ func (l *library) trashAlong(r *http.Request, d *double, folders []folder) {
 	var others, named bool
 	var along []module.File
 	for _, f := range found {
-		if dirOf(f.Path) != dir || f.Path == d.Path {
+		if dirOf(f.Path) != dir || f.Path == d.Path || slices.ContainsFunc(d.extra.Tracks, func(t track) bool { return f.Path == path.Join(d.Path, t.Path) }) {
 			continue
 		}
 		if e := "." + formatOf(f.Path); e != ".opf" && !slices.Contains(pictureExts, e) {
 			others = true
-			named = named || stemOf(f.Path) == stemOf(d.Path)
+			named = named || stemOf(f.Path) == strings.TrimSuffix(opfOf(d.Path, folder), ".opf")
 			continue
 		}
 		along = append(along, f)
 	}
 	for _, f := range along {
 		name := strings.ToLower(f.Path[strings.LastIndex(f.Path, "/")+1:])
-		if stemOf(f.Path) == stemOf(d.Path) && !named || !others && dir != home.Path && (name == sidecarName || slices.Contains(folderPictures, name)) {
+		if stemOf(f.Path) == strings.TrimSuffix(opfOf(d.Path, folder), ".opf") && !named || !others && dir != home.Path && (name == sidecarName || slices.Contains(folderPictures, name)) {
 			if err := l.Trash(r, f.Disk, f.Path); err != nil {
 				slog.Warn("books: duplicates", "disk", f.Disk, "path", f.Path, "err", err)
 			}
 		}
 	}
 	if dir != home.Path {
+		for _, t := range d.extra.Tracks {
+			if disc := dirOf(path.Join(d.Path, t.Path)); disc != dir {
+				l.RemoveEmpty(r, d.Disk, disc, home.Path)
+			}
+		}
 		l.RemoveEmpty(r, d.Disk, dir, home.Path)
 	}
 }

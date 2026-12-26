@@ -138,6 +138,25 @@ func TestMPEGLength(t *testing.T) {
 	}
 }
 
+func TestVariableLength(t *testing.T) {
+	// Without a header that tells: it starts at 128 kbit/s and goes on at 32.
+	var file []byte
+	add := func(h []byte, n int) {
+		f, _ := parseFrame(h)
+		for range n {
+			fr := make([]byte, f.length)
+			copy(fr, h)
+			file = append(file, fr...)
+		}
+	}
+	add([]byte{0xFF, 0xFB, 0x90, 0x00}, 10)
+	add([]byte{0xFF, 0xFB, 0x10, 0x00}, 5000)
+	info, err := Read(bytes.NewReader(file), int64(len(file)))
+	if want := 5010 * 1152 / 44100.0; err != nil || math.Abs(info.Duration-want) > want/20 || info.Bitrate > 36 {
+		t.Fatalf("%v %+v, want %v", err, info, want)
+	}
+}
+
 func TestGenre(t *testing.T) {
 	for in, want := range map[string]string{"(17)": "Rock", "17": "Rock", "(17)Indie": "Indie", "Fado": "Fado", "RX": "Remix", "999": ""} {
 		if got := genre(in); got != want {

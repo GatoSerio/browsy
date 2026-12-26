@@ -184,7 +184,7 @@ func (l *library) opdsBooks(w http.ResponseWriter, r *http.Request) {
 			atomLink{Rel: "http://opds-spec.org/image/thumbnail", Href: cover, Type: "image/jpeg"})
 		for _, x := range b.Files {
 			newest = max(newest, x.MTime)
-			e.Links = append(e.Links, atomLink{Rel: "http://opds-spec.org/acquisition", Href: fileURL(b, x.Format), Type: mimeTypes[x.Format], Length: x.Size})
+			e.Links = append(e.Links, atomLink{Rel: "http://opds-spec.org/acquisition", Href: fileURL(b, x.Format), Type: mimeTypes[asSent(b, x.Format)], Length: x.Size})
 			if x.Format == "epub" {
 				e.Links = append(e.Links, atomLink{Rel: "http://opds-spec.org/acquisition", Href: fileURL(b, "kepub"), Type: "application/kepub+zip", Title: "KEPUB"})
 			}

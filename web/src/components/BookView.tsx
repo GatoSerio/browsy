@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { strFromU8, unzipSync } from 'fflate'
-import { ArrowLeftRight, BookOpen, Columns2 } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, BookmarkCheck, BookOpen, Columns2, List } from 'lucide-react'
 import { rasterUrl } from '../lib/blobs'
-import { loadPlace, savePlace } from '../lib/place'
+import { loadPlace, savePlace, type PlaceKeeper } from '../lib/place'
+import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Failed, tool, useFileBytes, useReaderKeys } from './readerParts'
 import { Spinner, cx } from './ui'
 
@@ -11,7 +12,7 @@ import { Spinner, cx } from './ui'
 const IMAGE = /\.(jpe?g|png|gif|webp|avif|bmp)$/i
 const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-export function ComicReader({ url, size }: { url: string; size: number }) {
+export function ComicReader({ url, size, place }: { url: string; size: number; place?: PlaceKeeper }) {
   const { data, error } = useFileBytes(url, size)
   const comic = useMemo(() => {
     if (!data) return null
@@ -43,14 +44,16 @@ export function ComicReader({ url, size }: { url: string; size: number }) {
   if (error) return <Failed error={error} />
   if (!comic || !data) return <Spinner className="h-8 w-8" />
   if (!comic.names.length) return <Failed error={'broken' in comic ? 'This comic couldn’t be opened.' : 'There are no pictures in this comic.'} />
-  return <ComicPages data={data} names={comic.names} title={comic.title} defaultRtl={comic.rtl} placeKey={url} />
+  return <ComicPages data={data} names={comic.names} title={comic.title} defaultRtl={comic.rtl} placeKey={url} place={place} />
 }
 
-function ComicPages({ data, names, title, defaultRtl, placeKey }: { data: Uint8Array; names: string[]; title?: string; defaultRtl: boolean; placeKey: string }) {
-  const [page, setPage] = useState(() => Math.min(loadPlace(placeKey)?.at ?? 0, names.length - 1))
+function ComicPages({ data, names, title, defaultRtl, placeKey, place }: { data: Uint8Array; names: string[]; title?: string; defaultRtl: boolean; placeKey: string; place?: PlaceKeeper }) {
+  const [page, setPage] = useState(() => Math.min(loadPlace(placeKey, place)?.at ?? 0, names.length - 1))
   const [spread, setSpread] = useState(() => localStorage.getItem('browsy.comic.spread') === '1' && window.innerWidth >= 900)
   const [rtl, setRtl] = useState(defaultRtl)
   const [fitWidth, setFitWidth] = useState(false)
+  const [list, setList] = useState(false)
+  const bookmarks = useBookmarks(place?.marks)
   const cache = useRef(new Map<string, string>())
   const touch = useRef<number | null>(null)
 
@@ -86,7 +89,8 @@ function ComicPages({ data, names, title, defaultRtl, placeKey }: { data: Uint8A
   const go = (p: number) => {
     const n = Math.max(0, Math.min(names.length - 1, p))
     setPage(n)
-    savePlace(placeKey, { at: n, progress: names.length > 1 ? n / (names.length - 1) : 0 })
+    const last = names.length > 1 && (n === names.length - 1 || (spread && n === names.length - 2 && n % 2 === 1))
+    savePlace(placeKey, { at: n, progress: last ? 1 : names.length > 1 ? n / (names.length - 1) : 0, finished: last }, place)
   }
   const forward = () => go(first + (spread ? (first === 0 ? 1 : 2) : 1))
   const backward = () => go(first - (spread ? (first <= 1 ? 1 : 2) : 1))
@@ -107,11 +111,17 @@ function ComicPages({ data, names, title, defaultRtl, placeKey }: { data: Uint8A
     else return false
     return true
   })
+  const marked = bookmarks.marks.filter((m) => shown.includes(m.at))
   const pages = rtl ? [...shown].reverse() : shown
 
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs">
+        {place?.marks && (
+          <button className={cx(tool, list && 'bg-slate-800')} aria-expanded={list} onClick={() => setList((l) => !l)}>
+            <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
+          </button>
+        )}
         <span className="min-w-0 flex-1 truncate px-1 text-slate-300">{title}</span>
         <button className={cx(tool, fitWidth && 'bg-slate-800')} aria-pressed={fitWidth} onClick={() => setFitWidth((f) => !f)}>
           <ArrowLeftRight className="h-4 w-4" /> Fit width
@@ -129,33 +139,62 @@ function ComicPages({ data, names, title, defaultRtl, placeKey }: { data: Uint8A
         <button className={cx(tool, rtl && 'bg-slate-800')} aria-pressed={rtl} onClick={() => setRtl((r) => !r)} title="Right to left, as in manga">
           <BookOpen className="h-4 w-4" /> Right to left
         </button>
+        {place?.marks && (
+          <button
+            className={cx(tool, marked.length > 0 && 'text-sky-400')}
+            aria-pressed={marked.length > 0}
+            aria-label="Bookmark this page"
+            title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'}
+            onClick={() => {
+              if (!marked.length) bookmarks.add({ at: first, frac: 0, label: `Page ${first + 1}` })
+              else if (marked.length === 1 && !marked[0].note) bookmarks.remove(marked[0].id)
+              else setList(true)
+            }}
+          >
+            {marked.length ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+          </button>
+        )}
       </div>
-      <div
-        className={cx('relative min-h-0 flex-1 select-none', fitWidth ? 'overflow-y-auto' : 'flex items-center justify-center overflow-hidden')}
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touch.current === null) return
-          const dx = e.changedTouches[0].clientX - touch.current
-          touch.current = null
-          if (Math.abs(dx) > 50) ((dx < 0) !== rtl ? forward : backward)()
-        }}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          const x = (e.clientX - r.left) / r.width
-          if (x > 0.65) (rtl ? backward : forward)()
-          else if (x < 0.35) (rtl ? forward : backward)()
-        }}
-      >
-        <div className={cx('flex justify-center', fitWidth ? 'w-full' : 'h-full w-full items-center')}>
-          {pages.map((i) => (
-            <img
-              key={names[i]}
-              src={src(i)}
-              alt={`Page ${i + 1}`}
-              draggable={false}
-              className={cx(fitWidth ? 'h-auto' : 'max-h-full object-contain', pages.length > 1 ? (fitWidth ? 'w-1/2' : 'max-w-[50%]') : fitWidth ? 'w-full max-w-5xl' : 'max-w-full')}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {list && (
+          <nav aria-label="Bookmarks" className="absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
+            <BookmarkList
+              bookmarks={bookmarks}
+              where={(m) => new Date(m.created * 1000).toLocaleDateString()}
+              onGo={(m) => {
+                go(m.at)
+                setList(false)
+              }}
             />
-          ))}
+          </nav>
+        )}
+        <div
+          className={cx('relative min-h-0 flex-1 select-none', fitWidth ? 'overflow-y-auto' : 'flex items-center justify-center overflow-hidden')}
+          onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touch.current === null) return
+            const dx = e.changedTouches[0].clientX - touch.current
+            touch.current = null
+            if (Math.abs(dx) > 50) ((dx < 0) !== rtl ? forward : backward)()
+          }}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            const x = (e.clientX - r.left) / r.width
+            if (x > 0.65) (rtl ? backward : forward)()
+            else if (x < 0.35) (rtl ? forward : backward)()
+          }}
+        >
+          <div className={cx('flex justify-center', fitWidth ? 'w-full' : 'h-full w-full items-center')}>
+            {pages.map((i) => (
+              <img
+                key={names[i]}
+                src={src(i)}
+                alt={`Page ${i + 1}`}
+                draggable={false}
+                className={cx(fitWidth ? 'h-auto' : 'max-h-full object-contain', pages.length > 1 ? (fitWidth ? 'w-1/2' : 'max-w-[50%]') : fitWidth ? 'w-full max-w-5xl' : 'max-w-full')}
+              />
+            ))}
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-3 border-t border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-400">

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +21,9 @@ func (l *library) routes(r chi.Router) {
 	r.Get("/status", l.status)
 	r.Get("/home", l.home)
 	r.Put("/places", l.placePut)
+	r.Get("/files/cover", l.comicCover)
+	r.Get("/files/pages", l.comicPages)
+	r.Get("/files/zip", l.folderGet)
 	r.Get("/bookmarks", l.bookmarks)
 	r.Post("/bookmarks", l.bookmarkAdd)
 	r.Patch("/bookmarks/{id}", l.bookmarkChange)
@@ -84,6 +88,30 @@ type fileInfo struct {
 	Narrator string  `json:"narrator,omitempty"`
 	Duration float64 `json:"duration,omitempty"` // seconds
 	Place    *spot   `json:"place,omitempty"`    // where the person is in it
+	fileLook
+	Tracks []track `json:"tracks,omitempty"` // of a folder, when one book is asked for
+
+	extra extra
+}
+
+// fileLook is what else the web app has to know to show a file.
+type fileLook struct {
+	Folder  bool   `json:"folder,omitempty"`  // a folder of MP3s
+	Picture string `json:"picture,omitempty"` // the file that has its picture, if another
+	Convert bool   `json:"convert,omitempty"` // a comic that only this module can open
+}
+
+func (e *extra) look(p, format string) (f fileLook) {
+	if e.folder() {
+		f.Folder = true
+		if e.Picture != "" {
+			f.Picture = path.Join(p, e.Picture)
+		} else {
+			f.Picture = path.Join(p, e.Tracks[0].Path)
+		}
+	}
+	f.Convert = e.Rar || format == "cbr"
+	return f
 }
 
 type bookInfo struct {
@@ -179,7 +207,7 @@ func filterOf(r *http.Request) filter {
 func (l *library) list(w http.ResponseWriter, r *http.Request) {
 	f := filterOf(r)
 	if x := r.URL.Query().Get("format"); x != "" {
-		f.formats = []string{x}
+		f.formats = strings.Split(x, ",")
 	}
 	if f.limit == 0 || f.limit > 200 {
 		f.limit = 60
@@ -288,7 +316,7 @@ func (l *library) complete(r *http.Request, books []*bookInfo) error {
 	if err != nil {
 		return err
 	}
-	files, err := l.DB().QueryContext(r.Context(), `SELECT f.book_id, f.disk, f.path, f.format, f.size, f.mtime, f.meta, p.at, p.frac, p.progress, p.finished, p.updated_at
+	files, err := l.DB().QueryContext(r.Context(), `SELECT f.book_id, f.disk, f.path, f.format, f.size, f.mtime, f.meta, f.extra, p.at, p.frac, p.progress, p.finished, p.updated_at
 		FROM books_files f LEFT JOIN books_places p ON p.file_id = f.id AND p.user_id = ?
 		WHERE f.book_id IN `+in+` AND f.missing_since IS NULL AND `+cond+` ORDER BY f.id`, slices.Concat([]any{l.User(r).ID}, ids, args)...)
 	if err != nil {
@@ -298,18 +326,20 @@ func (l *library) complete(r *http.Request, books []*bookInfo) error {
 	for files.Next() {
 		var id int64
 		var f fileInfo
-		var mj string
+		var mj, xj string
 		var m Meta
 		var at, updated sql.NullInt64
 		var frac, progress sql.NullFloat64
 		var finished sql.NullBool
-		if err := files.Scan(&id, &f.Disk, &f.Path, &f.Format, &f.Size, &f.MTime, &mj, &at, &frac, &progress, &finished, &updated); err != nil {
+		if err := files.Scan(&id, &f.Disk, &f.Path, &f.Format, &f.Size, &f.MTime, &mj, &xj, &at, &frac, &progress, &finished, &updated); err != nil {
 			return err
 		}
 		if updated.Valid {
 			f.Place = &spot{at.Int64, frac.Float64, progress.Float64, finished.Bool, updated.Int64}
 		}
 		json.Unmarshal([]byte(mj), &m)
+		json.Unmarshal([]byte(xj), &f.extra)
+		f.fileLook = f.extra.look(f.Path, f.Format)
 		f.Narrator, f.Duration = m.Narrator, m.Duration
 		by[id].Files = append(by[id].Files, f)
 	}
@@ -354,7 +384,13 @@ func (l *library) load(r *http.Request, id int64) (*bookDetail, error) {
 	if err != nil {
 		return nil, err
 	}
-	return b, l.complete(r, []*bookInfo{&b.bookInfo})
+	if err := l.complete(r, []*bookInfo{&b.bookInfo}); err != nil {
+		return nil, err
+	}
+	for i := range b.Files {
+		b.Files[i].Tracks = b.Files[i].extra.Tracks
+	}
+	return b, nil
 }
 
 // canEdit: everyone sees the same details, so changing them takes the

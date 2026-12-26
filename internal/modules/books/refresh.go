@@ -49,7 +49,7 @@ func (l *library) refreshList(w http.ResponseWriter, r *http.Request) {
 	}
 	read := map[int64]bool{} // books with a file to read: an audiobook has no ISBN
 	for _, f := range files {
-		read[f.book] = read[f.book] || formatOf(f.path) != "m4b"
+		read[f.book] = read[f.book] || !isAudio(f.format)
 	}
 	out := []lacking{}
 	seen := map[int64]bool{}
@@ -208,7 +208,7 @@ func (l *library) refreshAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m := b.metaOf()
-	audio := !slices.ContainsFunc(b.Files, func(f fileInfo) bool { return f.Format != "m4b" })
+	audio := !slices.ContainsFunc(b.Files, func(f fileInfo) bool { return !isAudio(f.Format) })
 	q := question{Title: clip(m.Title, 200), ISBN: m.ISBN}
 	if len(m.Authors) > 0 {
 		q.Author = clip(m.Authors[0].Name, 200)

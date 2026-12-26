@@ -2,20 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, BookOpen, Check, Download, Globe, Headphones, Pencil, Plus, Send, Undo2 } from 'lucide-react'
-import { api, diskSource, rawUrl, type User } from '../../api'
+import { api, diskSource, type User } from '../../api'
 import Preview from '../../components/Preview'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { formatBytes, parentOf } from '../../lib/format'
 import { dropPlace } from '../../lib/place'
 import { filesUrl } from '../../pages/Browser'
-import { booksApi, coverOnline, currentFile, hours, leftOf, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
+import { booksApi, coverOnline, currentFile, downloadUrl, hours, isAudio, leftOf, openUrl, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
 import { Cover } from './Cover'
 import FindOnline from './FindOnline'
+import Listen from './Listen'
 import { KindleHelp } from './ReadersDialog'
 import { usePlace } from './usePlace'
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-const FORMAT_LABEL = { epub: 'E-book (EPUB)', pdf: 'PDF', m4b: 'Audiobook' }
+const FORMAT_LABEL = { epub: 'E-book (EPUB)', cbz: 'Comic (CBZ)', cbr: 'Comic (CBR)', pdf: 'PDF', m4b: 'Audiobook', mp3: 'Audiobook (MP3)' }
 
 function languageName(code: string) {
   try {
@@ -56,22 +57,25 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
     qc.invalidateQueries({ queryKey: ['books'] })
   }
 
+  const close = () => {
+    setOpen(null)
+    // Once the last place has been sent.
+    setTimeout(() => qc.invalidateQueries({ queryKey: ['books'] }), 300)
+  }
+
+  if (open?.tracks?.length) return <Listen file={open} title={b?.title ?? nameOf(open.path)} by={b?.authors.map((a) => a.name).join(', ') ?? ''} place={place} onClose={close} />
   if (open)
     return (
       <Preview
-        source={diskSource(open.disk)}
+        source={{ ...diskSource(open.disk), ...(open.convert && { raw: () => openUrl(open) }) }}
         location={`${open.disk}/${open.path}`}
         dir={parentOf(open.path)}
         files={[{ name: nameOf(open.path), isDir: false, size: open.size, mtime: new Date(open.mtime * 1000).toISOString() }]}
         name={nameOf(open.path)}
         onNavigate={() => {}}
         place={place}
-        onClose={() => {
-          setOpen(null)
-          // Once the last place has been sent.
-          setTimeout(() => qc.invalidateQueries({ queryKey: ['books'] }), 300)
-        }}
-        onDownload={() => window.location.assign(rawUrl(open.disk, open.path, true))}
+        onClose={close}
+        onDownload={() => window.location.assign(downloadUrl(open))}
       />
     )
   if (b && editing) return <EditDialog book={b} onClose={() => setEditing(false)} />
@@ -110,22 +114,22 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
                 <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-lg border border-slate-800 py-1.5 pr-1.5 pl-3">
                   <div className="min-w-0 flex-1">
                     <p>
-                      {FORMAT_LABEL[f.format]} <span className="text-slate-400">{[formatBytes(f.size), f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
+                      {FORMAT_LABEL[f.format]} <span className="text-slate-400">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
                     </p>
                     {started(f) && <p className="text-xs text-sky-300">{leftOf(f)}</p>}
                     {f.place?.finished && <p className="text-xs text-slate-400">Finished</p>}
                     {f.narrator && <p className="truncate text-xs text-slate-400">Read by {f.narrator}</p>}
-                    <Link to={filesUrl(f.disk, parentOf(f.path))} className="block truncate text-xs text-slate-500 hover:text-sky-300" title={`Show in Files: ${f.disk}/${f.path}`}>
+                    <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-xs text-slate-500 hover:text-sky-300" title={`Show in Files: ${f.disk}/${f.path}`}>
                       {f.disk}/{f.path}
                     </Link>
                   </div>
                   <SendButton file={f} />
-                  <a href={rawUrl(f.disk, f.path, true)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title="Download" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
+                  <a href={downloadUrl(f)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title={f.folder ? 'Download as a zip' : 'Download'} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
                     <Download className="h-4 w-4" />
                   </a>
                   <Button variant="primary" onClick={() => read(f)}>
-                    {f.format === 'm4b' ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
-                    {started(f) ? 'Continue' : f.format === 'm4b' ? 'Listen' : 'Read'}
+                    {isAudio(f) ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+                    {started(f) ? 'Continue' : isAudio(f) ? 'Listen' : 'Read'}
                   </Button>
                 </li>
               ))}
@@ -137,7 +141,7 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
                   variant="ghost"
                   onClick={() =>
                     mark(() => {
-                      b.files.forEach((f) => dropPlace(rawUrl(f.disk, f.path)))
+                      b.files.forEach((f) => dropPlace(openUrl(f)))
                       return booksApi.forget(b.id)
                     })
                   }
@@ -226,7 +230,7 @@ function SendButton({ file }: { file: BookFile }) {
   const toast = useToast()
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
-  if (!mail.data?.from || file.format === 'm4b') return null
+  if (!mail.data?.from || !['epub', 'pdf'].includes(file.format)) return null
   const { address, from } = mail.data
   return (
     <IconButton

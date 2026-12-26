@@ -25,7 +25,8 @@ const VIEWS = [
 const FORMATS = [
   ['', 'All formats'],
   ['epub', 'E-books'],
-  ['m4b', 'Audiobooks'],
+  ['m4b,mp3', 'Audiobooks'],
+  ['cbz,cbr', 'Comics'],
   ['pdf', 'PDFs'],
 ] as const
 const SORTS = [
@@ -112,7 +113,7 @@ export default function Books({ user }: { user: User }) {
             <p className="mb-2 font-medium">No library yet</p>
             {user.role === 'admin' ? (
               <>
-                <p className="mb-4 text-sm text-slate-400">Choose the folders with your books. EPUB, PDF and M4B files in them show here; the files stay where they are.</p>
+                <p className="mb-4 text-sm text-slate-400">Choose the folders with your books. E-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in them show here; the files stay where they are.</p>
                 <Button variant="primary" onClick={() => setSetup(true)}>
                   Choose folders
                 </Button>
@@ -396,7 +397,7 @@ function FoldersDialog({ onClose }: { onClose: () => void }) {
     )
   return (
     <Modal title="Library folders" onClose={onClose}>
-      <p className="mb-3 text-sm text-slate-400">EPUB, PDF and M4B files in these folders, and the folders inside them, are the library. People see the books they can already open in Files.</p>
+      <p className="mb-3 text-sm text-slate-400">E-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in these folders, and the folders inside them, are the library. Don’t choose a folder with music: each of its albums would be a book. People see the books they can already open in Files.</p>
       {list.isLoading && <Spinner className="m-3" />}
       {list.isError && <LoadError query={list} />}
       <ul className="mb-4">

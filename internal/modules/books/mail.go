@@ -144,7 +144,7 @@ func (l *library) mailSend(w http.ResponseWriter, r *http.Request) {
 	case to == "":
 		l.Fail(w, http.StatusConflict, "say first where your e-reader takes books, in E-readers")
 		return
-	case i < 0 || b.Files[i].Format == "m4b":
+	case i < 0 || b.Files[i].Format != "epub" && b.Files[i].Format != "pdf":
 		l.Fail(w, http.StatusBadRequest, "only EPUB and PDF books can be sent")
 		return
 	}

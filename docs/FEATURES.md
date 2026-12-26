@@ -220,15 +220,16 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 
 Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 
-- A library of the EPUB, M4B and PDF files in the folders an admin chooses. The files stay where they are.
+- A library of the e-books (EPUB, PDF), comics (CBZ, CBR) and audiobooks (M4B, and folders of MP3s) in the folders an admin chooses. The files stay where they are.
 - Title, authors, series, year, publisher, language, ISBN and description from the files (or Calibre's `metadata.opf`), corrected by hand or found online for everyone.
 - Details missing in many books looked up at once, and written next to each book (`.opf`) or inside the EPUBs, with the old file kept as a version.
 - Duplicates side by side: identical files, other editions, and an e-book and audiobook to join. What you don't keep goes to the trash.
 - A folder to drop new books in, and files put in order by a pattern (author, series, number), always listed before anything moves.
-- Your place in each book, PDF and audiobook, kept on the server for all your devices. Browsy's first page shows what you are reading or listening to, and the newest books.
+- Your place in each book, PDF, comic and audiobook, kept on the server for all your devices. Browsy's first page shows what you are reading or listening to, and the newest books.
 - Details and covers from Open Library and Google Books, by title, author or ISBN, when you ask for them, set beside the book so you take only the fields you want. Admins can add Goodreads, Apple Books and Audible. Corrected details go into the EPUBs that e-readers download.
 - Covers in a grid; by author and series; search by title, author, series or ISBN; filter by format; sort.
-- Bookmarks with notes in e-books, PDFs and audiobooks, each person's own. The meaning of a word you select, from Wiktionary, in English or Portuguese.
+- Bookmarks with notes in e-books, PDFs, comics and audiobooks, each person's own. The meaning of a word you select, from Wiktionary, in English or Portuguese.
+- An audiobook that is a folder of MP3s plays as one recording, each file a chapter.
 - An e-book and its audiobook are one book, to read, listen to or download.
 - Everyone sees only the books they can open, and has shelves of their own. Admins can make shelves for everyone.
 - EPUBs and PDFs sent to a Kindle by e-mail, with one button.

@@ -598,12 +598,47 @@ func readMPEG(r io.ReaderAt, off, size int64, info *Info) bool {
 				info.Bitrate = int(float64(audio) * 8 / info.Duration / 1000)
 			}
 		} else {
-			info.Bitrate = f.bitrate
-			info.Duration = float64(audio) * 8 / float64(f.bitrate*1000)
+			// Some variable-bitrate files have no header that says so.
+			rate := float64(f.bitrate)
+			if x := meanBitrate(r, start, audio, size, f); x > 0 {
+				rate = x
+			}
+			info.Bitrate = int(rate + 0.5)
+			info.Duration = float64(audio) * 8 / (rate * 1000)
 		}
 		return true
 	}
 	return false
+}
+
+// meanBitrate looks at frames in a few places of the audio, in kbit/s; 0 if
+// they are all as the first.
+func meanBitrate(r io.ReaderAt, start, audio, size int64, first mpegFrame) float64 {
+	const places, part = 10, 16 << 10
+	var bytes, frames int
+	same := true
+	for n := range int64(places) {
+		buf := readAt(r, start+audio*n/places, part, start+audio)
+		for i := 0; i+4 <= len(buf); {
+			f, ok := parseFrame(buf[i:])
+			ok = ok && f.layer == first.layer && f.version == first.version && f.rate == first.rate
+			if next := i + f.length; ok && next+4 <= len(buf) {
+				_, ok = parseFrame(buf[next:])
+			}
+			if !ok {
+				i++
+				continue
+			}
+			same = same && f.bitrate == first.bitrate
+			bytes += f.length
+			frames++
+			i += f.length
+		}
+	}
+	if same || frames == 0 {
+		return 0
+	}
+	return float64(bytes) * 8 * float64(first.rate) / (float64(frames) * float64(first.samples)) / 1000
 }
 
 func vbrFrames(b []byte, f mpegFrame) int64 {

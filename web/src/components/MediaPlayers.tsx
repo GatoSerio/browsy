@@ -190,7 +190,7 @@ export function AudioPlayer({
   const seek = (t: number) => {
     if (audio.current) audio.current.currentTime = t
   }
-  const what = /\.m4b$/i.test(file.name) ? 'the book' : duration > 20 * 60 ? 'this file' : 'the song'
+  const what = place || /\.m4b$/i.test(file.name) ? 'the book' : duration > 20 * 60 ? 'this file' : 'the song'
 
   const setPref = (p: Partial<Prefs>) =>
     setPrefs((old) => {

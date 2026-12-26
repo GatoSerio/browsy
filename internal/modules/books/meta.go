@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/GatoSerio/browsy/internal/mediatags"
+	"github.com/GatoSerio/browsy/internal/module"
 	"github.com/GatoSerio/browsy/internal/xmlsafe"
 	"github.com/GatoSerio/browsy/internal/ziplimit"
 )
@@ -291,6 +292,18 @@ func readM4B(r io.ReaderAt, size int64) (Meta, error) {
 	if err != nil {
 		return Meta{}, err
 	}
+	return bookTags(*i), nil
+}
+
+// readMP3 reads an audiobook that is one MP3.
+func readMP3(r io.ReaderAt, f module.File) Meta {
+	m := bookTags(tagsOf(r, f))
+	m.Title = discAtEnd.ReplaceAllString(m.Title, "")
+	return m
+}
+
+// bookTags is what the tags of an audiobook say.
+func bookTags(i mediatags.Info) Meta {
 	// In audiobooks the album is the book; the title may be a part of it.
 	m := Meta{Title: i.Album, Description: plain(i.Comment), Narrator: i.Composer, Duration: i.Duration, Year: yearOf(i.Year)}
 	if m.Title == "" {
@@ -301,7 +314,7 @@ func readM4B(r io.ReaderAt, size int64) (Meta, error) {
 		by = i.Artist
 	}
 	m.Authors = splitAuthors(by, false)
-	return m, nil
+	return m
 }
 
 // ---- names ----

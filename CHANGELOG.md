@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.21.0] - 2026-12-26
+
+Comics, and audiobooks in MP3, in the Books module.
+
+- **Comics.** CBZ and CBR files in your library's folders are in **Books**, with their cover, series and number (from their `ComicInfo.xml`, or their name). They open in Browsy's comic reader, which now has bookmarks and keeps your page on any device.
+- **Audiobooks in MP3.** A folder of MP3s is one book, with a file for each chapter; its `CD1`, `CD2` folders are joined. The player goes from one to the next as if they were one recording: chapters, speed, sleep timer, bookmarks, and going on where you were, on any device. Downloads as one zip.
+- **All that Books does works with them:** put in order (a folder moves whole), duplicates, details online and in an `.opf`, shelves, reading apps. A Kobo gets comics too.
+- **Fix:** the length of some MP3s of variable quality was shown wrong.
+
 ## [1.20.0] - 2026-12-25
 
 Optional parts, and the first one: a library for your books.

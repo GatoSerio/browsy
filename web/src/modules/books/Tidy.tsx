@@ -213,6 +213,7 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
               </span>
               {m.to.slice(cut)}
             </p>
+            {m.tracks && <p className="text-xs text-slate-500">A folder with its {m.tracks} MP3s</p>}
             {m.along > 0 && <p className="text-xs text-slate-500">{m.along === 1 ? 'With 1 file that goes with it' : `With ${m.along} files that go with it`}</p>}
           </div>
         </div>

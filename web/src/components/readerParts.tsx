@@ -14,8 +14,11 @@ export function useFileBytes(url: string, size: number) {
     }
     const ctl = new AbortController()
     fetch(url, { signal: ctl.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(`The file couldn’t be read (${r.status}).`)
+      .then(async (r) => {
+        if (!r.ok) {
+          const said = (await r.json().catch(() => null))?.error
+          throw new Error(typeof said === 'string' && said ? `${said[0].toUpperCase()}${said.slice(1)}.` : `The file couldn’t be read (${r.status}).`)
+        }
         return r.arrayBuffer()
       })
       .then((b) => setState({ data: new Uint8Array(b) }))
