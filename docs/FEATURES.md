@@ -369,8 +369,18 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Tags and favourites | ✅ | ✅ | Browsy's tags are yours alone; Nextcloud's are shared. |
 | Photos by date and on a map | ✅ | ✅ | In Nextcloud with Photos or Memories. |
 | Faces and objects in photos | ❌ | 🟡 | In Nextcloud with the Recognize app. |
-| Video and music | 🟡 | 🟡 | Both play what your browser can play, and serve music to Subsonic apps (Browsy's Music module, Nextcloud's Music app). |
-| E-books, comics, 3D models, GPS tracks | ✅ | 🟡 | Some in Nextcloud, through apps. |
+| Video | 🟡 | 🟡 | Both play what your browser can play. |
+| 3D models, GPS tracks | ✅ | 🟡 | Some in Nextcloud, through apps. |
+| **Books and music** |  |  |  |
+| Read e-books and comics in the browser | ✅ | 🟡 | In Nextcloud through apps such as EPUB Viewer. |
+| Book library with covers, series and shelves | ✅ | 🟡 | Browsy's Books module, off until you turn it on. In Nextcloud through apps such as Library or E-Book Reader. |
+| Audiobooks that go on where you stopped | ✅ | 🟡 | In Nextcloud through apps such as AudioCheck. |
+| Catalog for reading apps (OPDS) | ✅ | 🟡 | In Nextcloud through the OPDS+ app. |
+| Books that arrive with a Kobo's own Sync button | ✅ | ❌ | How far you read comes back to Browsy, but doesn't go from Browsy to the Kobo. For Nextcloud there are tools to install on the Kobo itself, such as KoboCloud. |
+| Send a book to a Kindle with one button | ✅ | ❌ | By e-mail. |
+| Music library with playlists | ✅ | 🟡 | Browsy's Music module, off until you turn it on. In Nextcloud through the Music app. |
+| Music in Subsonic apps | ✅ | 🟡 | In Nextcloud through the Music app. |
+| Podcasts and internet radio | ❌ | 🟡 | In Nextcloud through the Music app. |
 | **Documents and planning** |  |  |  |
 | Edit text and Markdown together | ✅ | ✅ |  |
 | Edit Word, Excel and PowerPoint files | ❌ | ✅ | Browsy shows them. Nextcloud edits them with Collabora or OnlyOffice. |
@@ -395,7 +405,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Your own logo and colours | ❌ | ✅ |  |
 | Several servers working as one | ❌ | ✅ |  |
 
-The Nextcloud column was checked against its documentation and app store by web search on 15 December 2026, not on a running server; "no" means we found neither a built-in feature nor a maintained app.
+The Nextcloud column was checked against its documentation and app store by web search on 15 December 2026, and for books and music in the app store on 26 December 2026, not on a running server; "no" means we found neither a built-in feature nor a maintained app.
 
 ## What Browsy doesn't do
 
