@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -50,10 +51,13 @@ const grPage = `<html><script id="__NEXT_DATA__" type="application/json">{"props
  "C:1":{"name":"Eça de Queirós"},"C:2":{"name":"T"},"C:3":{"name":"Outro"},"S:1":{"title":"Cenas"}}}}}</script></html>`
 
 func TestOtherSources(t *testing.T) {
+	var mu sync.Mutex // the sources are asked at once
 	var got []string
 	var host string
 	fakeSources(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
 		got = append(got, r.URL.Path+"?"+r.URL.Query().Get("title")+r.URL.Query().Get("term")+r.URL.Query().Get("q")+r.URL.Query().Get("isbn")+"/"+r.URL.Query().Get("country")+r.URL.Query().Get("media"))
+		mu.Unlock()
 		switch r.URL.Path {
 		case "/apple/search", "/apple/lookup":
 			io.WriteString(w, `{"results":[{"trackName":"Os Maias","artistName":"Eça & Outro","releaseDate":"1888-01-01T08:00:00Z","description":"<i>x</i> &amp;quot;","artworkUrl100":"`+host+`/img/a/100x100bb.jpg"}]}`)
