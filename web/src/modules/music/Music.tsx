@@ -14,6 +14,8 @@ import ArtistPage from './Artist'
 import { Albums, Songs } from './Find'
 import { Top, count } from './Top'
 import Listening from './Listening'
+import Tidy from './Tidy'
+import EditDialog, { useEdits } from './Edit'
 import { AddToPlaylist, AlbumGrid, ArtistGrid, Empty, PlayBoth, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
 
 const VIEWS = [
@@ -24,6 +26,7 @@ const VIEWS = [
   ['playlists', 'Playlists'],
   ['favourites', 'Favourites'],
   ['listening', 'Listening'],
+  ['tidy', 'Tidy up'],
 ] as const
 // On a phone the bar of views is wider than the screen: the chosen one is
 // scrolled into it, without moving the page.
@@ -44,6 +47,7 @@ export default function Music({ user }: { user: User }) {
   const status = useQuery({ queryKey: ['music', 'status'], queryFn: musicApi.status, refetchInterval: (q) => (q.state.data?.reading ? 2000 : 30_000) })
   const qc = useQueryClient()
   const run = useRun()
+  const edits = !!useEdits()?.edits
   const reading = !!status.data?.reading
   const done = status.data?.done ?? 0
   // What is found shows as it goes, some seconds apart.
@@ -86,7 +90,7 @@ export default function Music({ user }: { user: User }) {
       <div className="p-4">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <nav aria-label="Library" className="flex max-w-full overflow-x-auto rounded-lg border border-slate-700 p-0.5 text-sm">
-            {VIEWS.map(([v, label]) => {
+            {VIEWS.filter(([v]) => v !== 'tidy' || edits).map(([v, label]) => {
               const on = !inside && !q && view === v
               return (
                 <button key={v} ref={on ? inSight : undefined} aria-current={on ? 'page' : undefined} onClick={() => setParams(v ? { view: v } : {})} className={cx('min-h-10 shrink-0 rounded-md px-3', on ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
@@ -151,6 +155,8 @@ export default function Music({ user }: { user: User }) {
           <Favourites />
         ) : view === 'listening' ? (
           <Listening />
+        ) : view === 'tidy' ? (
+          <Tidy />
         ) : (
           <Albums />
         )}
@@ -257,10 +263,15 @@ function Favourites() {
 function AlbumPage({ id }: { id: string }) {
   const q = useQuery({ queryKey: ['music', 'album', id], queryFn: () => musicApi.album(id) })
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const edits = !!useEdits()?.edits
+  const [, setParams] = useSearchParams()
   if (q.isLoading) return <Waiting className="py-12" label="Loading the album…" />
   if (q.isError || !q.data) return <LoadError query={q} />
   const a = q.data
   const songs = a.song ?? []
+  // An album is known by its name and artist: with others, it is elsewhere.
+  const moved = (albums: string[]) => albums.length === 1 && albums[0] !== id && setParams({ album: albums[0] }, { replace: true })
   return (
     <>
       <Top
@@ -280,9 +291,15 @@ function AlbumPage({ id }: { id: string }) {
           <IconButton label="Add to a playlist" onClick={() => setAdding(true)}>
             <ListPlus className="h-5 w-5" />
           </IconButton>
+          {edits && (
+            <IconButton label="Edit the album" onClick={() => setEditing(true)}>
+              <Pencil className="h-5 w-5" />
+            </IconButton>
+          )}
         </PlayBoth>
       </Top>
-      <SongList songs={songs} id={id} numbers />
+      <SongList songs={songs} id={id} numbers onEdited={moved} />
+      {editing && <EditDialog album={id} onClose={() => setEditing(false)} onDone={moved} />}
       {adding && <AddToPlaylist songs={songs} onClose={() => setAdding(false)} />}
     </>
   )

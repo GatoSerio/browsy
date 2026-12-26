@@ -204,40 +204,17 @@ type job struct {
 }
 
 func (l *library) sync(ctx context.Context, folders []folder, touched map[place]bool, sweep, reread bool) error {
-	present := map[place]*job{}
-	covers := map[place]module.File{}
-	best := map[place]int{}
-	lyrics := map[place]string{}
-	exts := []string{".lrc"}
-	for e := range audio {
-		exts = append(exts, "."+e)
-	}
-	for _, e := range pictures {
-		exts = append(exts, "."+e)
-	}
+	found := newFinds()
+	present := found.songs
 	sort.Slice(folders, func(a, b int) bool { return len(folders[a].Path) < len(folders[b].Path) })
 	for _, f := range folders { // a folder inside another comes after it, and wins
-		files, err := l.Files(ctx, f.Disk, f.Path, exts)
+		files, err := l.Files(ctx, f.Disk, f.Path, found.exts())
 		if err != nil {
 			return err
 		}
-		for _, x := range files {
-			at := place{x.Disk, x.Path}
-			switch e := formatOf(x.Path); {
-			case audio[e] != "":
-				present[at] = &job{File: x, folder: f.ID}
-			case e == "lrc":
-				lyrics[place{x.Disk, stemOf(x.Path)}] = x.Path
-			default:
-				name := strings.ToLower(stemOf(path.Base(x.Path)))
-				for i, n := range coverNames {
-					if d := at.dir(); name == n && (best[d] == 0 || i+1 < best[d]) {
-						best[d], covers[d] = i+1, x
-					}
-				}
-			}
-		}
+		found.add(files, f.ID)
 	}
+	found.pair()
 	have, err := l.have(ctx)
 	if err != nil {
 		return err
@@ -252,10 +229,6 @@ func (l *library) sync(ctx context.Context, folders []folder, touched map[place]
 	}
 	var jobs []*job
 	for at, j := range present {
-		j.lrc = lyrics[place{at.disk, stemOf(at.path)}]
-		if c, ok := covers[at.dir()]; ok {
-			j.cover, j.coverTime = c.Path, c.MTime
-		}
 		k, ok := have[at]
 		if !ok {
 			jobs = append(jobs, j)
@@ -273,10 +246,10 @@ func (l *library) sync(ctx context.Context, folders []folder, touched map[place]
 			}
 		}
 		// What is beside it changed: no need to read the song again.
-		if k.folder != j.folder || k.lrc != j.lrc || (k.cover != "" || k.picture == 0) && (k.cover != j.cover || k.picture != j.coverTime) {
+		if k.folder != j.folder || k.lrc != j.lrc || !chosen(k.cover) && (k.cover != "" || k.picture == 0) && (k.cover != j.cover || k.picture != j.coverTime) {
 			if _, err := l.DB().ExecContext(ctx, `UPDATE music_songs SET folder_id = ?1, lrc = ?2,
-				picture = CASE WHEN cover != '' OR picture = 0 THEN ?4 ELSE picture END,
-				cover = CASE WHEN cover != '' OR picture = 0 THEN ?3 ELSE '' END WHERE id = ?5`, j.folder, j.lrc, j.cover, j.coverTime, k.id); err != nil {
+				picture = CASE WHEN substr(cover, 1, 1) != '/' AND (cover != '' OR picture = 0) THEN ?4 ELSE picture END,
+				cover = CASE WHEN substr(cover, 1, 1) != '/' AND (cover != '' OR picture = 0) THEN ?3 ELSE cover END WHERE id = ?5`, j.folder, j.lrc, j.cover, j.coverTime, k.id); err != nil {
 				return err
 			}
 		}
@@ -307,6 +280,58 @@ func (l *library) sync(ctx context.Context, folders []folder, touched map[place]
 		}
 	}
 	return l.tidyUp(ctx)
+}
+
+// finds is what there is in some folders: the songs, and what is beside them.
+type finds struct {
+	songs  map[place]*job
+	covers map[place]module.File
+	best   map[place]int
+	lyrics map[place]string
+}
+
+func newFinds() *finds {
+	return &finds{map[place]*job{}, map[place]module.File{}, map[place]int{}, map[place]string{}}
+}
+
+func (*finds) exts() []string {
+	exts := []string{".lrc"}
+	for e := range audio {
+		exts = append(exts, "."+e)
+	}
+	for _, e := range pictures {
+		exts = append(exts, "."+e)
+	}
+	return exts
+}
+
+func (f *finds) add(files []module.File, folder int64) {
+	for _, x := range files {
+		at := place{x.Disk, x.Path}
+		switch e := formatOf(x.Path); {
+		case audio[e] != "":
+			f.songs[at] = &job{File: x, folder: folder}
+		case e == "lrc":
+			f.lyrics[place{x.Disk, stemOf(x.Path)}] = x.Path
+		default:
+			name := strings.ToLower(stemOf(path.Base(x.Path)))
+			for i, n := range coverNames {
+				if d := at.dir(); name == n && (f.best[d] == 0 || i+1 < f.best[d]) {
+					f.best[d], f.covers[d] = i+1, x
+				}
+			}
+		}
+	}
+}
+
+// pair gives each song what is beside it.
+func (f *finds) pair() {
+	for at, j := range f.songs {
+		j.lrc = f.lyrics[place{at.disk, stemOf(at.path)}]
+		if c, ok := f.covers[at.dir()]; ok {
+			j.cover, j.coverTime = c.Path, c.MTime
+		}
+	}
 }
 
 func stemOf(p string) string { return strings.TrimSuffix(p, path.Ext(p)) }
@@ -375,12 +400,27 @@ func (l *library) take(ctx context.Context, j *job) error {
 	} else if id, err = l.gone(ctx, tx, at, s, x); err != nil {
 		return err
 	}
+	fixed, chose, err := l.fixed(ctx, tx, id, info)
+	if err != nil {
+		return err
+	}
+	if fixed != info {
+		own := x.match // other copies of the file, and other servers, know it by what it says
+		x = songOf(at.path, fixed)
+		x.match = own
+	}
+	if chose != "" {
+		cover = "/" + chose
+		picture, _ = strconv.ParseInt(chose[:12], 16, 64)
+	}
+	words := info.Lyrics != ""
+	info = fixed
 	vals := []any{j.folder, at.disk, at.path, s.size, s.mtime, s.ctime, s.ino, x.title, x.artist, x.album, x.albumArtist, x.genre, x.year,
 		info.Track, info.Disc, info.Duration, info.Bitrate, info.SampleRate, info.Channels, info.Bits, info.BPM, info.ISRC, info.Compilation, x.gain,
-		picture, cover, j.lrc, x.albumKey, x.match, x.find, fold(x.title), fold(x.album), fold(x.albumArtist), clean(info.ReleaseType, 100), info.TrackTotal}
+		picture, cover, j.lrc, x.albumKey, x.match, x.find, fold(x.title), fold(x.album), fold(x.albumArtist), clean(info.ReleaseType, 100), info.TrackTotal, words}
 	const cols = `folder_id, disk, path, size, mtime, ctime, ino, title, artist, album, album_artist, genre, year,
 		track, disc, duration, bitrate, rate, channels, bits, bpm, isrc, compilation, gain,
-		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total`
+		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total, words`
 	marks := strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",")
 	if id == 0 {
 		err = tx.QueryRowContext(ctx, `INSERT INTO music_songs(`+cols+`) VALUES (`+marks+`) RETURNING id`, vals...).Scan(&id)
@@ -510,6 +550,9 @@ func (l *library) tidyUp(ctx context.Context) error {
 	if _, err := l.DB().ExecContext(ctx, `DELETE FROM music_songs WHERE missing_since < unixepoch() - `+strconv.Itoa(int(keepMissing/time.Second))); err != nil {
 		return err
 	}
+	if _, err := l.DB().ExecContext(ctx, `DELETE FROM music_covers WHERE added_at < unixepoch() - 86400 AND sum NOT IN (SELECT cover FROM music_fixes)`); err != nil {
+		return err
+	}
 	return l.pictures(ctx)
 }
 
@@ -530,7 +573,7 @@ func (l *library) join(ctx context.Context, old, now int64) error {
 	defer tx.Rollback()
 	const keep = `folder_id, disk, path, size, mtime, ctime, ino, title, artist, album, album_artist, genre, year,
 		track, disc, duration, bitrate, rate, channels, bits, bpm, isrc, compilation, gain,
-		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total`
+		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total, words`
 	for _, q := range []string{
 		`UPDATE music_marks AS m SET plays = m.plays + n.plays, starred = coalesce(m.starred, n.starred), played = max(coalesce(m.played, 0), coalesce(n.played, 0)),
 			rating = CASE WHEN n.rating > 0 THEN n.rating ELSE m.rating END
@@ -538,6 +581,7 @@ func (l *library) join(ctx context.Context, old, now int64) error {
 		`UPDATE OR IGNORE music_marks SET song_id = ?1 WHERE song_id = ?2`,
 		`UPDATE music_playlist_songs SET song_id = ?1 WHERE song_id = ?2`,
 		`UPDATE OR IGNORE music_bookmarks SET song_id = ?1 WHERE song_id = ?2`,
+		`UPDATE OR IGNORE music_fixes SET song_id = ?1 WHERE song_id = ?2`,
 		`DELETE FROM music_artists WHERE song_id = ?1 AND ?2`,
 		`DELETE FROM music_genres WHERE song_id = ?1 AND ?2`,
 		`UPDATE music_artists SET song_id = ?1 WHERE song_id = ?2`,
@@ -552,7 +596,11 @@ func (l *library) join(ctx context.Context, old, now int64) error {
 			return err
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// What was put right about the old one counts for its new file.
+	return l.redo(ctx, []int64{old})
 }
 
 // moved keeps up with a rename or move through Browsy, before the index does.

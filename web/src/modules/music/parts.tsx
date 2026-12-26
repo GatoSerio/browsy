@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Disc3, Download, EllipsisVertical, Heart, Info, ListEnd, ListPlus, ListStart, Play, Plus, Shuffle, User as Person } from 'lucide-react'
+import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, MicVocal, Pencil, Play, Plus, Shuffle, User as Person, X } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, cx, errorText, useToast } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
@@ -9,6 +9,7 @@ import { clock } from '../../lib/subtitles'
 import { AlbumName, ArtistNames, overRow } from '../../components/playerParts'
 import { albumLink, artistLink, coverUrl, idOf, musicApi, songUrl, trackOf, type Album, type Artist, type Params, type Song } from './api'
 import SongInfo from './SongInfo'
+import EditDialog, { WordsDialog, useEdits } from './Edit'
 
 // Playing from the library, and the rows and tiles its pages are made of.
 
@@ -138,26 +139,75 @@ export function ArtistGrid({ artists }: { artists: Artist[] }) {
 }
 
 // Songs in rows. A press on one plays from there.
-export function SongList({ songs, id, numbers, onTakeOut }: { songs: Song[]; id: string; numbers?: boolean; onTakeOut?: (i: number) => void }) {
+export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: Song[]; id: string; numbers?: boolean; onTakeOut?: (i: number) => void; onEdited?: (albums: string[]) => void }) {
   const s = usePlayer()
   const now = nowPlaying(s)?.key
   const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null)
   const [adding, setAdding] = useState<Song[] | null>(null)
   const [about, setAbout] = useState('')
+  const [words, setWords] = useState('')
+  const [editing, setEditing] = useState<string[] | null>(null)
+  const [picked, setPicked] = useState<Set<string> | null>(null) // while choosing several
+  const last = useRef(-1)
+  const edits = !!useEdits()?.edits
+  const chosen = picked ? songs.filter((x) => picked.has(x.id)) : []
+  // With Shift, all from the last one pressed.
+  const pick = (i: number, range: boolean) => {
+    const next = new Set(picked)
+    const on = !next.has(songs[i].id)
+    const from = range && last.current >= 0 ? last.current : i
+    for (let k = Math.min(from, i); k <= Math.max(from, i); k++) next[on ? 'add' : 'delete'](songs[k].id)
+    last.current = i
+    setPicked(next)
+  }
   const discs = numbers && new Set(songs.map((x) => x.discNumber ?? 1)).size > 1
   const m = menu && songs[menu.i]
   const close = () => setMenu(null)
   return (
     <>
+      {picked && (
+        <div role="toolbar" aria-label="Chosen songs" className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1">
+          <span role="status" className="px-2 text-sm">
+            {chosen.length.toLocaleString()} chosen
+          </span>
+          <Button variant="ghost" className="mr-auto" onClick={() => setPicked(new Set(chosen.length === songs.length ? [] : songs.map((x) => x.id)))}>
+            {chosen.length === songs.length ? 'None' : 'All'}
+          </Button>
+          <IconButton label="Play them" disabled={!chosen.length} onClick={() => playSongs(id, chosen)}>
+            <Play className="h-5 w-5" />
+          </IconButton>
+          <IconButton label="Add them to a playlist" disabled={!chosen.length} onClick={() => setAdding(chosen)}>
+            <ListPlus className="h-5 w-5" />
+          </IconButton>
+          {edits && (
+            <IconButton label="Edit them" disabled={!chosen.length} onClick={() => setEditing(chosen.map((x) => x.id))}>
+              <Pencil className="h-5 w-5" />
+            </IconButton>
+          )}
+          <IconButton label="Stop choosing" onClick={() => setPicked(null)}>
+            <X className="h-5 w-5" />
+          </IconButton>
+        </div>
+      )}
       <ul>
         {songs.map((x, i) => {
+          const mark = picked?.has(x.id)
           const on = now === `music:${x.id}`
           return (
             <li key={`${i} ${x.id}`} className="[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]">
               {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Disc {x.discNumber ?? 1}</p>}
-              <div className={cx('flex items-center rounded-lg', on ? 'bg-sky-600/15' : 'hover:bg-slate-900')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
+              <div className={cx('flex items-center rounded-lg', mark ? 'bg-sky-600/25' : on ? 'bg-sky-600/15' : 'hover:bg-slate-900')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
                 <div className="relative flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2">
-                  <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-lg" />
+                  {picked ? (
+                    <>
+                      <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={`Choose ${x.title}`} className="absolute inset-0 z-10 rounded-lg select-none" />
+                      <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded border', mark ? 'border-sky-500 bg-sky-600 text-white' : 'border-slate-600')}>
+                        {mark && <Check className="h-4 w-4" />}
+                      </span>
+                    </>
+                  ) : (
+                    <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-lg" />
+                  )}
                   {numbers ? <span className={cx('w-7 shrink-0 text-right text-sm tabular-nums', on ? 'text-sky-300' : 'text-slate-500')}>{x.track || i + 1}</span> : <Artwork src={coverUrl(x.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded" />}
                   <span className="min-w-0 flex-1">
                     <span className={cx('block truncate text-sm font-medium', on && 'text-sky-300')}>{x.title}</span>
@@ -208,6 +258,19 @@ export function SongList({ songs, id, numbers, onTakeOut }: { songs: Song[]; id:
           <MenuItem icon={<Info className="h-4 w-4" />} onClick={() => (setAbout(m.id), close())}>
             All about this file
           </MenuItem>
+          {edits && (
+            <>
+              <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => (setEditing([m.id]), close())}>
+                Edit details
+              </MenuItem>
+              <MenuItem icon={<MicVocal className="h-4 w-4" />} onClick={() => (setWords(m.id), close())}>
+                Lyrics
+              </MenuItem>
+            </>
+          )}
+          <MenuItem icon={<ListChecks className="h-4 w-4" />} onClick={() => (setPicked(new Set([m.id])), (last.current = menu.i), close())}>
+            Select
+          </MenuItem>
           <a role="menuitem" tabIndex={-1} href={songUrl(m.id)} download onClick={close} className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800">
             <Download className="h-4 w-4" /> Download
           </a>
@@ -220,6 +283,17 @@ export function SongList({ songs, id, numbers, onTakeOut }: { songs: Song[]; id:
       )}
       {adding && <AddToPlaylist songs={adding} onClose={() => setAdding(null)} />}
       {about && <SongInfo id={about} onClose={() => setAbout('')} />}
+      {words && <WordsDialog id={words} onClose={() => setWords('')} />}
+      {editing && (
+        <EditDialog
+          songs={editing}
+          onClose={() => setEditing(null)}
+          onDone={(albums) => {
+            setPicked(null)
+            onEdited?.(albums)
+          }}
+        />
+      )}
     </>
   )
 }

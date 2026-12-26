@@ -4,6 +4,18 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.29.0] - 2026-12-27
+
+Put the Music library right. Corrections are kept in Browsy: the music files aren't changed.
+
+- **Edit** a song, an album, or several songs at once: title, artists, album, genre, year, number, speed, kind of album and cover. Everyone sees them, and music apps too. Below each field is what the file says, to go back to it.
+- **Find online:** what MusicBrainz or Deezer has shows beside what you have, field by field. Take all, only what is missing, or one thing. Covers come from the Cover Art Archive or Deezer, or from your device.
+- **Lyrics:** write, paste, or find them on LRCLIB, with times that follow the singing. They are saved as an `.lrc` file beside the song.
+- **Tidy up,** a new page of Music: songs without a cover, year, genre, lyrics, artist or album, albums in pieces, and artists and genres written in two ways, to make one with a press.
+- **Select** several songs, from a song's menu, to play them, put them in a playlist or edit them.
+- Nothing is asked online until someone presses the button, and an admin can turn each place off in **Music folders**. Only people who can change the files can edit.
+- The first start reads every song again. Meanwhile the library works as before.
+
 ## [1.28.0] - 2026-12-27
 
 More to find in the Music library. The files aren't changed.

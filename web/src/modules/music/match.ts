@@ -1,0 +1,33 @@
+import { fold } from '../../lib/fold'
+import type { EditSong, OfferTrack } from './api'
+
+const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, '')
+
+// Which of the songs on offer each of ours is: the same title and number
+// first, then the title alone, a title inside the other, and last the number,
+// if both albums have as many songs and the lengths agree.
+export function matchTracks(songs: EditSong[], tracks: OfferTrack[]): Map<string, OfferTrack> {
+  const out = new Map<string, OfferTrack>()
+  const left = new Set(tracks)
+  const numbered = (s: EditSong, t: OfferTrack) => s.now.track === String(t.track) && (!s.now.disc || s.now.disc === String(t.disc))
+  const near = (s: EditSong, t: OfferTrack, by: number) => !t.seconds || !s.seconds || Math.abs(t.seconds - s.seconds) <= by
+  const title = (s: EditSong) => plain(s.now.title)
+  const inside = (a: string, b: string) => a.length > 3 && b.length > 3 && (a.includes(b) || b.includes(a))
+  const rules: ((s: EditSong, t: OfferTrack) => boolean)[] = [
+    (s, t) => title(s) === plain(t.title) && numbered(s, t),
+    (s, t) => title(s) === plain(t.title) && near(s, t, 8),
+    (s, t) => title(s) === plain(t.title),
+    (s, t) => inside(title(s), plain(t.title)) && near(s, t, 15),
+    (s, t) => songs.length === tracks.length && numbered(s, t) && near(s, t, 4),
+  ]
+  for (const rule of rules)
+    for (const s of songs) {
+      if (out.has(s.id)) continue
+      const t = [...left].find((t) => rule(s, t))
+      if (t) {
+        out.set(s.id, t)
+        left.delete(t)
+      }
+    }
+  return out
+}

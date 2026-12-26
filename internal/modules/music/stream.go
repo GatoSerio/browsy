@@ -217,6 +217,9 @@ func (c *call) coverArt() (obj, error) {
 	if err != nil {
 		return nil, err
 	}
+	if chosen(cover) {
+		return c.chosenCover(cover[1:])
+	}
 	if cover != "" {
 		at.path = cover
 	}

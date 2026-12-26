@@ -154,8 +154,21 @@ func (l *library) refused(w http.ResponseWriter, err error) {
 		l.Fail(w, http.StatusNotFound, "not found")
 		return
 	}
+	var no sayNo
+	if errors.As(err, &no) {
+		l.Fail(w, no.status, no.msg)
+		return
+	}
 	l.Error(w, err)
 }
+
+// sayNo is an answer that says no, and why.
+type sayNo struct {
+	status int
+	msg    string
+}
+
+func (e sayNo) Error() string { return e.msg }
 
 // songsByID gives the songs the person sees, of these.
 func (c *call) songsByID(ids []int64) (map[int64]obj, error) {

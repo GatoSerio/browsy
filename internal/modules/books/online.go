@@ -8,10 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image"
-	_ "image/gif"
-	"image/jpeg"
-	_ "image/png"
 	"io"
 	"log/slog"
 	"net/http"
@@ -23,8 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/image/draw"
-	_ "golang.org/x/image/webp"
+	"github.com/GatoSerio/browsy/internal/module"
 )
 
 // Details and covers from catalogues on the internet: see sources. Only when
@@ -46,7 +41,6 @@ var Sources = struct {
 const (
 	maxAnswer = 4 << 20
 	maxImage  = 8 << 20
-	maxPixels = 40_000_000
 	coverWide = 800 // what a cover is kept at
 	coverHigh = 1200
 )
@@ -500,28 +494,7 @@ func coverFrom(ctx context.Context, id string, large bool) ([]byte, error) {
 	return nil, errCover
 }
 
-// asCover makes a picture from elsewhere into a JPEG of our own, not bigger
-// than a cover needs.
-func asCover(b []byte) ([]byte, error) {
-	c, _, err := image.DecodeConfig(bytes.NewReader(b))
-	if err != nil {
-		return nil, err
-	}
-	if c.Width < 20 || c.Height < 20 || c.Width*c.Height > maxPixels { // 1×1 stands for "none"
-		return nil, errCover
-	}
-	img, _, err := image.Decode(bytes.NewReader(b))
-	if err != nil {
-		return nil, err
-	}
-	scale := min(1, coverWide/float64(c.Width), coverHigh/float64(c.Height))
-	out := image.NewRGBA(image.Rect(0, 0, max(1, int(float64(c.Width)*scale)), max(1, int(float64(c.Height)*scale))))
-	draw.Draw(out, out.Bounds(), image.White, image.Point{}, draw.Src)
-	draw.CatmullRom.Scale(out, out.Bounds(), img, img.Bounds(), draw.Over, nil)
-	var buf bytes.Buffer
-	err = jpeg.Encode(&buf, out, &jpeg.Options{Quality: 85})
-	return buf.Bytes(), err
-}
+func asCover(b []byte) ([]byte, error) { return module.AsCover(b, coverWide, coverHigh) }
 
 // ---- API ----
 

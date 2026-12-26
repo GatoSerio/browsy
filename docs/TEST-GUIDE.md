@@ -410,6 +410,11 @@ Do these from outside the home network as well as from home.
 - [ ] **18.14 All about a file.** In a song's menu, **All about this file**: its tags are those a tagger shows, and its place opens the folder in Files.
 - [ ] **18.15 Filter.** In **Albums** and **Songs**, filter by decade, genre and never played: only those show. Open one and go back: the filter is still there. **Shuffle these** plays only them.
 - [ ] **18.16 Wikipedia.** As admin, **Music folders**, **Get them from Wikipedia**: open an artist, and a biography and a photo appear. For an artist with a common name, **Not them?** changes it. A music app shows the photo. Turn it off: they go.
+- [ ] **18.17 Edit an album.** On an album, **Edit the album**, **Find online**, **Search**, **Compare**: what was found is beside what you have. Take the year and the cover, save: they show, also in a music app after it refreshes. Edit it again: each field says it was changed, and can go back.
+- [ ] **18.18 Edit several.** **Select** in a song's menu, choose more, and write a genre: only the genre changes.
+- [ ] **18.19 Lyrics.** In a song's menu, **Lyrics**, find them and save: they show in the player, and an `.lrc` file is beside the song.
+- [ ] **18.20 Tidy up.** The numbers fit your library, and each opens its list. Press one way of writing an artist: the others become it.
+- [ ] **18.21 Who only looks.** Someone who can't change the files sees no **Edit** and no **Tidy up**.
 
 ## After testing
 

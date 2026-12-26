@@ -29,6 +29,18 @@ export type About = { known: boolean; later?: boolean; text: string; page: strin
 export type Wikipedia = { on: boolean; lang: string; contact: string }
 export type Who = { id: string; name: string; about: string }
 export type FindBy = { decades: number[]; bpm: boolean; lossless: boolean; lossy: boolean }
+export type EditSong = { id: string; now: Fields; fixed: Partial<Fields>; cover?: string; ownCover: boolean; words: boolean; seconds: number; file: string; locked: boolean }
+export type FieldName = 'title' | 'artist' | 'album' | 'albumArtist' | 'genre' | 'year' | 'track' | 'disc' | 'bpm' | 'kind'
+export type Fields = Record<FieldName, string>
+export type OfferTrack = { disc: number; track: number; title: string; artist: string; seconds?: number }
+export type Offer = { id: string; source: string; edition?: string; songs?: number; seconds?: number; cover?: string; tracks?: OfferTrack[] } & Partial<Fields>
+export type Unanswered = { source: string; busy: boolean }
+export type OfferWords = { title: string; artist: string; album: string; seconds: number; timed: boolean; text: string }
+export type Words = { text: string; file: string; beside: boolean }
+export type Place = { id: string; name: string; for: string; on: boolean }
+export type Lack = 'cover' | 'year' | 'genre' | 'lyrics' | 'names' | 'whole'
+export type TwoWays = { kind: 'artist' | 'genre'; names: string; ways: { name: string; songs: number }[] }
+export type Health = { songs: number; lacks: Record<Lack, number>; ways: TwoWays[] }
 export type Everything = {
   song: Song & { created?: string; played?: string; playCount?: number }
   disk: string
@@ -106,6 +118,21 @@ export const musicApi = {
   findBy: () => request<FindBy>('GET', `${at}/find/by`),
   findSongs: (p: Params, offset = 0, size = SONGS) => request<Song[]>('GET', `${at}/find/songs?${form({ ...p, offset, size })}`),
   findAlbums: (p: Params, offset = 0) => request<Album[]>('GET', `${at}/find/albums?${form({ ...p, offset, size: ALBUMS })}`),
+  editLook: (what: { songs?: string[]; album?: string }) => request<EditSong[]>('POST', `${at}/edit/look`, what),
+  edit: (songs: { id: string; set?: Partial<Record<FieldName, string | null>> }[], cover?: string) => request<{ songs: number; albums: string[] }>('PUT', `${at}/edit`, { songs, cover }),
+  ownCover: (song: string, file: File) => request<{ id: string }>('POST', `${at}/covers?${form({ song })}`, file),
+  words: (id: string) => request<Words>('GET', `${at}/songs/${id}/lyrics`),
+  saveWords: (id: string, text: string) => request<Words>('PUT', `${at}/songs/${id}/lyrics`, { text }),
+  health: () => request<Health>('GET', `${at}/health`),
+  oneName: (kind: string, from: string[], to: string) => request<{ songs: number; locked: number }>('PUT', `${at}/names`, { kind, from, to }),
+  apart: (kind: string, names: string) => request('POST', `${at}/names/apart`, { kind, names }),
+  places: () => request<{ places: Place[]; edits: boolean }>('GET', `${at}/lookup/places`),
+  allPlaces: () => request<Place[]>('GET', `${at}/admin/places`),
+  setPlace: (id: string, on: boolean) => request<Place[]>('PUT', `${at}/admin/places`, { id, on }),
+  findAlbumOnline: (q: { song: string; artist: string; album: string; songs: number }) => request<{ results: Offer[]; failed: Unanswered[] }>('POST', `${at}/lookup/albums`, q),
+  findSongOnline: (q: { song: string; title: string; artist: string; album: string; seconds: number }) => request<{ results: Offer[]; failed: Unanswered[] }>('POST', `${at}/lookup/songs`, q),
+  findWords: (q: { song: string; title: string; artist: string; seconds: number }) => request<{ results: OfferWords[] }>('POST', `${at}/lookup/lyrics`, q),
+  more: (song: string, id: string) => request<Offer>('GET', `${at}/lookup/more?${form({ song, id })}`),
   genres: async () => (await get<{ genres: { genre?: Genre[] } }>('getGenres')).genres.genre ?? [],
   search: async (query: string) => {
     const r = (await get<{ searchResult3: { artist?: Artist[]; album?: Album[]; song?: Song[] } }>('search3', { query, artistCount: 12, albumCount: 24, songCount: 60 })).searchResult3
@@ -160,6 +187,7 @@ export const musicApi = {
 }
 
 export const coverUrl = (id: string | undefined, size: 256 | 600 = 600) => (id ? `${at}/rest/getCoverArt?${form({ id, size })}` : undefined)
+export const offeredCover = (id: string, large = false) => `${at}/lookup/cover?${form({ id, large: large ? 1 : undefined })}`
 export const songUrl = (id: string) => `${at}/rest/download?${form({ id })}`
 
 export const albumLink = (id: string) => `/music?album=${encodeURIComponent(id)}`

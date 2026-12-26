@@ -52,6 +52,9 @@ func (c *call) asked() (string, []any) {
 	if q := quality[c.q.Get("quality")]; q != "" {
 		and(q)
 	}
+	if l := lacks[c.q.Get("lacks")]; l != "" {
+		and(l)
+	}
 	if k, ok := strings.CutPrefix(c.q.Get("artist"), "ar-"); ok {
 		and(`f.id IN (SELECT song_id FROM music_artists WHERE key = ?)`, k)
 	}

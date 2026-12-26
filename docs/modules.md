@@ -164,7 +164,7 @@ Not there yet:
 
 ## Music
 
-An admin opens **Music** and chooses the folders. They can be organised in any way: albums and artists come from the tags in the files (MP3, FLAC, M4A, AAC, OGG, Opus, WAV), or from the names of the file and its folders when it has none. The music's files are never changed, moved or deleted by this module.
+An admin opens **Music** and chooses the folders. They can be organised in any way: albums and artists come from the tags in the files (MP3, FLAC, M4A, AAC, OGG, Opus, WAV), or from the names of the file and its folders when it has none. The music's files are never changed, moved or deleted by this module; it only writes lyrics beside them, when you save some.
 
 - **Covers** are the picture inside the song, or a `cover`, `folder` or `front` picture in its folder. **Lyrics** are those in the tags, or an `.lrc` file with the song's name.
 - **Access** is that of the files. To give someone a folder of music, give them access to it in **Admin**, **Users**, to look at. Each person can leave folders out of their own library in **Music folders**.
@@ -177,6 +177,18 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - The names of artists and albums lead to their pages. On a phone, use the ones in the player's full view, or a song's menu.
 - **All about this file**, in a song's menu and in the player, shows where the file is and every tag in it, also those Browsy makes nothing of.
 - On an artist's page, albums, singles and EPs, and compilations go by the tag for the kind of album that MusicBrainz Picard writes. Without it, six songs or fewer and under half an hour is a single or an EP. **Similar** are artists in your library with the same genres, or on the same songs.
+
+### Putting details right
+
+**Edit** is on an album's page, in a song's menu, and in the bar that shows after **Select** in a song's menu (with Shift, a press selects all between). It is there for people who can change the files.
+
+- What you write is kept in Browsy, for everyone and in music apps. The file isn't changed, so other programs still see the old details. If a tagger later writes that detail in the file, the file is right again.
+- With several songs, a field where they differ is empty, and stays as it is unless you write in it. Put `;` between several artists or genres.
+- **Find online** asks MusicBrainz and Deezer about the title, artist and album you see there, and shows the answers beside yours. MusicBrainz is often busy: Browsy asks again for some seconds, and says so if it gave up.
+- **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
+- An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
+
+**Tidy up** counts what is missing. **Albums in pieces** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
 
 ### Biographies and photos
 
@@ -235,7 +247,7 @@ Programs that change tags or add songs can work on the same folders. On local di
 
 If they connect to Navidrome or another Subsonic server, for a scan, playlists or play counts, give them Browsy's address and a password from **Apps**. They do what the person it belongs to can do. A program that uses Navidrome's own interface or its database won't work.
 
-Not there yet: podcasts, internet radio, sharing from the apps, biographies and pictures of artists from the internet, and sending plays to Last.fm.
+Not there yet: podcasts, internet radio, sharing from the apps, and sending plays to Last.fm.
 
 ## Writing a module
 
