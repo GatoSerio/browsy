@@ -46,12 +46,15 @@ type Info struct {
 	BPM         float64 `json:"bpm,omitempty"`
 	ISRC        string  `json:"isrc,omitempty"`
 	Compilation bool    `json:"compilation,omitempty"`
+	ReleaseType string  `json:"releaseType,omitempty"` // "album", "single", "ep", "album; compilation"…
 	// Loudness (ReplayGain): how much to turn the song up or down, in dB,
 	// and its loudest sample. nil when the file doesn't say.
 	TrackGain *float64 `json:"trackGain,omitempty"`
 	TrackPeak *float64 `json:"trackPeak,omitempty"`
 	AlbumGain *float64 `json:"albumGain,omitempty"`
 	AlbumPeak *float64 `json:"albumPeak,omitempty"`
+
+	all *everything // nil unless every tag is wanted
 }
 
 // picture notes a picture of n bytes: the first one counts.
@@ -86,6 +89,10 @@ func (info *Info) more(key, v string) {
 		}
 	case "COMPILATION", "TCMP", "TCP":
 		info.Compilation = strings.TrimSpace(v) == "1"
+	case "RELEASETYPE", "MUSICBRAINZ ALBUM TYPE", "MUSICBRAINZ_ALBUMTYPE":
+		if info.ReleaseType == "" {
+			info.ReleaseType = strings.ToLower(strings.TrimSpace(v))
+		}
 	case "REPLAYGAIN_TRACK_GAIN":
 		info.TrackGain = number(100)
 	case "REPLAYGAIN_TRACK_PEAK":
@@ -106,11 +113,18 @@ const (
 
 // Read reads a music file's tags from r, a file of the given size.
 func Read(r io.ReaderAt, size int64) (*Info, error) {
+	info := &Info{}
+	if err := read(r, size, info); err != nil {
+		return nil, err
+	}
+	return info, nil
+}
+
+func read(r io.ReaderAt, size int64, info *Info) error {
 	head := readAt(r, 0, 12, size)
 	if len(head) < 4 {
-		return nil, ErrNone
+		return ErrNone
 	}
-	info := &Info{}
 	var err error
 	switch {
 	case bytes.HasPrefix(head, []byte("ID3")):
@@ -132,19 +146,19 @@ func Read(r io.ReaderAt, size int64) (*Info, error) {
 		err = readWAV(r, size, info)
 	case head[0] == 0xFF && head[1]&0xE0 == 0xE0:
 		if !readMPEG(r, 0, size, info) {
-			return nil, ErrNone
+			return ErrNone
 		}
 		readID3v1(r, size, info)
 	default:
-		return nil, ErrNone
+		return ErrNone
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if info.Bitrate == 0 && info.Duration > 0 {
 		info.Bitrate = int(float64(size) * 8 / info.Duration / 1000)
 	}
-	return info, nil
+	return nil
 }
 
 // readAt reads n bytes at off, fewer at the end of the file, none outside it.
@@ -253,14 +267,16 @@ func readID3Frames(r io.ReaderAt, pos, end int64, ver, flags byte, info *Info) {
 			return
 		}
 		want := id3Wanted(id)
-		if want == "" {
+		if want == "" && info.all == nil {
 			continue
 		}
 		if want == "picture" {
 			info.picture(n)
+			info.noteAPIC(r, start, n, end, ver == 2)
 			continue
 		}
 		if n > maxField {
+			info.note(id, "", bytesLong(n))
 			continue
 		}
 		data := readAt(r, start, n, end)
@@ -286,7 +302,10 @@ func readID3Frames(r io.ReaderAt, pos, end int64, ver, flags byte, info *Info) {
 				data = unsync(data)
 			}
 		}
-		applyID3(want, data, info)
+		info.noteID3(id, data)
+		if want != "" {
+			applyID3(want, data, info)
+		}
 	}
 }
 
@@ -526,6 +545,20 @@ func readID3v1(r io.ReaderAt, size int64, info *Info) {
 		}
 		return strings.TrimSpace(latin1(b))
 	}
+	if info.all != nil {
+		for _, x := range []struct {
+			name     string
+			from, to int
+		}{{"title", 3, 33}, {"artist", 33, 63}, {"album", 63, 93}, {"year", 93, 97}, {"comment", 97, 125}} {
+			info.note("ID3v1 "+x.name, "", field(b[x.from:x.to]))
+		}
+		if b[125] == 0 && b[126] != 0 {
+			info.note("ID3v1 track", "", strconv.Itoa(int(b[126])))
+		}
+		if int(b[127]) < len(genres) {
+			info.note("ID3v1 genre", "", genres[b[127]])
+		}
+	}
 	set := func(dst *string, v string) {
 		if *dst == "" {
 			*dst = v
@@ -758,6 +791,9 @@ func readFLAC(r io.ReaderAt, off, size int64, info *Info) error {
 			}
 		case 6: // PICTURE
 			info.picture(n)
+			if info.all != nil {
+				info.noteFLACPicture(readAt(r, body, min(n, 64<<10), size), io.NewSectionReader(r, body, n))
+			}
 		}
 		if last || typ == 127 {
 			break
@@ -796,6 +832,7 @@ func vorbisComments(b []byte, info *Info) {
 		}
 		kv := b[:n]
 		b = b[n:]
+		info.noteVorbis(kv)
 		k, v, found := bytes.Cut(kv, []byte("="))
 		if !found {
 			continue
@@ -840,7 +877,7 @@ func vorbisComments(b []byte, info *Info) {
 	}
 	info.Comment = get("COMMENT", "DESCRIPTION")
 	info.Lyrics = get("LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS")
-	for _, k := range []string{"BPM", "TEMPO", "ISRC", "COMPILATION", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"} {
+	for _, k := range []string{"BPM", "TEMPO", "ISRC", "COMPILATION", "RELEASETYPE", "MUSICBRAINZ_ALBUMTYPE", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"} {
 		if v := get(k); v != "" {
 			info.more(k, v)
 		}
@@ -1066,6 +1103,7 @@ func readMP4(r io.ReaderAt, size int64, info *Info) error {
 }
 
 func mp4Item(r io.ReaderAt, item box, size int64, info *Info) {
+	info.noteMP4(r, item, size)
 	if item.typ == "covr" {
 		info.picture(item.end - item.start)
 		return
@@ -1191,6 +1229,7 @@ func wavInfo(b []byte, info *Info) {
 			v = v[:i]
 		}
 		s := strings.TrimSpace(validUTF8(v))
+		info.note(id, wavLabels[id], s)
 		switch id {
 		case "INAM":
 			info.Title = s

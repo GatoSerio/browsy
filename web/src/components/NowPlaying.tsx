@@ -11,7 +11,7 @@ import Artwork from './Artwork'
 import { Lyrics } from './MediaPlayers'
 import { SleepMenu, useSleepLeft } from './MediaExtras'
 import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
-import { CoverArt, useWords } from './playerParts'
+import { AlbumName, ArtistNames, CoverArt, useWords } from './playerParts'
 import { SoundButtons, Visual } from './Visual'
 import { IconButton, Modal, Spinner, cx, useToast } from './ui'
 
@@ -104,9 +104,18 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
             {!!shown && !wide && <Artwork src={t.cover} className="h-14 w-14 shrink-0 rounded" />}
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-xl font-semibold">{t.title}</p>
-              {t.artist && <p className="truncate text-slate-300">{t.artist}</p>}
-              {t.album && <p className="truncate text-sm text-slate-300">{t.album}</p>}
+              {t.artist && (
+                <p className="truncate text-slate-300">
+                  <ArtistNames t={t} onGo={onClose} />
+                </p>
+              )}
+              {t.album && (
+                <p className="truncate text-sm text-slate-300">
+                  <AlbumName t={t} onGo={onClose} />
+                </p>
+              )}
             </div>
+            {s.source.about?.(t)}
             {s.source.actions?.(t)}
           </div>
         </div>

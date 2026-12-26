@@ -99,8 +99,8 @@ func (l *library) methods() map[string]method {
 		"getTopSongs":       {fn: (*call).topSongs},
 		"getSimilarSongs":   {fn: func(c *call) (obj, error) { return c.similar("similarSongs") }},
 		"getSimilarSongs2":  {fn: func(c *call) (obj, error) { return c.similar("similarSongs2") }},
-		"getArtistInfo":     {fn: func(*call) (obj, error) { return obj{"artistInfo": obj{}}, nil }},
-		"getArtistInfo2":    {fn: func(*call) (obj, error) { return obj{"artistInfo2": obj{}}, nil }},
+		"getArtistInfo":     {fn: func(c *call) (obj, error) { return c.artistInfo("artistInfo") }},
+		"getArtistInfo2":    {fn: func(c *call) (obj, error) { return c.artistInfo("artistInfo2") }},
 		"getAlbumInfo":      {fn: func(*call) (obj, error) { return obj{"albumInfo": obj{}}, nil }},
 		"getAlbumInfo2":     {fn: func(*call) (obj, error) { return obj{"albumInfo": obj{}}, nil }},
 		"getIndexes":        {fn: (*call).getIndexes},
@@ -371,6 +371,9 @@ func (c *call) answer(o obj, err error) {
 
 var validCallback = regexp.MustCompile(`^[A-Za-z_$][\w$.]{0,99}$`)
 
+// element is a text with an element of its own in XML, not an attribute.
+type element string
+
 func writeXML(b *bytes.Buffer, name string, v any) {
 	o, ok := v.(obj)
 	if !ok {
@@ -389,7 +392,7 @@ func writeXML(b *bytes.Buffer, name string, v any) {
 	text := ""
 	for _, k := range keys {
 		switch x := o[k].(type) {
-		case obj, []obj, []string, []int, json.RawMessage:
+		case obj, []obj, []string, []int, json.RawMessage, element:
 			inner = append(inner, k)
 		default:
 			if k == "value" {
@@ -423,6 +426,8 @@ func writeXML(b *bytes.Buffer, name string, v any) {
 			for _, y := range x {
 				writeXML(b, k, y)
 			}
+		case element:
+			writeXML(b, k, x)
 		case json.RawMessage:
 			var y obj
 			if json.Unmarshal(x, &y) == nil {

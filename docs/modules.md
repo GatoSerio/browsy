@@ -171,6 +171,22 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - **Favourites, ratings, play counts and playlists** are each person's own. They stay with a song that is moved, renamed, retagged or replaced by a better copy, and are kept for 90 days if it goes away.
 - **What plays**, and where in the song, is kept on the server: open Browsy on another device and the bar at the bottom shows it, stopped where you left. Apps that keep their queue on the server share it. A file played from **Files** isn't part of this.
 
+### Finding music
+
+- **Filter**, in **Albums** and **Songs**, keeps those of a decade, a genre, a speed (BPM), a quality, or that you never played. **Shuffle these** plays them. An album shows if a song of it matches. Only what the tags say can be found: many files have no BPM.
+- The names of artists and albums lead to their pages. On a phone, use the ones in the player's full view, or a song's menu.
+- **All about this file**, in a song's menu and in the player, shows where the file is and every tag in it, also those Browsy makes nothing of.
+- On an artist's page, albums, singles and EPs, and compilations go by the tag for the kind of album that MusicBrainz Picard writes. Without it, six songs or fewer and under half an hour is a single or an EP. **Similar** are artists in your library with the same genres, or on the same songs.
+
+### Biographies and photos
+
+Off at first. An admin turns them on in **Music folders**, and chooses the language.
+
+- Browsy then asks Wikipedia, Wikidata and Wikimedia Commons about each artist in the library, once and one at a time, and keeps what comes. That is on purpose slow, about 3 artists a minute, as Wikipedia only takes so many questions: a big library takes some hours. An artist whose page you open goes first. Only artists' names are sent, from the server: never who listens to them. Turned off, it is all deleted.
+- An artist is found by name among those that MusicBrainz knows. Two can have the same name: **Not them?**, under the biography, lets an admin choose the other, or none.
+- Music apps get the photo as the artist's picture, and the biography if they show one.
+- Texts are under CC BY-SA, and photos under the licence named beside them.
+
 ### Sound
 
 In the player's full view:

@@ -218,7 +218,7 @@ func (c *call) albums(more, having, rest string, args ...any) ([]obj, error) {
 		max(f.year) AS its_year, max(f.added_at) AS its_added, max(f.genre),
 		coalesce(min(CASE WHEN f.art = f.id THEN printf('%020d', f.id) || f.picture END), ''),
 		coalesce(sum(m.plays), 0) AS its_plays, coalesce(max(m.played), 0) AS its_played, coalesce(max(n.starred), 0) AS its_starred, coalesce(max(n.rating), 0) AS its_rating,
-		min(f.sort_album) AS sort_name, min(f.sort_artist) AS its_sort_artist, max(f.compilation)
+		min(f.sort_album) AS sort_name, min(f.sort_artist) AS its_sort_artist, max(f.compilation), max(f.kind)
 		`+from+`LEFT JOIN music_name_marks n ON n.user_id = ? AND n.kind = 'al' AND n.key = f.album_key
 		WHERE `+w+` GROUP BY f.album_key`+having+` `+rest, append(append([]any{c.user.ID, c.user.ID}, all...), args...)...)
 	if err != nil {
@@ -227,12 +227,12 @@ func (c *call) albums(more, having, rest string, args ...any) ([]obj, error) {
 	defer rows.Close()
 	out := []obj{}
 	for rows.Next() {
-		var key, name, artist, genre, art, sortName, sortArtist string
+		var key, name, artist, genre, art, sortName, sortArtist, kind string
 		var count, year, plays, rating int
 		var added, played, starred int64
 		var compilation bool
 		var duration float64
-		if err := rows.Scan(&key, &name, &artist, &count, &duration, &year, &added, &genre, &art, &plays, &played, &starred, &rating, &sortName, &sortArtist, &compilation); err != nil {
+		if err := rows.Scan(&key, &name, &artist, &count, &duration, &year, &added, &genre, &art, &plays, &played, &starred, &rating, &sortName, &sortArtist, &compilation, &kind); err != nil {
 			return nil, err
 		}
 		artists := namesOf(artist)
@@ -246,6 +246,9 @@ func (c *call) albums(more, having, rest string, args ...any) ([]obj, error) {
 		}
 		set(o, "year", year)
 		set(o, "userRating", rating)
+		if k := split(kind); len(k) > 0 {
+			o["releaseTypes"] = k
+		}
 		if g := split(genre); len(g) > 0 {
 			o["genre"] = g[0]
 			o["genres"] = genresOf(g)
@@ -333,8 +336,9 @@ func withoutArticle(s string) string {
 func (c *call) artists(more, rest string, args ...any) ([]obj, error) {
 	w, all := c.where(more, args...)
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT a.key, min(a.name), min(a.sort) AS its_sort, count(DISTINCT f.album_key), coalesce(min(CASE WHEN f.art = f.id THEN printf('%020d', f.id) || f.picture END), ''),
-		coalesce(max(n.starred), 0) AS its_starred, coalesce(max(n.rating), 0)
+		coalesce(max(n.starred), 0) AS its_starred, coalesce(max(n.rating), 0), coalesce(max(i.asked_at), 0)
 		FROM music_artists a CROSS JOIN music_songs f ON f.id = a.song_id
+		LEFT JOIN music_artist_info i ON i.key = a.key AND i.photo != ''
 		LEFT JOIN music_name_marks n ON n.user_id = ? AND n.kind = 'ar' AND n.key = a.key
 		WHERE `+w+` GROUP BY a.key `+rest, append([]any{c.user.ID}, all...)...)
 	if err != nil {
@@ -345,8 +349,8 @@ func (c *call) artists(more, rest string, args ...any) ([]obj, error) {
 	for rows.Next() {
 		var key, name, sortName, art string
 		var albums, rating int
-		var starred int64
-		if err := rows.Scan(&key, &name, &sortName, &albums, &art, &starred, &rating); err != nil {
+		var starred, photo int64
+		if err := rows.Scan(&key, &name, &sortName, &albums, &art, &starred, &rating, &photo); err != nil {
 			return nil, err
 		}
 		o := obj{"id": "ar-" + key, "name": name, "albumCount": albums, "sortName": sortName, "mediaType": "artist"}
@@ -354,6 +358,9 @@ func (c *call) artists(more, rest string, args ...any) ([]obj, error) {
 			id, _ := strconv.ParseInt(art[:20], 10, 64)
 			picture, _ := strconv.ParseInt(art[20:], 10, 64)
 			o["coverArt"] = artID(id, picture)
+		}
+		if photo > 0 {
+			o["coverArt"] = "ar-" + key + "_" + strconv.FormatInt(photo, 36)
 		}
 		set(o, "userRating", rating)
 		if starred > 0 {

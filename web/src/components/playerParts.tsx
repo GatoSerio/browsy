@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { Track } from '../lib/player'
 import type { VisualKind } from '../lib/visual'
@@ -13,6 +14,36 @@ export function useWords(t: Track | undefined) {
   const synced = lines.some((l) => l.time > 0) ? lines : undefined
   return { loading: q.isLoading, any: lines.length > 0, synced, plain: synced ? undefined : lines.map((l) => l.text).join('\n') }
 }
+
+const linkCls = 'hover:underline focus-visible:underline'
+
+// Who sings and on what album, each leading to its page, if it has one.
+export function ArtistNames({ t, className, onGo }: { t: Pick<Track, 'artist' | 'artists'>; className?: string; onGo?: () => void }) {
+  if (!t.artists?.length) return <>{t.artist}</>
+  return (
+    <>
+      {t.artists.map((a, i) => (
+        <span key={a.page}>
+          {i > 0 && ', '}
+          <Link to={a.page} onClick={onGo} className={cx(linkCls, className)}>
+            {a.name}
+          </Link>
+        </span>
+      ))}
+    </>
+  )
+}
+export function AlbumName({ t, className, onGo }: { t: Pick<Track, 'album' | 'albumPage'>; className?: string; onGo?: () => void }) {
+  if (!t.albumPage) return <>{t.album}</>
+  return (
+    <Link to={t.albumPage} onClick={onGo} className={cx(linkCls, className)}>
+      {t.album}
+    </Link>
+  )
+}
+// In a row that is itself a button the names are links over it, for a mouse;
+// a finger would hit them by accident.
+export const overRow = 'relative z-10 pointer-coarse:pointer-events-none'
 
 // The picture; with a ring it is round, and the ring stays in its square.
 export function CoverArt({ src, visual, className }: { src?: string; visual: VisualKind; className?: string }) {

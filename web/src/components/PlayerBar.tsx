@@ -9,6 +9,7 @@ import { playerKey } from '../lib/playerKeys'
 import { IconButton, cx, useToast } from './ui'
 import Artwork from './Artwork'
 import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, VolumeControl } from './PlayerControls'
+import { AlbumName, ArtistNames, overRow } from './playerParts'
 
 const NowPlaying = lazy(() => import('./NowPlaying'))
 const MiniPlayer = lazy(() => import('./MiniPlayer'))
@@ -41,19 +42,25 @@ export default function PlayerBar() {
     if (!on) closeMini()
   }, [on])
   if (!t) return null
-  const by = [t.artist, t.album].filter(Boolean).join(' · ')
   return (
     <>
       <section aria-label="Player" data-player style={glow} className="glow-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[39] h-16 border-t border-slate-800 bg-slate-900/95 backdrop-blur md:bottom-0 md:left-60">
         <Line />
         <div className="flex h-full items-center gap-1 px-2 sm:gap-2 sm:px-3">
-          <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left hover:bg-slate-800 lg:max-w-xs lg:flex-none lg:basis-1/4">
+          <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 hover:bg-slate-800 lg:max-w-xs lg:flex-none lg:basis-1/4">
+            <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-lg" />
             <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded" />
             <span className="min-w-0 flex-1" aria-live="polite">
               <span className="block truncate text-sm font-medium">{t.title}</span>
-              {by && <span className="block truncate text-xs text-slate-400">{by}</span>}
+              {(t.artist || t.album) && (
+                <span className="block truncate text-xs text-slate-400">
+                  <ArtistNames t={t} className={overRow} />
+                  {t.artist && t.album && ' · '}
+                  <AlbumName t={t} className={overRow} />
+                </span>
+              )}
             </span>
-          </button>
+          </div>
           {s.source.actions && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
           <span className="flex items-center gap-1 lg:mx-auto">
             <span className="flex max-lg:hidden">

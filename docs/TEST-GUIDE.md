@@ -406,6 +406,10 @@ Do these from outside the home network as well as from home.
 - [ ] **18.10 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
 - [ ] **18.11 What you listened to.** Hear half of a song in Browsy, and one in a music app: **Music**, **Listening** shows both, with the time and the app. Another person doesn't see it, an admin neither, until you tick it in **Sharing and ListenBrainz**; then they see only the songs they can open.
 - [ ] **18.12 ListenBrainz.** Give your token there. A song shows on your ListenBrainz page as playing, and as played after half of it. Take the server off the internet, play two songs, and connect it again: they arrive within some minutes.
+- [ ] **18.13 Names that lead somewhere.** Press the artist of a song in a list, in the bar and in the player: their page opens. On a phone, a press on a row plays it, and the names in the player lead to the pages.
+- [ ] **18.14 All about a file.** In a song's menu, **All about this file**: its tags are those a tagger shows, and its place opens the folder in Files.
+- [ ] **18.15 Filter.** In **Albums** and **Songs**, filter by decade, genre and never played: only those show. Open one and go back: the filter is still there. **Shuffle these** plays only them.
+- [ ] **18.16 Wikipedia.** As admin, **Music folders**, **Get them from Wikipedia**: open an artist, and a biography and a photo appear. For an artist with a common name, **Not them?** changes it. A music app shows the photo. Turn it off: they go.
 
 ## After testing
 

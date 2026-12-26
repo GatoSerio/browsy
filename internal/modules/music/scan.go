@@ -377,10 +377,10 @@ func (l *library) take(ctx context.Context, j *job) error {
 	}
 	vals := []any{j.folder, at.disk, at.path, s.size, s.mtime, s.ctime, s.ino, x.title, x.artist, x.album, x.albumArtist, x.genre, x.year,
 		info.Track, info.Disc, info.Duration, info.Bitrate, info.SampleRate, info.Channels, info.Bits, info.BPM, info.ISRC, info.Compilation, x.gain,
-		picture, cover, j.lrc, x.albumKey, x.match, x.find, fold(x.title), fold(x.album), fold(x.albumArtist)}
+		picture, cover, j.lrc, x.albumKey, x.match, x.find, fold(x.title), fold(x.album), fold(x.albumArtist), clean(info.ReleaseType, 100), info.TrackTotal}
 	const cols = `folder_id, disk, path, size, mtime, ctime, ino, title, artist, album, album_artist, genre, year,
 		track, disc, duration, bitrate, rate, channels, bits, bpm, isrc, compilation, gain,
-		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist`
+		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total`
 	marks := strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",")
 	if id == 0 {
 		err = tx.QueryRowContext(ctx, `INSERT INTO music_songs(`+cols+`) VALUES (`+marks+`) RETURNING id`, vals...).Scan(&id)
@@ -530,7 +530,7 @@ func (l *library) join(ctx context.Context, old, now int64) error {
 	defer tx.Rollback()
 	const keep = `folder_id, disk, path, size, mtime, ctime, ino, title, artist, album, album_artist, genre, year,
 		track, disc, duration, bitrate, rate, channels, bits, bpm, isrc, compilation, gain,
-		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist`
+		picture, cover, lrc, album_key, match, find, sort_title, sort_album, sort_artist, kind, total`
 	for _, q := range []string{
 		`UPDATE music_marks AS m SET plays = m.plays + n.plays, starred = coalesce(m.starred, n.starred), played = max(coalesce(m.played, 0), coalesce(n.played, 0)),
 			rating = CASE WHEN n.rating > 0 THEN n.rating ELSE m.rating END

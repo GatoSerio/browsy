@@ -24,6 +24,12 @@ func (l *library) routes(r chi.Router) {
 	r.Post("/bring", l.bringStart)
 	r.Post("/bring/save", l.bringSave)
 	r.Delete("/bring", l.bringStop)
+	r.Get("/find/songs", l.asJSON((*call).findSongs))
+	r.Get("/find/albums", l.asJSON((*call).findAlbums))
+	r.Get("/find/by", l.asJSON((*call).findBy))
+	r.Get("/songs/{id}", l.asJSON((*call).everything))
+	r.Get("/artists/{id}", l.asJSON((*call).artistPage))
+	r.Get("/artists/{id}/about", l.asJSON((*call).artistAbout))
 	r.Get("/listening", l.listening)
 	r.Put("/listening", l.showListening)
 	r.Get("/plays", l.plays)
@@ -37,6 +43,10 @@ func (l *library) adminRoutes(r chi.Router) {
 	r.Get("/folders", l.foldersList)
 	r.Post("/folders", l.folderAdd)
 	r.Delete("/folders/{id}", l.folderRemove)
+	r.Get("/about", l.aboutGet)
+	r.Put("/about", l.aboutPut)
+	r.Get("/artists/{id}/who", l.artistWho)
+	r.Put("/artists/{id}/who", l.artistPick)
 }
 
 func (l *library) status(w http.ResponseWriter, r *http.Request) {

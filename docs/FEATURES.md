@@ -252,6 +252,9 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 
 - A library of the songs (MP3, FLAC, M4A, AAC, OGG, Opus, WAV) in the folders an admin chooses. The files are never changed or moved.
 - By album, artist, song and genre; search; newest, played lately and most played; favourites.
+- Filters by decade, genre, BPM, quality, and played or never played, for albums and songs.
+- An artist's page: what you play most, albums, singles, compilations, albums of others they are on, and similar artists you have. With a biography and a photo from Wikipedia, if an admin turns it on.
+- All a song's file says: every tag, the pictures inside, format, quality and place.
 - **Shuffle all**, or an album, an artist, a genre or a playlist.
 - Playlists, each person's own or shown to everyone.
 - A server for Subsonic and OpenSubsonic apps, with stars, ratings, play counts, playlists, lyrics, similar songs and smaller streams (MP3, Opus or AAC).

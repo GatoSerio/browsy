@@ -4,8 +4,9 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@t
 import { Settings2 } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useDialogs } from '../../components/ui'
-import { coverUrl, lasts, musicApi, type Listening as State, type Song } from './api'
-import { Empty, Section, artistLink, playSongs, useRun } from './parts'
+import { ArtistNames, overRow } from '../../components/playerParts'
+import { artistLink, coverUrl, lasts, musicApi, trackOf, type Listening as State, type Song } from './api'
+import { Empty, Section, playSongs, useRun } from './parts'
 
 const DAYS = [
   [7, 'Last 7 days'],
@@ -162,11 +163,12 @@ function Row({ song, title, by, end, before, onPlay }: { song?: Song; title: str
   return (
     <li>
       {before}
-      <button disabled={!song} title={song ? undefined : 'No longer in the library'} onClick={() => song && onPlay(song)} className="flex min-h-13 w-full items-center gap-3 rounded-lg px-2 py-1 text-left enabled:hover:bg-slate-900 disabled:opacity-60">
+      <div title={song ? undefined : 'No longer in the library'} className={cx('relative flex min-h-13 items-center gap-3 rounded-lg px-2 py-1', song ? 'hover:bg-slate-900' : 'opacity-60')}>
+        {song && <button aria-label={`Play ${title}`} onClick={() => onPlay(song)} className="absolute inset-0 rounded-lg" />}
         <Artwork src={coverUrl(song?.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{title}</span>
-          <span className="block truncate text-xs text-slate-400">{by}</span>
+          <span className="block truncate text-xs text-slate-400">{song ? <ArtistNames t={trackOf(song)} className={overRow} /> : by}</span>
         </span>
         <span className="max-w-[40%] shrink-0 text-right text-xs text-slate-400">
           {end.filter(Boolean).map((x, i) => (
@@ -175,7 +177,7 @@ function Row({ song, title, by, end, before, onPlay }: { song?: Song; title: str
             </span>
           ))}
         </span>
-      </button>
+      </div>
     </li>
   )
 }

@@ -9,7 +9,6 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
-	"net/mail"
 	"net/url"
 	"regexp"
 	"slices"
@@ -17,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/module"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -140,18 +140,6 @@ func (l *library) settingsGet(w http.ResponseWriter, r *http.Request) {
 	l.JSON(w, http.StatusOK, out)
 }
 
-// isContact: a web or e-mail address that fits in a comment of a header.
-func isContact(s string) bool {
-	if len(s) > 200 || strings.ContainsFunc(s, func(c rune) bool { return c <= ' ' || c > '~' || strings.ContainsRune(`()<>\";,`, c) }) {
-		return false
-	}
-	if u, err := url.Parse(s); err == nil && (u.Scheme == "https" || u.Scheme == "http") {
-		return u.Host != "" && u.User == nil
-	}
-	a, err := mail.ParseAddress(s)
-	return err == nil && a.Address == s
-}
-
 var countryRe = regexp.MustCompile(`^[a-z]{2}$`)
 
 // settingsPut changes one source; what is left out stays.
@@ -196,7 +184,7 @@ func (l *library) settingsPut(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Contact != nil {
 		v := strings.TrimSpace(*req.Contact)
-		if !s.Contact || v != "" && !isContact(v) {
+		if !s.Contact || v != "" && !module.IsContact(v) {
 			l.Fail(w, http.StatusBadRequest, "give a web address that starts with https://, or an e-mail address")
 			return
 		}

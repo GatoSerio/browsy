@@ -4,6 +4,17 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.28.0] - 2026-12-27
+
+More to find in the Music library. The files aren't changed.
+
+- **From a song to its artist and album:** the names lead to their pages, in the lists, the bar and the player. On a phone, in the player and in a song's menu.
+- **All about this file,** in a song's menu and in the player: where it is, its format and quality, the pictures inside, and every tag the file has, word for word.
+- **The page of an artist** has what you play most, and tells albums, singles and EPs, compilations and albums of others apart. Below are similar artists in your library.
+- **Biographies and photos from Wikipedia,** in your language, or English where there is none. Off until an admin turns it on in **Music folders**; then only the artists' names are sent. If it is the wrong artist, an admin chooses the right one. Music apps show them too.
+- **Filter** albums and songs by decade, genre, speed (BPM), quality, and played or never played, and shuffle just those. More orders too: by year, length and speed.
+- The first start reads every song again, for what is new. Meanwhile the library works as before.
+
 ## [1.27.0] - 2026-12-26
 
 A better player, and books in full screen.

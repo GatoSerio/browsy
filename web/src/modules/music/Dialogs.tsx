@@ -10,6 +10,7 @@ import { useConfirmed } from '../../lib/reauth'
 import { cancelled } from '../../lib/webauthn'
 import { musicApi } from './api'
 import { useRun } from './parts'
+import { WikipediaSettings } from './Artist'
 
 const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['music'] })
 
@@ -68,6 +69,7 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
           )}
         </>
       )}
+      {admin && <WikipediaSettings />}
       {!!mine.data?.length && (
         <section aria-labelledby="mine" className="mt-6">
           <h3 id="mine" className="mb-1 font-medium">

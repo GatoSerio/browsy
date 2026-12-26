@@ -16,6 +16,8 @@ export type Track = {
   title: string
   artist?: string
   album?: string
+  artists?: { name: string; page: string }[] // where each has a page
+  albumPage?: string
   cover?: string
   spare?: string // the picture for a file without one of its own
   length?: number // seconds, before the file says
@@ -33,6 +35,7 @@ export type Source = {
   report?: (t: Track, what: 'started' | 'played') => void // it counts as played at half
   actions?: (t: Track) => ReactNode // beside the title
   save?: (tracks: Track[]) => ReactNode // keeps the list, beside it
+  about?: (t: Track) => ReactNode // all about it, where there is room
 }
 
 export type Repeat = 'off' | 'all' | 'one'

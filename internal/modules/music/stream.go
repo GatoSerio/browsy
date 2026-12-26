@@ -186,6 +186,10 @@ func (c *call) coverArt() (obj, error) {
 	case strings.HasPrefix(id, "al-"):
 		more, args = `f.album_key = ?`, []any{id[3:]}
 	case strings.HasPrefix(id, "ar-"):
+		id, _, _ = strings.Cut(id, "_")
+		if ok, err := c.photo(id[3:]); ok || err != nil {
+			return sent, err
+		}
 		more, args = `f.id IN (SELECT song_id FROM music_artists WHERE key = ? AND album = 1)`, []any{id[3:]}
 	case strings.HasPrefix(id, "pl-"):
 		n, err := playlistID(id)

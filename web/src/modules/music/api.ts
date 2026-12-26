@@ -24,6 +24,22 @@ export type Song = {
 }
 export type Album = { id: string; name: string; artist?: string; artistId: string; coverArt?: string; songCount: number; duration: number; year?: number; genre?: string; starred?: string; song?: Song[] }
 export type Artist = { id: string; name: string; albumCount: number; coverArt?: string; starred?: string; album?: Album[] }
+export type ArtistPage = { artist: Artist; songs: number; top: Song[]; albums: Album[]; singles: Album[]; compilations: Album[]; appears: Album[]; similar: Artist[]; wikipedia: boolean }
+export type About = { known: boolean; later?: boolean; text: string; page: string; photo: string; photoBy: string; photoPage: string }
+export type Wikipedia = { on: boolean; lang: string; contact: string }
+export type Who = { id: string; name: string; about: string }
+export type FindBy = { decades: number[]; bpm: boolean; lossless: boolean; lossy: boolean }
+export type Everything = {
+  song: Song & { created?: string; played?: string; playCount?: number }
+  disk: string
+  path: string
+  size: number
+  modified: number
+  info: { codec?: string; duration?: number; bitrate?: number; sampleRate?: number; channels?: number; bits?: number; trackGain?: number; albumGain?: number }
+  tags: { name: string; label?: string; value: string }[]
+  pictures: { kind: string; type?: string; about?: string; size: number; width?: number; height?: number }[]
+  lyricsFile: string
+}
 export type Playlist = { id: string; name: string; owner: string; public: boolean; readonly?: boolean; songCount: number; duration: number; coverArt?: string; entry?: Song[] }
 export type Genre = { value: string; songCount: number; albumCount: number }
 export type Status = { setUp: boolean; reading: boolean; todo: number; done: number }
@@ -56,7 +72,7 @@ export type Listening = {
 export type Played = { at: number; app: string; title: string; artist: string; album: string; song?: Song }
 export type Most = { plays: number; seconds: number; songs: { plays: number; song: Song }[]; artists: { id: string; name: string; plays: number }[] }
 
-type Params = Record<string, string | number | boolean | undefined | (string | number)[]>
+export type Params = Record<string, string | number | boolean | undefined | (string | number)[]>
 function form(p: Params) {
   const sp = new URLSearchParams()
   for (const [k, v] of Object.entries(p)) for (const x of Array.isArray(v) ? v : [v]) if (x !== undefined && x !== '') sp.append(k, String(x))
@@ -80,9 +96,17 @@ export const musicApi = {
   albums: async (type: string, offset = 0, more: Params = {}, size = ALBUMS) => (await get<{ albumList2: { album?: Album[] } }>('getAlbumList2', { type, offset, size, ...more })).albumList2.album ?? [],
   album: async (id: string) => (await get<{ album: Album }>('getAlbum', { id })).album,
   artists: async () => ((await get<{ artists: { index?: { name: string; artist: Artist[] }[] } }>('getArtists')).artists.index ?? []).flatMap((i) => i.artist),
-  artist: async (id: string) => (await get<{ artist: Artist }>('getArtist', { id })).artist,
+  artist: (id: string) => request<ArtistPage>('GET', `${at}/artists/${id}`),
+  about: (id: string) => request<About>('GET', `${at}/artists/${id}/about`),
+  who: (id: string, name: string) => request<{ now: string; found: Who[] }>('GET', `${at}/admin/artists/${id}/who?${form({ name })}`),
+  pickWho: (id: string, who: string) => request<About>('PUT', `${at}/admin/artists/${id}/who`, { id: who }),
+  wikipedia: () => request<Wikipedia>('GET', `${at}/admin/about`),
+  setWikipedia: (w: Wikipedia) => request<Wikipedia>('PUT', `${at}/admin/about`, w),
+  everything: (id: string) => request<Everything>('GET', `${at}/songs/${id}`),
+  findBy: () => request<FindBy>('GET', `${at}/find/by`),
+  findSongs: (p: Params, offset = 0, size = SONGS) => request<Song[]>('GET', `${at}/find/songs?${form({ ...p, offset, size })}`),
+  findAlbums: (p: Params, offset = 0) => request<Album[]>('GET', `${at}/find/albums?${form({ ...p, offset, size: ALBUMS })}`),
   genres: async () => (await get<{ genres: { genre?: Genre[] } }>('getGenres')).genres.genre ?? [],
-  songs: async (offset: number) => (await get<{ searchResult3: { song?: Song[] } }>('search3', { query: '""', artistCount: 0, albumCount: 0, songCount: SONGS, songOffset: offset })).searchResult3.song ?? [],
   search: async (query: string) => {
     const r = (await get<{ searchResult3: { artist?: Artist[]; album?: Album[]; song?: Song[] } }>('search3', { query, artistCount: 12, albumCount: 24, songCount: 60 })).searchResult3
     return { artists: r.artist ?? [], albums: r.album ?? [], songs: r.song ?? [] }
@@ -138,6 +162,9 @@ export const musicApi = {
 export const coverUrl = (id: string | undefined, size: 256 | 600 = 600) => (id ? `${at}/rest/getCoverArt?${form({ id, size })}` : undefined)
 export const songUrl = (id: string) => `${at}/rest/download?${form({ id })}`
 
+export const albumLink = (id: string) => `/music?album=${encodeURIComponent(id)}`
+export const artistLink = (id: string) => `/music?artist=${encodeURIComponent(id)}`
+
 export const trackOf = (s: Song): Track => ({
   key: `music:${s.id}`,
   src: `${at}/rest/stream?${form({ id: s.id, format: 'raw' })}`,
@@ -145,6 +172,8 @@ export const trackOf = (s: Song): Track => ({
   title: s.title,
   artist: s.artist,
   album: s.album,
+  artists: (s.artists ?? (s.artist ? [{ id: s.artistId, name: s.artist }] : [])).map((a) => ({ name: a.name, page: artistLink(a.id) })),
+  albumPage: albumLink(s.albumId),
   cover: coverUrl(s.coverArt),
   length: s.duration,
   gain: s.replayGain?.trackGain ?? s.replayGain?.albumGain,
