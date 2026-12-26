@@ -4,4 +4,5 @@ package main
 // itself; BROWSY_MODULES turns them on.
 import (
 	_ "github.com/GatoSerio/browsy/internal/modules/books"
+	_ "github.com/GatoSerio/browsy/internal/modules/music"
 )

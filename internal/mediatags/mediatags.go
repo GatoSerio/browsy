@@ -41,6 +41,60 @@ type Info struct {
 	Channels    int     `json:"channels,omitempty"`
 	Bits        int     `json:"bits,omitempty"`
 	Codec       string  `json:"codec,omitempty"` // "MP3", "FLAC", "AAC"…
+
+	PictureSize int64   `json:"-"` // bytes: another cover is (nearly) never as big
+	BPM         float64 `json:"bpm,omitempty"`
+	ISRC        string  `json:"isrc,omitempty"`
+	Compilation bool    `json:"compilation,omitempty"`
+	// Loudness (ReplayGain): how much to turn the song up or down, in dB,
+	// and its loudest sample. nil when the file doesn't say.
+	TrackGain *float64 `json:"trackGain,omitempty"`
+	TrackPeak *float64 `json:"trackPeak,omitempty"`
+	AlbumGain *float64 `json:"albumGain,omitempty"`
+	AlbumPeak *float64 `json:"albumPeak,omitempty"`
+}
+
+// picture notes a picture of n bytes: the first one counts.
+func (info *Info) picture(n int64) {
+	info.Picture = true
+	if info.PictureSize == 0 {
+		info.PictureSize = n
+	}
+}
+
+// more sets what files of several kinds keep under the same names.
+func (info *Info) more(key, v string) {
+	number := func(max float64) *float64 {
+		s, _, _ := strings.Cut(strings.TrimSpace(v), " ") // "-7.03 dB"
+		x, err := strconv.ParseFloat(s, 64)
+		if err != nil || !(x > -max && x < max) {
+			return nil
+		}
+		return &x
+	}
+	switch strings.ToUpper(key) {
+	case "BPM", "TEMPO", "TBPM", "TBP":
+		if x := number(1000); x != nil && *x > 0 && info.BPM == 0 {
+			info.BPM = *x
+		}
+	case "ISRC", "TSRC", "TRC":
+		// Several, or none: the first that looks like one.
+		for _, s := range strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == '/' || r == ',' || r == ' ' }) {
+			if s = strings.ToUpper(strings.ReplaceAll(s, "-", "")); len(s) == 12 && info.ISRC == "" {
+				info.ISRC = s
+			}
+		}
+	case "COMPILATION", "TCMP", "TCP":
+		info.Compilation = strings.TrimSpace(v) == "1"
+	case "REPLAYGAIN_TRACK_GAIN":
+		info.TrackGain = number(100)
+	case "REPLAYGAIN_TRACK_PEAK":
+		info.TrackPeak = number(100)
+	case "REPLAYGAIN_ALBUM_GAIN":
+		info.AlbumGain = number(100)
+	case "REPLAYGAIN_ALBUM_PEAK":
+		info.AlbumPeak = number(100)
+	}
 }
 
 var ErrNone = errors.New("not a music file Browsy can read")
@@ -203,7 +257,7 @@ func readID3Frames(r io.ReaderAt, pos, end int64, ver, flags byte, info *Info) {
 			continue
 		}
 		if want == "picture" {
-			info.Picture = true
+			info.picture(n)
 			continue
 		}
 		if n > maxField {
@@ -264,6 +318,10 @@ func id3Wanted(id string) string {
 		return "lyrics"
 	case "APIC", "PIC":
 		return "picture"
+	case "TBPM", "TBP", "TSRC", "TRC", "TCMP", "TCP":
+		return id
+	case "TXXX", "TXX":
+		return "described"
 	}
 	return ""
 }
@@ -273,6 +331,10 @@ func applyID3(want string, data []byte, info *Info) {
 		return
 	}
 	switch want {
+	case "described": // encoding, name, value
+		name, text := splitTerminated(data[1:], data[0])
+		info.more(decodeID3(name, data[0]), strings.Join(splitValues(decodeID3(text, data[0])), "; "))
+		return
 	case "comment", "lyrics":
 		// encoding, language (3), description, text
 		if len(data) < 4 {
@@ -321,6 +383,8 @@ func applyID3(want string, data []byte, info *Info) {
 		if ms, err := strconv.Atoi(v); err == nil && ms > 0 && info.Duration == 0 {
 			info.Duration = float64(ms) / 1000
 		}
+	default:
+		info.more(want, v)
 	}
 }
 
@@ -693,7 +757,7 @@ func readFLAC(r io.ReaderAt, off, size int64, info *Info) error {
 				vorbisComments(readAt(r, body, n, size), info)
 			}
 		case 6: // PICTURE
-			info.Picture = true
+			info.picture(n)
 		}
 		if last || typ == 127 {
 			break
@@ -738,7 +802,7 @@ func vorbisComments(b []byte, info *Info) {
 		}
 		key := strings.ToUpper(string(k))
 		if key == "METADATA_BLOCK_PICTURE" || key == "COVERART" {
-			info.Picture = true
+			info.picture(int64(len(v)))
 			continue
 		}
 		if len(v) > maxField {
@@ -776,6 +840,11 @@ func vorbisComments(b []byte, info *Info) {
 	}
 	info.Comment = get("COMMENT", "DESCRIPTION")
 	info.Lyrics = get("LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS")
+	for _, k := range []string{"BPM", "TEMPO", "ISRC", "COMPILATION", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"} {
+		if v := get(k); v != "" {
+			info.more(k, v)
+		}
+	}
 }
 
 // ---- Ogg (Vorbis and Opus) ----
@@ -998,7 +1067,7 @@ func readMP4(r io.ReaderAt, size int64, info *Info) error {
 
 func mp4Item(r io.ReaderAt, item box, size int64, info *Info) {
 	if item.typ == "covr" {
-		info.Picture = true
+		info.picture(item.end - item.start)
 		return
 	}
 	data, ok := child(r, item, size, "data")
@@ -1046,6 +1115,17 @@ func mp4Item(r io.ReaderAt, item box, size int64, info *Info) {
 		info.Comment = text()
 	case "\xa9lyr":
 		info.Lyrics = text()
+	case "tmpo":
+		if len(v) >= 2 {
+			info.BPM = float64(binary.BigEndian.Uint16(v))
+		}
+	case "cpil":
+		info.Compilation = len(v) > 0 && v[0] != 0
+	case "----": // a value with a name of its own
+		name, ok := child(r, item, size, "name")
+		if n := name.end - name.start; ok && n > 4 && n < 100 {
+			info.more(string(readAt(r, name.start+4, n-4, size)), text())
+		}
 	}
 }
 

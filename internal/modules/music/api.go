@@ -1,0 +1,157 @@
+package music
+
+import (
+	"database/sql"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+)
+
+// What the web app needs that music apps don't.
+
+func (l *library) routes(r chi.Router) {
+	web := l.webMethod(l.methods())
+	r.Get("/rest/{method}", web)
+	r.Head("/rest/{method}", web)
+	r.Post("/rest/{method}", web)
+	r.Get("/status", l.status)
+	r.Get("/folders", l.myFolders)
+	r.Put("/folders/{id}", l.showFolder)
+	r.Post("/apps", l.newApp)
+}
+
+func (l *library) adminRoutes(r chi.Router) {
+	r.Get("/folders", l.foldersList)
+	r.Post("/folders", l.folderAdd)
+	r.Delete("/folders/{id}", l.folderRemove)
+}
+
+func (l *library) status(w http.ResponseWriter, r *http.Request) {
+	folders, err := l.allFolders(r.Context())
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.ask.Lock()
+	waiting := l.dirty
+	l.ask.Unlock()
+	todo := l.todo.Load()
+	l.JSON(w, http.StatusOK, map[string]any{"setUp": len(folders) > 0, "reading": todo > 0 || waiting, "todo": todo, "done": min(l.done.Load(), todo)})
+}
+
+func (l *library) foldersList(w http.ResponseWriter, r *http.Request) {
+	fs, err := l.allFolders(r.Context())
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.JSON(w, http.StatusOK, fs)
+}
+
+func (l *library) folderAdd(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Disk string `json:"disk"`
+		Path string `json:"path"`
+	}
+	if !l.Read(w, r, &req) {
+		return
+	}
+	p, ok := l.Folder(w, r, req.Disk, req.Path)
+	if !ok {
+		return
+	}
+	if _, err := l.DB().ExecContext(r.Context(), `INSERT OR IGNORE INTO music_folders(disk, path) VALUES (?, ?)`, req.Disk, p); err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.Audit(r, "music_folder_added", req.Disk, p, nil)
+	l.changed(false, false)
+	l.foldersList(w, r)
+}
+
+func (l *library) folderRemove(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	var disk, p string
+	err := l.DB().QueryRowContext(r.Context(), `DELETE FROM music_folders WHERE id = ? RETURNING disk, path`, id).Scan(&disk, &p)
+	if errors.Is(err, sql.ErrNoRows) {
+		l.Fail(w, http.StatusNotFound, "no such folder")
+		return
+	}
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.Audit(r, "music_folder_removed", disk, p, nil)
+	l.changed(false, false)
+	l.foldersList(w, r)
+}
+
+type myFolder struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Disk   string `json:"disk"`
+	Path   string `json:"path"`
+	Hidden bool   `json:"hidden"`
+}
+
+// myFolders lists the folders with songs the person can read, and whether
+// they want each in their library.
+func (l *library) myFolders(w http.ResponseWriter, r *http.Request) {
+	cond, args, err := l.Readable(r)
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	all, err := l.allFolders(r.Context())
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	out := []myFolder{}
+	for _, f := range all {
+		var some, hidden bool
+		if err := l.DB().QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM music_songs f WHERE f.missing_since IS NULL AND f.folder_id = ? AND (`+cond+`)),
+			EXISTS (SELECT 1 FROM music_hidden WHERE user_id = ? AND folder_id = ?)`, append(append([]any{f.ID}, args...), l.User(r).ID, f.ID)...).Scan(&some, &hidden); err != nil {
+			l.Error(w, err)
+			return
+		}
+		if some {
+			out = append(out, myFolder{f.ID, f.name(), f.Disk, f.Path, hidden})
+		}
+	}
+	l.JSON(w, http.StatusOK, out)
+}
+
+func (l *library) showFolder(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Hidden bool `json:"hidden"`
+	}
+	if !l.Read(w, r, &req) {
+		return
+	}
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	q := `DELETE FROM music_hidden WHERE user_id = ? AND folder_id = ?`
+	if req.Hidden {
+		q = `INSERT OR IGNORE INTO music_hidden(user_id, folder_id) SELECT ?, id FROM music_folders WHERE id = ?`
+	}
+	if _, err := l.DB().ExecContext(r.Context(), q, l.User(r).ID, id); err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.myFolders(w, r)
+}
+
+// newApp makes the person a password for a music app.
+func (l *library) newApp(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string `json:"name"`
+	}
+	if !l.Read(w, r, &req) {
+		return
+	}
+	if pw, ok := l.NewApp(w, r, req.Name); ok {
+		l.JSON(w, http.StatusOK, map[string]string{"username": l.User(r).Name, "password": pw})
+	}
+}

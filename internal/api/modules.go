@@ -87,6 +87,9 @@ func (s *Server) moduleRoutes(r chi.Router) {
 // outside the API: /m/<id>.
 func (s *Server) moduleDeviceRoutes(r chi.Router) {
 	for _, m := range s.modules {
+		if m.AppRoutes != nil {
+			r.Route("/"+m.AppPath, m.AppRoutes)
+		}
 		if m.DeviceRoutes == nil {
 			continue
 		}
@@ -113,6 +116,15 @@ func (s *Server) modulesMoved(fromDisk, from, toDisk, to string) {
 	for _, m := range s.modules {
 		if m.Moved != nil {
 			runSafe("module "+m.id+" moved", func() { m.Moved(fromDisk, from, toDisk, to) })
+		}
+	}
+}
+
+// modulesTouched tells the modules that a folder's files were written to.
+func (s *Server) modulesTouched(disk, dir string) {
+	for _, m := range s.modules {
+		if m.Touched != nil {
+			runSafe("module "+m.id+" touched", func() { m.Touched(disk, dir) })
 		}
 	}
 }
@@ -245,31 +257,20 @@ func (h moduleHost) device(r *http.Request) (*auth.User, bool) {
 	if err != nil || c.Value == "" {
 		return nil, false
 	}
-	// Not counted as a failed login: a revoked e-reader still sends it with
-	// every request, and 120 random bits can't be guessed.
-	u := &auth.User{}
-	var id int64
-	dest, scanned := auth.UserDest(u)
-	err = h.s.DB.QueryRowContext(r.Context(), `SELECT a.id, `+auth.UserCols+`
-		FROM app_passwords a JOIN users u ON u.id = a.user_id WHERE a.hash = ? AND a.scope = ? AND `+auth.Active("u"),
-		hashScopedPassword(h.id, c.Value), h.id).Scan(append([]any{&id}, dest...)...)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			slog.Error("device lookup", "module", h.id, "err", err)
-		}
-		return nil, false
-	}
-	scanned()
-	if !u.UsesApps() {
-		return nil, false
-	}
-	h.s.markAppPasswordUsed(id)
-	return u, true
+	return h.byPassword(r, c.Value)
 }
 
 func (h moduleHost) AskPassword(w http.ResponseWriter) { davUnauthorized(w) }
 
 func (h moduleHost) NewDevice(w http.ResponseWriter, r *http.Request, name string) (string, bool) {
+	return h.newPassword(w, r, name, false)
+}
+
+func (h moduleHost) NewApp(w http.ResponseWriter, r *http.Request, name string) (string, bool) {
+	return h.newPassword(w, r, name, true)
+}
+
+func (h moduleHost) newPassword(w http.ResponseWriter, r *http.Request, name string, readable bool) (string, bool) {
 	if !h.s.requireConfirmed(w, r) || !requireApps(w, r) {
 		return "", false
 	}
@@ -279,8 +280,16 @@ func (h moduleHost) NewDevice(w http.ResponseWriter, r *http.Request, name strin
 		return "", false
 	}
 	pw := newAppPassword()
-	if _, err := h.s.DB.ExecContext(r.Context(), `INSERT INTO app_passwords(user_id, name, hash, created_at, scope) VALUES (?,?,?,?,?)`,
-		userFrom(r).ID, name, hashScopedPassword(h.id, pw), time.Now().Unix(), h.id); err != nil {
+	hash, sealed := hashScopedPassword(h.id, pw), ""
+	if readable {
+		var err error
+		if sealed, err = h.s.sealPassword(pw, hash); err != nil {
+			failErr(w, err)
+			return "", false
+		}
+	}
+	if _, err := h.s.DB.ExecContext(r.Context(), `INSERT INTO app_passwords(user_id, name, hash, created_at, scope, sealed) VALUES (?,?,?,?,?,?)`,
+		userFrom(r).ID, name, hash, time.Now().Unix(), h.id, sealed); err != nil {
 		failErr(w, err)
 		return "", false
 	}

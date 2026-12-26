@@ -50,6 +50,10 @@ type Indexer struct {
 	// rsync, a shell) has reached the index: dir is the folder whose contents
 	// changed. Set it before Run.
 	OnChange func(disk, dir string)
+	// OnTouch, if set, is called when anything happened to the files right
+	// inside a folder, even if the index shows no difference: a program can
+	// write new tags into a song and put its old date back. After OnChange.
+	OnTouch func(disk, dir string)
 }
 
 func New(db *sql.DB, disksRoot string, requireMount bool, rescanEvery time.Duration) *Indexer {

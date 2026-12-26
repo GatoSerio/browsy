@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/db"
+	"github.com/GatoSerio/browsy/internal/disks"
 	"github.com/fsnotify/fsnotify"
 )
 
@@ -63,6 +65,51 @@ func (w *watcher) forget(dir string) {
 		if d == dir || strings.HasPrefix(d, dir+string(filepath.Separator)) {
 			delete(w.dirs, d)
 			_ = w.fw.Remove(d)
+		}
+	}
+}
+
+// catchUp watches the folders right inside dir that aren't, with all they
+// hold: a renamed or moved folder was forgotten under its old name, and the
+// index already knows the new one. Only for run, which has by then dealt
+// with the rename itself: it would take the new watch away with the old.
+func (w *watcher) catchUp(ctx context.Context, disk, dir string) {
+	rows, err := w.ix.db.QueryContext(ctx, `SELECT path FROM files WHERE disk = ? AND parent = ? AND is_dir = 1`, disk, dir)
+	if err != nil {
+		return
+	}
+	var lost []string
+	root := disks.Dir(w.ix.root, disk)
+	for rows.Next() {
+		var p string
+		if rows.Scan(&p) == nil && !w.watching(filepath.Join(root, filepath.FromSlash(p))) {
+			lost = append(lost, p)
+		}
+	}
+	rows.Close()
+	if w.limited() {
+		return
+	}
+	for _, p := range lost {
+		under, args := db.Under("path", p)
+		rows, err := w.ix.db.QueryContext(ctx, `SELECT path FROM files WHERE disk = ? AND is_dir = 1 AND `+under, append([]any{disk}, args...)...)
+		if err != nil {
+			return
+		}
+		var all []string
+		for rows.Next() {
+			var p string
+			if rows.Scan(&p) == nil {
+				all = append(all, p)
+			}
+		}
+		rows.Close()
+		for _, p := range all {
+			w.ix.watch(filepath.Join(root, filepath.FromSlash(p)))
+			// Something may have happened in it while nobody watched.
+			w.mu.Lock()
+			w.pending[[2]string{disk, p}] = time.Now()
+			w.mu.Unlock()
 		}
 	}
 }
@@ -152,17 +199,23 @@ func (w *watcher) run(ctx context.Context) {
 					delete(w.pending, k)
 				}
 			}
-			left := len(w.pending)
 			w.mu.Unlock()
 			for _, k := range due {
 				changed, at, err := w.ix.refreshDir(ctx, k[0], k[1])
 				if err != nil {
 					slog.Warn("index: refresh", "disk", k[0], "dir", k[1], "err", err)
 				}
+				w.catchUp(ctx, k[0], k[1])
 				if changed && w.ix.OnChange != nil {
 					w.ix.OnChange(k[0], at)
 				}
+				if w.ix.OnTouch != nil {
+					w.ix.OnTouch(k[0], k[1])
+				}
 			}
+			w.mu.Lock()
+			left := len(w.pending)
+			w.mu.Unlock()
 			if ticking = left > 0; ticking {
 				tick.Reset(every)
 			}

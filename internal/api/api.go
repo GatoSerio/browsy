@@ -3,6 +3,7 @@ package api
 
 import (
 	"context"
+	"crypto/cipher"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -72,6 +73,8 @@ type Server struct {
 	davLockBook       davLockBook // whose each WebDAV lock is (dav.go)
 	ncFlows           ncFlows
 	shareKeyOnce      sync.Once
+	appKeyMu          sync.Mutex
+	appAEAD           cipher.AEAD // seals app passwords (modules_apps.go)
 	shareKey          []byte
 	readOnly          sync.Map    // disk name → roEntry: is it mounted read-only (cached briefly)
 	permsCache        sync.Map    // user id → *perms
@@ -180,6 +183,7 @@ func New(cfg config.Config, db *sql.DB, web fs.FS, version string) *Server {
 	s.Sessions.Secure = s.secureCookie
 	// Files changed outside Browsy show up in open browsers too.
 	s.Index.OnChange = s.Jobs.Changed
+	s.Index.OnTouch = s.modulesTouched
 	s.prepareSetup()
 	s.loadModules()
 	return s
@@ -450,7 +454,7 @@ func (s *Server) Router() http.Handler {
 	r.Handle(davPrefix, dav)
 	r.Handle(davPrefix+"/*", dav)
 	s.ncRoutes(r)                              // Nextcloud desktop client (nextcloud.go)
-	s.moduleDeviceRoutes(r)                    // e-readers: /m/<id> (modules.go)
+	s.moduleDeviceRoutes(r)                    // e-readers: /m/<id>, and music apps: /rest (modules.go)
 	s.caldavRoutes(r)                          // calendar apps (caldav.go)
 	r.Get("/cal/{token}", s.calendarLinkServe) // calendar subscription links (calendar_api.go)
 	// Shares from other apps are received by the app's service worker

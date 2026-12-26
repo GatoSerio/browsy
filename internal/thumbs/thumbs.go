@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/sync/singleflight"
@@ -27,7 +28,7 @@ import (
 
 // Sizes clients may ask for: grid thumbnails and a large fallback preview
 // for formats browsers cannot show (HEIC, TIFF, RAW).
-var Sizes = map[int]bool{256: true, 1600: true}
+var Sizes = map[int]bool{256: true, 600: true, 1600: true}
 
 var ErrNoThumb = errors.New("no thumbnail for this file")
 
@@ -72,7 +73,13 @@ func (t *Thumbs) Supported(name string) bool {
 
 // key changes whenever the file changes, so stale thumbnails are never served.
 func key(abs string, info fs.FileInfo, size int) string {
-	h := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%d", abs, info.Size(), info.ModTime().UnixNano(), size)))
+	id := fmt.Sprintf("%s\x00%d\x00%d\x00%d", abs, info.Size(), info.ModTime().UnixNano(), size)
+	// A music tagger can change a song's cover and put its date back, with
+	// the size the same too: only this date tells.
+	if st, ok := info.Sys().(*syscall.Stat_t); ok && index.Kind(info.Name(), false) == "audio" {
+		id += fmt.Sprintf("\x00%d", st.Ctim.Nano())
+	}
+	h := sha256.Sum256([]byte(id))
 	return hex.EncodeToString(h[:16])
 }
 

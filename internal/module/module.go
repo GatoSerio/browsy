@@ -56,6 +56,13 @@ type Running struct {
 	// device: "kobo" for /kobo. Add it to navigateFallbackDenylist in
 	// web/vite.config.ts.
 	Shortcut string
+	// AppRoutes adds routes under /<AppPath>, for apps with a protocol of
+	// their own that says where it lives (Subsonic: /rest). Nobody has logged
+	// in there: each handler asks Host.App who it is, and must believe
+	// nothing else (no cookie), so POST is safe too. Add AppPath to
+	// navigateFallbackDenylist in web/vite.config.ts.
+	AppPath   string
+	AppRoutes func(chi.Router)
 	// Run works in the background until ctx ends. If it crashes, it is
 	// started again after a minute.
 	Run func(ctx context.Context)
@@ -63,6 +70,11 @@ type Running struct {
 	// Browsy, before the file index knows. Changes made outside Browsy only
 	// show in the index (Host.Files).
 	Moved func(fromDisk, from, toDisk, to string)
+	// Touched is told that something happened to the files right inside a
+	// folder, even when the index shows no difference: a program can write
+	// new tags into a song and put its old date back. Not on disks that
+	// can't tell (network disks). It must return at once.
+	Touched func(disk, dir string)
 }
 
 // User is the person making a request.
@@ -155,6 +167,16 @@ type Host interface {
 	// module's DeviceRoutes. They see it, and can revoke it, in Account. If
 	// it can't (they must give their password again), it has answered.
 	NewDevice(w http.ResponseWriter, r *http.Request, name string) (password string, ok bool)
+	// NewApp is NewDevice for a protocol whose apps never send the password
+	// itself, only a sum made from it (Subsonic): Browsy keeps it where it
+	// can read it back, sealed with a key that isn't in the database.
+	NewApp(w http.ResponseWriter, r *http.Request, name string) (password string, ok bool)
+	// App finds who a request to AppRoutes is from, by what the app sent:
+	// name and password; name and proof, which says whether a password made
+	// by NewApp is the one the app knows; or a password alone (an API key).
+	// Carry on with the writer and request it returns. If nobody, it has not
+	// answered.
+	App(w http.ResponseWriter, r *http.Request, name, password string, proof func(password string) bool) (http.ResponseWriter, *http.Request, bool)
 	// KeepDevice makes the browser asking keep an app password from
 	// NewDevice, in a cookie.
 	KeepDevice(w http.ResponseWriter, r *http.Request, password string)
