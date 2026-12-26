@@ -68,6 +68,12 @@ func jpegOf(t *testing.T, c color.Color) string {
 	return b.String()
 }
 
+// filesRead counts the files in the library: a book is there with its first.
+func filesRead(s *Server) (n int) {
+	s.DB.QueryRow(`SELECT count(*) FROM books_files`).Scan(&n)
+	return n
+}
+
 type tFile struct{ name, data string }
 
 func zipOf(files ...tFile) []byte {
@@ -198,7 +204,7 @@ func TestBooksFormats(t *testing.T) {
 		json.Unmarshal(c.ok("GET", fmt.Sprintf("/api/m/books/books/%d", id), nil, 200), &b)
 		return b
 	}
-	soon(t, "books", func() bool { return len(list(admin, "")) == 11 })
+	soon(t, "books", func() bool { return filesRead(s) == 12 })
 	all := list(admin, "")
 	for _, title := range []string{"Dune", "Emma", "First Tale", "Second Tale", "Talk A", "Talk B", "Saga #1", "Saga #2", "Really zip 003", "Really rar 004", "Broken 005"} {
 		if _, ok := all[title]; !ok {
@@ -297,13 +303,16 @@ func TestBooksFormats(t *testing.T) {
 	os.Rename(at("Kid/Mr. Dune"), at("Kid/D"))
 	s.Index.ScanDisk(ctx, "media")
 	soon(t, "the rename", func() bool {
-		f := one(ana, all["Dune"].ID).Files
+		f := list(ana, "")["Dune"].Files // for a moment it is nowhere
 		return len(f) == 1 && f[0].Path == "Livros/Kid/D" && f[0].Place != nil && f[0].Place.At == 25
 	})
 	// Another chapter comes: the same book, longer.
 	part("Kid/D/CD2/z.mp3", "2", "3", "The End")
 	s.Index.ScanDisk(ctx, "media")
 	soon(t, "one more track", func() bool {
+		if len(list(ana, "")["Dune"].Files) != 1 {
+			return false
+		}
 		f := one(ana, all["Dune"].ID).Files
 		return len(f) == 1 && len(f[0].Tracks) == 5 && f[0].Place != nil
 	})
@@ -542,7 +551,7 @@ func TestBooksKindle(t *testing.T) {
 	s.startModules(ctx)
 	s.Index.ScanDisk(ctx, "media")
 	admin.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Livros"}, 200)
-	soon(t, "books", func() bool { return len(admin.books("format=epub,azw3,mobi")) == 3 })
+	soon(t, "books", func() bool { return filesRead(s) == 4 })
 	id := map[string]int64{}
 	for _, b := range admin.books("") {
 		id[b.Title] = b.ID
