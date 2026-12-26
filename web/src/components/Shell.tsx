@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
 import { useActivity } from '../lib/activity'
@@ -13,6 +13,7 @@ import { MODULES, modulesFor } from '../modules'
 import ActivityPanel from './ActivityPanel'
 import PlayerBar from './PlayerBar'
 import { SidebarPlaces } from './Places'
+import SidebarGroup from './SidebarGroup'
 import DiskIcon from './DiskIcon'
 import Avatar from './Avatar'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
@@ -43,8 +44,12 @@ export default function Shell({ user, children }: { user: User; children: ReactN
     await qc.resetQueries()
   }
 
+  const bad = disks.data?.filter((d) => d.health && (d.health.status === 'warning' || d.health.status === 'failing')).length ?? 0
+  const badNote = bad > 0 && <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-semibold text-black" aria-label={`${bad} disks need attention`}>{bad}</span>
+  const freshNote = fresh && <span className="ml-auto h-2 w-2 rounded-full bg-sky-400" aria-label="New version" />
+
   const side = ({ isActive }: { isActive: boolean }) =>
-    cx('flex items-center gap-3 rounded-lg px-3 py-2 text-sm', isActive ? 'bg-slate-800 text-slate-50' : 'text-slate-300 hover:bg-slate-800/60')
+    cx('flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm', isActive ? 'bg-slate-800 text-slate-50' : 'text-slate-300 hover:bg-slate-800/60')
 
   return (
     <div className="flex min-h-dvh">
@@ -89,42 +94,43 @@ export default function Shell({ user, children }: { user: User; children: ReactN
             </Fragment>
           ))}
           <div className="mt-3" />
-          <NavLink to="/disks" className={side}>
-            <HeartPulse className="h-4 w-4" /> Health & space
-            {(() => {
-              const bad = disks.data?.filter((d) => d.health && (d.health.status === 'warning' || d.health.status === 'failing')).length ?? 0
-              return bad > 0 && <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-semibold text-black" aria-label={`${bad} disks need attention`}>{bad}</span>
-            })()}
-          </NavLink>
-          <NavLink to="/duplicates" className={side}>
-            <Copy className="h-4 w-4" /> Duplicates
-          </NavLink>
-          <NavLink to="/compare" className={side}>
-            <ArrowLeftRight className="h-4 w-4" /> Compare
-          </NavLink>
-          <NavLink to="/speedtest" className={side}>
-            <Gauge className="h-4 w-4" /> Network test
-          </NavLink>
           <NavLink to="/shares" className={side}>
             <Link2 className="h-4 w-4" /> Shares
           </NavLink>
           <NavLink to="/trash" className={side}>
             <Trash2 className="h-4 w-4" /> Trash
           </NavLink>
-          {user.role === 'admin' && (
-            <NavLink to="/admin" className={side}>
-              <Shield className="h-4 w-4" /> Admin
+          <SidebarGroup title="Tools" icon={<Wrench className="h-4 w-4" />} pages={['/disks', '/duplicates', '/compare', '/speedtest']} note={badNote} ready={!disks.isPending}>
+            <NavLink to="/disks" className={side}>
+              <HeartPulse className="h-4 w-4" /> Health & space
+              {badNote}
             </NavLink>
-          )}
-          <NavLink to="/whats-new" className={side}>
-            <Sparkles className="h-4 w-4" /> What’s new
-            {fresh && <span className="ml-auto h-2 w-2 rounded-full bg-sky-400" aria-label="New version" />}
-          </NavLink>
-          <NavLink to="/about" className={side}>
-            <Info className="h-4 w-4" /> About
-          </NavLink>
+            <NavLink to="/duplicates" className={side}>
+              <Copy className="h-4 w-4" /> Duplicates
+            </NavLink>
+            <NavLink to="/compare" className={side}>
+              <ArrowLeftRight className="h-4 w-4" /> Compare
+            </NavLink>
+            <NavLink to="/speedtest" className={side}>
+              <Gauge className="h-4 w-4" /> Network test
+            </NavLink>
+          </SidebarGroup>
+          <SidebarGroup title="More" icon={<Ellipsis className="h-4 w-4" />} pages={['/admin', '/whats-new', '/about']} note={freshNote} ready={!disks.isPending}>
+            {user.role === 'admin' && (
+              <NavLink to="/admin" className={side}>
+                <Shield className="h-4 w-4" /> Admin
+              </NavLink>
+            )}
+            <NavLink to="/whats-new" className={side}>
+              <Sparkles className="h-4 w-4" /> What’s new
+              {freshNote}
+            </NavLink>
+            <NavLink to="/about" className={side}>
+              <Info className="h-4 w-4" /> About
+            </NavLink>
+          </SidebarGroup>
         </nav>
-        <button onClick={() => setShowActivity(true)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800/60">
+        <button onClick={() => setShowActivity(true)} className="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800/60">
           <ActivityIcon className={cx('h-4 w-4', busy > 0 && 'animate-pulse text-sky-400')} />
           Activity
           {busy > 0 && <span className="ml-auto rounded-full bg-sky-600 px-2 text-xs text-white">{busy}</span>}

@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.26.0] - 2026-12-26
+
+A shorter menu on the computer.
+
+- **Tools** holds Health & space, Duplicates, Compare and Network test. **More** holds Admin, What's new and About. Both start closed, and each browser remembers what you open.
+- A disk that needs attention and a new version still show with the group closed.
+- The menu's lines are a little closer together, so more of them fit.
+
 ## [1.25.0] - 2026-12-26
 
 What you read on your Kobo shows in Browsy.
