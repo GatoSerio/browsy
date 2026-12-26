@@ -4,6 +4,21 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.27.0] - 2026-12-26
+
+A better player, and books in full screen.
+
+- **Small player** on a computer: a window of its own with the picture, the line being sung and the buttons. In Chrome and Edge it stays over the other windows; elsewhere it is a plain small window.
+- **Full screen** for music: the words in large letters, or the picture. The buttons leave when nobody moves.
+- **The picture's colours** behind the player, and in its bar.
+- **Five moving pictures of the sound:** bars, mirror, wave, a ring round the cover, and particles.
+- **Equaliser:** ten bands instead of six, 18 sounds to choose from, and your own kept by name. What you had set is carried over.
+- **Next up:** drag songs into another order, save the list as a playlist, or empty it (with Undo).
+- **Keys:** Space, the arrows and a few letters, listed under the keyboard button of the player.
+- The cover starts level with the box beside it.
+- **Books, PDFs and comics:** the **Full screen** button has its name, F does the same, and books can always open that way (the **T** button in an e-book). A thin line shows how far you are.
+- **Fix:** the volume's slider didn't follow a change made elsewhere.
+
 ## [1.26.0] - 2026-12-26
 
 A shorter menu on the computer.

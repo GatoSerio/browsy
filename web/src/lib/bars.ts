@@ -9,8 +9,9 @@ export interface Bars {
   tap: () => void
 }
 
-export function useBars(name: string) {
-  const [hidden, setHidden] = useState(false)
+// start: books open this way, for who asked for it.
+export function useBars(name: string, start = false) {
+  const [hidden, setHidden] = useState(start)
   const [native, setNative] = useState(false) // the browser's are away
   const finger = useRef(false)
 
@@ -26,7 +27,11 @@ export function useBars(name: string) {
     }
   }, [])
   // The next file may have no page to tap.
-  useEffect(() => setHidden(false), [name])
+  useEffect(() => {
+    setHidden(start)
+    // The browser only does it right after a press, such as the one on Read.
+    if (start && document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive !== false) document.documentElement.requestFullscreen().catch(() => {})
+  }, [name, start])
 
   const enter = useCallback(() => {
     setHidden(true)

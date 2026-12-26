@@ -101,7 +101,7 @@ Writing inside changes only the book's own details: the new file is checked, cha
 
 ### Reading
 
-An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling or page by page (two pages side by side on a wide screen), six colours or your own, the size and kind of the letters, the space between lines and their length. This is kept in each browser, as a phone and a computer want different sizes. Turn pages with the arrow keys, the wheel, a swipe, or a tap at the side. **Full screen**, at the top, leaves only the page; on a phone, a tap on it (in the middle, page by page) hides the buttons or brings them back.
+An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling or page by page (two pages side by side on a wide screen), six colours or your own, the size and kind of the letters, the space between lines and their length. This is kept in each browser, as a phone and a computer want different sizes. Turn pages with the arrow keys, the wheel, a swipe, or a tap at the side. **Full screen**, at the top (or the F key), leaves only the page and a thin line for how far you are; **Open books in full screen**, under **T**, does it for every book, PDF and comic you open in that browser; on a phone, a tap on it (in the middle, page by page) hides the buttons or brings them back.
 
 The place is kept by the text, not the page: changing the size, the way of reading or the device leaves you at the same words.
 
@@ -173,7 +173,14 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 
 ### Sound
 
-In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+In the player's full view:
+
+- **Next up** is the list. Drag a song by its dots to another place (or press the up and down arrows there). The buttons above save the list as a playlist, or leave only the song that plays.
+- **Full screen** shows the song's words large, or its picture. Songs with timed words (in the file, or an `.lrc` beside it) follow the singing.
+- **Small player** opens a window with the picture, the words and the buttons, for a computer. Chrome and Edge keep it over the other windows, if Browsy is opened over HTTPS; other browsers open a plain one. It closes with Browsy's page.
+- The keyboard button lists the keys. Space, M and Shift with the arrows also work on the pages of **Music**.
+
+In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
 
 ### Music apps
 

@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useAwake } from '../lib/awake'
 import { copyText } from '../lib/clipboard'
 import { createPortal } from 'react-dom'
 import { CalendarClock, ChefHat, ChevronLeft, ChevronRight, Clock, Copy, CookingPot, ExternalLink, Link2, Minus, Package, PackagePlus, Percent, Plus, Printer, RotateCcw, Timer, Users, X } from 'lucide-react'
@@ -673,27 +674,7 @@ function KitchenMode({
       was?.focus?.()
     }
   }, [])
-  // The screen stays on while cooking, where the browser allows it.
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null
-    let alive = true
-    const get = () =>
-      navigator.wakeLock
-        ?.request('screen')
-        .then((l) => {
-          if (alive) lock = l
-          else void l.release()
-        })
-        .catch(() => {})
-    get()
-    const again = () => document.visibilityState === 'visible' && get()
-    document.addEventListener('visibilitychange', again)
-    return () => {
-      alive = false
-      document.removeEventListener('visibilitychange', again)
-      void lock?.release()
-    }
-  }, [])
+  useAwake() // the screen stays on while cooking
   // Arrows move between steps (not between files) and Escape leaves kitchen mode only.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

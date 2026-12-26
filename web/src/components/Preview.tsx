@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, FileCog, Info, Link2, Maximize, Minimize, Pencil, Trash2, X } from 'lucide-react'
 import type { Entry, FileSource } from '../api'
 import { isCook, isPantry } from '../lib/cooklang'
@@ -10,6 +10,7 @@ import type { Folder, KitchenCtx } from './Kitchen'
 import { browserImage, canOpenArchive, formatBytes, formatDate, isComic, isEpub, isFont, isModel, joinPath, joinRelative, kindOf, maybeUnsupported, officePreview } from '../lib/format'
 import type { PlaceKeeper } from '../lib/place'
 import { useBars, type Bars } from '../lib/bars'
+import { loadReaderPrefs } from '../lib/readerPrefs'
 import FileIcon from './FileIcon'
 import { Button, IconButton, Spinner, cx } from './ui'
 import { openLayer } from '../lib/layers'
@@ -74,7 +75,9 @@ export default function Preview(props: {
   const prev = idx > 0 ? files[idx - 1] : null
   const next = idx >= 0 && idx < files.length - 1 ? files[idx + 1] : null
   const touch = useRef<{ x: number; y: number } | null>(null)
-  const { bars, native, enter, leave, finger } = useBars(name)
+  const reads = !!readerFor(name, place) || kindOf(name) === 'pdf'
+  const opensFull = useMemo(() => reads && loadReaderPrefs().full, [reads])
+  const { bars, native, enter, leave, finger } = useBars(name, opensFull)
 
   useTitle(name)
   const box = useRef<HTMLDivElement>(null)
@@ -96,6 +99,7 @@ export default function Preview(props: {
         if (showInfo) return setShowInfo(false)
         onClose()
       }
+      if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey && reads && !(e.target as Element).closest?.('input, textarea, select')) return bars.hidden ? leave() : enter()
       if (e.key === 'ArrowLeft' && prev) onNavigate(prev.name)
       if (e.key === 'ArrowRight' && next) onNavigate(next.name)
       if (e.key === 'Delete' && onDelete && file && !(e.target as Element).closest?.('input, textarea, select')) onDelete(file.name)
@@ -106,7 +110,7 @@ export default function Preview(props: {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [prev, next, file, onClose, onNavigate, onDelete, bars.hidden, leave, showInfo])
+  }, [prev, next, file, onClose, onNavigate, onDelete, bars.hidden, enter, leave, reads, showInfo])
 
   if (!file) {
     return (
@@ -121,7 +125,6 @@ export default function Preview(props: {
   const big = source.thumb(joinPath(dir, file.name), 1600)
   const officeUrl = source.office(joinPath(dir, file.name))
   const kind = kindOf(file.name)
-  const reading = !!readerFor(file.name, place) || kind === 'pdf'
 
   return (
     <div
@@ -133,7 +136,7 @@ export default function Preview(props: {
       onPointerDownCapture={(e) => (finger.current = e.pointerType === 'touch' || e.pointerType === 'pen')}
       onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {
-        if (!touch.current || reading || kind === 'text' || kind === 'document' || kind === 'archive') return
+        if (!touch.current || reads || kind === 'text' || kind === 'document' || kind === 'archive') return
         const dx = e.changedTouches[0].clientX - touch.current.x
         const dy = e.changedTouches[0].clientY - touch.current.y
         touch.current = null
@@ -170,10 +173,16 @@ export default function Preview(props: {
             <Pencil className="h-5 w-5" />
           </IconButton>
         )}
-        {reading && (
-          <IconButton label={native ? 'Leave full screen' : 'Full screen'} onClick={native ? leave : enter}>
+        {reads && (
+          <button
+            aria-label={native ? 'Leave full screen' : 'Full screen'}
+            title={`${native ? 'Leave full screen' : 'Full screen'} (F)`}
+            onClick={native ? leave : enter}
+            className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-sm text-slate-300 hover:bg-slate-800"
+          >
             {native ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-          </IconButton>
+            <span className="max-sm:hidden">{native ? 'Leave full screen' : 'Full screen'}</span>
+          </button>
         )}
         {docs?.pdfTools && kind === 'pdf' && (
           <IconButton label="PDF tools" onClick={() => docs.pdfTools!(file.name)}>

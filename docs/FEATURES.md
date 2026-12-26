@@ -152,7 +152,10 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - cover, tags and lyrics (synced `.lrc` too)
   - a folder plays as a playlist, with shuffle and repeat
   - goes on playing on other pages, with a bar at the bottom: queue, lyrics, volume, sleep timer
-  - songs that blend into each other, the same volume for all (ReplayGain), an equaliser and moving bars (not on iPhone and iPad)
+  - songs that blend into each other, the same volume for all (ReplayGain), a ten-band equaliser with presets and your own, and five moving pictures of the sound (not on iPhone and iPad)
+  - full screen with large synced lyrics, in the colours of the cover
+  - a small player in its own window, over the others in Chrome and Edge; keys for everything
+  - next up: put in order by dragging, saved as a playlist
   - lock-screen and media keys
   - audio quality details
 - **Audiobooks** (`.m4b`): chapters, speed from 0.75× to 2×, a sleep timer, and carry on where you stopped.

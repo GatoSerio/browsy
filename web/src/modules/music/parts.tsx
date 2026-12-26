@@ -11,7 +11,7 @@ import { coverUrl, idOf, musicApi, songUrl, trackOf, type Album, type Artist, ty
 // Playing from the library, and the rows and tiles its pages are made of.
 
 const report: Source['report'] = (t, what) => void musicApi.scrobble(idOf(t), what === 'played').catch(() => {})
-export const source = (id: string, more?: Source['more']): Source => ({ id: `music:${id}`, more, report, actions: (t) => <Star id={idOf(t)} /> })
+export const source = (id: string, more?: Source['more']): Source => ({ id: `music:${id}`, more, report, actions: (t) => <Star id={idOf(t)} />, save: (tracks) => <SaveList tracks={tracks} /> })
 
 export const playSongs = (id: string, songs: Song[], opts: { at?: number; shuffle?: boolean } = {}) => play(songs.map(trackOf), { ...opts, source: source(id) })
 // All of it, in no order: some hundreds at a time, for as long as it plays.
@@ -48,6 +48,7 @@ export function Star({ id, className }: { id: string; className?: string }) {
       aria-label={label}
       title={label}
       aria-pressed={on}
+      data-favourite
       className={cx('shrink-0 rounded-full p-2 hover:bg-slate-800', on ? 'text-rose-400' : 'text-slate-500', className)}
       onClick={() =>
         run(async () => {
@@ -227,7 +228,20 @@ function StarItem({ id, onDone }: { id: string; onDone: () => void }) {
   )
 }
 
-export function AddToPlaylist({ songs, onClose }: { songs: Song[]; onClose: () => void }) {
+// What is in the player, kept as a playlist.
+function SaveList({ tracks }: { tracks: Track[] }) {
+  const [open, setOpen] = useState<{ id: string }[] | null>(null)
+  return (
+    <>
+      <IconButton label="Save the list as a playlist" onClick={() => setOpen(tracks.map((t) => ({ id: idOf(t) })))}>
+        <ListPlus className="h-5 w-5" />
+      </IconButton>
+      {open && <AddToPlaylist songs={open} onClose={() => setOpen(null)} />}
+    </>
+  )
+}
+
+export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onClose: () => void }) {
   const lists = useQuery({ queryKey: ['music', 'playlists'], queryFn: musicApi.playlists })
   const [name, setName] = useState('')
   const qc = useQueryClient()

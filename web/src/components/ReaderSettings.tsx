@@ -78,6 +78,10 @@ export default function ReaderSettings({ prefs, set }: { prefs: ReaderPrefs; set
       <Choice label="Between lines" value={prefs.spacing} onChange={(spacing) => set({ spacing })} options={SPACINGS.map((s, i) => [s, ['Close', 'Normal', 'Open'][i]])} />
       <Choice label="Length of the lines" value={prefs.width} onChange={(width) => set({ width })} options={[['narrow', 'Short'], ['normal', 'Normal'], ['wide', 'Long']]} />
       <Choice label="Right edge" value={prefs.justify} onChange={(justify) => set({ justify })} options={[[false, 'Ragged'], [true, 'Straight']]} />
+      <label className="flex min-h-9 items-center gap-3 text-sm text-slate-200">
+        <input type="checkbox" className="h-4 w-4 accent-sky-500" checked={prefs.full} onChange={(e) => set({ full: e.target.checked })} />
+        Open books in full screen
+      </label>
       <p className="text-xs text-slate-500">Kept in this browser.</p>
     </section>
   )

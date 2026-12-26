@@ -12,7 +12,8 @@ import { BookmarkList, useBookmarks } from './Bookmarks'
 import FileIcon from './FileIcon'
 import { ChapterBar, ChapterList, SleepMenu, SpeedControl, useChapters, useQuietAfter, useSleepLeft } from './MediaExtras'
 import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
-import { Bars, SoundButtons } from './SoundControls'
+import { SoundButtons, Visual } from './Visual'
+import { useVisual } from '../lib/visual'
 import { cx } from './ui'
 
 const stem = (name: string) => name.replace(/\.[^.]+$/, '')
@@ -116,7 +117,7 @@ export function AudioPlayer({
   // Audiobooks: chapters, speed and a sleep timer.
   const chapters = useChapters(source.chapters(path), file.name)
   const chapter = chapterAt(chapters, time)
-  const [bars, setBars] = useState(false)
+  const [visual, setVisual] = useVisual()
   const [speed, setSpeedShown] = useState(loadSpeed)
   const sleepLeft = useSleepLeft()
   useEffect(() => setChapters(url, chapters), [url, chapters])
@@ -207,7 +208,7 @@ export function AudioPlayer({
             </p>
           )}
         </div>
-        {bars && <Bars />}
+        {visual !== 'off' && <Visual kind={visual} className={cx('w-full max-w-xl shrink-0', visual === 'ring' ? 'h-40' : 'h-20')} />}
         <SeekBar className="w-full" />
         {chapters.length > 1 && <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />}
         {player.resumed !== null && <ResumedNote at={player.resumed} onRestart={startOver} />}
@@ -237,7 +238,7 @@ export function AudioPlayer({
             }}
           />
           <SleepMenu chapters={chapters.length > 1} trackLabel={what} left={sleepLeft} />
-          <SoundButtons bars={bars} onBars={setBars} />
+          <SoundButtons visual={visual} onVisual={setVisual} />
         </div>
       </div>
 
@@ -306,22 +307,28 @@ function QueueRow({ n, file, current, tagsUrl, onPlay }: { n: number; file: Entr
   )
 }
 
-export function Lyrics({ synced, plain, time, onSeek }: { synced?: { time: number; text: string }[]; plain?: string; time: number; onSeek: (t: number) => void }) {
+export function Lyrics({ synced, plain, time, onSeek, big }: { synced?: { time: number; text: string }[]; plain?: string; time: number; onSeek: (t: number) => void; big?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const at = synced ? currentLine(synced, time) : -1
   useEffect(() => {
     const el = box.current?.querySelector<HTMLElement>('[data-current]')
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [at])
-  if (!synced) return <div className="min-h-0 flex-1 overflow-y-auto p-4 text-center leading-relaxed whitespace-pre-line text-slate-200">{plain}</div>
+  // Over the whole screen: large, and fading out at the top and bottom.
+  const stage = 'w-full max-w-5xl [scrollbar-width:none] [mask-image:linear-gradient(transparent,black_25%,black_75%,transparent)]'
+  if (!synced) return <div tabIndex={big ? 0 : undefined} className={cx('min-h-0 flex-1 overflow-y-auto text-center leading-relaxed whitespace-pre-line text-slate-200', big ? `${stage} py-[25dvh] text-2xl outline-none sm:text-3xl` : 'p-4')}>{plain}</div>
   return (
-    <div ref={box} className="min-h-0 flex-1 overflow-y-auto p-4 text-center">
+    <div ref={box} className={cx('min-h-0 flex-1 overflow-y-auto text-center', big ? `${stage} py-[40dvh]` : 'p-4')}>
       {synced.map((l, i) => (
         <button
           key={i}
           data-current={i === at || undefined}
           onClick={() => onSeek(l.time)}
-          className={cx('block w-full py-1 text-lg leading-snug transition', i === at ? 'font-semibold text-slate-50' : i < at ? 'text-slate-500' : 'text-slate-400 hover:text-slate-200')}
+          className={cx(
+            'block w-full transition',
+            big ? 'py-3 text-2xl leading-tight font-bold sm:text-5xl' : 'py-1 text-lg leading-snug',
+            i === at ? 'font-semibold text-slate-50' : big ? 'text-white/40 hover:text-white/70' : 'text-slate-400 hover:text-slate-200',
+          )}
         >
           {l.text || '♪'}
         </button>

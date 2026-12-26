@@ -32,6 +32,7 @@ export type Source = {
   more?: () => Promise<Track[]> // when it reaches the end
   report?: (t: Track, what: 'started' | 'played') => void // it counts as played at half
   actions?: (t: Track) => ReactNode // beside the title
+  save?: (tracks: Track[]) => ReactNode // keeps the list, beside it
 }
 
 export type Repeat = 'off' | 'all' | 'one'
@@ -449,6 +450,30 @@ export function dequeue(i: number) {
   put({ tracks: state.tracks.filter((_, j) => j !== i), at: i < state.at ? state.at - 1 : state.at, source: { ...state.source, id: state.source.id + '+' } })
 }
 
+// Puts one that comes later in another place among those.
+export function move(i: number, to: number) {
+  to = Math.max(state.at + 1, Math.min(state.tracks.length - 1, to))
+  if (i <= state.at || i === to || !state.tracks[i]) return
+  const list = [...state.tracks]
+  list.splice(to, 0, ...list.splice(i, 1))
+  if (!state.shuffle) sorted = list
+  put({ tracks: list, source: { ...state.source, id: state.source.id + '+' } })
+}
+// Takes out all but the one that plays, and gives a way back.
+export function clear() {
+  const now = nowPlaying()
+  if (!now) return
+  const was = { tracks: state.tracks, at: state.at, source: state.source }
+  const order = sorted
+  sorted = [now]
+  put({ tracks: [now], at: 0, source: { ...state.source, id: state.source.id + '+', more: undefined } })
+  return () => {
+    if (nowPlaying() !== now) return
+    sorted = order
+    put(was)
+  }
+}
+
 export function setShuffle(on: boolean) {
   chosen = on
   const now = nowPlaying()
@@ -467,7 +492,7 @@ export function setVolume(v: number) {
   loud = v
   level()
   keepPrefs()
-  listeners.forEach((l) => l())
+  put({}) // so that what shows it draws again
 }
 export function setSpeed(v: number) {
   if (nowPlaying()?.spoken) audio().defaultPlaybackRate = audio().playbackRate = v

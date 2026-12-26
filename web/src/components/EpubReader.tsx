@@ -561,6 +561,8 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
               }
             />
           </div>
+          {/* How far the book is, when nothing else says it. */}
+          {bars?.hidden && seen && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-[var(--book-muted)] opacity-60" style={{ width: `${seen.progress * 100}%` }} />}
           {/* Always at the bottom of the screen, however short the chapter. */}
           <div className={cx('flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-xs', bars?.hidden && 'hidden')}>
             <button className="book-nav" aria-label={paged ? 'Previous page' : 'Previous chapter'} disabled={chapter === 0 && (!paged || page.n === 0)} onClick={() => (paged ? back() : open(chapter - 1, {}))}>

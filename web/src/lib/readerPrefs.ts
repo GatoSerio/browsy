@@ -13,6 +13,7 @@ export type ReaderPrefs = {
   width: 'narrow' | 'normal' | 'wide'
   justify: boolean
   pages: boolean // page by page, or scrolling on
+  full: boolean // books, PDFs and comics open in full screen
 }
 
 export const THEMES: Record<Exclude<PageTheme, 'own'>, { label: string; bg: string; fg: string; muted: string; link: string }> = {
@@ -35,7 +36,7 @@ export const MIN_SIZE = 70
 export const MAX_SIZE = 260
 
 const KEY = 'browsy.reader'
-const DEFAULTS: ReaderPrefs = { theme: 'dark', own: { bg: '#fdf6e3', fg: '#073642' }, size: 100, font: 'serif', spacing: 1.7, width: 'normal', justify: false, pages: false }
+const DEFAULTS: ReaderPrefs = { theme: 'dark', own: { bg: '#fdf6e3', fg: '#073642' }, size: 100, font: 'serif', spacing: 1.7, width: 'normal', justify: false, pages: false, full: false }
 
 export function loadReaderPrefs(): ReaderPrefs {
   try {
