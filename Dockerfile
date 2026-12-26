@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=${VERSION} -X main.bu
 # it can be copied out: it never runs inside the container.
 RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=${VERSION}" -o /out/browsy-mounter ./cmd/browsy-mounter
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 # Thumbnails (libvips, ffmpeg, poppler) and disk health (smartmontools).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates tzdata libvips-tools ffmpeg poppler-utils smartmontools libcap2-bin \
