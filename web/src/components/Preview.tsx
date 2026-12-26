@@ -65,8 +65,9 @@ export default function Preview(props: {
   docs?: DocsHost // notes with [[links]] and the PDF tools (disk files only)
   kitchen?: KitchenCtx // recipes: the pantry and meal plan can be changed (disk files only)
   place?: PlaceKeeper // books and audiobooks: also keeps where you are
+  page?: (name: string) => string | undefined // the address that shows a file, for the player's bar
 }) {
-  const { source, location, dir, files, name, onNavigate, onClose, onDownload, onEdit, onShare, onDelete, archive, docs, kitchen, place } = props
+  const { source, location, dir, files, name, onNavigate, onClose, onDownload, onEdit, onShare, onDelete, archive, docs, kitchen, place, page } = props
   const idx = files.findIndex((f) => f.name === name)
   const file = files[idx]
   const [showInfo, setShowInfo] = useState(false)
@@ -211,6 +212,7 @@ export default function Preview(props: {
           recipeImages={isCook(file.name) ? recipeImages(files, file.name, (n) => source.raw(joinPath(dir, n))) : undefined}
           kitchen={kitchen}
           place={place}
+          page={page}
           bars={bars}
           archiveView={
             archive && canOpenArchive(file.name) ? (
@@ -289,6 +291,7 @@ function Body({
   docs,
   kitchen,
   place,
+  page,
   bars,
 }: {
   kind: ReturnType<typeof kindOf>
@@ -304,6 +307,7 @@ function Body({
   docs?: DocsHost
   kitchen?: KitchenCtx
   place?: PlaceKeeper
+  page?: (name: string) => string | undefined
   bars: Bars
 }) {
   const [failed, setFailed] = useState(false)
@@ -361,7 +365,7 @@ function Body({
     case 'audio':
       return (
         <Suspense fallback={<Spinner className="h-8 w-8" />}>
-          <AudioPlayer {...media} place={place} file={file} onFailed={() => setFailed(true)} />
+          <AudioPlayer {...media} place={place} page={page} file={file} onFailed={() => setFailed(true)} />
         </Suspense>
       )
     case 'pdf':

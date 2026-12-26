@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
@@ -11,6 +11,7 @@ import { layerOpen } from '../lib/layers'
 import { filesUrl } from '../pages/Browser'
 import { MODULES, modulesFor } from '../modules'
 import ActivityPanel from './ActivityPanel'
+import PlayerBar from './PlayerBar'
 import { SidebarPlaces } from './Places'
 import DiskIcon from './DiskIcon'
 import Avatar from './Avatar'
@@ -138,7 +139,9 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
+      <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] md:pb-[var(--player-h,0px)]">{children}</main>
+      <PlayerBar />
+      <Suspense fallback={null}>{modulesFor(user).map((m) => m.Always && <m.Always key={m.id} />)}</Suspense>
 
       {/* Mobile bottom navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">

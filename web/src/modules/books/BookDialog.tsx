@@ -69,6 +69,7 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
       <Preview
         source={{ ...diskSource(open.disk), ...(open.convert && { raw: () => openUrl(open) }) }}
         location={`${open.disk}/${open.path}`}
+        page={() => `/books?book=${id}&go=1`}
         dir={parentOf(open.path)}
         files={[{ name: nameOf(open.path), isDir: false, size: open.size, mtime: new Date(open.mtime * 1000).toISOString() }]}
         name={nameOf(open.path)}

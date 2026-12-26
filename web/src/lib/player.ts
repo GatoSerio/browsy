@@ -1,0 +1,550 @@
+import { useSyncExternalStore, type ReactNode } from 'react'
+import type { Chapter, MusicInfo } from '../api'
+import type { PlaceKeeper } from './place'
+import { chapterAt, getSleep, loadSpeed, setSleep } from './playback'
+import type { LyricLine } from './subtitles'
+import { evenness, getSound, onSound, watchMeter, wire } from './sound'
+
+// Browsy's one audio player. It isn't part of any page, so the music goes on
+// as you move about; the bar at the bottom (PlayerBar) and the page of a song
+// both show and move this same one.
+
+export type Track = {
+  key: string // the same file or song, wherever it is played from
+  src: string
+  other?: string // tried when the browser can't play src
+  title: string
+  artist?: string
+  album?: string
+  cover?: string
+  spare?: string // the picture for a file without one of its own
+  length?: number // seconds, before the file says
+  tags?: string // where the title, artist and picture are read, as it starts
+  page?: string // where it is shown; without one the player shows it
+  long?: { min: number; place?: PlaceKeeper } // goes on where it was left, from this many seconds
+  gain?: number // dB, from its tags
+  spoken?: boolean // at the speed chosen for spoken things
+  lyrics?: () => Promise<LyricLine[]> // all at 0 when they have no times
+}
+
+export type Source = {
+  id: string // the same list again only moves within it
+  more?: () => Promise<Track[]> // when it reaches the end
+  report?: (t: Track, what: 'started' | 'played') => void // it counts as played at half
+  actions?: (t: Track) => ReactNode // beside the title
+}
+
+export type Repeat = 'off' | 'all' | 'one'
+export type PlayerState = {
+  tracks: Track[] // in the order they play
+  at: number
+  source: Source
+  playing: boolean // wanted, also while it loads
+  failed: string | null // the key of the last that couldn't be played
+  resumed: number | null // went on from here
+  shuffle: boolean
+  repeat: Repeat
+}
+
+const PREFS_KEY = 'browsy.player'
+const prefs = (() => {
+  try {
+    return { shuffle: false, repeat: 'off' as Repeat, volume: 1, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }
+  } catch {
+    return { shuffle: false, repeat: 'off' as Repeat, volume: 1 }
+  }
+})()
+let chosen = !!prefs.shuffle
+let loud = Math.min(1, Math.max(0, Number(prefs.volume ?? 1))) // as set by the person
+const keepPrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify({ shuffle: chosen, repeat: state.repeat, volume: loud }))
+
+const NOTHING: Source = { id: '' }
+let state: PlayerState = { tracks: [], at: 0, source: NOTHING, playing: false, failed: null, resumed: null, shuffle: !!prefs.shuffle, repeat: prefs.repeat }
+let sorted: Track[] = [] // in their own order, for when shuffle goes off
+let clockNow = { time: 0, duration: 0 }
+
+const listeners = new Set<() => void>()
+const tick = new Set<() => void>()
+const sub = (set: Set<() => void>) => (l: () => void) => (set.add(l), () => void set.delete(l))
+const subState = sub(listeners)
+const subTime = sub(tick)
+function put(p: Partial<PlayerState>) {
+  state = { ...state, ...p }
+  listeners.forEach((l) => l())
+}
+export const usePlayer = () => useSyncExternalStore(subState, () => state)
+export const usePlayerTime = () => useSyncExternalStore(subTime, () => clockNow)
+export const playerState = () => state
+export const playerTime = () => clockNow.time
+export const nowPlaying = (s = state): Track | undefined => s.tracks[s.at]
+
+// ---- where a long one was left ----
+
+const RESUME_KEY = 'browsy.resume'
+type Left = number | { at: number; t: number }
+export const loadResume = (): Record<string, Left> => {
+  try {
+    return JSON.parse(localStorage.getItem(RESUME_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+export function saveResume(key: string, t: number | null) {
+  const all = loadResume()
+  delete all[key]
+  if (t !== null) all[key] = { at: t, t: Date.now() }
+  // The 100 most recent.
+  const keys = Object.keys(all)
+  for (const k of keys.slice(0, Math.max(0, keys.length - 100))) delete all[k]
+  localStorage.setItem(RESUME_KEY, JSON.stringify(all))
+}
+// Where to go on from: the later of what this browser and the place's keeper
+// have, unless it is right at the start or the end.
+export function resumeAt(key: string, duration: number, place?: PlaceKeeper): number | null {
+  const here = loadResume()[key]
+  const [at, when] = typeof here === 'object' ? [here.at, here.t] : [here, 0]
+  const t = place?.start && place.start.updated >= when ? place.start.at : at
+  return t > 30 && t < duration - 30 ? t : null
+}
+export function leaveAt(key: string, time: number, duration: number, place?: PlaceKeeper) {
+  const at = Math.floor(time)
+  const ending = time > duration - 30
+  saveResume(key, ending || at < 30 ? null : at)
+  if (ending || at >= 30) place?.save({ at, progress: Math.min(1, time / duration), finished: ending })
+}
+
+// ---- the sound ----
+
+let made: HTMLAudioElement | null = null
+let spare: HTMLAudioElement | null = null // made before, for the next blend
+let chapters: { key: string; list: Chapter[] } = { key: '', list: [] }
+let kept = 0 // when the place was last kept
+let counted = false // this one already as played
+let heard = 0 // seconds of it, without what was skipped
+let lastTime = 0
+let broken = 0 // songs in a row that couldn't be played
+let watched = 0 // pages that show the song themselves
+let bar = false // there is a bar to go on in
+
+let fading: { stop: () => void } | null = null // the one before, on its way out
+
+function audio(): HTMLAudioElement {
+  if (made) return made
+  made = newPlayer()
+  addEventListener('pagehide', () => keepPlace())
+  document.addEventListener('play', (e) => e.target !== made && !(e.target as HTMLMediaElement).muted && pause(), true)
+  onSound(() => {
+    level()
+    if (made) wire(made)
+  })
+  return made
+}
+
+// level sets how loud the song plays: as chosen, evened out.
+const level = () => {
+  if (made && !fading) made.volume = loud * evenness(nowPlaying()?.gain)
+}
+
+// Two are made if songs blend into each other, else one. Only what the
+// current one says counts.
+function newPlayer(): HTMLAudioElement {
+  const el = new Audio()
+  el.preload = 'auto'
+  const on = (name: string, f: () => void) => el.addEventListener(name, () => el === made && f())
+  on('timeupdate', onTime)
+  on('durationchange', onTime)
+  on('seeked', onTime)
+  on('loadedmetadata', () => {
+    const t = nowPlaying()
+    if (!t) return
+    el.playbackRate = t.spoken ? loadSpeed() : 1
+    broken = 0
+    if (from) el.currentTime = Math.min(from, el.duration - 1)
+    from = 0
+    if (t.long && el.duration >= t.long.min) {
+      const at = resumeAt(t.key, el.duration, t.long.place)
+      if (at !== null) {
+        el.currentTime = at
+        put({ resumed: at })
+        setTimeout(() => state.resumed === at && put({ resumed: null }), 10_000)
+      }
+    }
+    onTime()
+  })
+  on('playing', () => {
+    // Films and other players make way.
+    document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((x) => !x.muted && x.pause())
+    if (!state.playing) put({ playing: true })
+  })
+  on('pause', () => {
+    keepPlace()
+    // Not the pause between two songs, nor the one at the end.
+    if (state.playing && !el.ended && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) put({ playing: false })
+  })
+  on('ended', onEnded)
+  on('error', () => {
+    const t = nowPlaying()
+    if (!t || !el.getAttribute('src')) return
+    if (t.other && el.src !== new URL(t.other, location.href).href) {
+      el.src = t.other
+      if (state.playing) start()
+      return
+    }
+    put({ failed: t.key })
+    // A page that shows it says so. In the bar the next one is tried.
+    if (!watched && ++broken < Math.min(5, state.tracks.length)) next(true)
+    else put({ playing: false })
+  })
+  return el
+}
+
+// blend starts the next song while this one goes quiet.
+function blend(seconds: number) {
+  const old = made!
+  const from = old.volume
+  made = spare ?? newPlayer()
+  spare = null
+  wire(made)
+  const began = Date.now()
+  const id = setInterval(() => {
+    const x = Math.min(1, (Date.now() - began) / 1000 / seconds)
+    // As loud together as either alone.
+    old.volume = from * Math.cos((x * Math.PI) / 2)
+    made!.volume = loud * evenness(nowPlaying()?.gain) * Math.sin((x * Math.PI) / 2)
+    if (x === 1) end()
+  }, 50)
+  const end = () => {
+    clearInterval(id)
+    fading = null
+    old.pause()
+    old.removeAttribute('src')
+    old.load()
+    spare = old
+    level()
+  }
+  made.volume = 0
+  fading = { stop: end }
+  put({ at: state.at + 1 })
+  load(true)
+}
+
+const start = () => {
+  wire(audio())
+  audio()
+    .play()
+    .catch((e) => e?.name === 'NotAllowedError' && put({ playing: false })) // the browser wants a press first
+}
+
+function onTime() {
+  const el = audio()
+  const t = nowPlaying()
+  const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (t?.length ?? 0)
+  const before = lastTime
+  lastTime = el.currentTime
+  if (from) return // it isn't there yet
+  if (el.currentTime !== clockNow.time || duration !== clockNow.duration) {
+    clockNow = { time: el.currentTime, duration }
+    tick.forEach((l) => l())
+    position()
+  }
+  if (!t || el.paused) return
+  const step = lastTime - before
+  if (step > 0 && step < 2) heard += step
+  if (!counted && duration > 0 && heard >= Math.min(duration / 2, 240)) {
+    counted = true
+    state.source.report?.(t, 'played')
+  }
+  if (Date.now() - kept >= 5000) keepPlace()
+  const { blend: over } = getSound()
+  const left = el.duration - el.currentTime
+  const after = state.tracks[state.at + 1]
+  const asleep = getSleep()
+  // Songs only: not what is spoken or long, nor when it should stop here.
+  if (over && !fading && after && left > 0.3 && left <= over && el.duration > over * 3 && state.repeat !== 'one' && !(t.long && el.duration >= t.long.min) && !(asleep && 'endOf' in asleep)) return blend(Math.min(over, left))
+  const s = getSleep()
+  if (!s) return
+  const list = chapters.key === t.key ? chapters.list : []
+  // Played (not jumped) into the next chapter.
+  if ('until' in s ? Date.now() >= s.until : s.endOf === 'chapter' && step > 0 && step < 2 && chapterAt(list, lastTime) > chapterAt(list, before)) {
+    setSleep(null)
+    pause()
+  }
+}
+
+function keepPlace() {
+  const el = audio()
+  const t = nowPlaying()
+  if (!t?.long || !(el.duration >= t.long.min) || !el.currentTime) return
+  kept = Date.now()
+  leaveAt(t.key, el.currentTime, el.duration, t.long.place)
+}
+
+function onEnded() {
+  const el = audio()
+  const t = nowPlaying()
+  if (!t) return
+  if (t.long && el.duration >= t.long.min) {
+    saveResume(t.key, null)
+    t.long.place?.save({ at: Math.floor(el.duration), progress: 1, finished: true })
+  }
+  const s = getSleep()
+  if (s && 'endOf' in s && s.endOf === 'track') {
+    setSleep(null)
+    put({ playing: false })
+    return
+  }
+  if (state.repeat === 'one') {
+    load(true)
+    return
+  }
+  next(true)
+}
+
+// load puts the song at state.at in the player.
+function load(play: boolean) {
+  const t = nowPlaying()
+  if (!t) return
+  const el = audio()
+  heard = lastTime = from = 0
+  counted = false
+  clockNow = { time: 0, duration: t.length ?? 0 }
+  tick.forEach((l) => l())
+  el.preload = play ? 'auto' : 'metadata'
+  el.src = t.src
+  level()
+  el.defaultPlaybackRate = el.playbackRate = t.spoken ? loadSpeed() : 1
+  put({ playing: play, resumed: null, failed: null })
+  if (play) {
+    start()
+    state.source.report?.(t, 'started')
+  }
+  describe()
+  if (t.tags) readTags(t)
+}
+
+const shuffled = (list: Track[]) => {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+function go(at: number, playing = true) {
+  fading?.stop()
+  keepPlace()
+  put({ at })
+  load(playing)
+}
+
+// ---- what pages and the bar ask for ----
+
+// play starts a list, at one of its songs (or any, shuffled). The song that
+// plays already goes on.
+export function play(tracks: Track[], opts: { at?: number; source: Source; shuffle?: boolean }) {
+  if (!tracks.length) return
+  const known = state.source.id === opts.source.id
+  // Shuffling one list says nothing about the next: that goes by the button.
+  const shuffle = opts.shuffle ?? (known ? state.shuffle : chosen)
+  const same = known && sorted.length === tracks.length && sorted.every((t, i) => t.key === tracks[i].key)
+  const first = opts.at ?? (shuffle ? Math.floor(Math.random() * tracks.length) : 0)
+  const key = tracks[first].key
+  const now = nowPlaying()?.key
+  if (same && opts.at !== undefined && opts.shuffle === undefined) {
+    const at = state.tracks.indexOf(sorted[first])
+    if (at === state.at && now === key) resume()
+    else go(at)
+    return
+  }
+  const goesOn = opts.at !== undefined && now === key
+  if (!goesOn) {
+    fading?.stop()
+    keepPlace()
+  }
+  sorted = tracks
+  const list = shuffle ? [tracks[first], ...shuffled(tracks.filter((_, i) => i !== first))] : tracks
+  put({ tracks: list, at: shuffle ? 0 : first, source: opts.source, shuffle })
+  if (goesOn) resume()
+  else load(true)
+}
+
+// restore puts back a list left elsewhere, stopped where it was.
+let from = 0 // seconds to start the one loaded at
+export function restore(tracks: Track[], at: number, seconds: number, source: Source) {
+  if (!tracks[at]) return
+  fading?.stop()
+  sorted = tracks
+  put({ tracks, at, source, shuffle: false })
+  load(false)
+  from = seconds
+  clockNow = { ...clockNow, time: seconds }
+  tick.forEach((l) => l())
+}
+
+export function resume() {
+  if (!nowPlaying()) return
+  put({ playing: true })
+  const el = audio()
+  if (el.error) return load(true)
+  start()
+}
+export function pause() {
+  if (!made) return
+  if (state.playing) put({ playing: false })
+  fading?.stop()
+  made.pause()
+}
+export const toggle = () => (state.playing ? pause() : resume())
+
+let asking = false
+export async function next(auto = false) {
+  if (state.at + 1 < state.tracks.length) return go(state.at + 1)
+  const { source } = state
+  if (source.more && !asking) {
+    asking = true
+    const more = await source.more().catch(() => [])
+    asking = false
+    if (state.source !== source) return
+    if (more.length) {
+      sorted = [...sorted, ...more]
+      put({ tracks: [...state.tracks, ...more] })
+      return go(state.at + 1)
+    }
+  }
+  if (!state.tracks.length) return
+  if (auto && state.repeat !== 'all') return put({ playing: false })
+  if (state.tracks.length === 1 && !auto) return
+  if (state.shuffle) put({ tracks: shuffled(state.tracks) })
+  go(0)
+}
+export function back() {
+  const el = audio()
+  if (el.currentTime > 3 || state.tracks.length < 2) el.currentTime = 0
+  else go(state.at > 0 ? state.at - 1 : state.tracks.length - 1)
+}
+export const jump = (i: number) => (i === state.at ? resume() : go(i))
+
+export function seek(t: number) {
+  const el = audio()
+  el.currentTime = t
+  clockNow = { ...clockNow, time: t }
+  tick.forEach((l) => l())
+}
+
+// Adds songs after this one, or at the end. With nothing playing they start.
+export function enqueue(tracks: Track[], where: 'next' | 'last', source: Source) {
+  if (!tracks.length) return
+  tracks = tracks.map((t) => ({ ...t })) // one can be there twice
+  if (!state.tracks.length) return play(tracks, { source, shuffle: false })
+  const i = where === 'next' ? state.at + 1 : state.tracks.length
+  put({ tracks: [...state.tracks.slice(0, i), ...tracks, ...state.tracks.slice(i)], source: { ...state.source, id: state.source.id + '+' } })
+  const j = where === 'next' ? sorted.findIndex((t) => t === nowPlaying()) + 1 : sorted.length
+  sorted = [...sorted.slice(0, j), ...tracks, ...sorted.slice(j)]
+}
+export function dequeue(i: number) {
+  const t = state.tracks[i]
+  if (!t || i === state.at) return
+  sorted = sorted.filter((x) => x !== t)
+  put({ tracks: state.tracks.filter((_, j) => j !== i), at: i < state.at ? state.at - 1 : state.at, source: { ...state.source, id: state.source.id + '+' } })
+}
+
+export function setShuffle(on: boolean) {
+  chosen = on
+  const now = nowPlaying()
+  if (now && on) put({ shuffle: on, tracks: [now, ...shuffled(state.tracks.filter((t) => t !== now))], at: 0 })
+  else if (now) put({ shuffle: on, tracks: sorted, at: Math.max(0, sorted.indexOf(now)) })
+  else put({ shuffle: on })
+  keepPrefs()
+}
+export function setRepeat(repeat: Repeat) {
+  put({ repeat })
+  keepPrefs()
+}
+export const volume = () => loud
+export const meter = () => watchMeter(audio())
+export function setVolume(v: number) {
+  loud = v
+  level()
+  keepPrefs()
+  listeners.forEach((l) => l())
+}
+export function setSpeed(v: number) {
+  if (nowPlaying()?.spoken) audio().defaultPlaybackRate = audio().playbackRate = v
+}
+export const setChapters = (key: string, list: Chapter[]) => void (chapters = { key, list })
+export const startOver = () => {
+  seek(0)
+  put({ resumed: null })
+}
+
+export function stop() {
+  if (!made || !state.tracks.length) return
+  fading?.stop()
+  keepPlace()
+  put({ tracks: [], at: 0, source: NOTHING, playing: false, resumed: null, failed: null })
+  sorted = []
+  made.pause()
+  made.removeAttribute('src')
+  made.load()
+  describe()
+}
+
+// A page that shows the song itself says so while it does. When it goes, a
+// song that plays goes on in the bar; one that doesn't is let go.
+export function watching() {
+  watched++
+  return () => {
+    watched--
+    // After the page of the next song, if that is what comes.
+    setTimeout(() => !watched && (!bar || !state.playing) && stop(), 0)
+  }
+}
+export function withBar() {
+  bar = true
+  return () => {
+    bar = false
+    if (!watched) stop()
+  }
+}
+
+// ---- titles, and the phone's lock screen ----
+
+async function readTags(t: Track) {
+  const i = (await fetch(t.tags!).then((r) => (r.ok ? r.json() : null), () => null)) as MusicInfo | null
+  if (!i) return
+  const now: Track = { ...t, tags: undefined, title: i.title || t.title, artist: i.artist || i.albumArtist || t.artist, album: i.album || t.album, gain: i.trackGain, cover: i.picture ? t.cover : t.spare }
+  const swap = (l: Track[]) => l.map((x) => (x === t ? now : x))
+  sorted = swap(sorted)
+  put({ tracks: swap(state.tracks) })
+  level()
+  describe()
+}
+
+function describe() {
+  if (!('mediaSession' in navigator)) return
+  const ms = navigator.mediaSession
+  const t = nowPlaying()
+  const on = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => {
+    try {
+      ms.setActionHandler(a, f)
+    } catch {
+      // Not in this browser.
+    }
+  }
+  ms.metadata = t ? new MediaMetadata({ title: t.title, artist: t.artist ?? '', album: t.album ?? '', artwork: t.cover ? [{ src: new URL(t.cover, location.href).href }] : [] }) : null
+  on('play', t ? resume : null)
+  on('pause', t ? pause : null)
+  on('nexttrack', state.tracks.length > 1 || state.source.more ? () => void next() : null)
+  on('previoustrack', t ? back : null)
+  on('seekto', t ? (d) => d.seekTime !== undefined && seek(d.seekTime) : null)
+}
+function position() {
+  const el = audio()
+  if (!('mediaSession' in navigator) || !Number.isFinite(el.duration) || el.duration <= 0) return
+  try {
+    navigator.mediaSession.setPositionState({ duration: el.duration, playbackRate: el.playbackRate, position: Math.min(el.currentTime, el.duration) })
+  } catch {
+    // Not in this browser.
+  }
+}

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Moon } from 'lucide-react'
 import type { Chapter, ChapterInfo } from '../api'
 import { clock } from '../lib/subtitles'
+import { SPEEDS, SPEED_KEY, chapterAt, getSleep, onSleep, setSleep, type Sleep } from '../lib/playback'
 import { cx } from './ui'
 
 // Chapters of films and audiobooks, playback speed and a sleep timer.
@@ -25,13 +26,6 @@ export function useChapters(url: string, name: string): Chapter[] {
   // One chapter is no chapters.
   const cs = q.data?.chapters ?? []
   return cs.length > 1 ? cs : []
-}
-
-// The chapter playing at time t.
-export function chapterAt(cs: Chapter[], t: number): number {
-  let i = -1
-  for (let j = 0; j < cs.length && cs[j].start <= t + 0.05; j++) i = j
-  return i
 }
 
 // The chapters as segments of a bar, the part played filled in; click one
@@ -89,14 +83,6 @@ export function ChapterList({ chapters, time, onSeek, className }: { chapters: C
 
 // ---- Speed ----
 
-export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
-const SPEED_KEY = 'browsy.player.speed'
-
-export function loadSpeed(): number {
-  const v = Number(localStorage.getItem(SPEED_KEY))
-  return SPEEDS.includes(v) ? v : 1
-}
-
 export function SpeedControl({ speed, onChange }: { speed: number; onChange: (s: number) => void }) {
   return (
     <label className="relative inline-flex items-center rounded-full text-slate-300 hover:bg-slate-800" title="Playback speed">
@@ -123,19 +109,21 @@ export function SpeedControl({ speed, onChange }: { speed: number; onChange: (s:
 
 // ---- Sleep timer ----
 
-// The timer outlives the player, which is made afresh for each song or book.
-export type Sleep = { until: number } | { endOf: 'chapter' | 'track' }
-let sleep: Sleep | null = null
-const listeners = new Set<() => void>()
-export function setSleep(s: Sleep | null) {
-  sleep = s
-  listeners.forEach((l) => l())
-}
 export function useSleep(): Sleep | null {
-  return useSyncExternalStore(
-    (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => sleep,
-  )
+  return useSyncExternalStore(onSleep, getSleep)
+}
+
+// The seconds left of a timed sleep.
+export function useSleepLeft(): number | null {
+  const s = useSleep()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!s || !('until' in s)) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [s])
+  return s && 'until' in s ? Math.max(0, Math.round((s.until - now) / 1000)) : null
 }
 
 // Stops the player when the timer is up, or when playing reaches the next

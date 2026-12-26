@@ -8,14 +8,15 @@ List them in the compose file and restart:
 
 ```yaml
 environment:
-  BROWSY_MODULES: books        # several: books,another
+  BROWSY_MODULES: books,music  # one or several
 ```
 
 An unknown name, or a module that can't start, is logged and left off; the rest of Browsy works as usual. Turning a module off again keeps its data for when it comes back.
 
 | Module | What it is |
 |---|---|
-| `books` | A library of e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). See below. |
+| `books` | A library of e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). [See below](#books). |
+| `music` | A library of songs, played in Browsy and by any Subsonic app. [See below](#music). |
 
 ## Books
 
@@ -139,13 +140,42 @@ Not there yet:
 - Kobo's own sync (books arriving by themselves).
 - Details inside AZW3 and MOBI files.
 
+## Music
+
+An admin opens **Music** and chooses the folders. They can be organised in any way: albums and artists come from the tags in the files (MP3, FLAC, M4A, AAC, OGG, Opus, WAV), or from the names of the file and its folders when it has none. The music's files are never changed, moved or deleted by this module.
+
+- **Covers** are the picture inside the song, or a `cover`, `folder` or `front` picture in its folder. **Lyrics** are those in the tags, or an `.lrc` file with the song's name.
+- **Access** is that of the files. To give someone a folder of music, give them access to it in **Admin**, **Users**, to look at. Each person can leave folders out of their own library in **Music folders**.
+- **Favourites, ratings, play counts and playlists** are each person's own. They stay with a song that is moved, renamed, retagged or replaced by a better copy, and are kept for 90 days if it goes away.
+- **What plays**, and where in the song, is kept on the server: open Browsy on another device and the bar at the bottom shows it, stopped where you left. Apps that keep their queue on the server share it. A file played from **Files** isn't part of this.
+
+### Sound
+
+In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+
+### Music apps
+
+**Music**, **Apps** gives the server address and makes a password for an app such as Symfonium, Amperfy, Feishin, Tempo or play:Sub. Where the app asks for the kind of server, choose **OpenSubsonic** or **Subsonic**, not Navidrome: that one uses a way of its own.
+
+- The password opens your music and nothing else, and is revoked in **Account**, under app passwords. Your Browsy password doesn't work there.
+- Apps prove they know the password without sending it, which needs Browsy to be able to read it. So these passwords are kept encrypted, unlike the others, with a key in the file `apps.key` in Browsy's data folder. Back the two up together: without that file the apps need new passwords.
+- A song is sent as it is unless the app asks for less (on mobile data). Then Browsy converts it as it plays, a few at a time.
+
+### Taggers and downloaders
+
+Programs that change tags or add songs can work on the same folders. On local disks what they do shows within seconds, even when they put the file's old date back. On network disks, or if something is missed, it shows when the program asks for a scan (`startScan`), or twice a day.
+
+If they connect to Navidrome or another Subsonic server, for a scan, playlists or play counts, give them Browsy's address and a password from **Apps**. They do what the person it belongs to can do. A program that uses Navidrome's own interface or its database won't work.
+
+Not there yet: podcasts, internet radio, sharing from the apps, biographies and pictures of artists from the internet, and sending plays to Last.fm or ListenBrainz.
+
 ## Writing a module
 
 A module is a Go package plus, usually, a page in the web app. Adding one must not need changes in the rest of Browsy: if it does, `internal/module` is missing something.
 
 1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`).
 2. **One import** in `cmd/browsy/modules.go`.
-3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `Home` it also adds something to Browsy’s first page.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `Home` it also adds something to Browsy’s first page, and with `Always` it does something on every page.
 
 Rules:
 

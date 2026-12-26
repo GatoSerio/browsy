@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { Folder, FolderPlus, X } from 'lucide-react'
+import type { User } from '../../api'
+import FolderPicker from '../../components/FolderPicker'
+import { CopyButton } from '../../components/ShareDialog'
+import { Button, IconButton, LoadError, Modal, Spinner, errorText } from '../../components/ui'
+import { useConfirmed } from '../../lib/reauth'
+import { cancelled } from '../../lib/webauthn'
+import { musicApi } from './api'
+import { useRun } from './parts'
+
+const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['music'] })
+
+export function FoldersDialog({ user, onClose }: { user: User; onClose: () => void }) {
+  const admin = user.role === 'admin'
+  const list = useQuery({ queryKey: ['music', 'folders'], queryFn: musicApi.folders, enabled: admin })
+  const mine = useQuery({ queryKey: ['music', 'mine'], queryFn: musicApi.myFolders })
+  const [picking, setPicking] = useState(false)
+  const qc = useQueryClient()
+  const run = useRun()
+  const change = (f: () => Promise<unknown>) =>
+    run(async () => {
+      await f()
+      refresh(qc)
+    })
+  if (picking)
+    return (
+      <FolderPicker
+        op="choose"
+        title="Choose a folder with music"
+        count={1}
+        initialDisk=""
+        initialPath=""
+        onClose={() => setPicking(false)}
+        onPick={(disk, dir) => {
+          setPicking(false)
+          change(() => musicApi.addFolder(disk, dir))
+        }}
+      />
+    )
+  return (
+    <Modal title="Music folders" onClose={onClose}>
+      {admin && (
+        <>
+          <p className="mb-3 text-sm text-slate-400">The songs in these folders, and the folders inside them, are the library. Each person hears those they can open in Files, so a folder of their own is given in Admin, Users.</p>
+          {list.isLoading && <Spinner className="m-3" />}
+          {list.isError && <LoadError query={list} />}
+          <ul className="mb-3">
+            {list.data?.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
+                <Folder className="h-5 w-5 shrink-0 text-sky-400" />
+                <span className="min-w-0 flex-1 break-words">{[f.disk, f.path].filter(Boolean).join('/')}</span>
+                <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => change(() => musicApi.removeFolder(f.id))}>
+                  <X className="h-4 w-4" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => setPicking(true)}>
+            <FolderPlus className="h-4 w-4" /> Add folder
+          </Button>
+          {!!list.data?.length && (
+            <Button className="ml-2" title="Changes show by themselves; this looks at every file now" onClick={() => change(musicApi.scan)}>
+              Look for changes
+            </Button>
+          )}
+        </>
+      )}
+      {!!mine.data?.length && (
+        <section aria-labelledby="mine" className="mt-6">
+          <h3 id="mine" className="mb-1 font-medium">
+            In your library
+          </h3>
+          <p className="mb-2 text-sm text-slate-400">Untick a folder to leave it out of your own library, here and in your apps.</p>
+          {mine.data.map((f) => (
+            <label key={f.id} className="flex min-h-10 items-center gap-3 text-sm">
+              <input type="checkbox" className="h-4 w-4 accent-sky-500" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
+              <span className="min-w-0 break-words">{f.name}</span>
+            </label>
+          ))}
+        </section>
+      )}
+      <div className="mt-6 flex justify-end">
+        <Button variant="primary" onClick={onClose}>
+          Done
+        </Button>
+      </div>
+    </Modal>
+  )
+}
+
+function Copied({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <p className="mb-1 text-slate-400">{label}</p>
+      <div className="flex items-center gap-2 rounded-lg bg-slate-950 px-3 py-2">
+        <span className="min-w-0 flex-1 font-mono text-base break-all">{text}</span>
+        <CopyButton text={text} label="Copy" />
+      </div>
+    </div>
+  )
+}
+
+export function AppsDialog({ user, onClose }: { user: User; onClose: () => void }) {
+  const [login, setLogin] = useState<{ username: string; password: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const confirmed = useConfirmed()
+  const qc = useQueryClient()
+  return (
+    <Modal title="Music apps" onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <p className="text-slate-400">Listen on your phone, TV or computer with any Subsonic app, such as Symfonium, Amperfy, Feishin or play:Sub. Where it asks for the kind of server, choose OpenSubsonic or Subsonic.</p>
+        <Copied label="Server address" text={location.origin} />
+        <Copied label="Username" text={login?.username ?? user.username} />
+        {login ? (
+          <div className="rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
+            <Copied label="Password. Copy it now: it will not be shown again." text={login.password} />
+          </div>
+        ) : (
+          <Button
+            busy={busy}
+            onClick={async () => {
+              setBusy(true)
+              setError('')
+              try {
+                setLogin(await confirmed(() => musicApi.app('Music app')))
+                qc.invalidateQueries({ queryKey: ['app-passwords'] })
+              } catch (e) {
+                if (!cancelled(e)) setError(errorText(e))
+              }
+              setBusy(false)
+            }}
+          >
+            Make a password for it
+          </Button>
+        )}
+        {error && (
+          <p role="alert" className="text-red-400">
+            {error}
+          </p>
+        )}
+        <p className="text-slate-400">
+          Your Browsy password doesn’t work there. This one opens your music and nothing else. Make one for each app;{' '}
+          <Link to="/account" className="text-sky-300 hover:underline">
+            Account
+          </Link>{' '}
+          lists them under app passwords, to disconnect one. Programs that look after the music, such as taggers, connect the same way.
+        </p>
+      </div>
+    </Modal>
+  )
+}

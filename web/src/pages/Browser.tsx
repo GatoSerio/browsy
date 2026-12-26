@@ -805,7 +805,7 @@ export default function Browser({ user }: { user: User }) {
         <button
           onClick={() => fileInput.current?.click()}
           aria-label="Upload"
-          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg sm:hidden"
+          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg sm:hidden"
         >
           <Upload className="h-6 w-6" />
         </button>
@@ -881,6 +881,7 @@ export default function Browser({ user }: { user: User }) {
         <Preview
           source={diskSource(disk)}
           location={joinPath(disk, path)}
+          page={(name) => `${filesUrl(disk, path)}?view=${encodeURIComponent(name)}`}
           dir={path}
           files={entries.filter((e) => !e.isDir)}
           name={viewing}

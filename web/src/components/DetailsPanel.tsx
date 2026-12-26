@@ -27,7 +27,7 @@ export default function DetailsPanel(props: {
   return (
     <aside
       aria-label="Details"
-      className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] w-80 shrink-0 flex-col overflow-y-auto border-l border-slate-800 bg-slate-950 lg:flex xl:w-96"
+      className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--player-h,0px))] w-80 shrink-0 flex-col overflow-y-auto border-l border-slate-800 bg-slate-950 lg:flex xl:w-96"
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-800 pr-1 pl-4">
         <h2 className="flex-1 text-sm font-medium text-slate-300">Details</h2>

@@ -54,6 +54,8 @@ CREATE TABLE music_songs (
 );
 CREATE INDEX music_songs_album ON music_songs(album_key);
 CREATE INDEX music_songs_match ON music_songs(match);
+-- Looked through for every new song.
+CREATE INDEX music_songs_missing ON music_songs(missing_since) WHERE missing_since IS NOT NULL;
 
 CREATE TABLE music_artists (
     song_id INTEGER NOT NULL REFERENCES music_songs(id) ON DELETE CASCADE,

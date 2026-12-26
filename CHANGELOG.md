@@ -4,6 +4,18 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.22.0] - 2026-12-26
+
+Your music, in Browsy and in any Subsonic app, and a player that stays with you.
+
+- **A player bar.** A song goes on playing while you look at other pages, with its buttons at the bottom of every page. Press it for the cover, what comes next and the lyrics. **Previous**, **Next**, shuffle, repeat, volume and the sleep timer are there too.
+- **Sound.** The same volume for all songs (ReplayGain), songs that blend into each other, an equaliser, and bars that move with the music. Not on iPhones and iPads, which don't let a web page do it well.
+- **Music, a new module.** Turn it on with `BROWSY_MODULES: music` (or `books,music`) and choose the folders. **Music** shows them by album, artist, song and genre, with search, favourites, playlists, and **Shuffle all**.
+- **Your music apps.** Symfonium, Amperfy, Feishin and others that speak Subsonic or OpenSubsonic connect to Browsy, each with a password that opens only the music. Songs are made smaller on the way if the app asks.
+- **The same queue everywhere.** What you were playing, and where, waits for you on your other devices and in apps that keep it on the server.
+- **Other programs can look after the files.** What a tagger or a downloader changes shows by itself, and favourites, play counts and playlists stay with a song that is moved or renamed.
+- Everyone hears only what they can open in Files.
+
 ## [1.21.1] - 2026-12-26
 
 - **Full screen** for books, comics and PDFs, with the button at the top. On a phone, a tap on the page (in its middle, page by page) hides the buttons and brings them back.

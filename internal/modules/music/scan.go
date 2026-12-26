@@ -432,7 +432,7 @@ func (l *library) read(at place) (*mediatags.Info, stamp, error) {
 // renamed, or replaced with a better copy. It keeps its number, and with it
 // its stars and its place in playlists.
 func (l *library) gone(ctx context.Context, tx *sql.Tx, at place, s stamp, x song) (id int64, err error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, disk = ? AND ino = ? AND ino != 0, match, duration FROM music_songs
+	rows, err := tx.QueryContext(ctx, `SELECT id, disk = ? AND ino = ? AND ino != 0, match, duration FROM music_songs INDEXED BY music_songs_missing
 		WHERE missing_since IS NOT NULL AND ((disk = ? AND ino = ? AND ino != 0 AND size = ? AND mtime = ?) OR (match = ? AND match != ''))
 		ORDER BY missing_since DESC, id LIMIT 20`, at.disk, s.ino, at.disk, s.ino, s.size, s.mtime, x.match)
 	if err != nil {

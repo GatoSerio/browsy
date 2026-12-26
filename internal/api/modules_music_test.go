@@ -594,6 +594,11 @@ func TestMusicStream(t *testing.T) {
 	if _, _, half := m.rita.get("stream", "id", tone, "format", "mp3", "maxBitRate", "64", "timeOffset", "10"); len(half) < 60_000 || len(half) > 100_000 {
 		t.Fatal(len(half))
 	}
+	// Also when the song is small enough as it is: an app that asks to start
+	// further on expects just that.
+	if code, h, half := m.rita.get("stream", "id", tone, "maxBitRate", "320", "timeOffset", "10"); code != 200 || h.Get("Content-Type") != "audio/mpeg" || len(half) < 300_000 || len(half) > 500_000 {
+		t.Fatal(code, h, len(half))
+	}
 	if code, h, b := m.rita.get("stream", "id", tone, "format", "opus"); code != 200 || h.Get("Content-Type") != "audio/ogg" || !bytes.HasPrefix(b, []byte("OggS")) {
 		t.Fatal(code, h, len(b))
 	}

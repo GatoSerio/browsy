@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bookmark, ListMusic, ListOrdered, MicVocal, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react'
+import { Bookmark, ListMusic, ListOrdered, MicVocal } from 'lucide-react'
 import type { Entry, FileSource, MusicInfo } from '../api'
 import { decodeText } from '../lib/csv'
 import { joinPath, kindOf } from '../lib/format'
 import type { PlaceKeeper } from '../lib/place'
+import { chapterAt, loadSpeed } from '../lib/playback'
+import { leaveAt, nowPlaying, play, playerState, resume, resumeAt, saveResume, seek, setChapters, setSpeed, startOver, usePlayer, usePlayerTime, watching, type Track } from '../lib/player'
 import { clock, currentLine, lyricsFor, parseLRC, subtitlesFor, toVTT } from '../lib/subtitles'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import FileIcon from './FileIcon'
-import { ChapterBar, ChapterList, SleepMenu, SpeedControl, chapterAt, loadSpeed, setSleep, useChapters, useQuietAfter, useSleep, useSleepTimer } from './MediaExtras'
+import { ChapterBar, ChapterList, SleepMenu, SpeedControl, useChapters, useQuietAfter, useSleepLeft } from './MediaExtras'
+import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
+import { Bars, SoundButtons } from './SoundControls'
 import { cx } from './ui'
 
 const stem = (name: string) => name.replace(/\.[^.]+$/, '')
@@ -28,25 +32,7 @@ export function useMusicTags(url: string, enabled = true) {
 
 // ---- Carrying on where you stopped (long videos, audiobooks, podcasts) ----
 
-const RESUME_KEY = 'browsy.resume'
-const loadResume = (): Record<string, number | { at: number; t: number }> => {
-  try {
-    return JSON.parse(localStorage.getItem(RESUME_KEY) || '{}')
-  } catch {
-    return {}
-  }
-}
-function saveResume(key: string, t: number | null) {
-  const all = loadResume()
-  delete all[key]
-  if (t !== null) all[key] = { at: t, t: Date.now() }
-  // The 100 most recent.
-  const keys = Object.keys(all)
-  for (const k of keys.slice(0, Math.max(0, keys.length - 100))) delete all[k]
-  localStorage.setItem(RESUME_KEY, JSON.stringify(all))
-}
-
-function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, minLength: number, place?: PlaceKeeper) {
+function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, minLength: number) {
   const [resumed, setResumed] = useState<number | null>(null)
   useEffect(() => {
     const el = ref.current
@@ -54,11 +40,8 @@ function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, m
     let last = 0
     const onMeta = () => {
       if (!(el.duration >= minLength)) return
-      // The later of what this browser and the place's keeper have.
-      const here = loadResume()[key]
-      const [at, when] = typeof here === 'object' ? [here.at, here.t] : [here, 0]
-      const t = place?.start && place.start.updated >= when ? place.start.at : at
-      if (t > 30 && t < el.duration - 30) {
+      const t = resumeAt(key, el.duration)
+      if (t !== null) {
         el.currentTime = t
         setResumed(t)
         setTimeout(() => setResumed(null), 10_000)
@@ -67,18 +50,12 @@ function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, m
     const keep = () => {
       if (!(el.duration >= minLength) || !el.currentTime) return
       last = Date.now()
-      const at = Math.floor(el.currentTime)
-      const ending = el.currentTime > el.duration - 30
-      saveResume(key, ending || at < 30 ? null : at)
-      if (ending || at >= 30) place?.save({ at, progress: Math.min(1, el.currentTime / el.duration), finished: ending })
+      leaveAt(key, el.currentTime, el.duration)
     }
     const onTime = () => {
       if (Date.now() - last >= 5000) keep()
     }
-    const onEnd = () => {
-      saveResume(key, null)
-      place?.save({ at: Math.floor(el.duration), progress: 1, finished: true })
-    }
+    const onEnd = () => saveResume(key, null)
     el.addEventListener('loadedmetadata', onMeta)
     el.addEventListener('timeupdate', onTime)
     el.addEventListener('pause', keep)
@@ -91,7 +68,7 @@ function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, m
       el.removeEventListener('pause', keep)
       el.removeEventListener('ended', onEnd)
     }
-  }, [ref, key, minLength, place])
+  }, [ref, key, minLength])
   return [resumed, () => setResumed(null)] as const
 }
 
@@ -108,21 +85,6 @@ function ResumedNote({ at, onRestart }: { at: number; onRestart: () => void }) {
 
 // ---- Music ----
 
-type Repeat = 'off' | 'all' | 'one'
-type Prefs = { shuffle: boolean; repeat: Repeat }
-const PREFS_KEY = 'browsy.player'
-const loadPrefs = (): Prefs => {
-  try {
-    return { shuffle: false, repeat: 'off', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }
-  } catch {
-    return { shuffle: false, repeat: 'off' }
-  }
-}
-
-// Songs played in shuffle, so Back goes to the one before. It outlives the
-// player, which is made afresh for each song.
-const played: string[] = []
-
 const COVER_NAMES = /^(cover|folder|front|album|albumart)\.(jpe?g|png|webp)$/i
 
 export function AudioPlayer({
@@ -131,6 +93,7 @@ export function AudioPlayer({
   files,
   file,
   place,
+  page,
   onNavigate,
   onFailed,
 }: {
@@ -139,39 +102,58 @@ export function AudioPlayer({
   files: Entry[]
   file: Entry
   place?: PlaceKeeper
+  page?: (name: string) => string | undefined
   onNavigate: (name: string) => void
   onFailed: () => void
 }) {
   const path = joinPath(dir, file.name)
   const url = source.raw(path)
-  const audio = useRef<HTMLAudioElement>(null)
-  useQuietAfter(audio)
+  const player = usePlayer()
+  const { time, duration } = usePlayerTime()
   const tagsQ = useMusicTags(source.tags(path))
   const tags = tagsQ.data
-  const [prefs, setPrefs] = useState(loadPrefs)
   const [panelPick, setPanel] = useState<'queue' | 'lyrics' | 'chapters' | 'bookmarks' | null>(null)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [resumed, clearResumed] = useResume(audio, url, place ? 90 : 20 * 60, place)
   // Audiobooks: chapters, speed and a sleep timer.
   const chapters = useChapters(source.chapters(path), file.name)
   const chapter = chapterAt(chapters, time)
-  const [speed, setSpeed] = useState(loadSpeed)
-  const sleep = useSleep()
-  const sleepLeft = useSleepTimer(audio, time, chapters)
-  useEffect(() => {
-    const el = audio.current
-    if (!el) return
-    el.defaultPlaybackRate = speed
-    el.playbackRate = speed
-  }, [speed, url])
+  const [bars, setBars] = useState(false)
+  const [speed, setSpeedShown] = useState(loadSpeed)
+  const sleepLeft = useSleepLeft()
+  useEffect(() => setChapters(url, chapters), [url, chapters])
   const queue = useMemo(() => files.filter((f) => kindOf(f.name) === 'audio'), [files])
-  const pos = queue.findIndex((f) => f.name === file.name)
   const folderCover = files.find((f) => COVER_NAMES.test(f.name))
+
+  // The player is Browsy's own: what is opened here goes on after leaving.
+  useEffect(watching, [])
+  const names = useMemo(() => files.map((f) => f.name), [files])
+  const show = useRef(onNavigate)
+  show.current = onNavigate
+  useEffect(() => {
+    const spare = folderCover && source.raw(joinPath(dir, folderCover.name))
+    const tracks = queue.map((f): Track => {
+      const p = joinPath(dir, f.name)
+      const src = source.raw(p)
+      return { key: src, src, title: stem(f.name), cover: source.thumb(p, 600), spare, tags: source.tags(p), page: page?.(f.name), long: { min: place ? 90 : 20 * 60, place }, spoken: true }
+    })
+    play(tracks, { at: queue.findIndex((f) => f.name === file.name), source: { id: source.raw(dir) } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, names.join('/')])
+  // It went on to another by itself: that one is shown.
+  const now = nowPlaying(player)?.key
+  useEffect(() => {
+    const on = nowPlaying(playerState())?.key
+    const f = queue.find((x) => source.raw(joinPath(dir, x.name)) === on)
+    if (f && f.name !== file.name) show.current(f.name)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now])
+  const failed = player.failed === url
+  useEffect(() => {
+    if (failed) onFailed()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failed])
   const [coverTry, setCover] = useState(0) // 0 the song's own, 1 the folder's, 2 none
   const cover = coverTry === 0 && tags && !tags.picture ? (folderCover ? 1 : 2) : coverTry
 
-  const names = useMemo(() => files.map((f) => f.name), [files])
   const lrcName = lyricsFor(file.name, names)
   const lrc = useQuery({
     queryKey: ['lrc', source.raw(joinPath(dir, lrcName ?? ''))],
@@ -188,70 +170,12 @@ export function AudioPlayer({
   const bookmarks = useBookmarks(place?.marks)
   const panels = [chapters.length > 1 && 'chapters', !!place?.marks && 'bookmarks', queue.length > 1 && 'queue', hasLyrics && 'lyrics'].filter((p) => !!p) as ('queue' | 'lyrics' | 'chapters' | 'bookmarks')[]
   const panel = panelPick && panels.includes(panelPick) ? panelPick : panels[0]
-  const seek = (t: number) => {
-    if (audio.current) audio.current.currentTime = t
-  }
   const what = place || /\.m4b$/i.test(file.name) ? 'the book' : duration > 20 * 60 ? 'this file' : 'the song'
-
-  const setPref = (p: Partial<Prefs>) =>
-    setPrefs((old) => {
-      const next = { ...old, ...p }
-      localStorage.setItem(PREFS_KEY, JSON.stringify(next))
-      return next
-    })
-
-  const nextName = (auto: boolean): string | null => {
-    if (queue.length < 2) return null
-    if (prefs.shuffle) {
-      const others = queue.filter((f) => f.name !== file.name)
-      return others[Math.floor(Math.random() * others.length)].name
-    }
-    if (pos + 1 < queue.length) return queue[pos + 1].name
-    return !auto || prefs.repeat === 'all' ? queue[0].name : null
-  }
-  const go = (name: string | null) => {
-    if (!name) return
-    if (prefs.shuffle) played.push(file.name)
-    onNavigate(name)
-  }
-  const next = (auto = false) => go(nextName(auto))
-  const back = () => {
-    const el = audio.current
-    if (el && el.currentTime > 3) {
-      el.currentTime = 0
-      return
-    }
-    if (prefs.shuffle && played.length) return onNavigate(played.pop()!)
-    if (pos > 0) onNavigate(queue[pos - 1].name)
-    else if (queue.length > 1) onNavigate(queue[queue.length - 1].name)
-  }
 
   const title = tags?.title || stem(file.name)
   const artist = tags?.artist || tags?.albumArtist
   // Wait for the tags, which say whether the song has its own cover.
   const coverUrl = tagsQ.isPending ? null : cover === 0 ? source.thumb(path, 1600) : cover === 1 && folderCover ? source.raw(joinPath(dir, folderCover.name)) : null
-
-  // The phone's lock screen and the keyboard's media keys.
-  const nextRef = useRef(next)
-  const backRef = useRef(back)
-  nextRef.current = next
-  backRef.current = back
-  useEffect(() => {
-    if (!('mediaSession' in navigator)) return
-    const ms = navigator.mediaSession
-    ms.metadata = new MediaMetadata({
-      title,
-      artist: artist ?? '',
-      album: tags?.album ?? '',
-      artwork: coverUrl ? [{ src: new URL(coverUrl, location.href).href }] : [],
-    })
-    ms.setActionHandler('nexttrack', queue.length > 1 ? () => nextRef.current() : null)
-    ms.setActionHandler('previoustrack', () => backRef.current())
-    return () => {
-      ms.setActionHandler('nexttrack', null)
-      ms.setActionHandler('previoustrack', null)
-    }
-  }, [title, artist, tags?.album, coverUrl, queue.length])
 
   const btn = (on: boolean) => cx('rounded-full p-2 transition', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
 
@@ -283,65 +207,37 @@ export function AudioPlayer({
             </p>
           )}
         </div>
-        <audio
-          ref={audio}
-          src={url}
-          controls
-          autoPlay
-          loop={prefs.repeat === 'one'}
-          onError={onFailed}
-          onEnded={() => {
-            if (sleep && 'endOf' in sleep && sleep.endOf === 'track') setSleep(null)
-            else next(true)
-          }}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
-          onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)}
-          className="w-full"
-        />
+        {bars && <Bars />}
+        <SeekBar className="w-full" />
         {chapters.length > 1 && <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />}
-        {resumed !== null && (
-          <ResumedNote
-            at={resumed}
-            onRestart={() => {
-              if (audio.current) audio.current.currentTime = 0
-              clearResumed()
-            }}
-          />
-        )}
+        {player.resumed !== null && <ResumedNote at={player.resumed} onRestart={startOver} />}
         <div className="flex items-center gap-2">
-          <button aria-label="Shuffle" aria-pressed={prefs.shuffle} title="Shuffle" className={btn(prefs.shuffle)} onClick={() => setPref({ shuffle: !prefs.shuffle })}>
-            <Shuffle className="h-5 w-5" />
-          </button>
-          <button aria-label="Previous song" title="Previous" className={btn(false)} onClick={back}>
-            <SkipBack className="h-6 w-6" />
-          </button>
-          <button aria-label="Next song" title="Next" className={btn(false)} disabled={queue.length < 2} onClick={() => next()}>
-            <SkipForward className="h-6 w-6" />
-          </button>
-          <button
-            aria-label={`Repeat: ${prefs.repeat === 'off' ? 'off' : prefs.repeat === 'all' ? 'the folder' : 'this song'}`}
-            title={prefs.repeat === 'off' ? 'Repeat' : prefs.repeat === 'all' ? 'Repeating the folder' : 'Repeating this song'}
-            className={btn(prefs.repeat !== 'off')}
-            onClick={() => setPref({ repeat: prefs.repeat === 'off' ? 'all' : prefs.repeat === 'all' ? 'one' : 'off' })}
-          >
-            {prefs.repeat === 'one' ? <Repeat1 className="h-5 w-5" /> : <Repeat className="h-5 w-5" />}
-          </button>
+          <PlayButtons again="the folder" />
+        </div>
+        <div className="flex items-center gap-2">
           {place?.marks && (
             <button
               aria-label="Bookmark this moment"
               title="Bookmark this moment"
               className={btn(false)}
               onClick={async () => {
-                const t = Math.floor(audio.current?.currentTime ?? 0)
+                const t = Math.floor(time)
                 if (await bookmarks.add({ at: t, frac: 0, label: chapter >= 0 ? chapters[chapter].title : title })) setPanel('bookmarks')
               }}
             >
               <Bookmark className="h-5 w-5" />
             </button>
           )}
-          <SpeedControl speed={speed} onChange={setSpeed} />
+          <VolumeControl />
+          <SpeedControl
+            speed={speed}
+            onChange={(v) => {
+              setSpeedShown(v)
+              setSpeed(v)
+            }}
+          />
           <SleepMenu chapters={chapters.length > 1} trackLabel={what} left={sleepLeft} />
+          <SoundButtons bars={bars} onBars={setBars} />
         </div>
       </div>
 
@@ -365,7 +261,7 @@ export function AudioPlayer({
               where={(m) => clock(m.at)}
               onGo={(m) => {
                 seek(m.at)
-                audio.current?.play().catch(() => {})
+                resume()
               }}
               className="min-h-0 flex-1 overflow-y-auto p-1"
             />
@@ -410,7 +306,7 @@ function QueueRow({ n, file, current, tagsUrl, onPlay }: { n: number; file: Entr
   )
 }
 
-function Lyrics({ synced, plain, time, onSeek }: { synced?: { time: number; text: string }[]; plain?: string; time: number; onSeek: (t: number) => void }) {
+export function Lyrics({ synced, plain, time, onSeek }: { synced?: { time: number; text: string }[]; plain?: string; time: number; onSeek: (t: number) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const at = synced ? currentLine(synced, time) : -1
   useEffect(() => {

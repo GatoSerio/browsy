@@ -96,6 +96,9 @@ func (c *call) stream() (obj, error) {
 	want := strings.ToLower(c.q.Get("format"))
 	most := c.num("maxBitRate", 0, 320)
 	fits := most == 0 || s.bitrate > 0 && s.bitrate <= most
+	if t, err := strconv.ParseFloat(c.q.Get("timeOffset"), 64); err == nil && t > 0 && (most > 0 || want != "") {
+		fits = false // only a converted one can start further on
+	}
 	if want == "ogg" || want == "oga" {
 		want = "opus"
 	}

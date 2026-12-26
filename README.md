@@ -7,7 +7,7 @@ Your files, photos and backups on your own home server, in a web app that also w
 - **Photos:** by date and on a map, with uploads from the Nextcloud phone apps.
 - **Sync:** works with the Nextcloud apps for Windows, Mac, Linux, Android and iPhone, as a network drive (WebDAV), and with calendar apps (CalDAV).
 - **Disks:** health warnings, scheduled copies, duplicates, and what fills the space. A disk that is unplugged is never written to.
-- **Small extras:** recipes, notes, 3D models, and a library for e-books and audiobooks that you turn on if you want it.
+- **Small extras:** recipes, notes, 3D models, and libraries for books and for music (with your Subsonic apps) that you turn on if you want them.
 
 It uses about 35 MB of memory when idle ([how it was measured](docs/resources.md)). Everything it does, and what it doesn't, next to Nextcloud: [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -18,7 +18,7 @@ Browsy runs in Docker on a Linux machine (x86-64). Follow [docs/install.md](docs
 ## More
 
 - [What's new](CHANGELOG.md)
-- [Optional parts, such as Books](docs/modules.md)
+- [Optional parts: Books and Music](docs/modules.md)
 - [Sync API](docs/sync-api.md)
 - [Steps to test each feature](docs/TEST-GUIDE.md)
 

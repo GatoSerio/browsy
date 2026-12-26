@@ -41,7 +41,7 @@ services:
       TZ: Europe/Lisbon
       BROWSY_HOMES: homes       # a private "My files" folder per person
       BROWSY_SPACES: spaces     # top-level folders admins make (Admin -> Spaces)
-      # BROWSY_MODULES: books    # optional parts: a library of e-books and audiobooks (docs/modules.md)
+      # BROWSY_MODULES: books,music  # optional parts: libraries for books and music (docs/modules.md)
       # BROWSY_BASE_URL: https://files.example.org  # your HTTPS address, for alert links
       # BROWSY_SHARE_URL: https://files.example.org # public address for share links and emailed reset links
     volumes:

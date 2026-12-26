@@ -151,6 +151,8 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Music:**
   - cover, tags and lyrics (synced `.lrc` too)
   - a folder plays as a playlist, with shuffle and repeat
+  - goes on playing on other pages, with a bar at the bottom: queue, lyrics, volume, sleep timer
+  - songs that blend into each other, the same volume for all (ReplayGain), an equaliser and moving bars (not on iPhone and iPad)
   - lock-screen and media keys
   - audio quality details
 - **Audiobooks** (`.m4b`): chapters, speed from 0.75× to 2×, a sleep timer, and carry on where you stopped.
@@ -239,6 +241,20 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - An OPDS catalog for KOReader and other reading apps.
 - E-readers and reading apps get a password that opens only the books, and can be revoked.
 - Books keep their shelves and corrected details when their files are moved or renamed, also outside Browsy.
+
+### Music (optional module)
+
+Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
+
+- A library of the songs (MP3, FLAC, M4A, AAC, OGG, Opus, WAV) in the folders an admin chooses. The files are never changed or moved.
+- By album, artist, song and genre; search; newest, played lately and most played; favourites.
+- **Shuffle all**, or an album, an artist, a genre or a playlist.
+- Playlists, each person's own or shown to everyone.
+- A server for Subsonic and OpenSubsonic apps, with stars, ratings, play counts, playlists, lyrics, similar songs and smaller streams (MP3, Opus or AAC).
+- What plays, and where in the song, kept on the server for all your devices.
+- Apps get a password that opens only the music, and can be revoked.
+- Everyone hears only the songs they can open, and can leave folders out of their own library.
+- Changes by taggers and downloaders show within seconds on local disks. A song that is moved, renamed or replaced keeps its favourites, plays and playlists.
 
 ### Sharing
 
@@ -350,7 +366,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Tags and favourites | ✅ | ✅ | Browsy's tags are yours alone; Nextcloud's are shared. |
 | Photos by date and on a map | ✅ | ✅ | In Nextcloud with Photos or Memories. |
 | Faces and objects in photos | ❌ | 🟡 | In Nextcloud with the Recognize app. |
-| Video and music | 🟡 | 🟡 | Both play what your browser can play. Nextcloud has a fuller Music app. |
+| Video and music | 🟡 | 🟡 | Both play what your browser can play, and serve music to Subsonic apps (Browsy's Music module, Nextcloud's Music app). |
 | E-books, comics, 3D models, GPS tracks | ✅ | 🟡 | Some in Nextcloud, through apps. |
 | **Documents and planning** |  |  |  |
 | Edit text and Markdown together | ✅ | ✅ |  |
@@ -371,7 +387,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | **Running it** |  |  |  |
 | Containers to run | 1 | 3 or more | Nextcloud: the app, a database, Redis, and cron for background jobs. |
 | Licence | Free for non-commercial use | Open source (AGPL) | Companies may use Nextcloud freely. Browsy needs permission for that. |
-| App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in, such as Books. |
+| App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in: Books and Music. |
 | Languages | English | Many |  |
 | Your own logo and colours | ❌ | ✅ |  |
 | Several servers working as one | ❌ | ✅ |  |

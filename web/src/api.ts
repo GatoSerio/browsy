@@ -470,7 +470,7 @@ export type SimilarResult = {
 // Where a file viewer fetches from: the logged-in API, or a public share.
 export type FileSource = {
   raw: (path: string, download?: boolean) => string
-  thumb: (path: string, size?: 256 | 1600) => string
+  thumb: (path: string, size?: 256 | 600 | 1600) => string
   office: (path: string) => string
   photo: (path: string) => string // EXIF: camera, exposure, where (not on share links)
   tags: (path: string) => string // music: title, artist, album, lyrics
@@ -498,6 +498,7 @@ export type MusicInfo = {
   channels?: number
   bits?: number
   codec?: string
+  trackGain?: number // dB, to sound as loud as others
 }
 
 export type PhotoInfo = {
@@ -654,7 +655,7 @@ export function qs(params: Record<string, string | string[] | undefined>): strin
 export const rawUrl = (disk: string, path: string, download = false) =>
   `/api/fs/raw?${qs({ disk, path, download: download ? '1' : undefined })}`
 
-export const thumbUrl = (disk: string, path: string, size: 256 | 1600 = 256) => `/api/thumb?${qs({ disk, path, size: String(size) })}`
+export const thumbUrl = (disk: string, path: string, size: 256 | 600 | 1600 = 256) => `/api/thumb?${qs({ disk, path, size: String(size) })}`
 
 export const versionUrl = (disk: string, path: string, id: string, download = false) =>
   `/api/fs/versions/raw?${qs({ disk, path, id, download: download ? '1' : undefined })}`

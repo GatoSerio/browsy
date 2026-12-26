@@ -168,6 +168,8 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
   - Cover, tags and lyrics show, and synced `.lrc` lyrics follow the song.
   - The next song in the folder plays; shuffle and repeat work.
   - The phone's lock screen controls it.
+  - Go to another page while it plays: it goes on, with a bar at the bottom. Pause, next and **×** work there; pressing the song opens the queue and the lyrics.
+  - On a computer, **Sound** (in that view): blend songs over 4 seconds, and the next one starts as the first goes quiet. The equaliser and the moving bars work.
 - [ ] **6.6 Audiobook.** An `.m4b` shows its chapters. Speed and the sleep timer work.
 - [ ] **6.7 PDF.** It opens and scrolls.
 - [ ] **6.8 Office.** `.docx`, `.xlsx`, `.pptx` and an `.odt` show a readable preview.
@@ -385,6 +387,18 @@ Do these from outside the home network as well as from home.
 - [ ] **17.28 Audiobook in MP3.** Put a folder of MP3s in the library, better one with `CD1` and `CD2` inside: it is one book. **Listen**: at the end of a file the next starts by itself, and the chapters are in order. Jump 30 seconds over the end of one, bookmark a moment, and set the sleep timer to the end of the chapter. Close and **Continue**: the same place, also on another device. On a phone it goes on with the screen locked.
 - [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
 - [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
+
+## 18. Music (optional module)
+
+- [ ] **18.1 Set up.** Set `BROWSY_MODULES: music` and restart. As admin, open **Music**, **Choose folders**, and add a folder with songs. The albums appear while it reads, with their covers.
+- [ ] **18.2 Look around.** Albums (each sort), artists, songs, genres and search work. Accents don't matter in the search.
+- [ ] **18.3 Play.** Play an album, then **Shuffle** an artist, then **Shuffle all**. From a song's menu: **Play next**, **Add to a playlist**, **Go to the artist**, **Download**.
+- [ ] **18.4 Playlists and favourites.** Make a playlist, rename it, take a song out, show it to everyone: another person sees it, with only the songs they can open. Hearts show in **Favourites**.
+- [ ] **18.5 Access.** `ana` sees only songs in folders she can open, here and in an app.
+- [ ] **18.6 An app.** **Music**, **Apps**: make a password, and connect a Subsonic app with the address, your username and that password. Albums, covers, search, stars and playlists work. On mobile data with a lower quality set, songs still play and seek.
+- [ ] **18.7 The same queue.** Play some songs, pause, and open Browsy on another device: the bar shows the same song, stopped at the same place.
+- [ ] **18.8 Other programs.** Change a song's tags with a tagger, and add an album from another program: both show within seconds (on a network disk, within minutes, or after the app's **Scan**). A renamed song keeps its heart.
+- [ ] **18.9 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
 
 ## After testing
 
