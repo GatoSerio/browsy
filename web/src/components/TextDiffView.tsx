@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { hunks, type DiffLine } from '../lib/diff'
 import { cx } from './ui'
+import Choice from './Choice'
 
 // A line diff (lib/diff.ts) shown unified (one column, two line numbers) or
 // side by side (before on the left, after on the right). Unchanged stretches
@@ -60,18 +61,7 @@ export default function TextDiffView({ lines, before = 'A', after = 'B' }: { lin
         <span className="flex-1">
           <span className="text-good">+{added}</span> lines only in {after} · <span className="text-bad">−{removed}</span> lines only in {before}
         </span>
-        <div role="radiogroup" aria-label="Diff layout" className="flex rounded-control border border-edge p-0.5">
-          {(
-            [
-              ['split', 'Side by side'],
-              ['unified', 'Unified'],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cx('rounded-mark px-2 py-1', mode === m ? 'bg-wash text-accent' : 'hover:text-soft')}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Choice small label="Diff layout" value={mode} onChange={setMode} options={[['split', 'Side by side'], ['unified', 'Unified']]} />
       </div>
       {mode === 'split' && (
         <div className="grid grid-cols-2 border-b border-lift text-side text-faint">

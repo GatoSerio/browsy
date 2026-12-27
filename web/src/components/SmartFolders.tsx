@@ -19,7 +19,7 @@ export function SidebarSmartFolders({ linkClass }: { linkClass: (a: { isActive: 
   if (!saved.data?.length) return null
   return (
     <>
-      <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Smart folders</div>
+      <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">Smart folders</div>
       {saved.data.map((s) => (
         <Link key={s.id} to={savedUrl(s)} className={linkClass({ isActive: open === String(s.id) })} title={s.name}>
           <FolderSearch className="h-4 w-4 text-accent" />
@@ -38,7 +38,7 @@ export function HomeSmartFolders({ Section }: { Section: (p: { title: string; ch
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {saved.data.map((s) => (
           <li key={s.id}>
-            <Link to={savedUrl(s)} className="flex items-center gap-3 rounded-card bg-raised p-3 hover:border-faint">
+            <Link to={savedUrl(s)} className="flex items-center gap-3 rounded-card bg-raised p-3 hover:bg-lift">
               <FolderSearch className="h-5 w-5 shrink-0 text-accent" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name}</span>

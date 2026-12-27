@@ -83,7 +83,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           <SidebarPlaces user={user} linkClass={side} />
           {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
             <Fragment key={title}>
-              <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">{title}</div>
+              <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">{title}</div>
               {list.map((d) => (
                 <NavLink key={d.name} to={`/files/${encodeURIComponent(d.name)}`} className={side} title={TYPE_LABEL[diskType(d)] + (d.mounted ? '' : ' · not connected')}>
                   <DiskIcon disk={d} plain className={cx('h-4 w-4', !d.mounted && 'opacity-40')} />

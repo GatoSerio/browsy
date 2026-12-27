@@ -28,7 +28,7 @@ export default function Home({ user }: { user: User }) {
       {user.home && (
         <Link
           to={filesUrl(user.home.disk, user.home.path)}
-          className="mb-6 flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint"
+          className="mb-6 flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift"
         >
           <House className="h-6 w-6 text-accent" />
           <span className="min-w-0 flex-1">
@@ -48,7 +48,7 @@ export default function Home({ user }: { user: User }) {
       {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-faint">You don’t have access to any disk yet. Ask an admin to give you access.</p>}
       {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
         <section key={title} className="mb-6">
-          <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
+          <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {list.map((d) => (
               <DiskCard key={d.name} disk={d} />
@@ -57,7 +57,7 @@ export default function Home({ user }: { user: User }) {
         </section>
       ))}
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Home && <m.Home key={m.id} />)}</Suspense>
-      <h2 className="mt-2 mb-3 text-read font-medium uppercase tracking-wide text-faint">Tools</h2>
+      <h2 className="mt-2 mb-3 text-base font-semibold text-ink">Tools</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(
           [
@@ -70,7 +70,7 @@ export default function Home({ user }: { user: User }) {
             ['/speedtest', Gauge, 'Network test'],
           ] as const
         ).map(([to, Icon, label]) => (
-          <Link key={to} to={to} className="flex flex-col items-center gap-2 rounded-card bg-raised p-3 text-center text-read hover:border-faint">
+          <Link key={to} to={to} className="flex flex-col items-center gap-2 rounded-card bg-raised p-3 text-center text-read hover:bg-lift">
             <Icon className="h-6 w-6 text-accent" />
             {label}
           </Link>
@@ -107,12 +107,12 @@ function DiskCard({ disk }: { disk: Disk }) {
   return (
     <li>
       {disk.mounted ? (
-        <Link to={`/files/${encodeURIComponent(disk.name)}`} className={cx(cls, 'hover:border-faint')}>
+        <Link to={`/files/${encodeURIComponent(disk.name)}`} className={cx(cls, 'hover:bg-lift')}>
           {body}
         </Link>
       ) : (
         // Its page says when it was last seen and, for admins with the mount helper, mounts it.
-        <Link to={`/disks/${encodeURIComponent(disk.name)}`} className={cx(cls, 'opacity-60 hover:border-faint hover:opacity-80')}>
+        <Link to={`/disks/${encodeURIComponent(disk.name)}`} className={cx(cls, 'opacity-60 hover:bg-lift hover:opacity-80')}>
           {body}
         </Link>
       )}

@@ -12,6 +12,7 @@ import Avatar from './Avatar'
 import { useEditorNotes } from './Notes'
 import { wikiComplete } from '../lib/wikiComplete'
 import { Button, IconButton, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import Choice from './Choice'
 
 const Markdown = lazy(() => import('./Markdown'))
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -390,28 +391,18 @@ export default function TextEditor({
           </Button>
         )}
         {previewable && (
-          <div className="flex rounded-control border border-edge p-0.5" role="tablist" aria-label="View">
-            {(
-              [
-                ['edit', 'Edit', <Pencil className="h-4 w-4" />],
-                ...(wide ? [['split', 'Side by side', <Columns2 className="h-4 w-4" />]] : []),
-                ['preview', 'Preview', <Eye className="h-4 w-4" />],
-              ] as [Mode, string, React.ReactNode][]
-            ).map(([m, label, icon]) => (
-              <button
-                key={m}
-                role="tab"
-                aria-selected={mode === m}
-                aria-label={label}
-                title={label}
-                onClick={() => setMode(m)}
-                className={cx('flex h-9 items-center gap-1.5 rounded-mark px-2.5 text-read', mode === m ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}
-              >
-                {icon}
-                <span className="max-sm:hidden">{label}</span>
-              </button>
-            ))}
-          </div>
+          <Choice
+            tabs
+            icons
+            label="View"
+            value={mode}
+            onChange={setMode}
+            options={[
+              ['edit', 'Edit', <Pencil className="h-4 w-4" />],
+              ...(wide ? [['split', 'Side by side', <Columns2 className="h-4 w-4" />] as const] : []),
+              ['preview', 'Preview', <Eye className="h-4 w-4" />],
+            ]}
+          />
         )}
         {!readOnly && !live && (
           <Button variant="primary" className="ml-1" busy={saving} disabled={!dirty} onClick={() => save()}>
@@ -556,7 +547,7 @@ export default function TextEditor({
 
 function ChoiceButton({ title, hint, onClick }: { title: string; hint: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="rounded-control border border-edge p-3 text-left hover:border-accent">
+    <button onClick={onClick} className="rounded-control bg-lift/50 p-3 text-left hover:bg-lift">
       <div className="font-medium">{title}</div>
       <div className="text-side text-faint">{hint}</div>
     </button>

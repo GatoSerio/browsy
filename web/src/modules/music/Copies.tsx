@@ -74,7 +74,7 @@ export default function Copies() {
     const stays = g.songs.find((s) => s.id === keepOf(g))
     const loses = !!stays && out.some((s) => s.audience !== stays.audience)
     return (
-      <li key={g.key} className="rounded-card border border-lift p-3 sm:p-4" aria-label={g.songs[0].title}>
+      <li key={g.key} className="rounded-card bg-raised p-3 sm:p-4" aria-label={g.songs[0].title}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h3 className="min-w-48 flex-1 text-read font-medium break-words">
             {g.songs[0].title} <span className="font-normal text-faint">{g.songs[0].artist.replace(/; /g, ', ')}</span>
@@ -91,7 +91,7 @@ export default function Copies() {
           {g.songs.map((s) => {
             const gone = out.includes(s)
             return (
-              <li key={s.id} className={cx('flex min-w-0 flex-col gap-3 rounded-control border p-3 text-read', gone ? 'border-bad/40 bg-bad-wash' : 'border-edge')}>
+              <li key={s.id} className={cx('flex min-w-0 flex-col gap-3 rounded-control p-3 text-read', gone ? 'bg-bad-wash/60' : 'bg-lift/50')}>
                 <div className="flex flex-1 gap-3">
                   <Artwork src={coverUrl(s.cover)} lazy className={cx('h-16 w-16 shrink-0 rounded-mark', gone && 'opacity-50')} />
                   <div className="min-w-0 flex-1">

@@ -141,7 +141,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
         <div className="min-w-0 lg:pt-6">{what.offered}</div>
       </div>
     )
-  const said = (text: string, bright: boolean) => <p className={cx('min-h-11 rounded-control border border-lift px-3 py-2.5 text-read break-words', bright ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
+  const said = (text: string, bright: boolean) => <p className={cx('min-h-11 rounded-control bg-lift/50 px-3 py-2.5 text-read break-words', bright ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
 
   const kindName = (k: string) => KINDS.find(([x]) => x === k)?.[1] ?? k
   const field = (f: FieldName) => {
@@ -152,7 +152,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
       <div>
         <Field label={LABELS[f] + (f === 'artist' || f === 'genre' ? ' (put ; between several)' : '')}>
           {f === 'kind' ? (
-            <select {...props} className="h-11 w-full rounded-control border border-edge bg-ground px-3 text-base sm:text-read">
+            <select {...props} className="field w-full">
               {now === null && <option value="">Several; as they are</option>}
               {[...KINDS.filter(([k]) => now !== null || k), ...(now && !KINDS.some(([k]) => k === now) ? [[now, now]] : [])].map(([k, l]) => (
                 <option key={k} value={k}>
@@ -280,7 +280,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
           )}
         </div>
         {offer && (
-          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control border border-edge p-3">
+          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control bg-lift/50 p-3">
             <p role="status" className="mr-auto text-read">
               Beside what {offer.found.source} has. Take what you want, then save.
             </p>
@@ -385,8 +385,8 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
             <label className="mr-auto flex min-h-10 items-center gap-3 text-read">
               <input
                 type="checkbox"
-                className="h-4 w-4 shrink-0 accent-accent"
-                checked={inside}
+                
+               checked={inside}
                 onChange={(e) => {
                   setInside(e.target.checked)
                   localStorage.setItem(INSIDE, e.target.checked ? '1' : '')
@@ -445,7 +445,7 @@ function Find({ one, songs, start, onChoose }: { one: EditSong | null; songs: Ed
     </Field>
   )
   return (
-    <section aria-label="Find online" className="space-y-3 rounded-control border border-edge p-3">
+    <section aria-label="Find online" className="space-y-3 rounded-control bg-lift/50 p-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         {one && input('title', 'Title to find')}
         {input('artist', 'Artist to find')}
@@ -482,7 +482,7 @@ function Find({ one, songs, start, onChoose }: { one: EditSong | null; songs: Ed
                 </p>
                 {o.edition && <p className="text-side break-words text-faint">{o.edition}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Button type="button" className="min-h-9 py-1" busy={using === i} disabled={using >= 0} onClick={() => use(o, i)}>
+                  <Button type="button" small busy={using === i} disabled={using >= 0} onClick={() => use(o, i)}>
                     Compare
                   </Button>
                   <span className="text-side text-faint">{o.source}</span>
@@ -535,7 +535,7 @@ export function WordsDialog({ id, onClose }: { id: string; onClose: () => void }
           )}
           {find.data && !find.data.results.length && <p className="text-faint">LRCLIB hasn’t got them.</p>}
           {!!find.data?.results.length && (
-            <ul aria-label="Found" className="max-h-56 space-y-1 overflow-y-auto rounded-control border border-lift p-1">
+            <ul aria-label="Found" className="max-h-56 space-y-1 overflow-y-auto rounded-control bg-lift/50 p-1">
               {find.data.results.map((w, i) => (
                 <li key={i}>
                   <button aria-pressed={chosen === i} onClick={() => (setTyped(w.text), setChosen(i))} className={cx('w-full rounded-control px-3 py-2 text-left', chosen === i ? 'bg-wash' : 'hover:bg-lift')}>
@@ -548,7 +548,7 @@ export function WordsDialog({ id, onClose }: { id: string; onClose: () => void }
               ))}
             </ul>
           )}
-          <textarea aria-label="Lyrics" rows={14} value={text} onChange={(e) => (setTyped(e.target.value), setChosen(-1))} placeholder="Write or paste them here" className="w-full rounded-control border border-edge bg-ground px-3 py-2 text-base text-ink outline-none focus:border-accent sm:text-read" />
+          <textarea aria-label="Lyrics" rows={14} value={text} onChange={(e) => (setTyped(e.target.value), setChosen(-1))} placeholder="Write or paste them here" className="field w-full" />
           <p className="text-side text-faint">Saved in a file beside the song, as {q.data.beside ? q.data.file : song.file.replace(/\.[^.]*$/, '.lrc')}{q.data.beside && '. The one there now is kept among its versions'}. The song itself isn’t changed.</p>
           {error && (
             <p role="alert" className="text-bad">
@@ -601,8 +601,8 @@ export function PlacesSettings() {
         <label key={p.id} className="flex min-h-10 items-center gap-3 text-read">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-accent"
-            checked={p.on}
+            
+           checked={p.on}
             onChange={async () => {
               try {
                 qc.setQueryData(['music', 'all-places'], await musicApi.setPlace(p.id, !p.on))

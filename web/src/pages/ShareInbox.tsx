@@ -176,7 +176,7 @@ export default function ShareInbox({ user }: { user: User }) {
 
           <div className="mb-5">
             <p className="mb-2 text-read text-faint">Save in</p>
-            <button onClick={() => setPicking(true)} className="flex w-full items-center gap-3 rounded-control border border-edge px-3 py-3 text-left hover:bg-raised">
+            <button onClick={() => setPicking(true)} className="flex w-full items-center gap-3 rounded-control bg-lift/50 px-3 py-3 text-left hover:bg-lift">
               {destLabel === 'My files' ? <UserIcon className="h-5 w-5 text-accent" /> : <FolderInput className="h-5 w-5 text-accent" />}
               <span className="min-w-0 flex-1 truncate">{destLabel || 'Choose a folder…'}</span>
               <span className="text-read text-accent">Change</span>

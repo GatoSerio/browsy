@@ -11,6 +11,7 @@ import Similar from './Similar'
 import { Thumb } from '../components/FileViews'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
+import Choice, { chip } from '../components/Choice'
 
 const PAGE = 50
 const MIN_SIZES: [number, string][] = [
@@ -30,23 +31,8 @@ export default function Duplicates() {
   return (
     <div className="pb-24">
       <PageHeader title="Duplicates" />
-      <div role="tablist" className="mx-auto flex max-w-5xl gap-1 px-4 pt-4 xl:max-w-none xl:px-6">
-        {(
-          [
-            ['exact', 'Identical files'],
-            ['similar', 'Similar images'],
-          ] as const
-        ).map(([t, label]) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setParams(t === 'exact' ? {} : { tab: t }, { replace: true })}
-            className={cx('rounded-control px-3 py-1.5 text-read', tab === t ? 'bg-lift text-ink' : 'text-faint hover:text-soft')}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mx-auto max-w-5xl px-4 pt-4 xl:max-w-none xl:px-6">
+        <Choice tabs label="Which kind" value={tab} onChange={(t) => setParams(t === 'exact' ? {} : { tab: t }, { replace: true })} options={[['exact', 'Identical files'], ['similar', 'Similar images']]} />
       </div>
       {tab === 'exact' ? <Exact /> : <Similar />}
     </div>
@@ -220,13 +206,13 @@ function Exact() {
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 rounded-control border border-edge bg-raised px-2 text-read" aria-label="Sort">
+              <select value={sort} onChange={(e) => setSort(e.target.value)} className="field" aria-label="Sort">
                 <option value="wasted">Most space wasted</option>
                 <option value="size">Largest files</option>
                 <option value="copies">Most copies</option>
                 <option value="name">Name</option>
               </select>
-              <select value={onDisk} onChange={(e) => setOnDisk(e.target.value)} className="h-10 rounded-control border border-edge bg-raised px-2 text-read" aria-label="Disk">
+              <select value={onDisk} onChange={(e) => setOnDisk(e.target.value)} className="field" aria-label="Disk">
                 <option value="">All disks</option>
                 {(disks.data ?? []).map((d) => (
                   <option key={d.name} value={d.name}>
@@ -237,7 +223,7 @@ function Exact() {
               <select
                 value=""
                 onChange={(e) => e.target.value && applyRule(e.target.value as Rule)}
-                className="h-10 rounded-control border border-edge bg-raised px-2 text-read"
+                className="field"
                 aria-label="Select copies automatically"
               >
                 <option value="">Select automatically…</option>
@@ -314,11 +300,11 @@ function ScanPanel({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-read text-faint">Disks</span>
         {disks.map((d) => (
-          <label key={d} className={cx('flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-read', set.has(d) ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}>
+          <label key={d} className={cx(chip(set.has(d)), 'cursor-pointer has-focus-visible:outline-2')}>
             <input
               type="checkbox"
               className="sr-only"
-              checked={set.has(d)}
+             checked={set.has(d)}
               onChange={() => {
                 const next = new Set(set)
                 if (next.has(d)) next.delete(d)
@@ -329,7 +315,7 @@ function ScanPanel({
             {d}
           </label>
         ))}
-        <select value={minSize} onChange={(e) => setMinSize(Number(e.target.value))} className="h-9 rounded-control border border-edge bg-ground px-2 text-read" aria-label="Minimum size">
+        <select value={minSize} onChange={(e) => setMinSize(Number(e.target.value))} className="field" aria-label="Minimum size">
           {MIN_SIZES.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -371,8 +357,8 @@ function GroupCard({ g, selected, writable, onToggle }: { g: DupeGroup; selected
             <li key={k} className="flex items-center gap-3 px-3 py-2 text-read">
               <input
                 type="checkbox"
-                className="h-5 w-5 shrink-0 accent-bad disabled:opacity-30"
-                checked={selected.has(k)}
+                className="h-5 w-5 accent-bad"
+               checked={selected.has(k)}
                 disabled={!can}
                 title={can ? 'Move this copy to the trash' : 'You have read-only access to this disk'}
                 aria-label={`Trash ${c.disk}/${c.path}`}

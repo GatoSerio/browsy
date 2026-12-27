@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import type { PlaceKeeper } from '../lib/place'
-import { IconButton, Spinner, cx, errorText } from './ui'
+import { IconButton, Spinner, errorText } from './ui'
+import Choice from './Choice'
 
 type Lang = 'en' | 'pt'
 const KEY = 'browsy.dictionary'
@@ -41,13 +42,7 @@ export default function WordPanel({ word: asked, language, ask, onClose }: { wor
     >
       <div className="flex items-center gap-2 border-b border-lift py-1 pr-1 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{q.data?.[0]?.word ?? word}</h2>
-        <div className="flex rounded-mark border border-edge text-side" role="group" aria-label="Explain in">
-          {(['en', 'pt'] as Lang[]).map((l) => (
-            <button key={l} aria-pressed={lang === l} onClick={() => pick(l)} className={cx('rounded-mark px-2 py-1', lang === l ? 'bg-edge text-ink' : 'text-faint')}>
-              {l === 'en' ? 'English' : 'Português'}
-            </button>
-          ))}
-        </div>
+        <Choice small label="Explain in" value={lang} onChange={pick} options={[['en', 'English'], ['pt', 'Português']]} />
         <IconButton label="Close" onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>

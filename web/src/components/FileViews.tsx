@@ -6,7 +6,7 @@ import { canOpenArchive, formatBytes, formatShortDate, hasThumb, joinPath, kindL
 import FileIcon from './FileIcon'
 import VideoScrub from './VideoScrub'
 import { useFavorites } from '../lib/favorites'
-import { IconButton, Menu, MenuItem, cx } from './ui'
+import { IconButton, Menu, MenuItem, Tick, cx } from './ui'
 import { layerOpen } from '../lib/layers'
 import { TagChips } from './Tags'
 import { labelDot, useFolderTags } from '../lib/tags'
@@ -152,10 +152,6 @@ function FavStar({ className }: { className?: string }) {
   return <Star className={cx('inline h-3 w-3 fill-warn align-[-1px] text-warn', className)} aria-label="Favorite" />
 }
 
-function Check({ on }: { on: boolean }) {
-  return <span className={cx('block h-4 w-4 rounded-mark border', on ? 'border-accent bg-accent' : 'border-faint bg-ground/60')} />
-}
-
 export function ListView(props: ViewProps) {
   const { disk, dir, entries, selected, selecting, onToggle } = props
   const { isFavorite } = useFavorites()
@@ -195,7 +191,7 @@ export function ListView(props: ViewProps) {
               }}
               className={cx('h-10 w-6 shrink-0 items-center justify-center', selecting ? 'flex' : 'hidden sm:group-hover:flex')}
             >
-              <Check on={isSel} />
+              <Tick on={isSel} />
             </button>
             <div className="flex h-10 w-10 shrink-0 items-center justify-center">
               <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-10 w-10 rounded-mark object-cover" />
@@ -328,7 +324,7 @@ export function GridView(props: ViewProps) {
                     }}
                     className={cx('absolute top-1 left-1 h-8 w-8 items-center justify-center', selecting || isSel ? 'flex' : 'hidden sm:group-hover:flex')}
                   >
-                    <Check on={isSel} />
+                    <Tick on={isSel} />
                   </button>
                 </div>
               )

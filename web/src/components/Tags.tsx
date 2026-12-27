@@ -4,6 +4,7 @@ import { Ban, Check, Plus, Tag, X } from 'lucide-react'
 import { sharingApi, type ItemTags, type LabelColor } from '../api'
 import { LABELS, labelDot, parseTags } from '../lib/tags'
 import { Button, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { chip } from './Choice'
 
 // A file's colour label as a dot, and its tags as chips (file list, search).
 // With narrow, phones show only the dot.
@@ -34,7 +35,7 @@ function ColorPicker({ value, onChange, keep }: { value: LabelColor | '' | null;
           role="radio"
           aria-checked={value === null}
           onClick={() => onChange(null)}
-          className={cx('rounded-full border px-2.5 py-1 text-side', value === null ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
+          className={chip(value === null)}
         >
           Leave as is
         </button>
@@ -46,7 +47,7 @@ function ColorPicker({ value, onChange, keep }: { value: LabelColor | '' | null;
         aria-label="No label"
         title="No label"
         onClick={() => onChange('')}
-        className={cx('flex h-8 w-8 items-center justify-center rounded-full border border-edge text-faint', value === '' && 'ring-2 ring-accent')}
+        className={cx('flex h-8 w-8 items-center justify-center rounded-full bg-lift text-faint', value === '' && 'ring-2 ring-accent')}
       >
         <Ban className="h-4 w-4" />
       </button>
@@ -104,7 +105,7 @@ function TagInput({ onAdd, exclude }: { onAdd: (tags: string[]) => void; exclude
       {suggestions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {suggestions.map((s) => (
-            <button key={s.tag} type="button" onClick={() => add(s.tag)} className="rounded-full border border-edge px-2 py-0.5 text-side text-soft hover:border-accent">
+            <button key={s.tag} type="button" onClick={() => add(s.tag)} className="rounded-mark bg-lift px-2 py-1 text-side text-soft hover:text-ink">
               + {s.tag}
             </button>
           ))}

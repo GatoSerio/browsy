@@ -649,7 +649,7 @@ export default function Browser({ user }: { user: User }) {
               onKeyDown={(e) => e.key === 'Escape' && toggleFilter()}
               placeholder="Filter by name…"
               aria-label="Filter by name"
-              className="h-10 w-full rounded-control border border-edge bg-raised px-3 text-base outline-none focus:border-accent sm:text-read"
+              className="field w-full"
             />
           </div>
         )}
@@ -867,7 +867,7 @@ export default function Browser({ user }: { user: User }) {
                   enqueue(disk, path, uploadConflict.files, c)
                   setUploadConflict(null)
                 }}
-                className="rounded-control border border-edge p-3 text-left hover:border-accent"
+                className="rounded-control bg-lift/50 p-3 text-left hover:bg-lift"
               >
                 <div className="font-medium">{label}</div>
                 <div className="text-side text-faint">{hint}</div>

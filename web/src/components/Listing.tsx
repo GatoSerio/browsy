@@ -37,7 +37,7 @@ export function Heading({ back, children }: { back: string; children: ReactNode 
 
 // Task is something to put right in a library, and how much there is of it.
 export function Task({ to, label, done, children }: { to: string; label: ReactNode; done?: boolean; children: ReactNode }) {
-  const cls = 'flex min-h-16 w-full items-center gap-3 rounded-control border border-lift px-4 py-3 text-left'
+  const cls = 'flex min-h-16 w-full items-center gap-3 rounded-control bg-raised px-4 py-3 text-left'
   const body = (
     <>
       <span className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function Task({ to, label, done, children }: { to: string; label: ReactNo
       {done ? (
         <div className={cx(cls, 'text-faint')}>{body}</div>
       ) : (
-        <Link to={to} className={cx(cls, 'hover:bg-raised')}>
+        <Link to={to} className={cx(cls, 'hover:bg-lift')}>
           {body}
         </Link>
       )}

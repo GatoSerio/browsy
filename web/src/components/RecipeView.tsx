@@ -37,6 +37,7 @@ import { openLayer } from '../lib/layers'
 import { startTimer, useTimersShown } from '../lib/timers'
 import { TimerBar } from './Timers'
 import { cx, useToast } from './ui'
+import Choice from './Choice'
 
 const RecipeSchedule = lazy(() => import('./RecipeSchedule'))
 
@@ -259,19 +260,7 @@ export default function RecipeView({
                 reset={mult !== 1 ? () => setMult(1) : undefined}
               />
             )}
-            <div className="flex rounded-control border border-edge p-0.5" role="radiogroup" aria-label="Units">
-              {SYSTEMS.map(([s, label]) => (
-                <button
-                  key={s}
-                  role="radio"
-                  aria-checked={sys === s}
-                  onClick={() => chooseSys(s)}
-                  className={cx('h-8 rounded-mark px-2.5 text-read', sys === s ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choice small label="Units" value={sys} onChange={chooseSys} options={SYSTEMS} />
             <div className="ml-auto flex gap-1">
               {(have.size > 0 || unhave.size > 0 || done.size > 0) && <ToolButton label="Untick all" title="Start over: no ingredient or step ticked" onClick={startOver} icon={<RotateCcw className="h-4 w-4" />} />}
               <ToolButton label="Copy list" title="Copy the shopping list (without what you ticked)" onClick={copyList} icon={<Copy className="h-4 w-4" />} />
@@ -459,7 +448,7 @@ function BakersBox({ b, k, onFlour }: { b: Bakers; k: number; onFlour: (g: numbe
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
           aria-label="Grams of flour"
-          className="h-7 w-20 rounded-mark border border-edge bg-ground px-2 text-right text-read text-ink tabular-nums outline-none focus:border-accent"
+          className="field h-7 w-20 px-2 text-right tabular-nums"
         />
         g of flour
       </label>

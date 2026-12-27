@@ -83,7 +83,7 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
               <input
                 type="checkbox"
                 aria-label={`Select ${name(e)}`}
-                checked={selected.has(e.name)}
+               checked={selected.has(e.name)}
                 onChange={() =>
                   setSelected((s) => {
                     const n = new Set(s)

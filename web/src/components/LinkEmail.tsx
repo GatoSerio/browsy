@@ -13,7 +13,7 @@ export function EmailOption({ checked, onChange, what }: { checked: boolean; onC
   if (!email.data) return null
   return email.data.canEmail ? (
     <label className="flex items-start gap-2 text-read">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {what}
         <span className="block text-side text-faint">At most one email an hour for this link.</span>

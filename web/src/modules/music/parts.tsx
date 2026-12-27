@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
+import { Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
 import Artwork from '../../components/Artwork'
-import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, cx, errorText, useToast } from '../../components/ui'
+import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, Tick, cx, errorText, useToast } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
 import { clock } from '../../lib/subtitles'
 import { AlbumName, ArtistNames, overRow } from '../../components/playerParts'
@@ -214,15 +214,13 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           const on = now === `music:${x.id}`
           return (
             <li key={`${i} ${x.id}`} className="[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]">
-              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-side font-medium tracking-wide text-faint uppercase">Disc {x.discNumber ?? 1}</p>}
+              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-side font-medium text-faint">Disc {x.discNumber ?? 1}</p>}
               <div className={cx('flex items-center rounded-control', mark ? 'bg-wash' : on ? 'bg-wash' : 'hover:bg-raised')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
                 <div className="relative flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2">
                   {picked ? (
                     <>
                       <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={`Choose ${x.title}`} className="absolute inset-0 z-10 rounded-control select-none" />
-                      <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded-mark border', mark ? 'border-accent bg-main text-white' : 'border-edge')}>
-                        {mark && <Check className="h-4 w-4" />}
-                      </span>
+                      <Tick on={!!mark} />
                     </>
                   ) : (
                     <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-control" />
@@ -414,7 +412,7 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-8" aria-label={title}>
-      <h2 className="mb-3 text-read font-medium tracking-wide text-faint uppercase">{title}</h2>
+      <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
       {children}
     </section>
   )

@@ -9,6 +9,7 @@ import { joinPath } from '../lib/format'
 import { derivedName, parseRanges, rangeLabel } from '../lib/pdfPages'
 import PathPicker from './PathPicker'
 import { Button, IconButton, Menu, MenuItem, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import Choice from './Choice'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -219,20 +220,18 @@ export default function PdfTools({
             PDF tools · {pages.length} {pages.length === 1 ? 'page' : 'pages'}
           </p>
         </div>
-        <div className="flex rounded-control border border-edge p-0.5 text-read" role="tablist" aria-label="Tool">
-          {(
-            [
-              ['pages', 'Pages', <Layers key="i" className="h-4 w-4" />],
-              ['split', 'Split', <Scissors key="i" className="h-4 w-4" />],
-              ...(merging ? [] : [['form', 'Fill form', <SquarePen key="i" className="h-4 w-4" />]]),
-            ] as [Tab, string, React.ReactNode][]
-          ).map(([t, label, icon]) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx('flex items-center gap-1.5 rounded-mark px-2 py-1', tab === t ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
-              {icon}
-              <span className="max-sm:sr-only">{label}</span>
-            </button>
-          ))}
-        </div>
+        <Choice
+          tabs
+          icons
+          label="Tool"
+          value={tab}
+          onChange={setTab}
+          options={[
+            ['pages', 'Pages', <Layers className="h-4 w-4" />],
+            ['split', 'Split', <Scissors className="h-4 w-4" />],
+            ...(merging ? [] : [['form', 'Fill form', <SquarePen className="h-4 w-4" />] as const]),
+          ]}
+        />
       </header>
 
       {error ? (
@@ -513,7 +512,7 @@ function SplitPanel({
         <p className="text-read text-soft">Make several PDFs from this one. Pages are counted as they are in Pages, with your changes there. The original stays as it is.</p>
         <fieldset className="space-y-2 text-read">
           <label className="flex items-start gap-2">
-            <input type="radio" name="split" checked={mode === 'ranges'} onChange={() => setMode('ranges')} className="mt-1" />
+            <input type="radio" name="split" checked={mode === 'ranges'} onChange={() => setMode('ranges')}  />
             <span className="flex-1">
               By ranges of pages, one file each
               {mode === 'ranges' && (
@@ -522,7 +521,7 @@ function SplitPanel({
                   onChange={(e) => setText(e.target.value)}
                   aria-label="Page ranges"
                   placeholder="1-3, 4, 5-"
-                  className="mt-2 h-11 w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent sm:text-read"
+                  className="field mt-2 w-full"
                 />
               )}
             </span>
@@ -647,7 +646,7 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
         <p className="mt-1 text-read text-faint">Only forms made with fields (AcroForm) can be filled here.</p>
       </div>
     )
-  const input = 'w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent disabled:opacity-50 sm:text-read'
+  const input = 'field w-full disabled:opacity-50'
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <form
@@ -667,7 +666,7 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
             <div key={f.name}>
               {f.kind === 'check' ? (
                 <label className="flex items-center gap-2 text-read">
-                  <input type="checkbox" checked={!!v} disabled={f.readOnly} onChange={(e) => set(f.name, e.target.checked)} className="h-4 w-4" />
+                  <input type="checkbox" checked={!!v} disabled={f.readOnly} onChange={(e) => set(f.name, e.target.checked)}  />
                   {f.label}
                 </label>
               ) : f.kind === 'radio' ? (
@@ -708,7 +707,7 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
           )
         })}
         <label className="flex items-start gap-2 border-t border-lift pt-4 text-read">
-          <input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)} className="mt-0.5 h-4 w-4" />
+          <input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)}  />
           <span>
             Flatten
             <span className="block text-side text-faint">The answers become part of the page and can’t be changed afterwards.</span>

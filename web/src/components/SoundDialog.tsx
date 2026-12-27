@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
 import { BANDS, PRESETS, getSound, onSound, setSound } from '../lib/sound'
 import { Button, Input, Modal, cx } from './ui'
+import { chip } from './Choice'
 
 const FADES = [0, 2, 4, 6, 8, 12]
 
@@ -12,13 +13,12 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const own = Object.entries(s.own)
   const mine = !Object.values(PRESETS).some(same) && !own.some(([, p]) => same(p)) // set by hand
-  const chip = (on: boolean) => cx('min-h-9 rounded-full border px-3', on ? 'border-accent bg-wash text-accent' : 'border-edge text-soft hover:bg-lift')
   return (
     <Modal title="Sound" onClose={onClose}>
       <div className="two space-y-6 text-read" data-sound>
         <div className="space-y-6">
           <label className="flex items-start gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-accent" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
+            <input type="checkbox" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
             <span>
               <span className="font-medium">Same volume for all songs</span>
               <span className="block text-faint">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
@@ -29,7 +29,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
               <span className="font-medium">Blend songs into each other</span>
               <span className="block text-faint">The next starts as this one goes quiet.</span>
             </span>
-            <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="min-h-11 shrink-0 rounded-control border border-edge bg-raised px-3">
+            <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="field shrink-0">
               {FADES.map((n) => (
                 <option key={n} value={n}>
                   {n ? `${n} seconds` : 'Off'}

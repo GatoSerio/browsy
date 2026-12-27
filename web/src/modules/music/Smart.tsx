@@ -5,6 +5,7 @@ import { Button, Input, Modal, cx, errorText, selectCls } from '../../components
 import { count } from '../../components/Listing'
 import { form, lasts, musicApi, type Params } from './api'
 import { BPM_SORTS, QUALITY, SONG_SORTS, type Choice } from './choices'
+import { chip } from '../../components/Choice'
 
 // Playlists that choose their own songs. Their rules are what the song
 // finder takes, written as in an address.
@@ -154,7 +155,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
                     key={n}
                     type="button"
                     aria-pressed={text === write(read(x))}
-                    className={cx('min-h-9 rounded-full border px-3 text-read hover:bg-lift', text === write(read(x)) ? 'border-accent text-accent' : 'border-edge')}
+                    className={chip(text === write(read(x)))}
                     onClick={() => {
                       setR(read(x))
                       if (!name.trim() || IDEAS.some(([o]) => o === name)) setName(n)
@@ -172,7 +173,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
               <ul className="-mt-2 flex flex-wrap gap-2">
                 {picked.map((g) => (
                   <li key={g}>
-                    <button type="button" aria-label={`Without ${g}`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-accent px-3 text-read text-accent hover:bg-lift" onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
+                    <button type="button" aria-label={`Without ${g}`} className={chip(true)} onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
                       {g} <X className="h-3.5 w-3.5" />
                     </button>
                   </li>

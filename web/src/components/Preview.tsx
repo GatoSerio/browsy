@@ -16,6 +16,7 @@ import { Button, IconButton, Spinner, cx } from './ui'
 import { openLayer } from '../lib/layers'
 import { useTitle } from '../lib/useTitle'
 import { NotesButton, NoteView, type DocsHost } from './Notes'
+import Choice from './Choice'
 
 const PdfView = lazy(() => import('./PdfView'))
 const OfficeView = lazy(() => import('./OfficeView'))
@@ -588,12 +589,6 @@ function recipeImages(files: Entry[], name: string, url: (name: string) => strin
 // Two views of one file: formatted (a recipe, a table) or as written.
 function ViewTabs({ value, onChange, labels }: { value: boolean; onChange: (v: boolean) => void; labels: [string, string] }) {
   return (
-    <div className="flex rounded-mark border border-edge p-0.5" role="tablist" aria-label="View">
-      {([true, false] as const).map((v, i) => (
-        <button key={labels[i]} role="tab" aria-selected={value === v} onClick={() => onChange(v)} className={cx('rounded-mark px-2 py-0.5', value === v ? 'bg-edge text-ink' : 'hover:text-soft')}>
-          {labels[i]}
-        </button>
-      ))}
-    </div>
+    <Choice small tabs label="View" value={value} onChange={onChange} options={[[true, labels[0]], [false, labels[1]]]} />
   )
 }

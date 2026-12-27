@@ -11,6 +11,7 @@ A new look, the same on every screen.
 - **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
 - **Text is a little larger**, and nothing is smaller than 13 pixels.
 - **Calmer screens:** cards and windows stand out by their tone instead of by lines around them, and corners are the same everywhere.
+- **One way to choose:** views, tabs, settings and filters look and work the same everywhere, and the arrow keys move through them. Fields, lists to choose from and tick boxes are the same size on every screen, large enough for a finger.
 - **Colours are easier to read** in all six themes: text on every background, and white on the main buttons.
 
 ## [1.36.0] - 2026-12-27

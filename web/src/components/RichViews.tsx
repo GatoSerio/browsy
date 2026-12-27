@@ -7,6 +7,7 @@ import { parseGeo, stats, type Geo, type Point } from '../lib/track'
 import { parsePatch, type FilePatch } from '../lib/unifiedDiff'
 import { cleanHtml } from '../lib/sanitize'
 import { cx } from './ui'
+import Choice from './Choice'
 
 const Markdown = lazy(() => import('./Markdown'))
 const StaticCode = lazy(() => import('./CodeEditor').then((m) => ({ default: m.StaticCode })))
@@ -14,7 +15,7 @@ const StaticCode = lazy(() => import('./CodeEditor').then((m) => ({ default: m.S
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="flex items-center gap-2 rounded-control border border-edge bg-raised px-2.5 py-1.5 text-read">
+    <label className="field flex items-center gap-2">
       <Search className="h-4 w-4 text-faint" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 bg-transparent outline-none" />
     </label>
@@ -189,13 +190,7 @@ export function CalendarView({ text }: { text: string }) {
           <div className="min-w-48 flex-1">
             <SearchBox value={q} onChange={setQ} placeholder="Search events" />
           </div>
-          <div className="flex rounded-mark border border-edge p-0.5 text-side" role="tablist">
-            {[false, true].map((v) => (
-              <button key={String(v)} role="tab" aria-selected={all === v} onClick={() => setAll(v)} className={cx('rounded-mark px-2 py-1', all === v ? 'bg-edge text-ink' : 'text-faint')}>
-                {v ? `All (${events.length})` : `Coming up (${upcoming})`}
-              </button>
-            ))}
-          </div>
+          <Choice small tabs label="Which events" value={all} onChange={setAll} options={[[false, `Coming up (${upcoming})`], [true, `All (${events.length})`]]} />
         </div>
         {!shown.length && <Problem>{upcoming === 0 && !all ? 'Nothing coming up: every event in this calendar is in the past.' : 'No events match.'}</Problem>}
         {months.map((m) => (

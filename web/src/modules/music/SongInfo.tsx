@@ -12,7 +12,7 @@ const date = (at: string | number | undefined) => (at ? new Date(typeof at === '
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mt-5">
-      <h3 className="mb-2 text-side font-medium tracking-wide text-faint uppercase">{title}</h3>
+      <h3 className="mb-2 text-side font-medium text-faint">{title}</h3>
       {children}
     </section>
   )

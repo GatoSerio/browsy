@@ -15,6 +15,7 @@ import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { SoundButtons, Visual } from './Visual'
 import { useVisual } from '../lib/visual'
 import { cx } from './ui'
+import Choice from './Choice'
 
 const stem = (name: string) => name.replace(/\.[^.]+$/, '')
 
@@ -250,15 +251,17 @@ export function AudioPlayer({
 
       {panel && (
         <div className="flex min-h-64 flex-col rounded-card bg-raised/70 md:h-[min(32rem,80%)] md:w-1/2">
-          <div className="flex gap-1 border-b border-lift p-1 text-read" role="tablist">
-            {panels.map((p) => {
-              const [Icon, label] = p === 'chapters' ? [ListOrdered, 'Chapters'] : p === 'bookmarks' ? [Bookmark, 'Bookmarks'] : p === 'queue' ? [ListMusic, 'This folder'] : [MicVocal, 'Lyrics']
-              return (
-                <button key={p} role="tab" aria-selected={panel === p} onClick={() => setPanel(p)} className={cx('flex items-center gap-1.5 rounded-mark px-3 py-1', panel === p ? 'bg-lift text-ink' : 'text-faint')}>
-                  <Icon className="h-4 w-4" /> {label}
-                </button>
-              )
-            })}
+          <div className="p-2">
+            <Choice
+              tabs
+              label="Beside the player"
+              value={panel}
+              onChange={setPanel}
+              options={panels.map((p) => {
+                const [Icon, label] = p === 'chapters' ? [ListOrdered, 'Chapters'] : p === 'bookmarks' ? [Bookmark, 'Bookmarks'] : p === 'queue' ? [ListMusic, 'This folder'] : [MicVocal, 'Lyrics']
+                return [p, label, <Icon className="h-4 w-4" />] as const
+              })}
+            />
           </div>
           {panel === 'chapters' ? (
             <ChapterList chapters={chapters} time={time} onSeek={seek} className="flex-1" />

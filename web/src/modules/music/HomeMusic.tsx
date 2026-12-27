@@ -19,7 +19,7 @@ function Row({ title, type }: { title: string; type: string }) {
   return (
     <section className="mb-6 min-w-0 xl:flex-1" aria-label={title}>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-read font-medium tracking-wide text-faint uppercase">{title}</h2>
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
         <Link to={`/music?sort=${type}`} className="text-read text-accent hover:underline">
           All music
         </Link>

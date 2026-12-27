@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { api, type OfficeDoc, type OfficeRun } from '../api'
 import { Button, Spinner, cx, errorText } from './ui'
+import Choice from './Choice'
 
 // A readable view of an Office document: text, headings, lists and tables
 // for documents; one table per sheet; slide text for presentations. Layout,
@@ -158,18 +159,8 @@ function Sheets({ doc }: { doc: OfficeDoc }) {
         {sheet.truncated && <p className="p-3 text-side text-warn">Only the first rows of this sheet are shown.</p>}
       </div>
       {sheets.length > 1 && (
-        <div role="tablist" className="flex gap-1 overflow-x-auto border-t border-lift bg-raised px-2 py-1">
-          {sheets.map((s, i) => (
-            <button
-              key={i}
-              role="tab"
-              aria-selected={i === at}
-              onClick={() => setAt(i)}
-              className={cx('rounded-mark px-3 py-1 text-read whitespace-nowrap', i === at ? 'bg-edge text-ink' : 'text-faint hover:bg-lift')}
-            >
-              {s.name || `Sheet ${i + 1}`}
-            </button>
-          ))}
+        <div className="bg-raised p-2">
+          <Choice small tabs label="Sheets" value={at} onChange={setAt} options={sheets.map((s, i) => [i, s.name || `Sheet ${i + 1}`] as const)} />
         </div>
       )}
     </div>

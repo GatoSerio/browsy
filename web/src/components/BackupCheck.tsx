@@ -65,7 +65,7 @@ export default function BackupCheck({ job }: { job: CopyJob }) {
             </span>
           )}
         </span>
-        <Button variant="ghost" className="-my-1 min-h-8 px-2 py-1 text-side" onClick={start} busy={starting} disabled={job.checking || job.running}>
+        <Button variant="ghost" small className="-my-1" onClick={start} busy={starting} disabled={job.checking || job.running}>
           Check now
         </Button>
       </div>

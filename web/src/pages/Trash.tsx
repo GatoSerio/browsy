@@ -5,7 +5,7 @@ import { api, type User } from '../api'
 import { formatBytes, formatDate, kindOf, parentOf } from '../lib/format'
 import FileIcon from '../components/FileIcon'
 import PageHeader from '../components/PageHeader'
-import { Button, IconButton, Waiting, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { Button, IconButton, Waiting, Tick, cx, errorText, useDialogs, useToast } from '../components/ui'
 
 // How long things stay in the trash, in days; 0 is until someone deletes them.
 const KEEP = [0, 7, 30, 90, 365]
@@ -134,7 +134,7 @@ export default function Trash({ me }: { me: User }) {
               <select
                 value={keep}
                 onChange={(e) => setKeep(Number(e.target.value))}
-                className="rounded-mark border border-edge bg-raised px-2 py-1 text-soft"
+                className="field"
               >
                 {[...new Set([...KEEP, keep])]
                   .sort((a, b) => a - b)
@@ -172,8 +172,10 @@ export default function Trash({ me }: { me: User }) {
               aria-checked={selected.has(t.id)}
               aria-label={`Select ${t.name}`}
               onClick={(e) => (e.stopPropagation(), toggle(t.id))}
-              className={cx('h-4 w-4 shrink-0 rounded-mark border', selected.has(t.id) ? 'border-accent bg-accent' : 'border-faint')}
-            />
+              className="-m-3 shrink-0 p-3"
+            >
+              <Tick on={selected.has(t.id)} />
+            </button>
             <FileIcon kind={kindOf(t.name, t.isDir)} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-read">{t.name}</p>

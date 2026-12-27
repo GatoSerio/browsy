@@ -112,7 +112,7 @@ export default function AccountLink() {
         </Field>
         {!invite && (info.data.passkeys ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">
-            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
+            <input type="checkbox" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
             <span>
               Also remove this account’s passkeys
               <span className="block text-side text-faint">Do this if a device with a passkey was lost or stolen. You can add a passkey again under Account.</span>

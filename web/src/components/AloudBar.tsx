@@ -4,7 +4,7 @@ import { cx } from './ui'
 
 const RATES = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 const btn = 'press rounded-full p-2 text-soft hover:bg-lift'
-const pick = 'min-h-9 min-w-0 rounded-mark border border-edge bg-ground px-1.5 text-side text-ink'
+const pick = 'field min-w-0 px-1.5'
 
 // What reads the book aloud, at the bottom of the page.
 export default function AloudBar({ aloud, language }: { aloud: Aloud; language?: string }) {

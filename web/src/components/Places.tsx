@@ -47,7 +47,7 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
     <>
       {shown.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Shared with me</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">Shared with me</div>
           {shown.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={placeUrl(f)} className={linkClass} title={sharedFrom(f)}>
               <Users className="h-4 w-4" />
@@ -58,7 +58,7 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
       )}
       {folders.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Favorites</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">Favorites</div>
           {folders.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={filesUrl(f.disk, f.path)} className={linkClass} title={[f.disk, f.path].filter(Boolean).join('/')}>
               <Star className="h-4 w-4 text-warn" />
@@ -163,7 +163,7 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
         {list
           .filter((f) => !f.hidden || showHidden)
           .map((f) => (
-            <li key={f.disk + '/' + f.path} className={cx('flex items-center rounded-card border border-lift bg-raised hover:border-faint', f.hidden && 'opacity-60')}>
+            <li key={f.disk + '/' + f.path} className={cx('flex items-center rounded-card bg-raised hover:bg-lift', f.hidden && 'opacity-60')}>
               <Link to={placeUrl(f)} className="flex min-w-0 flex-1 items-center gap-3 p-3">
                 {f.isDir ? <Users className="h-5 w-5 shrink-0 text-accent" /> : <FileIcon kind={kindOf(f.name, false)} className="h-5 w-5 shrink-0" />}
                 <span className="min-w-0 flex-1">
@@ -198,7 +198,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   return (
     <section className="mb-6">
       <div className="mb-3 flex items-center">
-        <h2 className="flex-1 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
+        <h2 className="flex-1 text-base font-semibold text-ink">{title}</h2>
         {action}
       </div>
       {children}
@@ -210,7 +210,7 @@ function PlaceRow({ item, sub, right, flat }: { item: PlaceItem; sub: string; ri
   return (
     <Link
       to={placeUrl(item)}
-      className={cx('flex items-center gap-3 p-3', flat ? 'hover:bg-lift/60' : 'rounded-card border border-lift bg-raised hover:border-faint')}
+      className={cx('flex items-center gap-3 p-3', flat ? 'hover:bg-lift/60' : 'rounded-card bg-raised hover:bg-lift')}
     >
       <FileIcon kind={kindOf(item.name, item.isDir)} className="h-6 w-6" />
       <span className="min-w-0 flex-1">

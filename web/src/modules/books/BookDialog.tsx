@@ -15,6 +15,7 @@ import { StarPicker } from './Stars'
 import Listen from './Listen'
 import { KindleHelp } from './ReadersDialog'
 import { usePlace } from './usePlace'
+import { Chip, chip } from '../../components/Choice'
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const FORMAT_LABEL = { epub: 'E-book (EPUB)', azw3: 'E-book (AZW3)', mobi: 'E-book (MOBI)', cbz: 'Comic (CBZ)', cbr: 'Comic (CBR)', pdf: 'PDF', m4b: 'Audiobook', mp3: 'Audiobook (MP3)' }
@@ -114,7 +115,7 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
             </div>
             <ul className="space-y-2">
               {b.files.map((f) => (
-                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-control border border-lift py-1.5 pr-1.5 pl-3">
+                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-control bg-lift/50 py-1.5 pr-1.5 pl-3">
                   <div className="min-w-0 flex-1">
                     <p>
                       {FORMAT_LABEL[f.format]} <span className="text-faint">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
@@ -143,13 +144,9 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
             <div className="flex flex-wrap items-center gap-2">
               <StarPicker value={b.stars ?? 0} onChange={(stars) => mark(() => booksApi.setMine(b.id, { stars }))} />
               {!b.files.some((f) => started(f) || f.place?.finished) && (
-                <button
-                  aria-pressed={!!b.want}
-                  onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}
-                  className={cx('inline-flex min-h-10 items-center gap-2 rounded-control border px-3', b.want ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-                >
+                <Chip on={!!b.want} onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}>
                   <Bookmark className={cx('h-4 w-4', b.want && 'fill-current')} /> To read
-                </button>
+                </Chip>
               )}
               {!b.files.every((f) => f.place?.finished) && <Button onClick={() => mark(() => booksApi.finish(b.id))}>Mark as finished</Button>}
               {b.files.some((f) => f.place && (f.place.finished || f.place.progress > 0)) && (
@@ -201,24 +198,23 @@ function OnShelves({ book }: { book: BookDetail }) {
   const admin = useQuery<User>({ queryKey: ['me'], queryFn: api.me }).data?.role === 'admin'
   // Others see where it is; only admins put it there.
   const shared = shelves.data?.filter((s) => s.shared && (admin || book.shelves.includes(s.id))) ?? []
-  const chip = (s: Counted) => {
+  const shelf = (s: Counted) => {
     const on = book.shelves.includes(s.id)
-    const look = cx('min-h-9 rounded-control border px-3', on ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')
     return s.shared && !admin ? (
-      <span key={s.id} className={cx(look, 'inline-flex items-center')}>
+      <span key={s.id} className={chip(on)}>
         {s.name}
       </span>
     ) : (
-      <button key={s.id} aria-pressed={on} disabled={busy} onClick={() => run(() => booksApi.shelve(s.id, book.id, !on))} className={look}>
+      <Chip key={s.id} on={on} disabled={busy} onClick={() => run(() => booksApi.shelve(s.id, book.id, !on))}>
         {s.name}
-      </button>
+      </Chip>
     )
   }
   return (
     <div className="space-y-2">
       <div role="group" aria-label="My shelves" className="flex flex-wrap items-center gap-2">
         <span className="text-faint">My shelves</span>
-        {shelves.data?.filter((s) => !s.shared).map(chip)}
+        {shelves.data?.filter((s) => !s.shared).map(shelf)}
         <IconButton
           label="New shelf with this book"
           disabled={busy}
@@ -233,7 +229,7 @@ function OnShelves({ book }: { book: BookDetail }) {
       {shared.length > 0 && (
         <div role="group" aria-label="Shelves for everyone" className="flex flex-wrap items-center gap-2">
           <span className="text-faint">For everyone</span>
-          {shared.map(chip)}
+          {shared.map(shelf)}
         </div>
       )}
     </div>
@@ -362,7 +358,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
               }}
             />
           ) : (
-            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-control border border-lift px-3 py-2.5 text-read break-words whitespace-pre-line', p && !same ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
+            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-control bg-lift/50 px-3 py-2.5 text-read break-words whitespace-pre-line', p && !same ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
           )}
         </div>
       </div>
@@ -387,7 +383,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
       <Input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} {...props} />
     </Field>
   )
-  const area = 'w-full rounded-control border border-edge bg-ground px-3 py-2 text-base text-ink outline-none focus:border-accent sm:text-read'
+  const area = 'field w-full'
   const cover = (
     <div className="flex items-end gap-3">
       <div className="w-28 shrink-0 lg:w-40">
@@ -431,7 +427,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
           )}
         </div>
         {offer && (
-          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control border border-edge p-3">
+          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control bg-lift/50 p-3">
             <p role="status" className="mr-auto text-read">
               Beside what {offer.found.source} has. Take what you want, then save.
             </p>

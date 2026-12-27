@@ -12,6 +12,7 @@ import PathPicker from '../components/PathPicker'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import { compareUrl, fmtSide } from '../lib/urls'
+import Choice from '../components/Choice'
 
 // Sides travel in the URL as "disk:path" (see compareUrl).
 const parseSide = (v: string | null): Side | null => {
@@ -39,17 +40,7 @@ export default function Compare() {
     <div>
       <PageHeader title="Compare" />
       <div className="mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6">
-        <div className="flex gap-2">
-          {(['dir', 'file'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setParams({ type: t }, { replace: true })}
-              className={cx('rounded-full border px-3 py-1.5 text-read', type === t ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-            >
-              {t === 'dir' ? 'Two folders' : 'Two files'}
-            </button>
-          ))}
-        </div>
+        <Choice tabs label="What to compare" value={type} onChange={(t) => setParams({ type: t }, { replace: true })} options={[['dir', 'Two folders'], ['file', 'Two files']]} />
         <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <Slot name="A" side={a} type={type} onPick={() => setPicking('a')} />
           <button
@@ -84,7 +75,7 @@ export default function Compare() {
 function Slot({ name, side, type, onPick }: { name: string; side: Side | null; type: 'dir' | 'file'; onPick: () => void }) {
   const Icon = type === 'dir' ? Folder : FileIcon
   return (
-    <button onClick={onPick} className="flex min-w-0 items-center gap-3 rounded-card bg-raised p-3 text-left hover:border-faint">
+    <button onClick={onPick} className="flex min-w-0 items-center gap-3 rounded-card bg-raised p-3 text-left hover:bg-lift">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lift text-read font-semibold">{name}</span>
       <Icon className="h-5 w-5 shrink-0 text-faint" />
       <span className={cx('min-w-0 flex-1 truncate', !side && 'text-faint')} title={side ? label(side) : undefined}>
@@ -347,13 +338,7 @@ function ImageCompare({ a, b, nameA, nameB }: { a: Side; b: Side; nameA: string;
   const src = (s: Side, name: string) => (browserImage(name) ? rawUrl(s.disk, s.path) : thumbUrl(s.disk, s.path, 1600))
   return (
     <section className="space-y-2">
-      <div className="flex gap-2">
-        {(['side', 'slider'] as const).map((m) => (
-          <button key={m} onClick={() => setMode(m)} className={cx('rounded-full border px-3 py-1 text-read', mode === m ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}>
-            {m === 'side' ? 'Side by side' : 'Slider'}
-          </button>
-        ))}
-      </div>
+      <Choice tabs label="How to show them" value={mode} onChange={setMode} options={[['side', 'Side by side'], ['slider', 'Slider']]} />
       {mode === 'side' ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {([['A', a, nameA], ['B', b, nameB]] as const).map(([n, s, name]) => (

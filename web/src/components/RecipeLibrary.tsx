@@ -7,7 +7,8 @@ import { api, rawUrl, thumbUrl, type Entry } from '../api'
 import { allTokens, formatMinutes, isCook, metaList, metaString, parseRecipe, servingsOf, times, titleFrom } from '../lib/cooklang'
 import { fold } from '../lib/fold'
 import { joinRelative } from '../lib/format'
-import { Button, Field, Input, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { Button, Field, Input, Modal, Spinner, errorText, useToast } from './ui'
+import { Chip } from './Choice'
 
 // The recipes in a folder and the folders inside it, as cards with their
 // photo, time and tags, found by name, tag or ingredient.
@@ -174,7 +175,7 @@ export default function RecipeLibrary(props: {
             onChange={(e) => setText(e.target.value)}
             placeholder="Find by name, tag or ingredient…"
             aria-label="Find recipes"
-            className="h-10 w-full rounded-control border border-edge bg-raised pr-3 pl-9 text-base outline-none focus:border-accent sm:text-read"
+            className="field w-full pr-3 pl-9"
           />
         </label>
         {(planFile || props.canWrite) && (
@@ -196,14 +197,9 @@ export default function RecipeLibrary(props: {
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Tags">
           {tags.map(([k, v]) => (
-            <button
-              key={k}
-              aria-pressed={tag === k}
-              onClick={() => setTag(tag === k ? null : k)}
-              className={cx('rounded-full px-2.5 py-0.5 text-side', tag === k ? 'bg-main text-white' : 'bg-lift text-soft hover:bg-edge')}
-            >
-              {v.label} <span className="opacity-60">{v.count}</span>
-            </button>
+            <Chip key={k} on={tag === k} onClick={() => setTag(tag === k ? null : k)}>
+              {v.label} <span className="text-side text-faint">{v.count}</span>
+            </Chip>
           ))}
         </div>
       )}
@@ -226,7 +222,7 @@ export default function RecipeLibrary(props: {
       <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
         {shown.map((c) => (
           <li key={`${c.dir}/${c.name}`}>
-            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-card bg-raised text-left hover:border-faint">
+            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-card bg-raised text-left hover:bg-lift">
               <div className="flex aspect-[4/3] items-center justify-center bg-lift">
                 {c.photo ? (
                   <img src={thumbUrl(disk, join(path, c.photo))} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -300,7 +296,7 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
           <Input autoFocus type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
         </Field>
         <label className="flex items-center gap-2 text-read">
-          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} className="accent-accent" />
+          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)}  />
           Save its photo too
         </label>
         {error && (

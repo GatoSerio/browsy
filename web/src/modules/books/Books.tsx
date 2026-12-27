@@ -508,7 +508,7 @@ function Sources() {
         {list.data.map((s) => (
           <li key={s.id} className="space-y-2 py-3">
             <label className="flex min-h-9 items-center gap-3 font-medium text-soft">
-              <input type="checkbox" className="h-4 w-4 accent-accent" checked={s.on} disabled={busy} onChange={(e) => set(s.id, { on: e.target.checked })} />
+              <input type="checkbox" checked={s.on} disabled={busy} onChange={(e) => set(s.id, { on: e.target.checked })} />
               {s.name}
             </label>
             <p className="text-side">{SOURCE_NOTES[s.id]}</p>
@@ -516,7 +516,7 @@ function Sources() {
               <label className="flex items-center gap-2">
                 Shop
                 {s.regions ? (
-                  <select className="min-h-9 rounded-control border border-edge bg-ground px-2" value={s.region} disabled={busy} onChange={(e) => set(s.id, { region: e.target.value })}>
+                  <select className="field" value={s.region} disabled={busy} onChange={(e) => set(s.id, { region: e.target.value })}>
                     {s.regions.map((r) => (
                       <option key={r} value={r}>
                         {s.name.toLowerCase()}.{r}

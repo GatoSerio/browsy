@@ -5,6 +5,7 @@ import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from 
 import { formatBytes, hours } from '../../lib/format'
 import { booksApi, isAudio, type Book, type DoubleFile, type Doubles as Group } from './api'
 import { Cover } from './Cover'
+import Choice from '../../components/Choice'
 
 const WHY = {
   identical: 'The same file more than once',
@@ -110,7 +111,7 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
           const name = idOf(g)
           const off = !!busy || reading
           return (
-            <li key={name} className="rounded-card border border-lift p-3 sm:p-4" aria-label={g.files[0].title}>
+            <li key={name} className="rounded-card bg-raised p-3 sm:p-4" aria-label={g.files[0].title}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <h2 className="min-w-48 flex-1 text-read font-medium">{g.join && g.why !== 'isbn' ? 'An e-book and an audiobook that may be one book' : WHY[g.why]}</h2>
                 {booksOf(g).length > 1 && (
@@ -165,7 +166,7 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
     ['Length', (x) => (x.duration ? hours(x.duration) : undefined)],
   ]
   return (
-    <li className={cx('flex min-w-0 flex-col gap-3 rounded-control border p-3', goes ? 'border-bad/40 bg-bad-wash' : 'border-edge')}>
+    <li className={cx('flex min-w-0 flex-col gap-3 rounded-control p-3', goes ? 'bg-bad-wash/60' : 'bg-lift/50')}>
       <div className="flex min-w-0 flex-1 gap-3">
         <div className={cx('w-20 shrink-0', goes && 'opacity-50')}>
           <Cover book={book} />
@@ -198,14 +199,7 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
         (f.locked ? (
           <p className="text-side text-faint">You can’t change this file: it stays.</p>
         ) : (
-          <div role="group" aria-label={`${f.disk}/${f.path}`} className="grid grid-cols-2 rounded-control border border-edge p-0.5 text-read">
-            <button aria-pressed={!goes} disabled={off} onClick={() => goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-mark', !goes ? 'bg-edge text-ink' : 'text-faint hover:text-ink')}>
-              <Check className="h-4 w-4" /> Keep
-            </button>
-            <button aria-pressed={goes} disabled={off} onClick={() => !goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-mark', goes ? 'bg-bad-wash text-bad' : 'text-faint hover:text-ink')}>
-              <Trash2 className="h-4 w-4" /> Trash
-            </button>
-          </div>
+          <Choice fill label={`${f.disk}/${f.path}`} value={goes} disabled={off} onChange={onFlip} options={[[false, 'Keep', <Check className="h-4 w-4" />], [true, 'Trash', <Trash2 className="h-4 w-4" />]]} />
         ))}
     </li>
   )

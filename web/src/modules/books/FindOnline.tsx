@@ -40,7 +40,7 @@ export default function FindOnline({ book, start, onChoose }: { book: BookDetail
   )
 
   return (
-    <section aria-label="Find online" className="space-y-3 rounded-control border border-edge p-3">
+    <section aria-label="Find online" className="space-y-3 rounded-control bg-lift/50 p-3">
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {input('title', 'Title to find')}
         {input('author', 'Author to find')}
@@ -78,7 +78,7 @@ export default function FindOnline({ book, start, onChoose }: { book: BookDetail
                 <p className="text-side text-faint">{[f.year, f.publisher, f.language, f.isbn, f.series && `${f.series}${f.seriesIndex ? ` ${f.seriesIndex}` : ''}`].filter(Boolean).join(' · ')}</p>
                 {f.description && <p className="mt-1 line-clamp-2 text-side text-faint">{f.description}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Button type="button" className="min-h-9 py-1" busy={using === i} disabled={using >= 0} onClick={() => use(f, i)}>
+                  <Button type="button" small busy={using === i} disabled={using >= 0} onClick={() => use(f, i)}>
                     Compare
                   </Button>
                   <span className="text-side text-faint">{f.source}</span>

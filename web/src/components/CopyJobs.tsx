@@ -6,6 +6,7 @@ import { formatBytes, formatDate } from '../lib/format'
 import PathPicker from './PathPicker'
 import BackupCheck from './BackupCheck'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { Cards, Chip } from './Choice'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const where = (disk: string, p: string) => (p ? `${disk}/${p}` : disk)
@@ -33,7 +34,7 @@ export default function CopyJobs() {
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-3 xl:[column-span:all]">
-        <p className="min-w-0 flex-1 text-read text-faint">
+        <p className="min-w-60 flex-1 text-read text-faint">
           Keep a folder copied to another disk, at the times you choose. Only new and changed files are copied. Nothing is lost on the copy: older versions, and files a
           mirror removes, go to that disk’s trash. Every week each copy is also checked against the original (with alert email set up, you get a report).
         </p>
@@ -154,7 +155,7 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
   }
 
   const pathButton = (side: 'src' | 'dst', disk: string, path: string) => (
-    <button type="button" onClick={() => setPicking(side)} className="w-full rounded-control border border-edge px-3 py-2 text-left text-read hover:border-faint">
+    <button type="button" onClick={() => setPicking(side)} className="field w-full text-left">
       {disk ? <span className="break-all">{where(disk, path)}</span> : <span className="text-faint">Choose a folder…</span>}
     </button>
   )
@@ -175,26 +176,15 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
             {pathButton('dst', f.dstDisk, f.dstPath)}
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Mode">
-          {(
-            [
-              ['copy', 'Copy', 'Adds new files and updates changed ones. Files deleted from the original stay in the copy.'],
-              ['mirror', 'Mirror', 'Also removes from the copy what was deleted from the original (into that disk’s trash).'],
-            ] as const
-          ).map(([m, label, hint]) => (
-            <button
-              type="button"
-              key={m}
-              role="radio"
-              aria-checked={f.mode === m}
-              onClick={() => set({ mode: m })}
-              className={cx('rounded-control border p-3 text-left', f.mode === m ? 'border-accent bg-wash' : 'border-edge hover:border-faint')}
-            >
-              <div className="font-medium">{label}</div>
-              <div className="text-side text-faint">{hint}</div>
-            </button>
-          ))}
-        </div>
+        <Cards
+          label="Mode"
+          value={f.mode}
+          onChange={(mode) => set({ mode })}
+          options={[
+            ['copy', 'Copy', 'Adds new files and updates changed ones. Files deleted from the original stay in the copy.'],
+            ['mirror', 'Mirror', 'Also removes from the copy what was deleted from the original (into that disk’s trash).'],
+          ]}
+        />
         <div className="flex flex-wrap items-end gap-4">
           <Field label="At">
             <Input
@@ -209,23 +199,17 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
           </Field>
           <div>
             <span className="mb-1 block text-read text-faint">On</span>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {DAYS.map((d, i) => (
-                <button
-                  type="button"
-                  key={d}
-                  aria-pressed={!!(f.days & (1 << i))}
-                  onClick={() => set({ days: f.days ^ (1 << i) })}
-                  className={cx('h-9 w-10 rounded-control border text-side', f.days & (1 << i) ? 'border-accent bg-wash text-ink' : 'border-edge text-faint')}
-                >
+                <Chip key={d} on={!!(f.days & (1 << i))} onClick={() => set({ days: f.days ^ (1 << i) })}>
                   {d}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
         </div>
         <label className="flex items-start gap-2 text-read">
-          <input type="checkbox" checked={f.verify} onChange={(e) => set({ verify: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent" />
+          <input type="checkbox" checked={f.verify} onChange={(e) => set({ verify: e.target.checked })}  />
           <span>
             Check every copied file by reading it back
             <span className="block text-side text-faint">Safer on old or failing disks; copying takes about twice as long.</span>
@@ -233,7 +217,7 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
         </label>
         {job && (
           <label className="flex items-center gap-2 text-read">
-            <input type="checkbox" checked={f.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="h-4 w-4 accent-accent" />
+            <input type="checkbox" checked={f.enabled} onChange={(e) => set({ enabled: e.target.checked })}  />
             Run on schedule (untick to pause)
           </label>
         )}

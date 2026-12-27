@@ -8,7 +8,8 @@ import { dayLabel, spanLabel, timeLabel } from '../lib/photos'
 import FileIcon from './FileIcon'
 import PhotoMap from './PhotoMap'
 import Preview from './Preview'
-import { Spinner, cx, errorText } from './ui'
+import { Spinner, errorText } from './ui'
+import Choice from './Choice'
 
 // The photos in a folder and the folders inside it: by date taken, grouped
 // into events and days, or on a map.
@@ -50,25 +51,21 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
   if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
 
-  const tab = (m: Mode, label: string, Icon: typeof MapIcon, n?: number) => (
-    <button
-      role="tab"
-      aria-selected={mode === m}
-      onClick={() => setMode(m)}
-      className={cx('flex items-center gap-1.5 rounded-mark px-3 py-1.5 text-read', mode === m ? 'bg-lift text-ink' : 'text-faint hover:text-soft')}
-    >
-      <Icon className="h-4 w-4" /> {label}
-      {n !== undefined && <span className="text-side text-faint tabular-nums">{n.toLocaleString()}</span>}
-    </button>
-  )
+  const n = (many: number) => <span className="text-side text-faint tabular-nums">{many.toLocaleString()}</span>
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-2 pb-1">
-        <div className="flex gap-1" role="tablist" aria-label="Show photos">
-          {tab('timeline', 'Timeline', CalendarDays, photos.length)}
-          {tab('map', 'Map', MapIcon, placed.length)}
-        </div>
+        <Choice
+          tabs
+          label="Show photos"
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['timeline', <>Timeline {n(photos.length)}</>, <CalendarDays className="h-4 w-4" />],
+            ['map', <>Map {n(placed.length)}</>, <MapIcon className="h-4 w-4" />],
+          ]}
+        />
         <p className="text-side text-faint">
           {data.pending > 0 ? (
             <span className="inline-flex items-center gap-1.5">

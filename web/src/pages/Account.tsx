@@ -42,7 +42,7 @@ export default function Account({ user }: { user: User }) {
           <ProfileSection user={user} />
           <ThemeSection />
           <WhatsNewLink />
-          <Link to="/about" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+          <Link to="/about" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift">
             <Info className="h-5 w-5 text-accent" />
             <span className="min-w-0 flex-1">
               <span className="block">About Browsy</span>
@@ -51,14 +51,14 @@ export default function Account({ user }: { user: User }) {
             <ChevronRight className="h-5 w-5 text-faint" />
           </Link>
           {user.role === 'admin' && (
-            <Link to="/admin" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint md:hidden">
+            <Link to="/admin" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift md:hidden">
               <Shield className="h-5 w-5 text-warn" />
               <span className="flex-1">Admin: users, access, indexing, activity log</span>
               <ChevronRight className="h-5 w-5 text-faint" />
             </Link>
           )}
           {user.clients !== 'apps' || user.role === 'admin' ? (
-            <Link to="/shares" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+            <Link to="/shares" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift">
               <Link2 className="h-5 w-5 text-accent" />
               <span className="flex-1">Shares: links and what you shared with people</span>
               <ChevronRight className="h-5 w-5 text-faint" />
@@ -173,8 +173,8 @@ function ShowHomesSection({ user }: { user: User }) {
       <label className="flex items-start gap-3 text-read">
         <input
           type="checkbox"
-          className="mt-0.5 h-4 w-4"
-          checked={user.showHomes}
+          
+         checked={user.showHomes}
           disabled={busy}
           onChange={async (e) => {
             setBusy(true)
@@ -214,7 +214,7 @@ function ThemeSection() {
               setTheme(t.id)
               set(t.id)
             }}
-            className={`flex flex-col gap-2 rounded-control border p-2 text-left text-read ${theme === t.id ? 'border-accent ring-1 ring-accent' : 'border-edge hover:border-faint'}`}
+            className={`flex flex-col gap-2 rounded-control border p-2 text-left text-read ${theme === t.id ? 'border-accent ring-1 ring-accent' : 'border-edge hover:bg-lift'}`}
           >
             <span className="flex h-10 overflow-hidden rounded-mark border border-white/10" style={{ background: t.swatch[0] }} aria-hidden>
               <span className="m-1.5 flex-1 rounded-mark" style={{ background: t.swatch[1] }} />
@@ -275,7 +275,7 @@ function PasswordForm() {
         </Field>
         {(keys.data?.length ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">
-            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
+            <input type="checkbox" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
             <span>
               Also remove my passkeys
               <span className="block text-side text-faint">Do this if a device with a passkey was lost or stolen.</span>
@@ -568,7 +568,7 @@ function DriveSection() {
         </p>
       </details>
       {created && (
-        <div className="mb-3 rounded-control border border-good/40 bg-good-wash p-3">
+        <div className="mb-3 rounded-control bg-good-wash p-3">
           <p className="mb-2 text-read">
             App password for <b>{created.name}</b>. Copy it now: it will not be shown again.
           </p>
@@ -649,7 +649,7 @@ function WhatsNewLink() {
   const server = useQuery({ queryKey: ['version'], queryFn: api.version, staleTime: 60_000 })
   const fresh = useUnseen().length > 0
   return (
-    <Link to="/whats-new" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+    <Link to="/whats-new" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift">
       <Sparkles className="h-5 w-5 text-accent" />
       <span className="min-w-0 flex-1">
         <span className="block">What’s new</span>

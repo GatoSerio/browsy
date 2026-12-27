@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import { EmailOption, useLinkEmail } from './LinkEmail'
 import { expiryText, shareUseText } from '../lib/links'
 import { Button, Field, Input, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { Chips } from './Choice'
 
 // The server's public address for links (BROWSY_SHARE_URL) when it has one,
 // else the address this page is open on.
@@ -109,7 +110,7 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
               {created.hasPassword ? ' after entering the password' : ''}. {expiryText(created.expiresAt)}.
             </p>
             {privateOnly(created) && (
-              <p className="rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">
+              <p className="rounded-control bg-warn-wash p-3 text-read text-warn">
                 This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To share with anyone, ask an
                 admin to set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
               </p>
@@ -131,26 +132,11 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
               Make a link for people without a Browsy account. They need to reach Browsy, so the link only works for people outside your network if
               Browsy is published on the internet (a Cloudflare Tunnel, Tailscale Funnel or a reverse proxy).
             </p>
-            <fieldset>
-              <legend className="mb-1.5 text-read text-soft">Link works for</legend>
-              <div className="flex flex-wrap gap-2">
-                {expiry.map(([d, label]) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={days === d}
-                    onClick={() => setDays(d)}
-                    className={cx('rounded-full border px-3 py-1.5 text-read', days === d ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <Chips title="Link works for" label="Link works for" value={days} onChange={setDays} options={expiry} />
             {maxDays > 0 && <p className="-mt-2 text-side text-faint">Your links can last at most {maxDays} days.</p>}
             {editable && (
               <label className="flex items-start gap-2 text-read">
-                <input type="checkbox" className="mt-1" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} />
+                <input type="checkbox" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} />
                 <span>
                   Let them edit it
                   <span className="block text-side text-faint">They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.</span>
@@ -300,7 +286,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
                 value={s.access}
                 disabled={busy || off}
                 onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')}
-                className="rounded-control border border-edge bg-raised px-2 py-1 text-read"
+                className="field"
               >
                 <option value="read">{ACCESS_LABEL.read}</option>
                 {(canWrite || s.access === 'write') && <option value="write">{ACCESS_LABEL.write}</option>}
@@ -328,7 +314,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
             aria-label="Person or group"
             value={who}
             onChange={(e) => setWho(e.target.value)}
-            className="min-w-0 flex-1 rounded-control border border-edge bg-raised px-2 py-2 text-read"
+            className="field min-w-0 flex-1"
           >
             <option value="">Choose a person or group…</option>
             {(people.data?.users ?? []).some((p) => !taken.has(`u${p.id}`)) && (
@@ -350,7 +336,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
               </optgroup>
             )}
           </select>
-          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="rounded-control border border-edge bg-raised px-2 py-2 text-read">
+          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="field">
             <option value="read">{ACCESS_LABEL.read}</option>
             {canWrite && <option value="write">{ACCESS_LABEL.write}</option>}
           </select>

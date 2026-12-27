@@ -19,6 +19,7 @@ import { Failed, tool, useFileBytes, useReaderKeys } from './readerParts'
 import ReaderSettings from './ReaderSettings'
 import WordPanel from './WordPanel'
 import { IconButton, Spinner, cx } from './ui'
+import Choice from './Choice'
 
 export function EpubReader({ url, size, place, bars }: { url: string; size: number; place?: PlaceKeeper; bars?: Bars }) {
   const { data, error } = useFileBytes(url, size)
@@ -676,12 +677,8 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
         {side && (
           <nav aria-label={side === 'contents' ? 'Contents' : side === 'find' ? 'Search' : 'Bookmarks'} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-lift bg-ground text-read shadow-xl lg:static lg:shadow-none">
             {tabs.length > 1 && (
-              <div className="flex gap-1 border-b border-lift p-1" role="tablist">
-                {tabs.map((t) => (
-                  <button key={t} role="tab" aria-selected={side === t} onClick={() => setSide(t)} className={cx('min-h-8 flex-auto rounded-mark px-2 whitespace-nowrap', side === t ? 'bg-lift text-ink' : 'text-faint')}>
-                    {t === 'contents' ? 'Contents' : t === 'find' ? 'Search' : `Bookmarks${bookmarks.marks.length ? ` (${bookmarks.marks.length})` : ''}`}
-                  </button>
-                ))}
+              <div className="p-2">
+                <Choice small fill tabs label="Beside the book" value={side} onChange={setSide} options={tabs.map((t) => [t, t === 'contents' ? 'Contents' : t === 'find' ? 'Search' : `Bookmarks${bookmarks.marks.length ? ` (${bookmarks.marks.length})` : ''}`] as const)} />
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -842,7 +839,7 @@ function LitPanel({ mark, onColour, onNote, onRemove, onClose }: { mark: Mark; o
           <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
-      <textarea aria-label="Note" placeholder="Write a note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-mark border border-edge bg-ground p-2 text-base text-ink sm:text-read" />
+      <textarea aria-label="Note" placeholder="Write a note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="field w-full" />
       <div className="flex justify-end gap-2">
         <button className="min-h-9 rounded-mark px-3 text-soft hover:bg-lift" onClick={onClose}>
           Close

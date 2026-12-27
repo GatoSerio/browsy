@@ -90,7 +90,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-ground text-read">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-lift px-3 py-1.5 text-side text-faint">
-        <label className="flex items-center gap-1.5 rounded-mark border border-edge bg-raised px-2 py-1 focus-within:border-accent">
+        <label className="field flex items-center gap-1.5 focus-within:border-accent">
           <Search className="h-3.5 w-3.5" />
           <input
             value={filter}

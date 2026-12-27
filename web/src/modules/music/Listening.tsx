@@ -9,6 +9,7 @@ import { Empty } from '../../components/Listing'
 import { artistLink, coverUrl, lasts, musicApi, trackOf, type Listening as State, type Song } from './api'
 import { Section, playSongs, useRun } from './parts'
 import YearPage from './Year'
+import { chip } from '../../components/Choice'
 
 const DAYS = [
   [7, 'Last 7 days'],
@@ -145,7 +146,7 @@ export default function Listening() {
                 <ul className="my-3 flex flex-wrap gap-2">
                   {most.data.artists.map((a) => (
                     <li key={a.id} className="max-w-full">
-                      <Link to={artistLink(a.id)} className="flex min-h-10 items-center gap-2 rounded-full border border-edge px-3 text-read hover:bg-lift">
+                      <Link to={artistLink(a.id)} className={chip(false)}>
                         <span className="min-w-0 truncate">{a.name}</span>
                         <span className="text-side text-faint" title={times(a.plays)}>
                           {a.plays.toLocaleString()}
@@ -216,7 +217,7 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
     <Modal title="Sharing and ListenBrainz" onClose={onClose}>
       <div className="two space-y-6 text-read">
         <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" checked={s.shown} onChange={(e) => {
+          <input type="checkbox" checked={s.shown} onChange={(e) => {
               const shown = e.target.checked
               qc.setQueryData(key, { ...s, shown })
               run(() => musicApi.showListening(shown).catch((x) => (qc.setQueryData(key, s), Promise.reject(x))))

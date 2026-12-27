@@ -75,7 +75,7 @@ export default function ConnectClient({ user }: { user: User }) {
         Server: <span className="text-soft">{d.server}</span>
       </p>
       {!d.sameAddress || d.outside ? (
-        <div className="flex gap-2 rounded-control border border-bad/40 bg-bad-wash p-3 text-read text-bad">
+        <div className="flex gap-2 rounded-control bg-bad-wash p-3 text-read text-bad">
           <TriangleAlert className="h-5 w-5 shrink-0" />
           <div>
             <b>Be careful.</b>{' '}

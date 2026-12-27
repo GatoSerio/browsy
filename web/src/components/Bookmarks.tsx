@@ -119,7 +119,7 @@ function Row({ mark, where, bookmarks, onGo }: { mark: Mark; where: string; book
             if (await bookmarks.change(mark.id, { note: text.trim() })) setText(null)
           }}
         >
-          <textarea autoFocus aria-label="Note" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-mark border border-edge bg-raised p-2 text-ink" />
+          <textarea autoFocus aria-label="Note" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="field w-full" />
           <div className="flex items-center justify-between">
             <button className="rounded-mark bg-main px-3 py-1 text-white">Save note</button>
             {mark.colour && <Colours value={mark.colour} onPick={(colour) => bookmarks.change(mark.id, { colour })} />}

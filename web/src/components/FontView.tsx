@@ -194,7 +194,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
           </dl>
         </header>
         <section>
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Sample text" placeholder="Type to try the font" className="w-full rounded-control border border-edge bg-raised px-3 py-2 text-read" />
+          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Sample text" placeholder="Type to try the font" className="field w-full" />
           <div className="mt-4 space-y-3">
             {SIZES.map((s) => (
               <div key={s} className="flex items-baseline gap-3 overflow-hidden">

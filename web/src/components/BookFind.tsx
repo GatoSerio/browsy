@@ -21,7 +21,7 @@ export default function BookFind({ text, onText, found, at, where, onGo }: { tex
           placeholder="Search this book"
           value={text}
           onChange={(e) => onText(e.target.value)}
-          className="h-10 w-full rounded-control border border-edge bg-ground pr-2 pl-9 text-base text-ink outline-none focus:border-accent sm:text-read"
+          className="field w-full pr-2 pl-9"
         />
       </label>
       {found && (

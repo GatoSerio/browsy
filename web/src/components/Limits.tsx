@@ -3,6 +3,7 @@ import type { Effective, LimitKey, Limits, LimitsUpdate } from '../api'
 import { formatBytes } from '../lib/format'
 import { QuotaInput } from './Space'
 import { Button, Modal, cx, errorText, useToast } from './ui'
+import Choice from './Choice'
 
 // Limits on a person or, as defaults for its members, on a group.
 // A person's own value wins; otherwise the most generous of their groups'
@@ -147,10 +148,10 @@ function SpeedInput({ value, onChange }: { value: number; onChange: (v: number) 
         placeholder="No limit"
         value={text}
         onChange={(e) => update(e.target.value, unit)}
-        className="w-28 rounded-control border border-edge bg-ground px-3 py-2 text-read outline-none focus:border-accent"
+        className="field w-28"
         aria-label="Speed"
       />
-      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="rounded-control border border-edge bg-ground px-2 py-2 text-read" aria-label="Unit">
+      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="field" aria-label="Unit">
         {SPEEDS.map(([l, u]) => (
           <option key={l} value={u}>
             {l}
@@ -176,7 +177,7 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
             placeholder="No limit"
             value={(value as number) || ''}
             onChange={(e) => onChange(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))}
-            className="w-24 rounded-control border border-edge bg-ground px-3 py-2 text-read outline-none focus:border-accent"
+            className="field w-24"
             aria-label="Days"
           />
           <span className="text-read text-faint">days</span>
@@ -184,25 +185,8 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
       )
     case 'allow':
     case 'require': {
-      const opts = kind === 'allow' ? (['Allowed', 'Not allowed'] as const) : (['Required', 'Not required'] as const)
-      return (
-        <div className="flex rounded-control border border-edge text-side">
-          {opts.map((o, i) => {
-            const v = i === 0
-            return (
-              <button
-                key={o}
-                type="button"
-                aria-pressed={value === v}
-                onClick={() => onChange(v)}
-                className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', value === v ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
-              >
-                {o}
-              </button>
-            )
-          })}
-        </div>
-      )
+      const [yes, no] = kind === 'allow' ? ['Allowed', 'Not allowed'] : ['Required', 'Not required']
+      return <Choice small label="Allowed or not" value={value as boolean | undefined} onChange={onChange} options={[[true, yes], [false, no]]} />
     }
   }
 }

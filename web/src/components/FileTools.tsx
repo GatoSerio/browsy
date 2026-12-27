@@ -5,8 +5,9 @@ import { api, rawUrl, versionUrl, type FileVersion } from '../api'
 import { diffLines } from '../lib/diff'
 import TextDiffView from './TextDiffView'
 import { formatBytes, formatDate, joinPath, kindLabel, kindOf } from '../lib/format'
-import { Button, Field, IconButton, Input, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { Button, Field, IconButton, Input, Modal, Spinner, errorText, useDialogs, useToast } from './ui'
 import { CopyButton } from './ShareDialog'
+import { Cards } from './Choice'
 
 // Compress a selection into a zip or tar.gz in the same folder.
 export function CompressDialog({ disk, dir, names, onClose, onStarted }: { disk: string; dir: string; names: string[]; onClose: () => void; onStarted: () => void }) {
@@ -37,26 +38,15 @@ export function CompressDialog({ disk, dir, names, onClose, onStarted }: { disk:
             <span className="shrink-0 text-read text-faint">.{format}</span>
           </div>
         </Field>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Format">
-          {(
-            [
-              ['zip', 'Zip', 'Opens anywhere (Windows, Mac, phones)'],
-              ['tar.gz', 'tar.gz', 'Keeps Linux file details; usual on servers'],
-            ] as const
-          ).map(([f, label, hint]) => (
-            <button
-              type="button"
-              key={f}
-              role="radio"
-              aria-checked={format === f}
-              onClick={() => setFormat(f)}
-              className={cx('rounded-control border p-3 text-left', format === f ? 'border-accent bg-wash' : 'border-edge hover:border-faint')}
-            >
-              <div className="font-medium">{label}</div>
-              <div className="text-side text-faint">{hint}</div>
-            </button>
-          ))}
-        </div>
+        <Cards
+          label="Format"
+          value={format}
+          onChange={setFormat}
+          options={[
+            ['zip', 'Zip', 'Opens anywhere (Windows, Mac, phones)'],
+            ['tar.gz', 'tar.gz', 'Keeps Linux file details; usual on servers'],
+          ]}
+        />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
@@ -193,7 +183,7 @@ export function VersionsDialog({ disk, dir, name, canWrite, onClose }: { disk: s
       )}
       {q.data && q.data.length > 0 && kindOf(name) === 'text' && <CompareVersions disk={disk} path={path} versions={q.data} />}
       {q.data && q.data.length > 0 && (
-        <ul className="divide-y divide-lift rounded-control border border-lift">
+        <ul className="divide-y divide-lift rounded-control bg-lift/50">
           {q.data.map((v) => {
             const when = formatDate(v.created)
             return (
@@ -256,7 +246,7 @@ function CompareVersions({ disk, path, versions }: { disk: string; path: string;
   const options = [{ id: 'current', text: 'Now (the current file)' }, ...versions.map((v) => ({ id: v.id, text: `Before ${formatDate(v.created)}${v.by ? ` (${v.by})` : ''}` }))]
   const tooBig = (shown && (sizeOf(shown.a) > DIFF_LIMIT || sizeOf(shown.b) > DIFF_LIMIT)) || false
   const select = (value: string, set: (v: string) => void, aria: string) => (
-    <select aria-label={aria} value={value} onChange={(e) => set(e.target.value)} className="h-10 min-w-0 flex-1 rounded-control border border-edge bg-raised px-2 text-read">
+    <select aria-label={aria} value={value} onChange={(e) => set(e.target.value)} className="field min-w-0 flex-1">
       {options.map((o) => (
         <option key={o.id} value={o.id}>
           {o.text}

@@ -4,8 +4,9 @@ import { ChevronRight, Folder, FolderPlus, User as UserIcon, Users } from 'lucid
 import { api, type Conflict, type User } from '../api'
 import { shownDisks } from '../lib/disks'
 import { joinPath, parentOf } from '../lib/format'
-import { Button, IconButton, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { Button, IconButton, Modal, Spinner, errorText, useDialogs, useToast } from './ui'
 import DiskIcon from './DiskIcon'
+import { Chips } from './Choice'
 
 // Lets the user choose a destination folder on any disk they can write to, or
 // (op 'choose') any folder they can read.
@@ -141,27 +142,18 @@ export default function FolderPicker(props: {
         {disk && list.isError && <p className="p-4 text-read text-bad">{errorText(list.error)}</p>}
       </div>
 
-      {!choose && <fieldset className="mt-4">
-        <legend className="mb-2 text-read text-faint">If an item already exists there</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['rename', 'Keep both'],
-              ['overwrite', 'Replace (old one to trash)'],
-              ['skip', 'Skip'],
-            ] as [Conflict, string][]
-          ).map(([c, label]) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setConflict(c)}
-              className={cx('rounded-control border px-3 py-2 text-read', conflict === c ? 'border-accent bg-wash text-accent' : 'border-edge')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>}
+      {!choose && <Chips
+        className="mt-4"
+        title="If an item already exists there"
+        label="If an item already exists there"
+        value={conflict}
+        onChange={setConflict}
+        options={[
+          ['rename', 'Keep both'],
+          ['overwrite', 'Replace (old one to trash)'],
+          ['skip', 'Skip'],
+        ]}
+      />}
 
       <div className="mt-5 flex items-center justify-end gap-2">
         {disk && list.data && !canWrite && <span className="mr-auto text-side text-faint">You can’t add files to this folder. Open one you can.</span>}

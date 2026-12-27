@@ -22,7 +22,7 @@ function Row({ title, books, resume }: { title: string; books: Book[]; resume?: 
   return (
     <section className={cx('mb-6 min-w-0', resume ? 'xl:max-w-1/2 xl:shrink-0' : 'xl:flex-1')} aria-label={title}>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-read font-medium tracking-wide text-faint uppercase">{title}</h2>
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
         {title === 'New books' && (
           <Link to="/books?sort=added" className="text-read text-accent hover:underline">
             All books

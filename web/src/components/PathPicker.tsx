@@ -55,7 +55,7 @@ export default function PathPicker({
           </>
         )}
       </div>
-      <div className="h-80 overflow-y-auto rounded-control border border-lift">
+      <div className="h-80 overflow-y-auto rounded-control bg-lift/50">
         {!disk ? (
           (disks.data ?? [])
             .filter((d) => d.mounted)

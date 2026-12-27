@@ -8,6 +8,7 @@ import { useEventDrag, type Drag, type Grab } from '../lib/calendarDrag'
 import { DAY_REMINDERS, HIDDEN_KEY, TIMED_REMINDERS, convertReminders, reminderText, setRemindHere, useRemindHere } from '../lib/reminders'
 import PageHeader from '../components/PageHeader'
 import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorText, useDialogs, useToast } from '../components/ui'
+import Choice from '../components/Choice'
 
 // One showing of an event: a repeat is one occurrence each time.
 type Occ = { ev: CalEvent; obj: CalObject; cal: Calendar; end: Date }
@@ -244,13 +245,7 @@ export default function CalendarPage({ user }: { user: User }) {
                 Today
               </Button>
             </div>
-            <div role="tablist" aria-label="View" className="mb-3 grid grid-cols-4 rounded-control bg-raised p-0.5 text-read sm:inline-grid">
-              {VIEWS.map(([k, label, Icon]) => (
-                <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className={cx('flex items-center justify-center gap-1.5 rounded-mark px-3 py-1.5', view === k ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}>
-                  <Icon className="hidden h-4 w-4 sm:block" /> {label}
-                </button>
-              ))}
-            </div>
+            <Choice tabs fill label="View" className="mb-3 sm:w-fit" value={view} onChange={setView} options={VIEWS.map(([k, label, Icon]) => [k, label, <Icon className="hidden h-4 w-4 sm:block" />] as const)} />
             {events.isError && (
               <p className="mb-2 flex items-center gap-3 text-read text-bad">
                 {errorText(events.error)}
@@ -634,7 +629,7 @@ function RemindHere() {
     <label className="mt-2 flex cursor-pointer items-start gap-2 border-t border-lift px-2 pt-3 pb-1 text-read">
       <input
         type="checkbox"
-        checked={on}
+       checked={on}
         onChange={async (e) => {
           const wrong = await setRemindHere(e.target.checked)
           if (wrong) toast(wrong, 'error')
@@ -661,7 +656,7 @@ function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: Calend
   const row = (c: Calendar) => (
     <li key={c.id} className="flex items-center gap-1">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 hover:bg-lift/60">
-        <input type="checkbox" checked={!hidden.has(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 shrink-0" style={{ accentColor: c.color || COLORS[0] }} />
+        <input type="checkbox" checked={!hidden.has(c.id)} onChange={() => toggle(c.id)}  style={{ accentColor: c.color || COLORS[0] }} />
         <span className="min-w-0 flex-1 truncate text-read">{c.name}</span>
         {c.access === 'read' && <Lock className="h-3.5 w-3.5 shrink-0 text-faint" aria-label="Read only" />}
         {c.access === 'owner' && (c.shares?.length || c.link) ? <Users className="h-3.5 w-3.5 shrink-0 text-faint" aria-label="Shared" /> : null}
@@ -709,7 +704,7 @@ function ReminderList({ value, allDay, onChange }: { value: number[]; allDay: bo
             value={m}
             aria-label={`Reminder ${i + 1}`}
             onChange={(e) => onChange(value.map((x) => (x === m ? Number(e.target.value) : x)))}
-            className="h-11 min-w-0 flex-1 rounded-control border border-edge bg-ground px-2 text-read"
+            className="field min-w-0 flex-1"
           >
             {[...new Set([...usual, m])]
               .filter((x) => x === m || !value.includes(x))
@@ -931,18 +926,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
       <form onSubmit={save} className="space-y-3">
         {one && (
           <div>
-            <div role="radiogroup" aria-label="What to change" className="grid grid-cols-2 rounded-control border border-edge p-0.5 text-read">
-              {(
-                [
-                  ['one', 'Only this one'],
-                  ['all', 'Every repeat'],
-                ] as const
-              ).map(([k, label]) => (
-                <button key={k} type="button" role="radio" aria-checked={scope === k} onClick={() => scope !== k && pickScope(k)} className={cx('rounded-mark px-2 py-1.5', scope === k ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choice fill label="What to change" value={scope} onChange={pickScope} options={[['one', 'Only this one'], ['all', 'Every repeat']]} />
             <p className="mt-1 text-side text-faint">{scope === 'one' ? 'Changes and deleting are for this day only.' : 'The dates are those of the first one; changes apply to all of them.'}</p>
           </div>
         )}
@@ -952,7 +936,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
               <Input value={f.summary} onChange={(e) => set({ summary: e.target.value })} required maxLength={500} autoFocus={!occ} />
             </Field>
             <label className="flex items-center gap-2 text-read">
-              <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4" /> All day
+              <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)}  /> All day
             </label>
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <Field label="Starts">
@@ -981,7 +965,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Repeats">
-                    <select value={f.repeat} onChange={(e) => set({ repeat: e.target.value as EventInput['repeat'] })} className="h-11 w-full rounded-control border border-edge bg-ground px-2 text-read">
+                    <select value={f.repeat} onChange={(e) => set({ repeat: e.target.value as EventInput['repeat'] })} className="field w-full">
                       <option value="">Doesn't repeat</option>
                       <option value="DAILY">Every day</option>
                       <option value="WEEKLY">Every week</option>
@@ -1014,7 +998,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
               <Input value={f.location} onChange={(e) => set({ location: e.target.value })} maxLength={500} />
             </Field>
             <Field label="Notes">
-              <textarea value={f.description} onChange={(e) => set({ description: e.target.value })} rows={3} maxLength={20000} className="w-full rounded-control border border-edge bg-ground px-3 py-2 text-base outline-none focus:border-accent sm:text-read" />
+              <textarea value={f.description} onChange={(e) => set({ description: e.target.value })} rows={3} maxLength={20000} className="field w-full" />
             </Field>
             {occ ? (
               <p className="text-read text-faint">
@@ -1023,7 +1007,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
               </p>
             ) : (
               <Field label="Calendar">
-                <select value={calId} onChange={(e) => setCalId(Number(e.target.value))} className="h-11 w-full rounded-control border border-edge bg-ground px-2 text-read">
+                <select value={calId} onChange={(e) => setCalId(Number(e.target.value))} className="field w-full">
                   {calendars.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -1201,7 +1185,7 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
             <li key={s.id} className="flex items-center gap-2 text-read">
               {s.groupId ? <Users className="h-4 w-4 text-faint" aria-label="Group" /> : <span className="w-4" />}
               <span className="min-w-0 flex-1 truncate">{s.name}</span>
-              <select aria-label={`Access for ${s.name}`} value={s.access} disabled={busy || !allowed} onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')} className="rounded-control border border-edge bg-raised px-2 py-1 text-read">
+              <select aria-label={`Access for ${s.name}`} value={s.access} disabled={busy || !allowed} onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')} className="field">
                 <option value="read">Can see</option>
                 <option value="write">Can change</option>
               </select>
@@ -1233,7 +1217,7 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
           }}
           className="flex flex-wrap items-center gap-2"
         >
-          <select aria-label="Person or group" value={who} onChange={(e) => setWho(e.target.value)} className="min-w-0 flex-1 rounded-control border border-edge bg-raised px-2 py-2 text-read">
+          <select aria-label="Person or group" value={who} onChange={(e) => setWho(e.target.value)} className="field min-w-0 flex-1">
             <option value="">Choose a person or group…</option>
             {others.length > 0 && (
               <optgroup label="People">
@@ -1254,7 +1238,7 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
               </optgroup>
             )}
           </select>
-          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="rounded-control border border-edge bg-raised px-2 py-2 text-read">
+          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="field">
             <option value="read">Can see</option>
             <option value="write">Can change</option>
           </select>

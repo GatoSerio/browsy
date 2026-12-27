@@ -28,13 +28,13 @@ export default function Shares({ user }: { user: User }) {
       <PageHeader title="Shares">
         {user.role === 'admin' && (
           <label className="flex min-h-10 items-center gap-2 text-read text-soft">
-            <input type="checkbox" className="h-4 w-4" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s links
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s links
           </label>
         )}
       </PageHeader>
       <div className="mx-auto max-w-4xl p-4 xl:max-w-none xl:px-6 xl:flex xl:items-start xl:gap-6">
         <div className="min-w-0 xl:flex-[3]">
-          <h2 className="mb-3 hidden text-read font-medium uppercase tracking-wide text-faint xl:block">Links</h2>
+          <h2 className="mb-3 hidden text-base font-semibold text-ink xl:block">Links</h2>
           {shares.isLoading ? (
             <Spinner className="m-8" />
           ) : shares.isError ? (
@@ -73,7 +73,7 @@ export default function Shares({ user }: { user: User }) {
                           await api.updateShare(s.id, { expiresDays: Number(e.target.value) }).catch((err) => toast(errorText(err), 'error'))
                           refresh()
                         }}
-                        className="h-10 rounded-control border border-edge bg-raised px-2 text-read text-soft"
+                        className="field"
                       >
                         <option value="" disabled>
                           {s.expired ? 'Extend…' : 'Ends…'}
@@ -141,7 +141,7 @@ function PeopleShares({ me }: { me: string }) {
   if (shares.length === 0) return null
   return (
     <section className="mt-8 min-w-0 xl:mt-0 xl:flex-[2]">
-      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">Shared with people</h2>
+      <h2 className="mb-3 text-base font-semibold text-ink">Shared with people</h2>
       <ul className="divide-y divide-lift rounded-card bg-raised">
         {shares.map((s) => (
           <li key={s.id} className="flex items-center gap-3 p-3">
@@ -189,7 +189,7 @@ function UploadRequests({ all, me }: { all: boolean; me: string }) {
   const list = useQuery({ queryKey: ['upload-requests', 'list', all], queryFn: () => sharingApi.uploadRequests({ all }), staleTime: 0 })
   return (
     <section className="mt-8">
-      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">Upload links</h2>
+      <h2 className="mb-3 text-base font-semibold text-ink">Upload links</h2>
       {list.isLoading ? (
         <Spinner className="m-4" />
       ) : list.isError ? (

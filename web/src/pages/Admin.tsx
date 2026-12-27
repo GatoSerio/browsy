@@ -13,6 +13,13 @@ import Spaces from '../components/Spaces'
 import { formatBytes, formatDate } from '../lib/format'
 import PageHeader from '../components/PageHeader'
 import { Button, Field, Input, LoadError, Modal, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
+import Choice, { Chip } from '../components/Choice'
+
+const CLIENTS = [
+  ['all', 'Web app and apps'],
+  ['web', 'Web app only'],
+  ['apps', 'Apps only'],
+] as const
 
 const TABS = { users: 'Users & access', groups: 'Groups', spaces: 'Spaces', copies: 'Scheduled copies', index: 'Indexing', alerts: 'Alerts', audit: 'Activity log' }
 type Tab = keyof typeof TABS
@@ -223,18 +230,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
             return (
               <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
                 <span className="truncate text-read">{d}</span>
-                <div className="flex rounded-control border border-edge text-side">
-                  {(['none', 'read', 'write'] as const).map((a) => (
-                    <button
-                      key={a}
-                      aria-pressed={cur === a}
-                      onClick={() => cur !== a && setAccess(d, a)}
-                      className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', cur === a ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
-                    >
-                      {a === 'none' ? (user.groups.length ? 'Not set' : 'No access') : a === 'read' ? 'Read' : 'Read & write'}
-                    </button>
-                  ))}
-                </div>
+                <Choice small label={`Access of ${user.username} to ${d}`} value={cur} onChange={(a) => setAccess(d, a)} options={[['none', user.groups.length ? 'Not set' : 'No access'], ['read', 'Read'], ['write', 'Read & write']]} />
               </div>
             )
           })}
@@ -245,24 +241,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       {user.role !== 'admin' && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-read">
           <span className="text-soft">Can use</span>
-          <div className="flex rounded-control border border-edge text-side" role="group" aria-label={`What ${user.username} can use`}>
-            {(
-              [
-                ['all', 'Web app and apps'],
-                ['web', 'Web app only'],
-                ['apps', 'Apps only'],
-              ] as const
-            ).map(([c, label]) => (
-              <button
-                key={c}
-                aria-pressed={user.clients === c}
-                onClick={() => user.clients !== c && act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${label.toLowerCase()}`)}
-                className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', user.clients === c ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Choice small label={`What ${user.username} can use`} value={user.clients} onChange={(c) => act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${CLIENTS.find(([k]) => k === c)![1].toLowerCase()}`)} options={CLIENTS} />
           <span className="w-full text-side text-faint">
             Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.
           </span>
@@ -348,7 +327,7 @@ function EndDate({ value, onChange }: { value: string; onChange: (v: string) => 
     <div className="rounded-control bg-ground p-3">
       <label className="flex flex-wrap items-center gap-2 text-read text-soft">
         <span className="flex-1">Account ends after</span>
-        <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1 text-read" />
+        <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="field" />
         {value && (
           <button type="button" className="text-side text-accent hover:underline" onClick={() => onChange('')}>
             Never
@@ -425,7 +404,6 @@ function AddUser({ onClose }: { onClose: () => void }) {
       />
     )
   const willSend = how === 'invite' && canMail && send && email.trim() !== ''
-  const seg = (on: boolean) => cx('flex-1 rounded-control border px-3 py-2 text-read', on ? 'border-accent bg-wash' : 'border-edge')
   return (
     <Modal title="Add user" onClose={onClose} dirty={!!(username || email || password)}>
       <form
@@ -467,14 +445,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
             </Field>
             <div>
               <span className="mb-1 block text-read text-soft">Their password</span>
-              <div className="flex gap-2" role="group" aria-label="How they get their password">
-                <button type="button" onClick={() => setHow('invite')} className={seg(how === 'invite')} aria-pressed={how === 'invite'}>
-                  They choose it (invite link)
-                </button>
-                <button type="button" onClick={() => setHow('password')} className={seg(how === 'password')} aria-pressed={how === 'password'}>
-                  I set it now
-                </button>
-              </div>
+              <Choice fill label="How they get their password" value={how} onChange={setHow} options={[['invite', 'They choose it (invite link)'], ['password', 'I set it now']]} />
             </div>
             {how === 'password' && (
               <Field label="Password (at least 8 characters)">
@@ -487,11 +458,11 @@ function AddUser({ onClose }: { onClose: () => void }) {
             {how === 'invite' &&
               (canMail ? (
                 <label className="flex items-center gap-2 text-read">
-                  <input type="checkbox" className="h-4 w-4" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
+                  <input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
                   Email the invite {email.trim() ? `to ${email.trim()}` : '(add their address)'}
                 </label>
               ) : (
-                <p className="text-side text-faint">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent hover:underline">set up email under Alerts</Link>.</p>
+                <p className="text-side text-faint">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent underline underline-offset-2">set up email under Alerts</Link>.</p>
               ))}
           </div>
           <div className="space-y-3">
@@ -501,30 +472,12 @@ function AddUser({ onClose }: { onClose: () => void }) {
             <p className="-mt-1 text-side text-faint">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
             <div>
               <span className="mb-1 block text-read text-soft">Role</span>
-              <div className="flex gap-2">
-                {(['user', 'admin'] as const).map((r) => (
-                  <button key={r} type="button" onClick={() => setRole(r)} className={seg(role === r)} aria-pressed={role === r}>
-                    {r === 'user' ? 'Regular user' : 'Admin'}
-                  </button>
-                ))}
-              </div>
+              <Choice fill label="Role" value={role} onChange={setRole} options={[['user', 'Regular user'], ['admin', 'Admin']]} />
             </div>
             {role === 'user' && (
               <div>
                 <span className="mb-1 block text-read text-soft">Can use</span>
-                <div className="flex gap-2">
-                  {(
-                    [
-                      ['all', 'Web and apps'],
-                      ['web', 'Web only'],
-                      ['apps', 'Apps only'],
-                    ] as const
-                  ).map(([c, label]) => (
-                    <button key={c} type="button" onClick={() => setClients(c)} className={seg(clients === c)} aria-pressed={clients === c}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <Choice fill label="What they can use" value={clients} onChange={setClients} options={[['all', 'Web and apps'], ['web', 'Web only'], ['apps', 'Apps only']]} />
               </div>
             )}
             {role === 'user' && <EndDate value={end} onChange={setEnd} />}
@@ -691,7 +644,7 @@ function Audit() {
   const last = results[results.length - 1]
   const actions = results[0]?.data?.actions ?? []
   const loading = results.some((r) => r.isLoading)
-  const select = 'rounded-control border border-edge bg-raised px-2 py-1.5 text-read'
+  const select = 'field'
 
   return (
     <div className="p-4 xl:px-6">
@@ -1071,7 +1024,7 @@ function GrantList({ grants, who, title }: { grants: Grant[]; who: { userId?: nu
     )
   return (
     <div className="mb-3">
-      <p className="mb-1 text-side uppercase tracking-wide text-faint">{title}</p>
+      <p className="mb-1 text-side text-faint font-medium">{title}</p>
       <ul className="space-y-1">
         {grants.map((g) => (
           <li key={g.id} className="flex items-center gap-2 rounded-control bg-ground py-1 pr-1 pl-3 text-read">
@@ -1192,23 +1145,18 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         </Button>
       </div>
 
-      <p className="mb-1 text-side uppercase tracking-wide text-faint">Members</p>
+      <p className="mb-1 text-side text-faint font-medium">Members</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {regular.map((u) => (
-          <button
-            key={u.id}
-            onClick={() => toggle(u)}
-            aria-pressed={members.has(u.id)}
-            className={cx('rounded-full border px-3 py-1 text-read', members.has(u.id) ? 'border-accent bg-wash text-ink' : 'border-edge text-faint hover:border-faint')}
-          >
+          <Chip key={u.id} on={members.has(u.id)} onClick={() => toggle(u)}>
             {u.username}
-          </button>
+          </Chip>
         ))}
         {regular.length === 0 && <span className="text-read text-faint">No regular users yet (admins don’t need groups).</span>}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <p className="text-side uppercase tracking-wide text-faint">Limits for members</p>
+        <p className="text-side text-faint font-medium">Limits for members</p>
         <button type="button" className="text-side text-accent hover:underline" onClick={() => setLimiting(true)}>
           {Object.keys(group.limits).length ? 'Change' : 'Set'}
         </button>
@@ -1235,28 +1183,14 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         />
       )}
 
-      <p className="mb-1 text-side uppercase tracking-wide text-faint">Whole disks</p>
+      <p className="mb-1 text-side text-faint font-medium">Whole disks</p>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 xl:@xl:grid-cols-2">
         {diskNames.map((d) => {
           const cur = diskAccess(d) ?? 'inherit'
           return (
             <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
               <span className="truncate text-read">{d}</span>
-              <div className="flex rounded-control border border-edge text-side">
-                {(['inherit', 'read', 'write'] as const).map((a) => (
-                  <button
-                    key={a}
-                    aria-pressed={cur === a}
-                    onClick={() =>
-                      cur !== a &&
-                      act(() => api.setGrant({ groupId: group.id }, d, '', a), `${group.name}: ${d} → ${a === 'inherit' ? 'not set' : accessText[a]}`)
-                    }
-                    className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', cur === a ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
-                  >
-                    {a === 'inherit' ? 'Not set' : accessText[a]}
-                  </button>
-                ))}
-              </div>
+              <Choice small label={`Access of ${group.name} to ${d}`} value={cur} onChange={(a) => act(() => api.setGrant({ groupId: group.id }, d, '', a), `${group.name}: ${d} → ${a === 'inherit' ? 'not set' : accessText[a]}`)} options={[['inherit', 'Not set'], ['read', accessText.read], ['write', accessText.write]]} />
             </div>
           )
         })}

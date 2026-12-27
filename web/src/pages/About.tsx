@@ -62,7 +62,7 @@ export default function About({ user }: { user: User }) {
           ) : (
             <Spinner className="mt-4" />
           )}
-          <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control border border-lift p-3 hover:border-faint">
+          <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control bg-lift/50 p-3 hover:bg-lift">
             <Sparkles className="h-4 w-4 text-accent" />
             <span className="flex-1 text-read">What’s new: every release and what changed</span>
             <ChevronRight className="h-4 w-4 text-faint" />
@@ -141,7 +141,7 @@ function SystemCards({ s }: { s: SystemInfo }) {
         <div className="overflow-x-auto">
           <table className="w-full text-read">
             <thead>
-              <tr className="text-left text-side uppercase tracking-wide text-faint">
+              <tr className="text-left text-side text-faint">
                 <th className="py-2 pr-4 font-medium" />
                 <th className="py-2 pr-4 font-medium">Since start</th>
                 <th className="py-2 font-medium">All time, since {unixShort(t.all.since)}</th>
@@ -176,7 +176,7 @@ function SystemCards({ s }: { s: SystemInfo }) {
         {s.data.disks.length > 0 && (
           <table className="mt-3 w-full text-read">
             <thead>
-              <tr className="text-left text-side uppercase tracking-wide text-faint">
+              <tr className="text-left text-side text-faint">
                 <th className="py-2 pr-4 font-medium">Disk</th>
                 <th className="py-2 pr-4 text-right font-medium">Files</th>
                 <th className="py-2 text-right font-medium">Size</th>
@@ -253,7 +253,7 @@ function TotalRow({ label, v, s }: { label: string; v: (t: SystemInfo['traffic']
 function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="rounded-card bg-raised p-4">
-      {title && <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>}
+      {title && <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>}
       {children}
     </section>
   )

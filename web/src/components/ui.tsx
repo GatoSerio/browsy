@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { LoaderCircle, X } from 'lucide-react'
+import { Check, LoaderCircle, X } from 'lucide-react'
 import { lockScroll, openLayer } from '../lib/layers'
 import { useSoftLeave } from '../lib/soft'
 
@@ -7,9 +7,9 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
 }
 
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'default'; busy?: boolean }
+type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'default'; busy?: boolean; small?: boolean }
 
-export function Button({ variant = 'default', busy, className, children, disabled, ...rest }: BtnProps) {
+export function Button({ variant = 'default', small, busy, className, children, disabled, ...rest }: BtnProps) {
   const styles = {
     primary: 'bg-main hover:bg-main/85 text-white',
     danger: 'bg-bad-main hover:bg-bad-main/85 text-white',
@@ -19,7 +19,8 @@ export function Button({ variant = 'default', busy, className, children, disable
   return (
     <button
       className={cx(
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-3 py-2 press text-read font-medium disabled:opacity-50',
+        'press inline-flex items-center justify-center gap-2 rounded-control font-medium disabled:opacity-50',
+        small ? 'min-h-9 px-3 text-side' : 'min-h-11 px-4 py-2 text-read',
         styles,
         className,
       )}
@@ -37,11 +38,21 @@ export function IconButton({ label, className, children, ...rest }: React.Button
     <button
       aria-label={label}
       title={label}
-      className={cx('press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift disabled:opacity-40', className)}
+      className={cx('press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift disabled:opacity-40', className)}
       {...rest}
     >
       {children}
     </button>
+  )
+}
+
+// Whether something in a list is chosen, drawn as the tick boxes of forms are.
+// What it lies in says so to screen readers.
+export function Tick({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px]', on ? 'border-main bg-main text-white' : 'border-faint bg-ground/60', className)}>
+      {on && <Check className="h-3.5 w-3.5" strokeWidth={3.5} />}
+    </span>
   )
 }
 
@@ -85,14 +96,14 @@ export function Input(props: React.ComponentProps<"input">) {
     <input
       {...props}
       className={cx(
-        'h-11 w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent sm:text-read',
+        'field w-full',
         props.className,
       )}
     />
   )
 }
 
-export const selectCls = 'h-11 rounded-control border border-edge bg-ground px-2 text-read text-ink'
+export const selectCls = 'field'
 
 // A bar with the actions of a long list, which stays in sight below the
 // page's header.

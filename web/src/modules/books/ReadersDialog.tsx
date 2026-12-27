@@ -78,7 +78,7 @@ function Kobo() {
             {reader.outside ? ', outside your home network' : ''}.
           </p>
           {(reader.outside || !reader.sameNetwork) && (
-            <p className="flex gap-2 rounded-control border border-warn/40 bg-warn-wash p-3 text-warn">
+            <p className="flex gap-2 rounded-control bg-warn-wash p-3 text-warn">
               <TriangleAlert className="h-5 w-5 shrink-0" />
               {reader.sameNetwork ? 'Only continue if the code is on an e-reader of yours.' : 'It is on another network than you are now. Only continue if the code is on an e-reader of yours, not one someone sent you.'}
             </p>
@@ -161,7 +161,7 @@ function KoboSync() {
       </h3>
       <p className="text-faint">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go. How far you read on the Kobo shows here.</p>
       {!!kobos.data?.length && (
-        <ul aria-label="Your Kobos" className="divide-y divide-lift rounded-control border border-lift">
+        <ul aria-label="Your Kobos" className="divide-y divide-lift rounded-control bg-lift/50">
           {kobos.data.map((k) => (
             <li key={k.id} className="flex items-center gap-3 px-3 py-2">
               <TabletSmartphone className="h-5 w-5 shrink-0 text-accent" />
@@ -195,8 +195,8 @@ function KoboSync() {
                 <label className="flex min-h-10 items-center gap-3">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 shrink-0 accent-accent"
-                    checked={chosen.data.includes(s.id)}
+                    
+                   checked={chosen.data.includes(s.id)}
                     onChange={(e) => {
                       const on = e.target.checked
                       const was = chosen.data
@@ -222,7 +222,7 @@ function KoboSync() {
         </fieldset>
       )}
       {line ? (
-        <div className="space-y-3 rounded-control border border-good/40 bg-good-wash p-3">
+        <div className="space-y-3 rounded-control bg-good-wash p-3">
           <p>This line is for one Kobo. Copy it now: it will not be shown again. Whoever has it can open your books.</p>
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 font-mono break-all">{line}</span>
@@ -275,7 +275,7 @@ function Apps() {
       <p className="text-faint">Add an OPDS catalog in the app, with this address:</p>
       <Address url={`${location.origin}/m/books/opds`} />
       {login ? (
-        <div className="space-y-2 rounded-control border border-good/40 bg-good-wash p-3">
+        <div className="space-y-2 rounded-control bg-good-wash p-3">
           <p>
             Username <b>{login.username}</b>, and this password. Copy it now: it will not be shown again.
           </p>

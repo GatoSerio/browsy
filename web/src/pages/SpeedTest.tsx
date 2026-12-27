@@ -446,7 +446,7 @@ function PlaceText({ place }: { place: Pick<Place, 'text' | 'lat' | 'lon'> }) {
 function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; label: string; value?: number; unit: string; active: boolean; fmt: (n: number) => string }) {
   return (
     <div className={cx('rounded-control border bg-ground/40 p-3', active ? 'border-accent' : 'border-lift')}>
-      <div className="flex items-center gap-1.5 text-side uppercase tracking-wide text-faint">
+      <div className="flex items-center gap-1.5 text-side text-faint font-medium">
         {icon} {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
@@ -460,7 +460,7 @@ function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; lab
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-card bg-raised p-4">
-      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
+      <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
       {children}
     </section>
   )
@@ -502,7 +502,7 @@ function SavedResults({ admin }: { admin: boolean }) {
   return (
     <section className="2xl:col-span-full">
       <div className="mb-3 flex items-center gap-3">
-        <h2 className="text-read font-medium uppercase tracking-wide text-faint">Saved results</h2>
+        <h2 className="text-base font-semibold text-ink">Saved results</h2>
         {admin && (
           <label className="ml-auto flex items-center gap-2 text-read text-soft">
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s
@@ -515,7 +515,7 @@ function SavedResults({ admin }: { admin: boolean }) {
       {!!list.data?.length && (
         <div className="overflow-x-auto rounded-card border border-lift">
           <table className="w-full text-read">
-            <thead className="bg-raised text-left text-side uppercase tracking-wide text-faint">
+            <thead className="bg-raised text-left text-side text-faint">
               <tr>
                 <th className="w-6 p-2" />
                 <th className="p-2">When</th>

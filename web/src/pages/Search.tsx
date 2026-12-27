@@ -10,6 +10,7 @@ import { Thumb } from '../components/FileViews'
 import { TagChips } from '../components/Tags'
 import { Button, IconButton, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
+import Choice, { Chip, chip } from '../components/Choice'
 
 const PAGE = 100
 
@@ -199,7 +200,7 @@ export default function Search() {
               onChange={(e) => setText(e.target.value)}
               placeholder={inContent ? 'Search inside documents…' : 'Search all disks…'}
               aria-label={inContent ? 'Search inside documents' : 'Search all disks'}
-              className="h-11 w-full rounded-card border border-edge bg-raised pr-10 pl-10 text-base outline-none focus:border-accent [&::-webkit-search-cancel-button]:appearance-none"
+              className="field w-full pr-10 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
             />
             {text && (
               <button type="button" aria-label="Clear" onClick={() => (setText(''), set('q', ''))} className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
@@ -208,34 +209,14 @@ export default function Search() {
             )}
           </div>
           {content?.enabled && (
-            <div role="radiogroup" aria-label="Search in" className="flex shrink-0 rounded-card border border-edge p-0.5 text-read max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:py-1.5">
-              {[
-                ['', 'Names'],
-                ['content', 'Contents'],
-              ].map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={(v === 'content') === inContent}
-                  onClick={() => set('in', v)}
-                  className={cx('rounded-control px-3 py-2', (v === 'content') === inContent ? 'bg-wash text-accent' : 'text-faint hover:text-soft')}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choice fill label="Search in" className="shrink-0 max-sm:w-full" value={inContent ? 'content' : ''} onChange={(v) => set('in', v)} options={[['', 'Names'], ['content', 'Contents']]} />
           )}
         </form>
         <div className="flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]">
           {KINDS.filter(([v]) => !inContent || ['', 'text', 'pdf', 'document'].includes(v)).map(([v, label]) => (
-            <button
-              key={v}
-              onClick={() => set('kind', v)}
-              className={cx('shrink-0 rounded-full border px-3 py-1.5 text-read', kind === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-            >
+            <Chip key={v} on={kind === v} onClick={() => set('kind', v)}>
               {label}
-            </button>
+            </Chip>
           ))}
         </div>
         <div className="flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]">
@@ -261,20 +242,20 @@ export default function Search() {
           <Select label="Colour" value={label} onChange={(v) => set('label', v)} options={[['', 'Any colour'], ...LABELS.map((l) => [l.color, l.name] as [string, string])]} />
           <Select label="Sort" value={sort} onChange={(v) => set('sort', v)} options={SORTS} />
           {active && !smart && (
-            <button onClick={saveSearch} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-edge px-3 py-1.5 text-read text-soft hover:border-accent">
+            <Chip on={false} onClick={saveSearch} className="ml-auto">
               <Bookmark className="h-4 w-4" /> Save search
-            </button>
+            </Chip>
           )}
         </div>
         {when === 'range' && (
           <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-read text-soft">
             <label className="flex items-center gap-2">
               From
-              <input type="date" value={from} max={to || undefined} onChange={(e) => set('from', e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1" />
+              <input type="date" value={from} max={to || undefined} onChange={(e) => set('from', e.target.value)} className="field" />
             </label>
             <label className="flex items-center gap-2">
               to
-              <input type="date" value={to} min={from || undefined} onChange={(e) => set('to', e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1" />
+              <input type="date" value={to} min={from || undefined} onChange={(e) => set('to', e.target.value)} className="field" />
             </label>
           </div>
         )}
@@ -285,7 +266,7 @@ export default function Search() {
             {changed && (
               <Button
                 variant="ghost"
-                className="min-h-8 py-1"
+                small
                 onClick={async () => {
                   await sharingApi.updateSavedSearch(smart.id, { params: current }).catch((e) => toast(errorText(e), 'error'))
                   qc.invalidateQueries({ queryKey: ['saved-searches'] })
@@ -402,9 +383,9 @@ export default function Search() {
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <label className={cx('relative flex shrink-0 items-center rounded-full border text-read', value ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}>
+    <label className={cx(chip(!!value), 'relative px-0 has-focus-visible:outline-2')}>
       <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="appearance-none bg-transparent py-1.5 pr-8 pl-3 outline-none">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-10 appearance-none bg-transparent pr-8 pl-3 outline-none">
         {options.map(([v, l]) => (
           <option key={v} value={v} className="bg-raised">
             {l}

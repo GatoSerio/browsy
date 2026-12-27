@@ -49,7 +49,7 @@ export default function Inside() {
       {total > 0 && (
         <ActionBar>
           <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!progress || !ready.length} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((s) => s.id) : []))} />
+            <input type="checkbox"  disabled={!!progress || !ready.length} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((s) => s.id) : []))} />
             {picked.length.toLocaleString()} of {ready.length.toLocaleString()} chosen
           </label>
           {total > songs.length && <span className="text-faint">The first {songs.length} of {total.toLocaleString()} are shown</span>}
@@ -71,7 +71,7 @@ function Row({ s, on, busy, error, onFlip }: { s: InsideSong; on: boolean; busy:
   const why = error ?? (s.state === 'denied' ? 'You can’t change this file' : s.state === 'arriving' ? 'It changed just now: look again in a minute' : '')
   return (
     <li className="flex gap-3 py-3 text-read">
-      <input type="checkbox" aria-label={`Write ${s.title}`} className="mt-1 h-4 w-4 shrink-0 accent-accent disabled:opacity-30" checked={on} disabled={busy || s.state !== 'ready'} onChange={onFlip} />
+      <input type="checkbox" aria-label={`Write ${s.title}`} checked={on} disabled={busy || s.state !== 'ready'} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0">
           <p className="font-medium break-words">{s.title}</p>

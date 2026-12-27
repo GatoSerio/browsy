@@ -96,17 +96,17 @@ export default function YearPage({ year, onYear, onBook }: { year?: number; onYe
       {(n > 0 || read + heard > 0) && (
         <div className="mb-8 max-w-5xl gap-10 lg:grid lg:grid-cols-2">
           <section className="mb-6" aria-label="Books by month">
-            <h3 className="mb-3 text-read font-medium tracking-wide text-faint uppercase">Books by month</h3>
+            <h3 className="mb-3 text-base font-semibold text-ink">Books by month</h3>
             <Columns label="Books finished by month" rows={y.done.map((v, i) => ({ label: month(i, 'narrow'), long: month(i, 'long'), value: v }))} format={(v) => count(v, 'book')} />
           </section>
           <section className="mb-6" aria-label="Time by month">
-            <h3 className="mb-3 text-read font-medium tracking-wide text-faint uppercase">Time by month</h3>
+            <h3 className="mb-3 text-base font-semibold text-ink">Time by month</h3>
             <Columns label="Time reading and listening by month" rows={time.map((v, i) => ({ label: month(i, 'narrow'), long: month(i, 'long'), value: v }))} format={long} />
           </section>
         </div>
       )}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-read font-medium tracking-wide text-faint uppercase">Finished</h3>
+        <h3 className="text-base font-semibold text-ink">Finished</h3>
         <Button onClick={() => setEditing('new')}>
           <Plus className="h-4 w-4" /> Add one read elsewhere
         </Button>

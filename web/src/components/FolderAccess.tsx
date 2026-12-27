@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type AccessRow, type Grant, type GrantAccess } from '../api'
 import { Modal, Spinner, cx, errorText, useToast } from './ui'
+import Choice from './Choice'
 
 type Choice = GrantAccess | 'inherit'
 
@@ -72,7 +73,7 @@ export default function FolderAccess({ disk, path, onClose }: { disk: string; pa
         <div className="two space-y-6">
           <section>
             <h3 className="mb-2 text-read font-medium text-soft">Who can use it</h3>
-            <ul className="divide-y divide-lift rounded-control border border-lift">
+            <ul className="divide-y divide-lift rounded-control bg-lift/50">
               {eff.data.map((r) => (
                 <li key={r.userId} className="flex items-center gap-3 px-3 py-2 text-read">
                   <span className="min-w-0 flex-1">
@@ -96,14 +97,14 @@ export default function FolderAccess({ disk, path, onClose }: { disk: string; pa
             </p>
             {(groups.data ?? []).length > 0 && (
               <div className="mb-3 space-y-2">
-                <p className="text-side uppercase tracking-wide text-faint">Groups</p>
+                <p className="text-side text-faint font-medium">Groups</p>
                 {groups.data!.map((g) => (
                   <ChoiceRow key={g.id} label={g.name} hint={`${g.members.length} ${g.members.length === 1 ? 'person' : 'people'}`} top={!path} value={current({ groupId: g.id })} onChange={(a) => set({ groupId: g.id }, g.name, a)} />
                 ))}
               </div>
             )}
             <div className="space-y-2">
-              <p className="text-side uppercase tracking-wide text-faint">People</p>
+              <p className="text-side text-faint font-medium">People</p>
               {people.map((u) => (
                 <ChoiceRow key={u.id} label={u.username} hint={u.groups.join(', ')} top={!path} value={current({ userId: u.id })} onChange={(a) => set({ userId: u.id }, u.username, a)} />
               ))}
@@ -138,19 +139,7 @@ function ChoiceRow({ label, hint, value, top, onChange }: { label: string; hint?
         <span className="block truncate text-read">{label}</span>
         {hint && <span className="block truncate text-side text-faint">{hint}</span>}
       </span>
-      <div className="flex rounded-control border border-edge text-side" role="radiogroup" aria-label={`Access for ${label}`}>
-        {(['inherit', 'none', 'read', 'write'] as const).map((a) => (
-          <button
-            key={a}
-            role="radio"
-            aria-checked={value === a}
-            onClick={() => value !== a && onChange(a)}
-            className={cx('px-2 py-1.5 first:rounded-l-control last:rounded-r-control', value === a ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
-          >
-            {a === 'inherit' ? (top ? 'Not set' : 'As above') : a === 'none' ? 'None' : a === 'read' ? 'Read' : 'Write'}
-          </button>
-        ))}
-      </div>
+      <Choice small label={`Access for ${label}`} value={value} onChange={onChange} options={[['inherit', top ? 'Not set' : 'As above'], ['none', 'None'], ['read', 'Read'], ['write', 'Write']]} />
     </div>
   )
 }

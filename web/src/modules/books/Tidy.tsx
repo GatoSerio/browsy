@@ -4,6 +4,7 @@ import { ArrowRight, FolderDown, FolderInput } from 'lucide-react'
 import FolderPicker from '../../components/FolderPicker'
 import { ActionBar, Button, Input, LoadError, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
 import { booksApi, type Move, type MoveState } from './api'
+import Choice from '../../components/Choice'
 
 const WHY: Partial<Record<MoveState, string>> = {
   audience: 'Other people have access to that folder: moving it changes who can open it',
@@ -101,18 +102,10 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
         }}
       />
     )
-  const tab = (on: boolean, label: string, to: boolean) => (
-    <button aria-pressed={on} onClick={() => onIncoming(to)} disabled={!!progress} className={cx('min-h-10 rounded-mark px-3 text-read', on ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
-      {label}
-    </button>
-  )
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Which files" className="flex rounded-control border border-edge p-0.5">
-          {tab(incoming, 'New books', true)}
-          {tab(!incoming, 'The whole library', false)}
-        </div>
+        <Choice label="Which files" value={incoming} onChange={onIncoming} disabled={!!progress} options={[[true, 'New books'], [false, 'The whole library']]} />
         <p className="min-w-60 flex-1 text-read text-faint">
           {incoming ? (drops.length ? `Books put in ${drops.map((d) => [d.disk, d.path].filter(Boolean).join('/')).join(' or ')} wait here. Check their details, then move them to the library.` : 'A folder to drop new books in, from any program. They wait here until you check them and move them to the library.') : 'Renames and moves the files so that they follow the pattern. If Calibre or another program manages these folders, don’t use this: it would lose track of them.'}
         </p>
@@ -159,7 +152,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
                   <label className="flex min-h-10 items-center gap-3 text-read">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-accent"
+                      
                       disabled={!!progress}
                       checked={picked.length > 0}
                       onChange={() => setFlipped(new Set(picked.length ? p.moves.filter((m) => m.state === 'ready').map((m) => m.id) : []))}
@@ -197,7 +190,7 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
   const why = error ?? WHY[m.state]
   return (
     <li className="flex gap-3 py-2 text-read">
-      <input type="checkbox" aria-label={`Move ${m.title}`} className="mt-1 h-4 w-4 shrink-0 accent-accent disabled:opacity-30" checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
+      <input type="checkbox" aria-label={`Move ${m.title}`} checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-6">
         <div className="min-w-0">
           <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">

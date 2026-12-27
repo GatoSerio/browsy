@@ -9,6 +9,7 @@ import { formatBytes, formatShortDate, parentOf } from '../lib/format'
 import { compareUrl } from '../lib/urls'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
+import { Chips } from '../components/Choice'
 
 const PAGE = 30
 const LEVELS: [number, string, string][] = [
@@ -99,7 +100,7 @@ export default function Similar() {
       <section className="rounded-card bg-raised p-4 text-read">
         <div className="flex flex-wrap items-center gap-3">
           <Images className="h-5 w-5 text-accent" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-60 flex-1">
             <p className="font-medium">Find photos that look the same</p>
             <p className="text-faint">
               Finds resized, re-saved and lightly edited copies that are not byte-for-byte identical.
@@ -112,7 +113,7 @@ export default function Similar() {
             aria-label="Disk"
             value={onDisk}
             onChange={(e) => (setOnDisk(e.target.value), setSelected(new Set()))}
-            className="rounded-control border border-edge bg-ground px-2 py-1.5"
+            className="field"
           >
             <option value="">All disks</option>
             {(disks.data ?? []).map((d) => (
@@ -141,21 +142,10 @@ export default function Similar() {
         )}
       </section>
 
-      <fieldset className="flex flex-wrap items-center gap-2 text-read">
-        <legend className="sr-only">How similar</legend>
-        {LEVELS.map(([t, label, hint]) => (
-          <button
-            key={t}
-            aria-pressed={threshold === t}
-            title={hint}
-            onClick={() => (setThreshold(t), setSelected(new Set()))}
-            className={cx('rounded-full border px-3 py-1.5', threshold === t ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Chips label="How similar" value={threshold} onChange={(t) => (setThreshold(t), setSelected(new Set()))} options={LEVELS.map(([t, label]) => [t, label] as const)} />
         <span className="text-side text-faint">{LEVELS.find((l) => l[0] === threshold)?.[2]}</span>
-      </fieldset>
+      </div>
 
       {q.isLoading && <Spinner />}
       {q.isError && <p className="text-bad">{errorText(q.error)}</p>}

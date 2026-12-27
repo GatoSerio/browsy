@@ -139,7 +139,7 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
                 type="datetime-local"
                 value={ready}
                 onChange={(e) => setReady(e.target.value)}
-                className="h-10 rounded-control border border-edge bg-ground px-2 text-base text-ink outline-none focus:border-accent sm:text-read"
+                className="field"
               />
             </label>
             <label className="block">
@@ -166,7 +166,7 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
             Start to finish: <b className="text-soft">{formatMinutes(total / 60)}</b>
           </p>
           {tooSoon && (
-            <p className="rounded-control border border-warn/40 bg-warn-wash px-3 py-2 text-warn" role="alert">
+            <p className="rounded-control bg-warn-wash px-3 py-2 text-warn" role="alert">
               That’s too soon: the first step would have started at {clockLabel(plan[0].start, now)}. Choose a later time.
             </p>
           )}

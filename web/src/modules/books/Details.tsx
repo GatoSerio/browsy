@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FileInput, Globe, Square } from 'lucide-react'
 import { ActionBar, Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { booksApi, coverOnline, currentCover, type Lacking, type Suggestion, type Written } from './api'
+import Choice from '../../components/Choice'
 
 const FIELD: Record<string, string> = { title: 'Title', authors: 'Authors', series: 'Series', year: 'Year', language: 'Language', publisher: 'Publisher', isbn: 'ISBN', description: 'Description', cover: 'Cover' }
 const AT_ONCE = 10
@@ -10,18 +11,9 @@ const AT_ONCE = 10
 // The library's details for many books (admins): what is missing found
 // online, and what was corrected written to the disk.
 export default function Details({ reading, mode, onMode, onBook }: { reading: boolean; mode: string; onMode: (m: string) => void; onBook: (id: number) => void }) {
-  const tab = (m: string, label: string) => (
-    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 flex-1 rounded-mark px-3 text-read whitespace-nowrap', mode === m ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
-      {label}
-    </button>
-  )
   return (
     <div>
-      <div role="group" aria-label="What to do" className="mb-4 flex max-w-md overflow-x-auto rounded-control border border-edge p-0.5">
-        {tab('', 'Find online')}
-        {tab('beside', 'Save beside')}
-        {tab('inside', 'Save inside')}
-      </div>
+      <Choice label="What to do" className="mb-4" value={mode} onChange={onMode} options={[['', 'Find online'], ['beside', 'Save beside'], ['inside', 'Save inside']]} />
       {mode === 'beside' || mode === 'inside' ? <Write key={mode} inside={mode === 'inside'} reading={reading} onBook={onBook} /> : <Many onBook={onBook} />}
     </div>
   )
@@ -80,7 +72,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
       <ActionBar>
         {ready.length > 0 && (
           <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
+            <input type="checkbox"  disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
             {picked.length} of {ready.length} chosen
           </label>
         )}
@@ -89,7 +81,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {inside && (
               <label className="flex min-h-10 items-center gap-2 text-soft">
-                <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
+                <input type="checkbox"  disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
                 Then move their .opf to the trash
               </label>
             )}
@@ -120,7 +112,7 @@ function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: bool
   const why = error ?? (f.state === 'denied' ? 'You can’t change this file' : f.state === 'arriving' ? 'It changed just now: wait a minute' : '')
   return (
     <li className="flex gap-3 py-3 text-read">
-      <input type="checkbox" aria-label={`Write ${f.title}`} className="mt-1 h-4 w-4 shrink-0 accent-accent disabled:opacity-30" checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
+      <input type="checkbox" aria-label={`Write ${f.title}`} checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0">
           <BookName title={f.title} onBook={onBook} />
@@ -244,7 +236,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
       </p>
       <ActionBar>
         <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
+          <input type="checkbox"  disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
           Also books with nothing missing
         </label>
         <span role="status" className="text-faint">
@@ -283,7 +275,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
                     <label className="flex gap-3 rounded-mark py-1 hover:bg-raised">
                       <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                        
                         disabled={a.saved || saving}
                         checked={!!a.saved || on(b.id, c)}
                         onChange={() => setFlipped((s) => (s.has(`${b.id} ${c.field}`) ? new Set([...s].filter((x) => x !== `${b.id} ${c.field}`)) : new Set(s).add(`${b.id} ${c.field}`)))}

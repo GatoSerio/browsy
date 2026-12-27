@@ -285,7 +285,7 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
           placeholder="Type part of a note’s name"
           aria-label="Note name"
           aria-controls="note-switcher-list"
-          className="h-11 w-full rounded-control border border-edge bg-ground pr-3 pl-9 text-base text-ink outline-none focus:border-accent sm:text-read"
+          className="field w-full pr-3 pl-9"
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}

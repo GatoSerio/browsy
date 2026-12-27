@@ -24,7 +24,7 @@ export default function MountControls({ disk }: { disk: string }) {
   const [confirm, setConfirm] = useState<Action | null>(null)
   const d = q.data?.disks?.find((x) => x.name === disk)
   if (!q.data?.available) return null
-  if (q.data.error) return <p className="mx-4 mt-3 rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">Mount helper: {q.data.error}</p>
+  if (q.data.error) return <p className="mx-4 mt-3 rounded-control bg-warn-wash p-3 text-read text-warn">Mount helper: {q.data.error}</p>
   if (!d) return null
 
   const canRW = d.modes.includes('rw') && !d.noRW
@@ -100,7 +100,7 @@ function ConfirmMount({ disk, action, onClose }: { disk: MountDisk; action: Acti
         </p>
         <Input type="password" autoFocus autoComplete="current-password" placeholder="Your password" aria-label="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && (
-          <div className="rounded-control border border-bad/40 bg-bad-wash p-3 text-read text-bad" role="alert">
+          <div className="rounded-control bg-bad-wash p-3 text-read text-bad" role="alert">
             <p>{error.msg}</p>
             {error.users && (
               <>

@@ -5,7 +5,7 @@ import { BookmarkList, useBookmarks } from '../../components/Bookmarks'
 import FileIcon from '../../components/FileIcon'
 import { ChapterBar, ChapterList, SleepMenu, SpeedControl, useSleepLeft } from '../../components/MediaExtras'
 import { BackButton, NextButton, PlayPause, SeekBar, SkipButton, VolumeControl } from '../../components/PlayerControls'
-import { Button, IconButton, cx } from '../../components/ui'
+import { Button, IconButton } from '../../components/ui'
 import { hours } from '../../lib/format'
 import { openLayer } from '../../lib/layers'
 import { loadPlace, type PlaceKeeper } from '../../lib/place'
@@ -15,6 +15,7 @@ import { playerKey } from '../../lib/playerKeys'
 import { clock } from '../../lib/subtitles'
 import { useTitle } from '../../lib/useTitle'
 import { fileCover, type BookFile } from './api'
+import Choice from '../../components/Choice'
 
 const stem = (p: string) => p.slice(p.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')
 
@@ -197,16 +198,8 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
           </div>
         </div>
         <div className="flex min-h-64 flex-col rounded-card bg-raised/70 md:h-[min(32rem,80%)] md:w-1/2">
-          <div className="flex gap-1 border-b border-lift p-1 text-read" role="tablist">
-            {(['chapters', 'bookmarks'] as const).map((p) => {
-              const Icon = p === 'chapters' ? ListOrdered : Bookmark
-              if (p === 'bookmarks' && !place?.marks) return null
-              return (
-                <button key={p} role="tab" aria-selected={panel === p} onClick={() => setPanel(p)} className={cx('flex items-center gap-1.5 rounded-mark px-3 py-1', panel === p ? 'bg-lift text-ink' : 'text-faint')}>
-                  <Icon className="h-4 w-4" /> {p === 'chapters' ? 'Chapters' : 'Bookmarks'}
-                </button>
-              )
-            })}
+          <div className="p-2">
+            <Choice tabs label="Beside the player" value={panel} onChange={setPanel} options={[['chapters', 'Chapters', <ListOrdered className="h-4 w-4" />], ...(place?.marks ? [['bookmarks', 'Bookmarks', <Bookmark className="h-4 w-4" />] as const] : [])]} />
           </div>
           {panel === 'chapters' ? <ChapterList chapters={chapters} time={time} onSeek={seek} className="flex-1" /> : <BookmarkList bookmarks={bookmarks} where={(m) => clock(m.at)} onGo={(m) => seek(m.at)} className="min-h-0 flex-1 overflow-y-auto p-1" />}
         </div>

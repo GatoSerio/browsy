@@ -8,6 +8,7 @@ import { formatBytes, formatDate } from '../lib/format'
 import { expiryText, requestUseText } from '../lib/links'
 import { CopyButton, EXPIRY, privateOnly } from './ShareDialog'
 import { Button, Field, IconButton, Input, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { Chips } from './Choice'
 
 export const requestUrl = (r: UploadRequest) => r.url ?? `${window.location.origin}/u/${r.token}`
 
@@ -29,27 +30,6 @@ const TOTAL_LIMITS: [number, string][] = [
   [10 * GB, '10 GB'],
   [50 * GB, '50 GB'],
 ]
-
-function Pills<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-read text-soft">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map(([v, l]) => (
-          <button
-            key={String(v)}
-            type="button"
-            aria-pressed={value === v}
-            onClick={() => onChange(v)}
-            className={cx('rounded-full border px-3 py-1.5 text-read', value === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 // Request files…: a link for people without an account to upload into a
 // folder, without seeing what is in it.
@@ -109,7 +89,7 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
             and nothing is ever replaced: a name already used gets a number. {expiryText(created.expiresAt)}.
           </p>
           {privateOnly(created) && (
-            <p className="rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">
+            <p className="rounded-control bg-warn-wash p-3 text-read text-warn">
               This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To ask anyone, ask an admin to
               set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
             </p>
@@ -135,10 +115,10 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
               <Field label="Title they see">
                 <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={name} maxLength={100} />
               </Field>
-              <Pills label="Link works for" value={days} options={expiry} onChange={setDays} />
+              <Chips title="Link works for" label="Link works for" value={days} options={expiry} onChange={setDays} />
               {maxDays > 0 && <p className="-mt-2 text-side text-faint">Your links can last at most {maxDays} days.</p>}
-              <Pills label="Largest file" value={maxFile} options={FILE_LIMITS} onChange={setMaxFile} />
-              <Pills label="All files together" value={maxBytes} options={TOTAL_LIMITS} onChange={setMaxBytes} />
+              <Chips title="Largest file" label="Largest file" value={maxFile} options={FILE_LIMITS} onChange={setMaxFile} />
+              <Chips title="All files together" label="All files together" value={maxBytes} options={TOTAL_LIMITS} onChange={setMaxBytes} />
             </div>
             <div className="space-y-4">
               <fieldset>
@@ -275,7 +255,7 @@ function OpenUploads({ r }: { r: UploadRequest }) {
   if (list.isLoading) return <Spinner className="mt-2" />
   const items = list.data ?? []
   return (
-    <div className="mt-2 rounded-control border border-lift p-2 text-read">
+    <div className="mt-2 rounded-control bg-lift/50 p-2 text-read">
       <p className="mb-1 text-side text-faint">Unfinished uploads. Cancel the ones nobody is sending any more.</p>
       <ul className="divide-y divide-lift">
         {items.map((u) => (

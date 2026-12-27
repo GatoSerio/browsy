@@ -87,7 +87,7 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
             <p className="mb-2 text-read text-faint">Untick a folder to leave it out of your own library, here and in your apps.</p>
             {mine.data.map((f) => (
               <label key={f.id} className="flex min-h-10 items-center gap-3 text-read">
-                <input type="checkbox" className="h-4 w-4 accent-accent" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
+                <input type="checkbox" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
                 <span className="min-w-0 break-words">{f.name}</span>
               </label>
             ))}
@@ -129,7 +129,7 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
           <Copied label="Server address" text={location.origin} />
           <Copied label="Username" text={login?.username ?? user.username} />
           {login ? (
-            <div className="rounded-control border border-good/40 bg-good-wash p-3">
+            <div className="rounded-control bg-good-wash p-3">
               <Copied label="Password. Copy it now: it will not be shown again." text={login.password} />
             </div>
           ) : (

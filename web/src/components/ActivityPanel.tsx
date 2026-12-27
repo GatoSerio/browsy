@@ -16,7 +16,7 @@ export default function ActivityPanel({ onClose }: { onClose: () => void }) {
       {empty && <p className="py-6 text-center text-read text-faint">Nothing happening right now.</p>}
       {jobs.length > 0 && (
         <section className="mb-4">
-          <h3 className="mb-2 text-side font-medium uppercase tracking-wide text-faint">Operations</h3>
+          <h3 className="mb-2 text-side font-medium text-faint">Operations</h3>
           <ul className="space-y-2">
             {jobs.map((j) => (
               <JobRow key={j.id} job={j} />
@@ -26,7 +26,7 @@ export default function ActivityPanel({ onClose }: { onClose: () => void }) {
       )}
       {uploads.length > 0 && (
         <section>
-          <h3 className="mb-2 text-side font-medium uppercase tracking-wide text-faint">
+          <h3 className="mb-2 text-side font-medium text-faint">
             Uploads {active.length > 0 && `· ${active.length} remaining`}
           </h3>
           <ul className="space-y-2">

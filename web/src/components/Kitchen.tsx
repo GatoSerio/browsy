@@ -41,6 +41,7 @@ import RecipeView, { IngredientRow, type PantryProp, type RecipeImages } from '.
 import { load as loadRecipes, type Card } from './RecipeLibrary'
 import { fold } from '../lib/fold'
 import { Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import Choice from './Choice'
 
 // Recipes with what's around them in the folder: the pantry (pantry.conf),
 // which ticks off shopping lists, and the meal plan (Meal plan.md), a week of
@@ -474,7 +475,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                 value={listFor === null ? String(defaultWeek) : String(listFor)}
                 onChange={(e) => setListFor(e.target.value === 'all' ? 'all' : Number(e.target.value))}
                 aria-label="Shopping list for"
-                className="h-8 rounded-mark border border-edge bg-raised px-2 text-read"
+                className="field"
               >
                 {plan.weeks.map((w, i) => (
                   <option key={i} value={i}>
@@ -484,19 +485,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                 <option value="all">All weeks</option>
               </select>
             )}
-            <div className="flex rounded-control border border-edge p-0.5" role="radiogroup" aria-label="Units">
-              {(
-                [
-                  ['original', 'As written'],
-                  ['metric', 'Metric'],
-                  ['us', 'US'],
-                ] as [UnitSystem, string][]
-              ).map(([s, label]) => (
-                <button key={s} role="radio" aria-checked={sys === s} onClick={() => chooseSys(s)} className={cx('h-7 rounded-mark px-2 text-side', sys === s ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choice small label="Units" value={sys} onChange={chooseSys} options={[['original', 'As written'], ['metric', 'Metric'], ['us', 'US']]} />
             <button onClick={copyList} disabled={!list.length} title="Copy the shopping list (without what you ticked)" className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40">
               <Copy className="h-4 w-4" /> Copy list
             </button>
@@ -544,7 +533,7 @@ function MealRow({ meal, loaded, canWrite, onOpen, onServings, onRemove }: { mea
   const n = meal.servings ?? base?.range.lo ?? null
   return (
     <li className="rounded-control bg-lift/70 px-2 py-1.5 text-read">
-      {meal.label && <p className="text-tiny tracking-wide text-faint uppercase">{meal.label}</p>}
+      {meal.label && <p className="text-tiny text-faint">{meal.label}</p>}
       <button onClick={onOpen} className="block w-full text-left font-medium text-ink hover:text-accent hover:underline">
         {meal.title || loaded?.title || meal.path}
       </button>
@@ -598,7 +587,7 @@ function RecipePicker({ disk, dir, day, onClose, onPick }: { disk: string; dir: 
           onChange={(e) => setText(e.target.value)}
           placeholder="Find by name, tag or ingredient…"
           aria-label="Find recipes"
-          className="h-10 w-full rounded-control border border-edge bg-ground pr-3 pl-9 text-base outline-none focus:border-accent sm:text-read"
+          className="field w-full pr-3 pl-9"
         />
       </label>
       {q.isLoading && <Spinner className="mx-auto mt-6 h-6 w-6" />}

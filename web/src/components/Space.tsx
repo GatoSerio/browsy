@@ -55,9 +55,9 @@ export function QuotaInput({ value, onChange, id }: { value: number; onChange: (
         placeholder="No limit"
         value={text}
         onChange={(e) => update(e.target.value, unit)}
-        className="w-28 rounded-control border border-edge bg-ground px-3 py-2 text-read outline-none focus:border-accent"
+        className="field w-28"
       />
-      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="rounded-control border border-edge bg-ground px-2 py-2 text-read" aria-label="Unit">
+      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="field" aria-label="Unit">
         {UNITS.map(([l, u]) => (
           <option key={l} value={u}>
             {l}

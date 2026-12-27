@@ -14,6 +14,7 @@ import { BarList, COLORS, LegendKey, LineChart, Treemap, type Tile } from '../co
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import { SectorTrends, StorageByType } from '../components/DiskCare'
+import { Chips } from '../components/Choice'
 
 // ---- overview ----
 
@@ -28,11 +29,11 @@ export function DisksOverview({ user }: { user: User }) {
         {user.role === 'admin' && <UnknownDisks />}
         {groupDisks(disks.data ?? []).map(([title, list]) => (
           <section key={title} className="mb-6">
-            <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
+            <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {list.map((d) => (
                 <li key={d.name}>
-                  <Link to={`/disks/${encodeURIComponent(d.name)}`} className="block rounded-card bg-raised p-4 hover:border-faint">
+                  <Link to={`/disks/${encodeURIComponent(d.name)}`} className="block rounded-card bg-raised p-4 hover:bg-lift">
                     <div className="flex items-center gap-3">
                       <DiskIcon disk={d} className="h-6 w-6" />
                       <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
@@ -241,15 +242,7 @@ function HealthTab({ disk, info, user }: { disk: string; info?: Disk; user: User
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-read text-faint">History</span>
-        {RANGES.map(([v, l]) => (
-          <button
-            key={v}
-            onClick={() => setDays(v)}
-            className={cx('rounded-full border px-3 py-1 text-read', days === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
-          >
-            {l}
-          </button>
-        ))}
+        <Chips label="History" value={days} onChange={setDays} options={RANGES} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

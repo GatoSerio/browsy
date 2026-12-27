@@ -165,7 +165,7 @@ function Coming({ plan: p }: { plan: BringPlan }) {
         </dd>
       </dl>
       {p.missing > 0 && (
-        <details className="rounded-control border border-lift p-3">
+        <details className="rounded-control bg-lift/50 p-3">
           <summary className="cursor-pointer">
             {n(p.missing, 'song')} you played, marked or put in a playlist there {p.missing === 1 ? 'isn’t' : 'aren’t'} here
           </summary>

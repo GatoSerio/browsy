@@ -9,6 +9,7 @@ import { Empty } from '../../components/Listing'
 import { hours } from '../../lib/format'
 import { albumLink, artistLink, coverUrl, lasts, musicApi } from './api'
 import { AddToPlaylist, PlayBoth, Section, SongList } from './parts'
+import { chip } from '../../components/Choice'
 
 const plays = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'play' : 'plays'}`
 const month = (i: number, form: 'narrow' | 'long') => new Date(2000, i, 1).toLocaleDateString(undefined, { month: form })
@@ -33,7 +34,7 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
     <ul className="flex flex-wrap gap-2">
       {list.map((a) => (
         <li key={a.id} className="max-w-full">
-          <Link to={artistLink(a.id!)} className="flex min-h-10 items-center gap-2 rounded-full border border-edge px-3 text-read hover:bg-lift">
+          <Link to={artistLink(a.id!)} className={chip(false)}>
             <span className="min-w-0 truncate">{a.name}</span>
             <span className="text-side text-faint" title={plays(a.plays)}>
               {a.plays.toLocaleString()}
@@ -48,7 +49,7 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">{name ? `${name}: ${y.year}` : `Your ${y.year}`}</h2>
         {(y.years.length > 1 || !y.years.includes(y.year)) && (
-          <select aria-label="Year" className="min-h-11 rounded-control border border-edge bg-raised px-3 text-read" value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
+          <select aria-label="Year" className="field" value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
             {(y.years.includes(y.year) ? y.years : [y.year, ...y.years]).map((x) => (
               <option key={x}>{x}</option>
             ))}

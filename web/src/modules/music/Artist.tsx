@@ -221,7 +221,7 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
     <section aria-label="Biographies and photos" className={cx('space-y-3 text-read', !bare && 'mt-6')}>
       {!bare && <h3 className="font-medium">Biographies and photos</h3>}
       <label className="flex items-start gap-3">
-        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" checked={w.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />
+        <input type="checkbox" checked={w.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />
         <span>
           Get them from Wikipedia
           <span className="mt-1 block text-faint">Browsy asks Wikipedia about each artist in the library, once and one at a time, and keeps what comes. Only the artists’ names are sent. The apps show them too.</span>
@@ -231,7 +231,7 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
         <>
           <label className="flex flex-wrap items-center gap-2">
             Language
-            <select className="min-h-11 rounded-control border border-edge bg-raised px-3" value={lang} disabled={busy} onChange={(e) => save({ lang: e.target.value })}>
+            <select className="field" value={lang} disabled={busy} onChange={(e) => save({ lang: e.target.value })}>
               {LANGS.map((l) => (
                 <option key={l} value={l}>
                   {named(l)}
