@@ -34,7 +34,12 @@ func (l *library) home(w http.ResponseWriter, r *http.Request) {
 		l.Error(w, err)
 		return
 	}
-	l.JSON(w, http.StatusOK, map[string]any{"reading": reading, "added": added})
+	next, err := l.nextUp(r, 12)
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	l.JSON(w, http.StatusOK, map[string]any{"reading": reading, "next": next, "added": added})
 }
 
 // placePut keeps where the person is in a file.

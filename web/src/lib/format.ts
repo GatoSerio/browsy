@@ -96,3 +96,9 @@ export function joinRelative(dir: string, href: string): string | null {
 
 // Archives Browsy can look inside and extract (same list as the server).
 export const canOpenArchive = (name: string) => /\.(zip|tar|tgz|tbz2?|txz|tzst|gz|bz2|xz|zst)$/i.test(name)
+
+// "45 min", "3 h 20 min"
+export function hours(s: number) {
+  const m = Math.round(s / 60)
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+}

@@ -4,6 +4,13 @@ import { booksApi, type BookFile } from './api'
 
 const EVERY = 10_000
 
+// What waits to be sent, also of a book that plays on in the bar once its
+// page is gone.
+const waiting = new Set<() => void>()
+const sendAll = () => waiting.forEach((f) => f())
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && sendAll())
+window.addEventListener('pagehide', sendAll)
+
 // Keeps the place in a file on the server: every few seconds while reading,
 // and at once when leaving.
 export function usePlace(file: BookFile | null): PlaceKeeper | undefined {
@@ -15,6 +22,7 @@ export function usePlace(file: BookFile | null): PlaceKeeper | undefined {
     const flush = async () => {
       clearTimeout(timer)
       timer = 0
+      waiting.delete(flush)
       if (!next) return
       const p = next
       next = null
@@ -24,6 +32,7 @@ export function usePlace(file: BookFile | null): PlaceKeeper | undefined {
     }
     const save = (p: Progress) => {
       next = p
+      waiting.add(flush)
       if (p.finished) flush()
       else if (!timer) timer = window.setTimeout(flush, Math.max(1000, last + EVERY - Date.now()))
     }
@@ -38,15 +47,6 @@ export function usePlace(file: BookFile | null): PlaceKeeper | undefined {
     }
     return { keeper: { start, save, marks, word: booksApi.word }, flush }
   }, [file])
-  useEffect(() => {
-    const hidden = () => document.visibilityState === 'hidden' && flush()
-    document.addEventListener('visibilitychange', hidden)
-    window.addEventListener('pagehide', flush)
-    return () => {
-      document.removeEventListener('visibilitychange', hidden)
-      window.removeEventListener('pagehide', flush)
-      flush()
-    }
-  }, [flush])
+  useEffect(() => () => void flush(), [flush])
   return keeper
 }

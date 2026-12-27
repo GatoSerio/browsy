@@ -33,6 +33,7 @@ func (l *library) routes(r chi.Router) {
 	r.Put("/mail", l.mailPut)
 	r.Post("/mail/send", l.mailSend)
 	r.Put("/books/{id}/finished", l.finish)
+	r.Put("/books/{id}/mine", l.mine)
 	r.Delete("/books/{id}/place", l.finish)
 	r.Get("/authors", l.authors)
 	r.Get("/series", l.series)
@@ -128,6 +129,8 @@ type bookInfo struct {
 	SeriesIndex float64     `json:"seriesIndex,omitempty"`
 	Year        int         `json:"year,omitempty"`
 	Cover       int64       `json:"cover,omitempty"` // when a picture was chosen for it; 0 = its file's own
+	Stars       int         `json:"stars,omitempty"` // the person's own, 1 to 5
+	Want        bool        `json:"want,omitempty"`  // they mean to read it
 	Files       []fileInfo  `json:"files"`           // those the person can read, best for a cover first
 }
 
@@ -193,14 +196,15 @@ type filter struct {
 	formats       []string // with a file in one of these; none = any
 	author, shelf int64    // -1 = any
 	series        string
-	reading       bool // started and not finished, the last read first
+	state         string // a key of narrowed; "" = any
+	reading       bool   // state reading, the last read first
 	sort          string
 	limit, offset int64
 }
 
 func filterOf(r *http.Request) filter {
 	q := r.URL.Query()
-	f := filter{text: q.Get("q"), author: -1, shelf: -1, series: q.Get("series"), sort: q.Get("sort"), limit: num(r, "limit"), offset: num(r, "offset")}
+	f := filter{text: q.Get("q"), author: -1, shelf: -1, series: q.Get("series"), sort: q.Get("sort"), state: q.Get("state"), limit: num(r, "limit"), offset: num(r, "offset")}
 	if q.Has("author") {
 		f.author = num(r, "author")
 	}
@@ -260,6 +264,12 @@ func (l *library) search(r *http.Request, f filter) ([]*bookInfo, int, error) {
 		order = orders["title"]
 	}
 	var by []any
+	if cond, ok := narrowed[f.state]; ok {
+		add(cond, repeated(cond, l.User(r).ID)...)
+	}
+	if f.sort == "stars" {
+		order, by = starsOf+` DESC, b.sort_title, b.id`, []any{l.User(r).ID}
+	}
 	if f.reading {
 		add(readingNow, l.User(r).ID)
 		order, by = lastRead, []any{l.User(r).ID}
@@ -316,6 +326,23 @@ func (l *library) complete(r *http.Request, books []*bookInfo) error {
 		by[id].Authors = append(by[id].Authors, a)
 	}
 	if err := rows.Err(); err != nil {
+		return err
+	}
+	mine, err := l.DB().QueryContext(r.Context(), `SELECT book_id, stars, want FROM books_mine WHERE user_id = ? AND book_id IN `+in, append([]any{l.User(r).ID}, ids...)...)
+	if err != nil {
+		return err
+	}
+	defer mine.Close()
+	for mine.Next() {
+		var id int64
+		var stars int
+		var want bool
+		if err := mine.Scan(&id, &stars, &want); err != nil {
+			return err
+		}
+		by[id].Stars, by[id].Want = stars, want
+	}
+	if err := mine.Err(); err != nil {
 		return err
 	}
 	cond, args, err := l.Readable(r)
@@ -625,11 +652,6 @@ func (l *library) names(w http.ResponseWriter, out []counted, err error) {
 
 func (l *library) authors(w http.ResponseWriter, r *http.Request) {
 	out, err := l.authorList(r)
-	l.names(w, out, err)
-}
-
-func (l *library) series(w http.ResponseWriter, r *http.Request) {
-	out, err := l.seriesList(r)
 	l.names(w, out, err)
 }
 

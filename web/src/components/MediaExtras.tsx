@@ -60,7 +60,13 @@ export function ChapterList({ chapters, time, onSeek, className }: { chapters: C
   const cur = chapterAt(chapters, time)
   const box = useRef<HTMLOListElement>(null)
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    // Only the list, not the page it is in.
+    const el = box.current
+    const on = el?.querySelector<HTMLElement>('[aria-current]')?.getBoundingClientRect()
+    if (!el || !on) return
+    const r = el.getBoundingClientRect()
+    if (on.top < r.top) el.scrollTop -= r.top - on.top
+    else if (on.bottom > r.bottom) el.scrollTop += on.bottom - r.bottom
   }, [cur])
   return (
     <ol ref={box} className={cx('min-h-0 overflow-y-auto p-1', className)}>
@@ -123,33 +129,6 @@ export function useSleepLeft(): number | null {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [s])
-  return s && 'until' in s ? Math.max(0, Math.round((s.until - now) / 1000)) : null
-}
-
-// Stops the player when the timer is up, or when playing reaches the next
-// chapter; returns the time left (seconds) for timed sleeps.
-export function useSleepTimer(media: React.RefObject<HTMLMediaElement | null>, time: number, chapters: Chapter[]): number | null {
-  const s = useSleep()
-  const [now, setNow] = useState(() => Date.now())
-  const prev = useRef(time)
-  useEffect(() => {
-    if (!s || !('until' in s)) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [s])
-  useEffect(() => {
-    const before = prev.current
-    prev.current = time
-    if (!s) return
-    let due = false
-    if ('until' in s) due = now >= s.until
-    // Played (not jumped) into the next chapter.
-    else if (s.endOf === 'chapter') due = time > before && time - before < 2 && chapterAt(chapters, time) > chapterAt(chapters, before)
-    if (due) {
-      media.current?.pause()
-      setSleep(null)
-    }
-  }, [s, now, time, media, chapters])
   return s && 'until' in s ? Math.max(0, Math.round((s.until - now) / 1000)) : null
 }
 

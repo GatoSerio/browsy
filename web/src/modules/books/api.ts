@@ -1,6 +1,9 @@
 import { qs, rawUrl, request, thumbUrl } from '../../api'
+import { hours } from '../../lib/format'
 import type { Mark, Place, Progress, WordEntry } from '../../lib/place'
 
+// missing: the numbers that aren't here. next: the book to read next.
+export type Series = { name: string; books: number; read: number; missing?: number[]; next?: number }
 export type Format = 'epub' | 'azw3' | 'mobi' | 'cbz' | 'cbr' | 'pdf' | 'm4b' | 'mp3'
 // folder: an audiobook of many MP3s, whose path is the folder's. picture:
 // the file that shows its cover, if another. convert: a comic (RAR) or a
@@ -18,6 +21,8 @@ export type Book = {
   seriesIndex?: number
   year?: number
   cover?: number // when a picture was chosen for it
+  stars?: number // the person's own, 1 to 5
+  want?: boolean // they mean to read it
   files: BookFile[] // best for a cover first
 }
 export type BookDetail = Book & { language?: string; publisher?: string; description?: string; isbn?: string; edited: boolean; canEdit: boolean; shelves: number[] }
@@ -92,7 +97,8 @@ export const booksApi = {
   book: (id: number) => get<BookDetail>(`/books/${id}`),
   edit: (id: number, b: BookEdit) => request<BookDetail>('PATCH', `${at}/books/${id}`, b),
   unedit: (id: number) => request<BookDetail>('DELETE', `${at}/books/${id}/edits`),
-  home: () => get<{ reading: Book[]; added: Book[] }>('/home'),
+  setMine: (id: number, v: { stars?: number; want?: boolean }) => request<BookDetail>('PUT', `${at}/books/${id}/mine`, v),
+  home: () => get<{ reading: Book[]; next: Book[]; added: Book[] }>('/home'),
   // keepalive: it is also sent as the page closes.
   savePlace: (f: BookFile, p: Progress) =>
     fetch(`${at}/places`, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'X-Browsy': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ disk: f.disk, path: f.path, ...p }) }),
@@ -108,7 +114,7 @@ export const booksApi = {
   forget: (id: number) => request<BookDetail>('DELETE', `${at}/books/${id}/place`),
   status: () => get<Status>('/status'),
   authors: () => get<Counted[]>('/authors'),
-  series: () => get<Counted[]>('/series'),
+  series: () => get<Series[]>('/series'),
   shelves: () => get<Counted[]>('/shelves'),
   addShelf: (name: string, shared?: boolean) => request<Counted>('POST', `${at}/shelves`, { name, shared }),
   changeShelf: (id: number, v: { name?: string; shared?: boolean }) => request('PATCH', `${at}/shelves/${id}`, v),
@@ -138,9 +144,16 @@ export const booksApi = {
   removeFolder: (id: number) => request<LibraryFolder[]>('DELETE', `${at}/admin/folders/${id}`),
 }
 
-export function hours(s: number) {
-  const m = Math.round(s / 60)
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+// "1, 2, 4 to 7"
+export function ranges(ns: number[]) {
+  const out: string[] = []
+  for (let i = 0; i < ns.length; ) {
+    let j = i
+    while (ns[j + 1] === ns[j] + 1) j++
+    out.push(j - i > 1 ? `${ns[i]} to ${ns[j]}` : ns.slice(i, j + 1).join(', '))
+    i = j + 1
+  }
+  return out.join(', ')
 }
 
 export const started = (f: BookFile) => !!f.place && !f.place.finished && f.place.progress > 0

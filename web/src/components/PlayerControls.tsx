@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
-import { back, next, seek, setRepeat, setShuffle, setVolume, toggle, usePlayer, usePlayerTime, volume } from '../lib/player'
+import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { back, isBook, next, nowPlaying, seek, setRepeat, setShuffle, setVolume, skip, toggle, usePlayer, usePlayerTime, volume } from '../lib/player'
 import { FIXED } from '../lib/sound'
 import { clock } from '../lib/subtitles'
 import { cx } from './ui'
@@ -19,17 +19,31 @@ export function PlayPause({ className, small }: { className?: string; small?: bo
   )
 }
 
-export function BackButton() {
+export function SkipButton({ by }: { by: number }) {
+  const label = `${by < 0 ? 'Back' : 'Forward'} ${Math.abs(by)} seconds`
+  const Icon = by < 0 ? Rewind : FastForward
   return (
-    <button aria-label="Previous song" title="Previous" className={round()} onClick={back}>
+    <button aria-label={label} title={label} className={round()} onClick={() => skip(by)}>
+      <Icon className="h-5 w-5" />
+    </button>
+  )
+}
+
+const kind = (s: ReturnType<typeof usePlayer>) => (nowPlaying(s)?.part ? 'chapter' : 'song')
+
+export function BackButton() {
+  const s = usePlayer()
+  return (
+    <button aria-label={`Previous ${kind(s)}`} title="Previous" className={round()} onClick={back}>
       <SkipBack className="h-6 w-6" />
     </button>
   )
 }
 export function NextButton() {
-  const { tracks, source } = usePlayer()
+  const s = usePlayer()
+  const book = !!nowPlaying(s)?.part
   return (
-    <button aria-label="Next song" title="Next" className={round()} disabled={tracks.length < 2 && !source.more} onClick={() => next()}>
+    <button aria-label={`Next ${kind(s)}`} title="Next" className={round()} disabled={book ? s.at + 1 >= s.tracks.length : s.tracks.length < 2 && !s.source.more} onClick={() => next()}>
       <SkipForward className="h-6 w-6" />
     </button>
   )
@@ -57,13 +71,14 @@ export function RepeatButton({ again }: { again: string }) {
 }
 
 export function PlayButtons({ again }: { again: string }) {
+  const book = isBook(nowPlaying(usePlayer()))
   return (
     <>
-      <ShuffleButton />
+      {book ? <SkipButton by={-30} /> : <ShuffleButton />}
       <BackButton />
       <PlayPause />
       <NextButton />
-      <RepeatButton again={again} />
+      {book ? <SkipButton by={30} /> : <RepeatButton again={again} />}
     </>
   )
 }

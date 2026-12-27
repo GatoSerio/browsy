@@ -37,6 +37,18 @@ Opened from **Books**, an EPUB, PDF, comic or audiobook remembers where you are 
 
 One you reach the end of leaves **Continue**; **Mark as finished** does it by hand, and **Forget my place** starts it over. Opened from **Files** instead, the place is kept only in that browser. What you read on an e-reader isn't known here.
 
+### What you read, and what comes next
+
+- **To read**, in a book's window, marks a book for later. **Read or not**, above the books, shows those, the ones you are reading, those you have read, or those you haven't. Opening a book or marking it as finished moves it from one to the other by itself.
+- **Stars**, 1 to 5, in a book's window. Press the same one again to take them off. **My stars**, in the sorting, puts the best first.
+- **Series.** Each shows how many of its books you have read, and which numbers aren't here. Inside it, **Next to read** opens the one after the last you finished. Browsy's first page shows the next one of each series you have begun, unless you are already in the middle of one of its books.
+
+All of this is each person's own. When two books turn out to be the same and you join them, their stars and marks stay.
+
+### Listening
+
+An audiobook plays in Browsy's own player, so it goes on in the bar as you move about, whether it is one file or a folder of MP3s. The bar has buttons for 30 seconds back and on, as do the lock screens of most phones. Your place is kept on the server as it plays. The book's page also has the chapters, bookmarks, the speed, a sleep timer, and how much is left of the chapter and of the book at the speed you chose.
+
 ### Finding details online
 
 In a book's window, **Edit details**, **Find online** looks it up by title and author, or by ISBN. **Compare** sets a result beside the book, field by field, cover included: the arrow takes one and pressing again puts it back. **Use all** takes everything and **Only what's missing** leaves what is there. **Other results** goes back to the list, so the cover can come from one and the description from another. Nothing is saved until you press **Save**, and everything can still be changed.

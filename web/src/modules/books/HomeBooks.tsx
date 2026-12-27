@@ -11,6 +11,7 @@ export default function HomeBooks() {
   return (
     <div className="xl:flex xl:gap-10">
       <Row title="Continue" books={home.data.reading} resume />
+      <Row title="Next in your series" books={home.data.next} />
       <Row title="New books" books={home.data.added} />
     </div>
   )
@@ -22,7 +23,7 @@ function Row({ title, books, resume }: { title: string; books: Book[]; resume?: 
     <section className={cx('mb-6 min-w-0', resume ? 'xl:max-w-1/2 xl:shrink-0' : 'xl:flex-1')} aria-label={title}>
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-medium tracking-wide text-slate-400 uppercase">{title}</h2>
-        {!resume && (
+        {title === 'New books' && (
           <Link to="/books?sort=added" className="text-sm text-sky-300 hover:underline">
             All books
           </Link>

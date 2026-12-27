@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BookOpen, Check, Download, Globe, Headphones, Pencil, Plus, Send, Undo2 } from 'lucide-react'
+import { ArrowLeft, Bookmark, BookOpen, Check, Download, Globe, Headphones, Pencil, Plus, Send, Undo2 } from 'lucide-react'
 import { api, diskSource, type User } from '../../api'
 import Preview from '../../components/Preview'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorText, useDialogs, useToast } from '../../components/ui'
-import { formatBytes, parentOf } from '../../lib/format'
+import { formatBytes, hours, parentOf } from '../../lib/format'
 import { dropPlace } from '../../lib/place'
 import { filesUrl } from '../../pages/Browser'
-import { booksApi, coverOnline, currentFile, downloadUrl, hours, isAudio, leftOf, openUrl, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
+import { booksApi, coverOnline, currentFile, downloadUrl, isAudio, leftOf, openUrl, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
 import { Cover } from './Cover'
 import FindOnline from './FindOnline'
+import { StarPicker } from './Stars'
 import Listen from './Listen'
 import { KindleHelp } from './ReadersDialog'
 import { usePlace } from './usePlace'
@@ -63,7 +64,7 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
     setTimeout(() => qc.invalidateQueries({ queryKey: ['books'] }), 300)
   }
 
-  if (open?.tracks?.length) return <Listen file={open} title={b?.title ?? nameOf(open.path)} by={b?.authors.map((a) => a.name).join(', ') ?? ''} place={place} onClose={close} />
+  if (open?.tracks?.length) return <Listen file={open} title={b?.title ?? nameOf(open.path)} by={b?.authors.map((a) => a.name).join(', ') ?? ''} place={place} page={`/books?book=${id}&go=1`} onClose={close} />
   if (open)
     return (
       <Preview
@@ -138,7 +139,17 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <StarPicker value={b.stars ?? 0} onChange={(stars) => mark(() => booksApi.setMine(b.id, { stars }))} />
+              {!b.files.some((f) => started(f) || f.place?.finished) && (
+                <button
+                  aria-pressed={!!b.want}
+                  onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}
+                  className={cx('inline-flex min-h-10 items-center gap-2 rounded-lg border px-3', b.want ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+                >
+                  <Bookmark className={cx('h-4 w-4', b.want && 'fill-current')} /> To read
+                </button>
+              )}
               {!b.files.every((f) => f.place?.finished) && <Button onClick={() => mark(() => booksApi.finish(b.id))}>Mark as finished</Button>}
               {b.files.some((f) => f.place && (f.place.finished || f.place.progress > 0)) && (
                 <Button

@@ -576,6 +576,8 @@ func setText(tx *sql.Tx, from, to int64) error {
 func joinBooks(tx *sql.Tx, from, to int64) error {
 	for _, q := range []string{
 		`INSERT OR IGNORE INTO books_shelf_books(shelf_id, book_id, added_at) SELECT shelf_id, ?2, added_at FROM books_shelf_books WHERE book_id = ?1`,
+		`INSERT INTO books_mine(user_id, book_id, stars, want) SELECT user_id, ?2, stars, want FROM books_mine WHERE book_id = ?1
+			ON CONFLICT(user_id, book_id) DO UPDATE SET stars = CASE stars WHEN 0 THEN excluded.stars ELSE stars END, want = max(want, excluded.want)`,
 		`INSERT OR IGNORE INTO books_covers(book_id, jpeg, set_at) SELECT ?2, jpeg, set_at FROM books_covers WHERE book_id = ?1`,
 		`UPDATE books_files SET book_id = ?2 WHERE book_id = ?1 AND missing_since IS NULL
 			AND format NOT IN (SELECT format FROM books_files WHERE book_id = ?2 AND missing_since IS NULL)`,

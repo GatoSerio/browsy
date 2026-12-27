@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -185,7 +186,16 @@ func TestBooksDuplicates(t *testing.T) {
 	// Two formats made one book, which stays so.
 	admin.ok("POST", "/api/m/books/admin/duplicates/join", map[string]any{"books": books(linked)}, 400)
 	n := len(admin.books(""))
+	// The one book keeps what was given to either.
+	for i, id := range books(emma) {
+		admin.ok("PUT", fmt.Sprintf("/api/m/books/books/%d/mine", id), map[string]any{"stars": 4 * i, "want": i == 0}, 200)
+	}
 	admin.ok("POST", "/api/m/books/admin/duplicates/join", map[string]any{"books": books(emma)}, 204)
+	if b := admin.books("state=want"); len(b) != 1 {
+		t.Fatal(b)
+	} else if raw := admin.ok("GET", fmt.Sprintf("/api/m/books/books/%d", b[0].ID), nil, 200); !strings.Contains(string(raw), `"stars":4,"want":true`) {
+		t.Fatal(string(raw))
+	}
 	s.Index.ScanDisk(ctx, "media")
 	time.Sleep(200 * time.Millisecond)
 	if len(admin.books("")) != n-1 {

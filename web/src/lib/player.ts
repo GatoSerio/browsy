@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import type { Chapter, MusicInfo } from '../api'
-import type { PlaceKeeper } from './place'
+import { savePlace, type PlaceKeeper } from './place'
 import { chapterAt, getSleep, loadSpeed, setSleep } from './playback'
 import type { LyricLine } from './subtitles'
 import { evenness, getSound, onSound, watchMeter, wire } from './sound'
@@ -24,6 +24,7 @@ export type Track = {
   tags?: string // where the title, artist and picture are read, as it starts
   page?: string // where it is shown; without one the player shows it
   long?: { min: number; place?: PlaceKeeper } // goes on where it was left, from this many seconds
+  part?: { book: string; start: number; total: number; place?: PlaceKeeper } // a chapter of a book in many files, which is kept as one
   gain?: number // dB, from its tags
   spoken?: boolean // at the speed chosen for spoken things
   lyrics?: () => Promise<LyricLine[]> // all at 0 when they have no times
@@ -82,6 +83,9 @@ export const playerState = () => state
 export const playerTime = () => clockNow.time
 export const nowPlaying = (s = state): Track | undefined => s.tracks[s.at]
 
+// A book, in one file or many: it isn't shuffled, and is moved in by 30 seconds.
+export const isBook = (t?: Track) => !!(t?.part || t?.long?.place)
+
 // ---- where a long one was left ----
 
 const RESUME_KEY = 'browsy.resume'
@@ -115,6 +119,20 @@ export function leaveAt(key: string, time: number, duration: number, place?: Pla
   const ending = time > duration - 30
   saveResume(key, ending || at < 30 ? null : at)
   if (ending || at >= 30) place?.save({ at, progress: Math.min(1, time / duration), finished: ending })
+}
+
+// Where the book is, in seconds from its start. The browser may find a file
+// longer or shorter than the server did, whose seconds are the ones kept.
+const stretch = (t?: Track) => (t?.part && t.length && made && made.duration > 0 && made.duration < Infinity ? t.length / made.duration : 1)
+export function bookTime(): number {
+  const t = nowPlaying()
+  if (!t?.part) return clockNow.time
+  // Its last moment isn't yet the next chapter.
+  return t.part.start + Math.min(clockNow.time * stretch(t), Math.max(0, (t.length ?? 0) - 0.2))
+}
+function leaveBook(p: NonNullable<Track['part']>, at: number) {
+  if (at < 5) return // only opening it is no progress
+  savePlace(p.book, { at: Math.floor(at), progress: Math.min(1, at / p.total), finished: at > p.total - Math.min(30, p.total / 20) }, p.place)
 }
 
 // ---- the sound ----
@@ -163,7 +181,7 @@ function newPlayer(): HTMLAudioElement {
     if (!t) return
     el.playbackRate = t.spoken ? loadSpeed() : 1
     broken = 0
-    if (from) el.currentTime = Math.min(from, el.duration - 1)
+    if (from) el.currentTime = Math.max(0, Math.min(from / stretch(t), el.duration - 1))
     from = 0
     if (t.long && el.duration >= t.long.min) {
       const at = resumeAt(t.key, el.duration, t.long.place)
@@ -196,7 +214,7 @@ function newPlayer(): HTMLAudioElement {
     }
     put({ failed: t.key })
     // A page that shows it says so. In the bar the next one is tried.
-    if (!watched && ++broken < Math.min(5, state.tracks.length)) next(true)
+    if (!watched && !t.part && ++broken < Math.min(5, state.tracks.length)) next(true)
     else put({ playing: false })
   })
   return el
@@ -264,7 +282,7 @@ function onTime() {
   const after = state.tracks[state.at + 1]
   const asleep = getSleep()
   // Songs only: not what is spoken or long, nor when it should stop here.
-  if (over && !fading && after && left > 0.3 && left <= over && el.duration > over * 3 && state.repeat !== 'one' && !(t.long && el.duration >= t.long.min) && !(asleep && 'endOf' in asleep)) return blend(Math.min(over, left))
+  if (over && !fading && after && left > 0.3 && left <= over && el.duration > over * 3 && state.repeat !== 'one' && !t.part && !(t.long && el.duration >= t.long.min) && !(asleep && 'endOf' in asleep)) return blend(Math.min(over, left))
   const s = getSleep()
   if (!s) return
   const list = chapters.key === t.key ? chapters.list : []
@@ -278,6 +296,10 @@ function onTime() {
 function keepPlace() {
   const el = audio()
   const t = nowPlaying()
+  if (t?.part) {
+    kept = Date.now()
+    return leaveBook(t.part, bookTime())
+  }
   if (!t?.long || !(el.duration >= t.long.min) || !el.currentTime) return
   kept = Date.now()
   leaveAt(t.key, el.currentTime, el.duration, t.long.place)
@@ -292,6 +314,15 @@ function onEnded() {
     t.long.place?.save({ at: Math.floor(el.duration), progress: 1, finished: true })
   }
   const s = getSleep()
+  if (t.part) {
+    const last = t.part.start + (t.length ?? 0) >= t.part.total - 0.5
+    if (last) leaveBook(t.part, t.part.total)
+    if (s && 'endOf' in s && (last || s.endOf === 'chapter')) {
+      setSleep(null)
+      return last || state.at + 1 >= state.tracks.length ? put({ playing: false }) : go(state.at + 1, false)
+    }
+    return void next(true)
+  }
   if (s && 'endOf' in s && s.endOf === 'track') {
     setSleep(null)
     put({ playing: false })
@@ -335,18 +366,19 @@ const shuffled = (list: Track[]) => {
   return a
 }
 
-function go(at: number, playing = true) {
+function go(at: number, playing = true, seconds = 0) {
   fading?.stop()
   keepPlace()
   put({ at })
   load(playing)
+  if (seconds) startAt(seconds)
 }
 
 // ---- what pages and the bar ask for ----
 
 // play starts a list, at one of its songs (or any, shuffled). The song that
 // plays already goes on.
-export function play(tracks: Track[], opts: { at?: number; source: Source; shuffle?: boolean }) {
+export function play(tracks: Track[], opts: { at?: number; source: Source; shuffle?: boolean; from?: number }) {
   if (!tracks.length) return
   const known = state.source.id === opts.source.id
   // Shuffling one list says nothing about the next: that goes by the button.
@@ -358,7 +390,7 @@ export function play(tracks: Track[], opts: { at?: number; source: Source; shuff
   if (same && opts.at !== undefined && opts.shuffle === undefined) {
     const at = state.tracks.indexOf(sorted[first])
     if (at === state.at && now === key) resume()
-    else go(at)
+    else go(at, true, opts.from)
     return
   }
   const goesOn = opts.at !== undefined && now === key
@@ -369,21 +401,25 @@ export function play(tracks: Track[], opts: { at?: number; source: Source; shuff
   sorted = tracks
   const list = shuffle ? [tracks[first], ...shuffled(tracks.filter((_, i) => i !== first))] : tracks
   put({ tracks: list, at: shuffle ? 0 : first, source: opts.source, shuffle })
-  if (goesOn) resume()
-  else load(true)
+  if (goesOn) return resume()
+  load(true)
+  if (opts.from) startAt(opts.from)
 }
 
 // restore puts back a list left elsewhere, stopped where it was.
 let from = 0 // seconds to start the one loaded at
+function startAt(seconds: number) {
+  from = seconds
+  clockNow = { ...clockNow, time: seconds }
+  tick.forEach((l) => l())
+}
 export function restore(tracks: Track[], at: number, seconds: number, source: Source) {
   if (!tracks[at]) return
   fading?.stop()
   sorted = tracks
   put({ tracks, at, source, shuffle: false })
   load(false)
-  from = seconds
-  clockNow = { ...clockNow, time: seconds }
-  tick.forEach((l) => l())
+  startAt(seconds)
 }
 
 export function resume() {
@@ -417,14 +453,16 @@ export async function next(auto = false) {
     }
   }
   if (!state.tracks.length) return
-  if (auto && state.repeat !== 'all') return put({ playing: false })
+  const book = !!nowPlaying()?.part // which has an end
+  if (auto && (state.repeat !== 'all' || book)) return put({ playing: false })
+  if (book) return
   if (state.tracks.length === 1 && !auto) return
   if (state.shuffle) put({ tracks: shuffled(state.tracks) })
   go(0)
 }
 export function back() {
   const el = audio()
-  if (el.currentTime > 3 || state.tracks.length < 2) el.currentTime = 0
+  if (el.currentTime > 3 || state.tracks.length < 2 || (state.at === 0 && nowPlaying()?.part)) el.currentTime = 0
   else go(state.at > 0 ? state.at - 1 : state.tracks.length - 1)
 }
 export const jump = (i: number) => (i === state.at ? resume() : go(i))
@@ -434,6 +472,24 @@ export function seek(t: number) {
   el.currentTime = t
   clockNow = { ...clockNow, time: t }
   tick.forEach((l) => l())
+}
+
+// Goes to a moment of the book that plays, which may be in another file.
+export function seekBook(at: number) {
+  const now = nowPlaying()?.part
+  if (!now) return seek(at)
+  const to = Math.max(0, Math.min(at, now.total - 1))
+  const i = state.tracks.findLastIndex((t) => t.part?.book === now.book && t.part.start <= to + 0.05)
+  if (i < 0) return
+  const within = Math.max(0, to - state.tracks[i].part!.start)
+  if (i !== state.at || audio().error) return go(i, true, within)
+  seek(within / stretch(state.tracks[i]))
+  keepPlace()
+}
+// On, or back, some seconds.
+export function skip(by: number) {
+  if (nowPlaying()?.part) seekBook(bookTime() + by)
+  else seek(Math.max(0, Math.min(clockNow.time + by, clockNow.duration - 1)))
 }
 
 // Adds songs after this one, or at the end. With nothing playing they start.
@@ -478,8 +534,9 @@ export function clear() {
 }
 
 export function setShuffle(on: boolean) {
-  chosen = on
   const now = nowPlaying()
+  if (now?.part) return
+  chosen = on
   if (now && on) put({ shuffle: on, tracks: [now, ...shuffled(state.tracks.filter((t) => t !== now))], at: 0 })
   else if (now) put({ shuffle: on, tracks: sorted, at: Math.max(0, sorted.indexOf(now)) })
   else put({ shuffle: on })
@@ -565,6 +622,8 @@ function describe() {
   on('pause', t ? pause : null)
   on('nexttrack', state.tracks.length > 1 || state.source.more ? () => void next() : null)
   on('previoustrack', t ? back : null)
+  on('seekbackward', isBook(t) ? () => skip(-30) : null)
+  on('seekforward', isBook(t) ? () => skip(30) : null)
   on('seekto', t ? (d) => d.seekTime !== undefined && seek(d.seekTime) : null)
 }
 function position() {

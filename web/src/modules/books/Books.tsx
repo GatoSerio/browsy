@@ -7,9 +7,10 @@ import FolderPicker from '../../components/FolderPicker'
 import PageHeader from '../../components/PageHeader'
 import { Button, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { fold } from '../../lib/fold'
-import { booksApi, type Counted } from './api'
+import { booksApi, ranges, type Counted } from './api'
 import BookDialog from './BookDialog'
 import { Cover } from './Cover'
+import { Stars } from './Stars'
 import ReadersDialog from './ReadersDialog'
 import Details from './Details'
 import Doubles from './Doubles'
@@ -34,6 +35,14 @@ const SORTS = [
   ['author', 'Author'],
   ['added', 'Newest here'],
   ['year', 'Year'],
+  ['stars', 'My stars'],
+] as const
+const STATES = [
+  ['', 'Read or not'],
+  ['want', 'To read'],
+  ['reading', 'Reading'],
+  ['read', 'Read'],
+  ['unread', 'Not read'],
 ] as const
 
 const selectCls = 'h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100'
@@ -137,7 +146,7 @@ export default function Books({ user }: { user: User }) {
         ) : view === 'authors' && !inside ? (
           <NameList kind="authors" onOpen={(a) => setParams({ author: String(a.id), name: a.name })} />
         ) : view === 'series' && !inside ? (
-          <NameList kind="series" onOpen={(s) => setParams({ series: s.name })} />
+          <NameList kind="series" onOpen={(s: { name: string }) => setParams({ series: s.name })} />
         ) : view === 'shelves' && !inside ? (
           <Shelves onOpen={(s) => setParams({ shelf: String(s.id), name: s.name })} />
         ) : view === 'details' && !inside && user.role === 'admin' ? (
@@ -174,7 +183,10 @@ export default function Books({ user }: { user: User }) {
 function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set: (kv: Record<string, string>, opts?: { push?: boolean }) => void; heading: string; onLeave: () => void }) {
   const q = params.get('q') ?? ''
   const format = params.get('format') ?? ''
+  const state = params.get('state') ?? ''
   const series = params.get('series') ?? undefined
+  const all = useQuery({ queryKey: ['books', 'series'], queryFn: booksApi.series, enabled: !!series })
+  const about = series ? all.data?.find((s) => fold(s.name) === fold(series)) : undefined
   const sort = series ? 'series' : (params.get('sort') ?? 'title')
   const [text, setText] = useState(q)
   useEffect(() => setText(q), [q])
@@ -185,7 +197,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
 
-  const query = { q: q || undefined, format: format || undefined, author: params.get('author') ?? undefined, series, shelf: params.get('shelf') ?? undefined, sort, limit: String(PAGE) }
+  const query = { q: q || undefined, format: format || undefined, state: state || undefined, author: params.get('author') ?? undefined, series, shelf: params.get('shelf') ?? undefined, sort, limit: String(PAGE) }
   const list = useInfiniteQuery({
     queryKey: ['books', 'list', query],
     queryFn: ({ pageParam }) => booksApi.list({ ...query, offset: String(pageParam) }),
@@ -218,6 +230,15 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
           </IconButton>
         </div>
       )}
+      {about && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400">
+          {!!about.next && <Button onClick={() => set({ book: String(about.next) }, { push: true })}>{about.read ? 'Next to read' : 'Start with the first'}</Button>}
+          <span>
+            {about.read} of {about.books} read
+          </span>
+          {!!about.missing?.length && <span>Not here: {ranges(about.missing)}</span>}
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-auto sm:max-w-sm sm:min-w-52 sm:flex-1">
           <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-500" />
@@ -225,6 +246,13 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
         </div>
         <select aria-label="Format" className={selectCls} value={format} onChange={(e) => set({ format: e.target.value })}>
           {FORMATS.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Read or not" className={selectCls} value={state} onChange={(e) => set({ state: e.target.value })}>
+          {STATES.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
@@ -247,7 +275,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
       </div>
       {list.isLoading && <Waiting className="py-12" label="Loading books…" />}
       {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !books.length && <p className="py-12 text-center text-sm text-slate-400">{q || format ? 'No books match.' : 'No books here.'}</p>}
+      {list.data && !books.length && <p className="py-12 text-center text-sm text-slate-400">{q || format || state ? 'No books match.' : 'No books here.'}</p>}
       <ul className={cx('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5', list.isPlaceholderData && 'opacity-60')}>
         {books.map((b) => (
           <li key={b.id}>
@@ -261,6 +289,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
                   {b.seriesIndex ? ` ${b.seriesIndex}` : ''}
                 </span>
               )}
+              <Stars value={b.stars} />
             </button>
           </li>
         ))}
@@ -272,8 +301,10 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
   )
 }
 
-function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Counted) => void }) {
-  const list = useQuery({ queryKey: ['books', kind], queryFn: kind === 'authors' ? booksApi.authors : booksApi.series })
+type Name = { id?: number; name: string; books: number; read?: number; missing?: number[] }
+
+function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Name) => void }) {
+  const list = useQuery<Name[]>({ queryKey: ['books', kind], queryFn: kind === 'authors' ? booksApi.authors : booksApi.series })
   const [filter, setFilter] = useState('')
   const f = fold(filter.trim())
   const shown = (list.data ?? []).filter((c) => fold(c.name).includes(f))
@@ -287,8 +318,11 @@ function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Co
         {shown.map((c) => (
           <li key={c.id || c.name} className="border-b border-slate-800">
             <button onClick={() => onOpen(c)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
-              <span className="min-w-0 flex-1 truncate">{c.name}</span>
-              <span className="text-xs text-slate-500">{c.books}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{c.name}</span>
+                {!!c.missing?.length && <span className="block truncate text-xs text-slate-500">Not here: {ranges(c.missing)}</span>}
+              </span>
+              <span className="text-xs text-slate-500">{c.read ? `${c.read} of ${c.books} read` : c.books}</span>
             </button>
           </li>
         ))}

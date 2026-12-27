@@ -393,6 +393,9 @@ Do these from outside the home network as well as from home.
 - [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
 - [ ] **17.31 Kobo sync.** In **Books**, **E-readers**, tick a shelf, press **Set up a Kobo** and put the line in the Kobo's file as it says. Press **Sync** on the Kobo: the shelf's books arrive with their covers, and open. The shelf is a collection. Take a book off the shelf and sync: it goes. Add another: it comes. A book bought in the Kobo shop still opens, and the shop still works.
 - [ ] **17.32 Reading on a Kobo.** Read some pages of a synced book on the Kobo, close it and press **Sync**. In Browsy the book shows how much is read, and **Read** opens it near that page. **E-readers** lists the Kobo, with the time of that sync.
+- [ ] **17.33 To read, read, stars.** In a book's window press **To read** and give it stars. It shows under **Read or not**, **To read**; open it and read a little, and it is under **Reading** instead. Another person sees none of it.
+- [ ] **17.34 Series.** With books 1, 2 and 5 of a series, mark 1 as finished: the series says 1 of 3 read and that 3 and 4 aren't here, and **Next to read** opens 2. Browsy's first page shows 2 too.
+- [ ] **17.35 Listening in the bar.** Play an audiobook that is a folder of MP3s, and go to another page: it goes on in the bar, also into the next file. 30 seconds back from the start of a file goes to the one before. Pause, and open the book on another device: it goes on from there.
 
 ## 18. Music (optional module)
 

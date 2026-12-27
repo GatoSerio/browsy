@@ -4,11 +4,11 @@ import { PictureInPicture2, X } from 'lucide-react'
 import { layerOpen } from '../lib/layers'
 import { canMini, closeMini, openMini, useMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
-import { nowPlaying, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
+import { isBook, nowPlaying, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
 import { playerKey } from '../lib/playerKeys'
 import { IconButton, cx, useToast } from './ui'
 import Artwork from './Artwork'
-import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, VolumeControl } from './PlayerControls'
+import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, SkipButton, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, overRow } from './playerParts'
 
 const NowPlaying = lazy(() => import('./NowPlaying'))
@@ -64,7 +64,7 @@ export default function PlayerBar() {
           {s.source.actions && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
           <span className="flex items-center gap-1 lg:mx-auto">
             <span className="flex max-lg:hidden">
-              <ShuffleButton />
+              {isBook(t) ? <SkipButton by={-30} /> : <ShuffleButton />}
             </span>
             <span className="flex max-sm:hidden">
               <BackButton />
@@ -72,7 +72,7 @@ export default function PlayerBar() {
             <PlayPause small />
             <NextButton />
             <span className="flex max-lg:hidden">
-              <RepeatButton again="all of it" />
+              {isBook(t) ? <SkipButton by={30} /> : <RepeatButton again="all of it" />}
             </span>
           </span>
           <SeekBar className="max-w-xl flex-1 max-lg:hidden" />

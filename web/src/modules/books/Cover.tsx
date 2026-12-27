@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Check, Headphones } from 'lucide-react'
+import { Bookmark, BookOpen, Check, Headphones } from 'lucide-react'
 import { chosenCover, currentFile, fileCover, isAudio, leftOf, type Book } from './api'
 
 // A book's cover, from its best file that has one; without any, its title.
@@ -13,6 +13,7 @@ export function Cover({ book, large }: { book: Book; large?: boolean }) {
   const text = book.files.some((x) => !isAudio(x))
   const now = currentFile(book)
   const finished = !now && book.files.some((x) => x.place?.finished)
+  const want = book.want && !now && !finished
   return (
     <span className="relative flex aspect-[2/3] w-full items-end justify-center overflow-hidden rounded-md bg-slate-900">
       {src ? (
@@ -38,6 +39,11 @@ export function Cover({ book, large }: { book: Book; large?: boolean }) {
         </span>
       )}
       <span className="absolute right-1.5 bottom-2 flex gap-1">
+        {want && (
+          <span title="To read" className="keep-dark rounded bg-black/70 p-1 text-white">
+            <Bookmark className="h-3.5 w-3.5 fill-current" aria-label="To read" />
+          </span>
+        )}
         {finished && (
           <span title="Finished" className="keep-dark rounded bg-black/70 p-1 text-white">
             <Check className="h-3.5 w-3.5" aria-label="Finished" />

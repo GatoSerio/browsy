@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Bookmark, ListMusic, ListOrdered, MicVocal } from 'lucide-react'
 import type { Entry, FileSource, MusicInfo } from '../api'
 import { decodeText } from '../lib/csv'
-import { joinPath, kindOf } from '../lib/format'
+import { hours, joinPath, kindOf } from '../lib/format'
 import type { PlaceKeeper } from '../lib/place'
 import { chapterAt, loadSpeed } from '../lib/playback'
 import { leaveAt, nowPlaying, play, playerState, resume, resumeAt, saveResume, seek, setChapters, setSpeed, startOver, usePlayer, usePlayerTime, watching, type Track } from '../lib/player'
@@ -211,6 +211,12 @@ export function AudioPlayer({
         {visual !== 'off' && <Visual kind={visual} className={cx('w-full max-w-xl shrink-0', visual === 'ring' ? 'h-40' : 'h-20')} />}
         <SeekBar className="w-full" />
         {chapters.length > 1 && <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />}
+        {place && duration > 0 && (
+          <p className="-mt-2 text-xs text-slate-400">
+            {chapter >= 0 && `${hours(Math.max(0, (chapters[chapter + 1]?.start ?? duration) - time) / speed)} left in this chapter, `}
+            {hours(Math.max(0, duration - time) / speed)} {chapter >= 0 ? 'in the book' : 'left'}
+          </p>
+        )}
         {player.resumed !== null && <ResumedNote at={player.resumed} onRestart={startOver} />}
         <div className="flex items-center gap-2">
           <PlayButtons again="the folder" />

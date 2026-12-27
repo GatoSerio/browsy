@@ -4,6 +4,16 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.31.0] - 2026-12-27
+
+Books: what to read next, and audiobooks that go on as you move about.
+
+- **Read, reading, to read:** mark books to read later, and show only those, the ones you are reading, or those you have read or haven't. Give books 1 to 5 stars and sort by them. Each person has their own.
+- **Series** show how many books you have read, which numbers are missing, and the next to read, also on Browsy's first page.
+- **Audiobooks in a folder of MP3s** play in the bar like everything else, so they go on when you leave their page. In the bar, audiobooks have 30 seconds back and on in place of shuffle and repeat.
+- **Time left** of the chapter and of the audiobook, at the speed you listen.
+- On a phone, the list of chapters no longer moves the page as it opens.
+
 ## [1.30.0] - 2026-12-27
 
 Music: corrections inside the files, and songs you have twice. Both are for admins, in **Tidy up**, and nothing happens until you press.
