@@ -117,7 +117,10 @@ An EPUB opens in Browsy's reader. The **T** button sets how it looks: scrolling 
 
 The place is kept by the text, not the page: changing the size, the way of reading or the device leaves you at the same words.
 
-- **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, where each can have a note. PDFs, comics and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
+- **Highlights.** Select a passage in an e-book and choose one of four colours. Press a highlight to change its colour, write a note or remove it. They need a recent browser to show over the text (Chrome or Edge 105, Safari 17.2, Firefox 140); in older ones they are only in the list.
+- **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, with the highlights, where each can have a note. **Save them as a text file** gives you all of them, with your notes, by chapter (Markdown). PDFs, comics and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
+- **Search.** The magnifier, or the / key, finds words in the whole e-book, without regard to accents or capitals. Press a result to go there.
+- **How much is left.** The bottom of the page says about how long the rest of the chapter takes to read, and the top the rest of the book. It goes by how fast you turn the pages, which each browser learns and keeps to itself; at first it takes 200 words a minute.
 - **What a word means.** Double-click a word, or hold it on a phone, then press **Meaning of**. It is explained in English or Portuguese, from [Wiktionary](https://www.wiktionary.org). Nothing is sent until you press it, and then only that word, by the server. Admins can turn it off in **Books**, **Library folders**, **What Browsy asks online**. There they can also give a contact, a web or e-mail address, as Wiktionary limits programs without one more. It is empty at first: Browsy then says only its own name.
 
 ### Shelves

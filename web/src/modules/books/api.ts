@@ -1,6 +1,6 @@
 import { qs, rawUrl, request, thumbUrl } from '../../api'
 import { hours } from '../../lib/format'
-import type { Mark, Place, Progress, WordEntry } from '../../lib/place'
+import type { Mark, MarkChange, NewMark, Progress, WordEntry } from '../../lib/place'
 
 // missing: the numbers that aren't here. next: the book to read next.
 export type Series = { name: string; books: number; read: number; missing?: number[]; next?: number }
@@ -103,8 +103,8 @@ export const booksApi = {
   savePlace: (f: BookFile, p: Progress) =>
     fetch(`${at}/places`, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'X-Browsy': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ disk: f.disk, path: f.path, ...p }) }),
   bookmarks: (f: BookFile) => get<Mark[]>(`/bookmarks?${qs({ disk: f.disk, path: f.path })}`),
-  addBookmark: (f: BookFile, m: Place & { label: string }) => request<Mark[]>('POST', `${at}/bookmarks`, { disk: f.disk, path: f.path, ...m }),
-  noteBookmark: (id: number, note: string) => request<void>('PATCH', `${at}/bookmarks/${id}`, { note }),
+  addBookmark: (f: BookFile, m: NewMark) => request<Mark[]>('POST', `${at}/bookmarks`, { disk: f.disk, path: f.path, ...m }),
+  changeBookmark: (id: number, v: MarkChange) => request<void>('PATCH', `${at}/bookmarks/${id}`, v),
   removeBookmark: (id: number) => request<void>('DELETE', `${at}/bookmarks/${id}`),
   word: (word: string, of: string | undefined, language: string) => get<WordEntry[]>(`/word?${qs({ word, of, in: language })}`),
   mail: () => get<Mail>('/mail'),

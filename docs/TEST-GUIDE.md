@@ -396,6 +396,9 @@ Do these from outside the home network as well as from home.
 - [ ] **17.33 To read, read, stars.** In a book's window press **To read** and give it stars. It shows under **Read or not**, **To read**; open it and read a little, and it is under **Reading** instead. Another person sees none of it.
 - [ ] **17.34 Series.** With books 1, 2 and 5 of a series, mark 1 as finished: the series says 1 of 3 read and that 3 and 4 aren't here, and **Next to read** opens 2. Browsy's first page shows 2 too.
 - [ ] **17.35 Listening in the bar.** Play an audiobook that is a folder of MP3s, and go to another page: it goes on in the bar, also into the next file. 30 seconds back from the start of a file goes to the one before. Pause, and open the book on another device: it goes on from there.
+- [ ] **17.36 Highlights.** In an EPUB opened from **Books**, select a passage and choose a colour. Press it, write a note and change the colour. It is there on another device and after changing the size of the letters, and another person doesn't see it. **Save them as a text file** has the passage and the note.
+- [ ] **17.37 Search in a book.** Press the magnifier and look for a word with an accent, typed without it: the places show by chapter, and pressing one goes there with the word marked.
+- [ ] **17.38 Time left.** The bottom of the page says how long the chapter still takes. Read some pages at your own pace: it comes closer to it.
 
 ## 18. Music (optional module)
 

@@ -234,6 +234,7 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - Your place in each book, PDF, comic and audiobook, kept on the server for all your devices. Browsy's first page shows what you are reading or listening to, and the newest books.
 - Details and covers from Open Library and Google Books, by title, author or ISBN, when you ask for them, set beside the book so you take only the fields you want. Admins can add Goodreads, Apple Books and Audible. Corrected details go into the EPUBs that e-readers download.
 - Covers in a grid; by author and series; search by title, author, series or ISBN; filter by format; sort.
+- In e-books: passages highlighted in four colours, with notes, all kept as a text file when you want; search in the whole book; and about how long is left to read of the chapter and the book.
 - Bookmarks with notes in e-books, PDFs, comics and audiobooks, each person's own. The meaning of a word you select, from Wiktionary, in English or Portuguese.
 - An audiobook that is a folder of MP3s plays as one recording, each file a chapter. Audiobooks go on in the bar as you move about, with 30 seconds back and on, and the time left.
 - Books to read, being read and read, with stars from 1 to 5, each person's own.

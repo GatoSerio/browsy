@@ -4,18 +4,23 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 )
 
 type bookmark struct {
 	ID      int64   `json:"id"`
 	At      int64   `json:"at"`
 	Frac    float64 `json:"frac"`
+	Upto    float64 `json:"upto,omitempty"`   // a highlight's end
+	Colour  string  `json:"colour,omitempty"` // only highlights have one
 	Label   string  `json:"label"`
 	Note    string  `json:"note,omitempty"`
 	Created int64   `json:"created"` // unix seconds
 }
 
-const maxBookmarks = 1000 // of a person in a file
+const maxBookmarks = 5000 // of a person in a file
+
+var colours = []string{"yellow", "green", "blue", "pink"}
 
 // fileAt finds a book's file that the person can read. If there is none, it
 // has answered.
@@ -45,7 +50,7 @@ func (l *library) bookmarks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (l *library) showBookmarks(w http.ResponseWriter, r *http.Request, file int64) {
-	rows, err := l.DB().QueryContext(r.Context(), `SELECT id, at, frac, label, note, created_at FROM books_bookmarks
+	rows, err := l.DB().QueryContext(r.Context(), `SELECT id, at, frac, upto, colour, label, note, created_at FROM books_bookmarks
 		WHERE file_id = ? AND user_id = ? ORDER BY at, frac, id`, file, l.User(r).ID)
 	if err != nil {
 		l.Error(w, err)
@@ -55,7 +60,7 @@ func (l *library) showBookmarks(w http.ResponseWriter, r *http.Request, file int
 	out := []bookmark{}
 	for rows.Next() {
 		var b bookmark
-		if err := rows.Scan(&b.ID, &b.At, &b.Frac, &b.Label, &b.Note, &b.Created); err != nil {
+		if err := rows.Scan(&b.ID, &b.At, &b.Frac, &b.Upto, &b.Colour, &b.Label, &b.Note, &b.Created); err != nil {
 			l.Error(w, err)
 			return
 		}
@@ -72,7 +77,8 @@ func (l *library) bookmarkAdd(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Disk, Path  string
 		At          int64
-		Frac        float64
+		Frac, Upto  float64
+		Colour      string
 		Label, Note string
 	}
 	if !l.Read(w, r, &req) {
@@ -82,13 +88,23 @@ func (l *library) bookmarkAdd(w http.ResponseWriter, r *http.Request) {
 		l.Fail(w, http.StatusBadRequest, "no such place")
 		return
 	}
+	most := 300
+	if req.Colour != "" {
+		most = 10000
+		if !slices.Contains(colours, req.Colour) || !(req.Upto > req.Frac && req.Upto <= 1) {
+			l.Fail(w, http.StatusBadRequest, "no such highlight")
+			return
+		}
+	} else {
+		req.Upto = 0
+	}
 	file, ok := l.fileAt(w, r, req.Disk, req.Path)
 	if !ok {
 		return
 	}
-	res, err := l.DB().ExecContext(r.Context(), `INSERT INTO books_bookmarks(user_id, file_id, at, frac, label, note)
-		SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT count(*) FROM books_bookmarks WHERE user_id = ?1 AND file_id = ?2) < ?7`,
-		l.User(r).ID, file, req.At, req.Frac, clip(line(req.Label), 300), clip(req.Note, 2000), maxBookmarks)
+	res, err := l.DB().ExecContext(r.Context(), `INSERT INTO books_bookmarks(user_id, file_id, at, frac, label, note, upto, colour)
+		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?8, ?9 WHERE (SELECT count(*) FROM books_bookmarks WHERE user_id = ?1 AND file_id = ?2) < ?7`,
+		l.User(r).ID, file, req.At, req.Frac, oneLine(req.Label, most), clip(req.Note, 2000), maxBookmarks, req.Upto, req.Colour)
 	if err != nil {
 		l.Error(w, err)
 		return
@@ -100,8 +116,8 @@ func (l *library) bookmarkAdd(w http.ResponseWriter, r *http.Request) {
 	l.showBookmarks(w, r, file)
 }
 
-// bookmarkChange writes a note on one of the person's bookmarks, or with
-// DELETE removes it.
+// bookmarkChange writes a note on one of the person's bookmarks, gives a
+// highlight another colour, or with DELETE removes it.
 func (l *library) bookmarkChange(w http.ResponseWriter, r *http.Request) {
 	id, me := idParam(r, "id"), l.User(r).ID
 	var res sql.Result
@@ -109,11 +125,19 @@ func (l *library) bookmarkChange(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodDelete {
 		res, err = l.DB().ExecContext(r.Context(), `DELETE FROM books_bookmarks WHERE id = ? AND user_id = ?`, id, me)
 	} else {
-		var req struct{ Note string }
+		var req struct{ Note, Colour *string }
 		if !l.Read(w, r, &req) {
 			return
 		}
-		res, err = l.DB().ExecContext(r.Context(), `UPDATE books_bookmarks SET note = ? WHERE id = ? AND user_id = ?`, clip(req.Note, 2000), id, me)
+		if req.Colour != nil && !slices.Contains(colours, *req.Colour) {
+			l.Fail(w, http.StatusBadRequest, "no such colour")
+			return
+		}
+		if req.Note != nil {
+			*req.Note = clip(*req.Note, 2000)
+		}
+		res, err = l.DB().ExecContext(r.Context(), `UPDATE books_bookmarks SET note = COALESCE(?, note),
+			colour = CASE colour WHEN '' THEN '' ELSE COALESCE(?, colour) END WHERE id = ? AND user_id = ?`, req.Note, req.Colour, id, me)
 	}
 	if err != nil {
 		l.Error(w, err)

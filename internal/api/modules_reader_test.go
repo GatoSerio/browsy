@@ -100,6 +100,34 @@ func TestBooksReader(t *testing.T) {
 		t.Fatalf("%+v", m)
 	}
 
+	// Highlights: a passage with a colour.
+	type light struct {
+		ID           int64
+		Colour, Note string
+		Label        string
+		Frac, Upto   float64
+	}
+	lit := add(2, 0.25)
+	lit["upto"], lit["colour"], lit["label"] = 0.5, "green", strings.TrimSpace(strings.Repeat("word ", 200))
+	var ls []light
+	json.Unmarshal(admin.ok("POST", marks, lit, 200), &ls)
+	if len(ls) != 2 || ls[0].Colour != "green" || ls[0].Upto != 0.5 || len(ls[0].Label) != 999 || ls[1].Colour != "" {
+		t.Fatalf("%+v", ls)
+	}
+	of := marks + "/" + itoa(ls[0].ID)
+	admin.ok("PATCH", of, map[string]string{"colour": "red"}, 400)
+	admin.ok("PATCH", of, map[string]string{"note": "why"}, 204)
+	admin.ok("PATCH", of, map[string]string{"colour": "pink"}, 204)
+	admin.ok("PATCH", marks+"/"+itoa(ls[1].ID), map[string]string{"colour": "pink"}, 204)
+	json.Unmarshal(admin.ok("GET", here, nil, 200), &ls)
+	if ls[0].Colour != "pink" || ls[0].Note != "why" || ls[1].Colour != "" {
+		t.Fatalf("%+v", ls)
+	}
+	lit["upto"] = 0.1
+	admin.ok("POST", marks, lit, 400)
+	lit["upto"], lit["colour"] = 0.5, "url(x)"
+	admin.ok("POST", marks, lit, 400)
+
 	// Words.
 	word := func(word, of string) string {
 		return "/api/m/books/word?in=en&of=" + of + "&word=" + url.QueryEscape(word)

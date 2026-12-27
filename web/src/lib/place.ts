@@ -14,12 +14,17 @@ export type PlaceKeeper = {
   word?: (word: string, of: string | undefined, language: 'en' | 'pt') => Promise<WordEntry[]>
 }
 
-export type Mark = Place & { id: number; frac: number; label: string; note?: string; created: number }
+export const COLOURS = ['yellow', 'green', 'blue', 'pink'] as const
+export type Colour = (typeof COLOURS)[number]
+// One with a colour is a passage highlighted, up to upto; its label is the passage.
+export type NewMark = Place & { label: string; upto?: number; colour?: Colour }
+export type Mark = NewMark & { id: number; frac: number; note?: string; created: number }
+export type MarkChange = { note?: string; colour?: Colour }
 export type MarkKeeper = {
   key: string // of the file
   list: () => Promise<Mark[]>
-  add: (m: Place & { label: string }) => Promise<Mark[]>
-  note: (id: number, note: string) => Promise<unknown>
+  add: (m: NewMark) => Promise<Mark[]>
+  change: (id: number, v: MarkChange) => Promise<unknown>
   remove: (id: number) => Promise<unknown>
 }
 export type WordEntry = { word: string; language: string; senses: { kind: string; meanings: string[] }[]; base?: string; page: string }

@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.32.0] - 2026-12-27
+
+Books: the e-book reader gets highlights, search and the time left.
+
+- **Highlights** in four colours. Press one to change the colour, write a note or remove it. They are only yours, on all your devices, and need a recent browser to show over the text.
+- **Save them as a text file:** all your highlights, bookmarks and notes of a book, by chapter.
+- **Search** in the whole book, without regard to accents or capitals.
+- **Time left** of the chapter and the book, by how fast you read.
+
 ## [1.31.0] - 2026-12-27
 
 Books: what to read next, and audiobooks that go on as you move about.

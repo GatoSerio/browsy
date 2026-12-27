@@ -42,7 +42,7 @@ export function usePlace(file: BookFile | null): PlaceKeeper | undefined {
       key: `${file.disk}/${file.path}`,
       list: () => booksApi.bookmarks(file),
       add: (m) => booksApi.addBookmark(file, m),
-      note: booksApi.noteBookmark,
+      change: booksApi.changeBookmark,
       remove: booksApi.removeBookmark,
     }
     return { keeper: { start, save, marks, word: booksApi.word }, flush }

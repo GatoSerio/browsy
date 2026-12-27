@@ -104,7 +104,9 @@ func (m *Meta) tidy() {
 }
 
 // line is text on one line, without control characters, not too long.
-func line(s string) string {
+func line(s string) string { return oneLine(s, maxText) }
+
+func oneLine(s string, most int) string {
 	s = strings.ToValidUTF8(s, "")
 	s = strings.Map(func(r rune) rune {
 		if unicode.IsSpace(r) {
@@ -115,7 +117,7 @@ func line(s string) string {
 		}
 		return r
 	}, s)
-	return clip(strings.Join(strings.Fields(s), " "), maxText)
+	return clip(strings.Join(strings.Fields(s), " "), most)
 }
 
 func clip(s string, n int) string {

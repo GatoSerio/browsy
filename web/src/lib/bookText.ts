@@ -1,16 +1,22 @@
 // The text of a chapter as one run of characters, to tell where something is
 // whatever the size of the letters: a place is how many come before it.
 
+// The pieces of text that count.
+export function textNodes(root: Node): Text[] {
+  const out: Text[] = []
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let t = walk.nextNode() as Text | null; t; t = walk.nextNode() as Text | null) if (t.data.trim()) out.push(t)
+  return out
+}
+
 export class BookText {
   private nodes: Text[] = []
   private starts: number[] = []
   readonly length: number
 
   constructor(private root: HTMLElement) {
-    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     let n = 0
-    for (let t = walk.nextNode() as Text | null; t; t = walk.nextNode() as Text | null) {
-      if (!t.data.trim()) continue
+    for (const t of textNodes(root)) {
       this.nodes.push(t)
       this.starts.push(n)
       n += t.length
@@ -44,6 +50,17 @@ export class BookText {
       if (box && (box.width || box.height)) return box
     }
     return node.parentElement?.getBoundingClientRect() ?? null
+  }
+
+  // The passage between two offsets.
+  range(from: number, to: number): Range | null {
+    const a = this.at(from)
+    const b = this.at(to - 1)
+    if (!a || !b || to <= from) return null
+    const r = document.createRange()
+    r.setStart(...a)
+    r.setEnd(b[0], b[1] + 1)
+    return r
   }
 
   // The first character for which is() holds, where it holds for all after
