@@ -2,7 +2,6 @@ package books
 
 import (
 	"cmp"
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -12,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -101,12 +101,17 @@ type koboReading struct {
 		LastModified                 string
 		ProgressPercent              *float64 // of the book
 		ContentSourceProgressPercent *float64 // of the chapter
-		Location                     *struct{ Source string }
+		Location                     *struct{ Source, Value string }
 	}
 	StatusInfo *struct{ LastModified, Status string }
 }
 
 // koboTold keeps where the person is, unless they read on in Browsy since.
+//
+// A Kobo tells where it is each time a book is opened or closed there, with
+// the time of that. One that didn't take a later place it was sent, or
+// wasn't yet, would so bring back an old one. So a place it says again, or
+// the one it was sent, isn't news: it hasn't moved.
 func (l *library) koboTold(r *http.Request, x *koboItem, body []byte) error {
 	var told struct{ ReadingStates []koboReading }
 	if err := json.Unmarshal(body, &told); err != nil {
@@ -116,17 +121,26 @@ func (l *library) koboTold(r *http.Request, x *koboItem, body []byte) error {
 		return nil
 	}
 	s := told.ReadingStates[0]
+	c := s.CurrentBookmark
 	when, finished := s.LastModified, s.StatusInfo != nil && s.StatusInfo.Status == "Finished"
 	p := spot{Finished: finished, Progress: 1}
+	said, stands, source, value := standsFinished, standsFinished, "", ""
 	if finished {
 		when = cmp.Or(s.StatusInfo.LastModified, when)
 	} else {
 		// One not begun yet says so too: that isn't a place.
-		if s.CurrentBookmark == nil || s.CurrentBookmark.ProgressPercent == nil || !(*s.CurrentBookmark.ProgressPercent > 0) {
-			return nil
+		if c == nil || c.ProgressPercent == nil || !(*c.ProgressPercent > 0) {
+			return l.koboStands(r, x, 0, x.told, x.stands)
 		}
-		when = cmp.Or(s.CurrentBookmark.LastModified, when)
-		p.Progress = portion(s.CurrentBookmark.ProgressPercent)
+		when = cmp.Or(c.LastModified, when)
+		p.Progress = portion(c.ProgressPercent)
+		if c.Location != nil {
+			source, value = c.Location.Source, c.Location.Value
+		}
+		said = fmt.Sprintf("%v %v %q %q", p.Progress, portion(c.ContentSourceProgressPercent), source, value)
+	}
+	if said == x.told {
+		return l.koboStands(r, x, 0, x.told, x.stands)
 	}
 	now := time.Now()
 	p.Updated = now.UnixMilli()
@@ -143,29 +157,53 @@ func (l *library) koboTold(r *http.Request, x *koboItem, body []byte) error {
 		return nil
 	}
 	f := &b.Files[i]
-	if f.Place != nil && f.Place.Updated >= p.Updated {
-		return nil // also what it told before
-	}
 	if !finished {
-		cs, err := l.chapters(r.Context(), f)
+		epub, err := l.asBook(r.Context(), f)
 		if err != nil {
 			return err
 		}
-		source := ""
-		if c := s.CurrentBookmark.Location; c != nil {
-			source = c.Source
+		defer epub.Close()
+		cs, err := chaptersOf(epub)
+		if err != nil {
+			return err
 		}
-		var in *float64
-		if in = s.CurrentBookmark.ContentSourceProgressPercent; in == nil {
-			source = "" // the chapter alone could be far from it
+		var known bool
+		p.At, p.Frac, known = placeIn(cs, source, portion(c.ContentSourceProgressPercent), p.Progress)
+		if stands = ""; known && value != "" {
+			stands = standsAt(p.At, value)
+			// The mark says it better than whole percentages do.
+			if m, err := l.marksIn(r.Context(), epub, cs[p.At]); err != nil {
+				slog.Info("books: a chapter's marks weren't found", "book", x.of, "err", err)
+			} else if in, ok := m.frac(value); ok {
+				p.Frac = in
+			} else if c.ContentSourceProgressPercent == nil {
+				known = false
+			}
 		}
-		p.At, p.Frac = placeIn(cs, source, portion(in), p.Progress)
+		if c.ContentSourceProgressPercent == nil && (!known || value == "") {
+			p.At, p.Frac, _ = placeIn(cs, "", 0, p.Progress) // the chapter alone could be far from it
+		}
 	}
-	_, err = l.DB().ExecContext(r.Context(), `INSERT INTO books_places(user_id, file_id, at, frac, progress, finished, updated_at)
+	if x.sent != "" && stands == x.sent {
+		return l.koboStands(r, x, x.place, said, stands) // it went where it was sent
+	}
+	if f.Place != nil && f.Place.Updated >= p.Updated {
+		return l.koboStands(r, x, 0, said, stands)
+	}
+	if _, err = l.DB().ExecContext(r.Context(), `INSERT INTO books_places(user_id, file_id, at, frac, progress, finished, updated_at)
 			SELECT ?, id, ?, ?, ?, ?, ? FROM books_files WHERE disk = ? AND path = ? AND book_id = ?
 			ON CONFLICT(user_id, file_id) DO UPDATE SET at = excluded.at, frac = excluded.frac, progress = excluded.progress,
 				finished = excluded.finished, updated_at = excluded.updated_at WHERE excluded.updated_at > updated_at`,
-		l.User(r).ID, p.At, p.Frac, p.Progress, p.Finished, p.Updated, f.Disk, f.Path, b.ID)
+		l.User(r).ID, p.At, p.Frac, p.Progress, p.Finished, p.Updated, f.Disk, f.Path, b.ID); err != nil {
+		return err
+	}
+	return l.koboStands(r, x, p.Updated, said, stands)
+}
+
+// koboStands notes where a Kobo says it is, and the last place it knows: 0
+// if it isn't at the one kept here, which it is then sent.
+func (l *library) koboStands(r *http.Request, x *koboItem, place int64, told, stands string) error {
+	_, err := l.DB().ExecContext(r.Context(), `UPDATE books_kobo_items SET place = ?, place_seq = 0, told = ?, stands = ?, sent = '' WHERE id = ?`, place, told, stands, x.id)
 	return err
 }
 
@@ -185,7 +223,7 @@ type chapter struct {
 
 // placeIn is the chapter and how far into it: by its file, or if that isn't
 // known, by how far into the book.
-func placeIn(cs []chapter, source string, in, progress float64) (at int64, frac float64) {
+func placeIn(cs []chapter, source string, in, progress float64) (at int64, frac float64, known bool) {
 	if source != "" {
 		// Kobos write a file's folders with ! in some places.
 		source, _, _ = strings.Cut(strings.ReplaceAll(source, "!", "/"), "#")
@@ -198,7 +236,7 @@ func placeIn(cs []chapter, source string, in, progress float64) (at int64, frac 
 			for i, c := range cs {
 				p := "/" + strings.ToLower(c.path)
 				if strings.HasSuffix(name, p) || strings.HasSuffix(p, name) {
-					return int64(i), in
+					return int64(i), in, true
 				}
 			}
 		}
@@ -210,34 +248,21 @@ func placeIn(cs []chapter, source string, in, progress float64) (at int64, frac 
 	left := progress * all
 	for i, c := range cs {
 		if size := float64(c.size); size > 0 && (left <= size || i == len(cs)-1) {
-			return int64(i), math.Min(1, left/size)
+			return int64(i), math.Min(1, left/size), false
 		} else {
 			left -= size
 		}
 	}
-	return 0, 0
+	return 0, 0, false
 }
 
-// chapters lists a book's, in reading order.
-func (l *library) chapters(ctx context.Context, f *fileInfo) ([]chapter, error) {
-	src, err := l.Open(f.Disk, f.Path)
+// chaptersOf lists an EPUB's chapters, in reading order.
+func chaptersOf(epub *os.File) ([]chapter, error) {
+	size, err := epub.Seek(0, io.SeekEnd)
 	if err != nil {
 		return nil, err
 	}
-	defer src.Close()
-	if isKindle(f.Format) {
-		e, err := l.unmobi(ctx, src)
-		if err != nil {
-			return nil, err
-		}
-		defer e.Close()
-		src = e
-	}
-	size, err := src.Seek(0, io.SeekEnd)
-	if err != nil {
-		return nil, err
-	}
-	return epubChapters(src, size)
+	return epubChapters(epub, size)
 }
 
 func epubChapters(r io.ReaderAt, size int64) ([]chapter, error) {
@@ -305,7 +330,15 @@ func (l *library) koboState(w http.ResponseWriter, r *http.Request, k *kobo) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		l.JSON(w, http.StatusOK, []any{})
+		states := []any{}
+		if b, err := l.koboBookOf(r, x); err == nil {
+			if i := asEPUB(b.Files); i >= 0 && b.Files[i].Place != nil && (b.Files[i].Place.Finished || b.Files[i].Place.Progress > 0) {
+				if state, _, err := l.koboPlace(r.Context(), x.uuid, &b.Files[i]); err == nil && state != nil {
+					states = append(states, state)
+				}
+			}
+		}
+		l.JSON(w, http.StatusOK, states)
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxKoboBody))

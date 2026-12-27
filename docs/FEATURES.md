@@ -246,7 +246,7 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - E-books and PDFs sent to a Kindle by e-mail, with one button.
 - AZW3 and MOBI books (not copy-protected) open in Browsy's reader, and download as EPUBs on e-readers.
 - E-readers with a browser, such as Kobo: connected with a code, they list the books to download, converted to Kobo's format (KEPUB).
-- A Kobo's own Sync button brings the books of the shelves you choose, each shelf a collection, and how far you read on it shows in Browsy. The Kobo shop goes on working.
+- A Kobo's own Sync button brings the books of the shelves you choose, each shelf a collection, and your place in a book goes both ways. The Kobo shop goes on working.
 - An OPDS catalog for KOReader and other reading apps.
 - E-readers and reading apps get a password that opens only the books, and can be revoked.
 - Books keep their shelves and corrected details when their files are moved or renamed, also outside Browsy.
@@ -393,7 +393,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Book library with covers, series and shelves | ✅ | 🟡 | Browsy's Books module, off until you turn it on. In Nextcloud through apps such as Library or E-Book Reader. |
 | Audiobooks that go on where you stopped | ✅ | 🟡 | In Nextcloud through apps such as AudioCheck. |
 | Catalog for reading apps (OPDS) | ✅ | 🟡 | In Nextcloud through the OPDS+ app. |
-| Books that arrive with a Kobo's own Sync button | ✅ | ❌ | How far you read comes back to Browsy, but doesn't go from Browsy to the Kobo. For Nextcloud there are tools to install on the Kobo itself, such as KoboCloud. |
+| Books that arrive with a Kobo's own Sync button | ✅ | ❌ | Your place in a book goes both ways. For Nextcloud there are tools to install on the Kobo itself, such as KoboCloud. |
 | Send a book to a Kindle with one button | ✅ | ❌ | By e-mail. |
 | Music library with playlists | ✅ | 🟡 | Browsy's Music module, off until you turn it on. In Nextcloud through the Music app. |
 | Music in Subsonic apps | ✅ | 🟡 | In Nextcloud through the Music app. |
@@ -441,5 +441,4 @@ Know these before you install it.
 - **No cloud or remote storage connectors** (S3, Google Drive, FTP): mount them into the container yourself.
 - **English only,** with six colour themes (one light) but no branding options.
 - **No plugins to install.** Optional parts ([modules](modules.md)) come with Browsy and are turned on in the compose file.
-- **Your place in a book goes from a Kobo to Browsy,** not from Browsy to the Kobo.
 - **Not for many servers:** one container, one SQLite database.

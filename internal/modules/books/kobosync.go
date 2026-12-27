@@ -340,6 +340,12 @@ func (l *library) koboSyncNow(w http.ResponseWriter, r *http.Request, k *kobo) {
 		l.Error(w, err)
 		return
 	}
+	if !more {
+		if news, seq, more, err = l.koboPlaces(r, k, had, seq, news); err != nil {
+			l.Error(w, err)
+			return
+		}
+	}
 	token.Seq = &seq
 	if more {
 		w.Header().Set("X-Kobo-Sync", "continue")
@@ -376,6 +382,10 @@ type koboItem struct {
 	of                int64 // the book or shelf; 0: it is gone
 	print             string
 	first, seq, state int64
+
+	// Of a book, where the Kobo stands in it (migration 0015).
+	place, placeSeq    int64
+	told, stands, sent string
 }
 
 const (
@@ -385,7 +395,7 @@ const (
 )
 
 func (l *library) koboItems(ctx context.Context, k *kobo) ([]*koboItem, error) {
-	rows, err := l.DB().QueryContext(ctx, `SELECT id, uuid, shelf, COALESCE(book_id, shelf_id, 0), print, first, seq, state FROM books_kobo_items WHERE kobo_id = ? ORDER BY id`, k.id)
+	rows, err := l.DB().QueryContext(ctx, `SELECT id, uuid, shelf, COALESCE(book_id, shelf_id, 0), print, first, seq, state, place, place_seq, told, stands, sent FROM books_kobo_items WHERE kobo_id = ? ORDER BY id`, k.id)
 	if err != nil {
 		return nil, err
 	}
@@ -393,7 +403,7 @@ func (l *library) koboItems(ctx context.Context, k *kobo) ([]*koboItem, error) {
 	var out []*koboItem
 	for rows.Next() {
 		x := &koboItem{}
-		if err := rows.Scan(&x.id, &x.uuid, &x.shelf, &x.of, &x.print, &x.first, &x.seq, &x.state); err != nil {
+		if err := rows.Scan(&x.id, &x.uuid, &x.shelf, &x.of, &x.print, &x.first, &x.seq, &x.state, &x.place, &x.placeSeq, &x.told, &x.stands, &x.sent); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
@@ -574,6 +584,10 @@ func (l *library) koboNews(r *http.Request, k *kobo, had int64) (news []any, seq
 		}
 		if x.state == koboOff || x.first > had {
 			x.first = seq
+			// New there, it opens at the start.
+			if _, err := tx.Exec(`UPDATE books_kobo_items SET place = 0, place_seq = 0, told = '', stands = '', sent = '' WHERE id = ?`, x.id); err != nil {
+				return x, false, err
+			}
 		}
 		x.state, x.print, x.seq = koboThere, print, seq
 		return x, true, set(x)
@@ -713,8 +727,8 @@ const uuidLen = 36
 // isn't from here, but Kobo's.
 func (l *library) koboFind(r *http.Request, k *kobo, uuid string) (*koboItem, error) {
 	x := &koboItem{uuid: strings.ToLower(uuid)}
-	err := l.DB().QueryRowContext(r.Context(), `SELECT id, shelf, COALESCE(book_id, shelf_id, 0), state FROM books_kobo_items WHERE uuid = ? AND kobo_id = ?`, x.uuid, k.id).
-		Scan(&x.id, &x.shelf, &x.of, &x.state)
+	err := l.DB().QueryRowContext(r.Context(), `SELECT id, shelf, COALESCE(book_id, shelf_id, 0), state, place, place_seq, told, stands, sent FROM books_kobo_items WHERE uuid = ? AND kobo_id = ?`, x.uuid, k.id).
+		Scan(&x.id, &x.shelf, &x.of, &x.state, &x.place, &x.placeSeq, &x.told, &x.stands, &x.sent)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

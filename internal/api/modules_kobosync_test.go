@@ -69,6 +69,7 @@ type tKobo struct {
 	books map[string]map[string]any // uuid → metadata
 	tags  map[string][]string       // uuid → its name, and its books' uuids
 	kinds []string                  // of the last sync
+	sent  map[string]string         // uuid → where it was sent, in the last sync
 	pages int
 }
 
@@ -88,10 +89,20 @@ func (k *tKobo) do(method, path string, body string, headers ...string) (*http.R
 	return res, b
 }
 
+// stateIn is the part of a reading state that moves a Kobo.
+func stateIn(st map[string]any) string {
+	m := st["CurrentBookmark"].(map[string]any)
+	s := fmt.Sprint(st["StatusInfo"].(map[string]any)["Status"], " ", m["ProgressPercent"])
+	if l, ok := m["Location"].(map[string]any); ok {
+		s += fmt.Sprint(" ", l["Source"], " ", l["Type"], " ", l["Value"])
+	}
+	return s
+}
+
 // sync does it all; lost throws the first answer away.
 func (k *tKobo) sync(lost bool) {
 	k.t.Helper()
-	k.kinds, k.pages = nil, 0
+	k.kinds, k.pages, k.sent = nil, 0, map[string]string{}
 	for {
 		res, b := k.do("GET", "/v1/library/sync?Filter=ALL", "", "X-Kobo-Synctoken", k.token, "Authorization", "Bearer theirs", "X-Forwarded-For", "192.0.2.1", "Cookie", "a=b", "User-Agent", "Mozilla/5.0 (Linux; U; Android 2.0; en-us;) AppleWebKit/538.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/538.1 (Kobo Touch 0388/4.38.21908)")
 		if res.StatusCode != 200 {
@@ -118,6 +129,9 @@ func (k *tKobo) sync(lost bool) {
 					} else {
 						k.books[id] = v["BookMetadata"]
 					}
+				}
+				if st := v["ReadingState"]; st != nil {
+					k.sent[st["EntitlementId"].(string)] = stateIn(st)
 				}
 				if tag := v["Tag"]; tag != nil {
 					id := tag["Id"].(string)
@@ -191,7 +205,7 @@ func TestBooksKoboSync(t *testing.T) {
 	lib := filepath.Join(e.disks, "media", "Livros")
 	realEPUB(t, filepath.Join(lib, "maias.epub"), "Os Maias", "Eça de Queirós", map[string]string{
 		"b.opf":        `<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Os Maias</dc:title><dc:creator>Eça de Queirós</dc:creator></metadata><manifest><item id="t" href="t.xhtml" media-type="application/xhtml+xml"/><item id="c" href="in/c%202.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="t"/><itemref idref="c"/></spine></package>`,
-		"in/c 2.xhtml": `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>Dois.</p></body></html>`,
+		"in/c 2.xhtml": `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>Dois. Tres. Quatro. Cinco.</p></body></html>`,
 	})
 	realEPUB(t, filepath.Join(lib, "emma.epub"), "Emma", "Jane Austen", nil)
 	realEPUB(t, filepath.Join(lib, "Kid", "hobbit.epub"), "The Hobbit", "J.R.R. Tolkien", nil)
@@ -382,7 +396,7 @@ func TestBooksKoboSync(t *testing.T) {
 		}
 	}
 	at := func(percent, in int) string {
-		return fmt.Sprintf(`{"ProgressPercent":%d,"ContentSourceProgressPercent":%d,"Location":{"Source":"in/c 2.xhtml","Type":"KoboSpan","Value":"kobo.1.1"}}`, percent, in)
+		return fmt.Sprintf(`{"ProgressPercent":%d,"ContentSourceProgressPercent":%d,"Location":{"Source":"in/c 2.xhtml","Type":"KoboSpan","Value":"kobo.9.9"}}`, percent, in)
 	}
 	n := len(shop.asked)
 	for i, c := range []struct{ status, when, bookmark, want string }{
@@ -407,6 +421,91 @@ func TestBooksKoboSync(t *testing.T) {
 	if tell("Reading", "2026-01-07T10:00:00Z", at(56, 12)); place() != "{1 0.9 0.95 false}" {
 		t.Fatal(place())
 	}
+	// So the Kobo is sent there. An answer that got lost comes again.
+	state := func(k *tKobo, want string) {
+		t.Helper()
+		if k.sent[maias] != want {
+			t.Fatalf("sent to %q, want %q", k.sent[maias], want)
+		}
+	}
+	read := func(frac, progress float64) {
+		t.Helper()
+		time.Sleep(2 * time.Millisecond)
+		ana.ok("PUT", "/api/m/books/places", map[string]any{"disk": "media", "path": "Livros/maias.epub", "at": 1, "frac": frac, "progress": progress}, 204)
+	}
+	mark := func(n int) string {
+		return fmt.Sprintf(`{"ProgressPercent":50,"ContentSourceProgressPercent":3,"Location":{"Source":"in/c 2.xhtml","Type":"KoboSpan","Value":"kobo.1.%d"}}`, n)
+	}
+	soonAt := func() string { return time.Now().Add(time.Hour).UTC().Format("2006-01-02T15:04:05Z") } // taken as now
+	k.sync(true)
+	k.sync(false)
+	k.has("Emma, Os Maias, II, Protected", "Family: Emma; To read: Emma, Os Maias, II, Protected", "ChangedReadingState")
+	state(k, "Reading 95 in/c 2.xhtml KoboSpan kobo.1.4")
+	if res, b := k.do("GET", "/v1/library/"+maias+"/state", ""); res.StatusCode != 200 || !strings.Contains(string(b), `"Value":"kobo.1.4"`) {
+		t.Fatal(res.StatusCode, string(b))
+	}
+	k.sync(false)
+	state(k, "")
+	// It didn't go there, and says its old place as new: that isn't kept, and it is sent again.
+	tell("Reading", soonAt(), at(56, 12))
+	if place() != "{1 0.9 0.95 false}" {
+		t.Fatal(place())
+	}
+	k.sync(false)
+	state(k, "Reading 95 in/c 2.xhtml KoboSpan kobo.1.4")
+	// It did: also said with its own numbers.
+	tell("Reading", soonAt(), mark(4))
+	if place() != "{1 0.9 0.95 false}" {
+		t.Fatal(place())
+	}
+	k.sync(false)
+	state(k, "")
+	// It goes back a page: that is a place, exact, and not sent back to it.
+	tell("Reading", soonAt(), mark(2))
+	if place() != "{1 0.23076923076923078 0.5 false}" { // 6 of 26 characters
+		t.Fatal(place())
+	}
+	k.sync(false)
+	state(k, "")
+	// Only opened in Browsy: it stands there already.
+	read(0.223, 0.5)
+	k.sync(false)
+	state(k, "")
+	// Read on, and back to where the Kobo was before it was sent on.
+	read(0.6, 0.8)
+	k.sync(false)
+	state(k, "Reading 80 in/c 2.xhtml KoboSpan kobo.1.3")
+	read(0.223, 0.5)
+	k.sync(false)
+	state(k, "Reading 50 in/c 2.xhtml KoboSpan kobo.1.2")
+	// Another Kobo of hers gets the place with the book.
+	second := connect(ana)
+	second.sync(false)
+	if got := second.sent[second.uuid("Os Maias, II")]; got != "Reading 50 in/c 2.xhtml KoboSpan kobo.1.2" {
+		t.Fatal(got)
+	}
+	if slices.Contains(second.kinds, "ChangedReadingState") {
+		t.Fatal(second.kinds)
+	}
+	second.sync(false)
+	if len(second.sent) != 0 {
+		t.Fatal(second.sent)
+	}
+	// Read in Browsy to the end, or marked so.
+	ana.ok("PUT", fmt.Sprintf("/api/m/books/books/%d/finished", id["Os Maias"]), nil, 200)
+	k.sync(false)
+	state(k, "Finished 100")
+	tell("Finished", soonAt(), `null`)
+	k.sync(false)
+	state(k, "")
+	// One whose pages can't be marked isn't sent, and stops nothing.
+	ana.ok("PUT", "/api/m/books/places", map[string]any{"disk": "media", "path": "Livros/drm.epub", "at": 0, "frac": 0.5, "progress": 0.5}, 204)
+	k.sync(false)
+	if len(k.sent) != 0 {
+		t.Fatal(k.sent)
+	}
+	s.DB.Exec(`DELETE FROM app_passwords WHERE id = (SELECT max(id) FROM app_passwords)`)
+	s.DB.Exec(`DELETE FROM books_kobos WHERE id = (SELECT max(id) FROM books_kobos)`)
 	// A shelf isn't a book, whatever its number.
 	for tag := range k.tags {
 		if res, _ := k.do("GET", "/v1/library/"+tag+"/metadata", ""); res.StatusCode != 404 {
@@ -419,8 +518,10 @@ func TestBooksKoboSync(t *testing.T) {
 	if res, _ := k.do("POST", "/v1/library/tags", `{"Name":"x","Items":[{"RevisionId":"`+maias+`"}]}`); res.StatusCode != 201 {
 		t.Fatal(res.StatusCode)
 	}
-	if len(shop.asked) != n {
-		t.Fatal("Kobo was told of a book from here", shop.asked[n:])
+	for _, a := range shop.asked[n:] {
+		if a != "GET /v1/library/sync?Filter=ALL" {
+			t.Fatal("Kobo was told of a book from here", a)
+		}
 	}
 	// The rest is Kobo's.
 	if res, b := k.do("POST", "/v1/library/tags", `{"Name":"x","Items":[{"RevisionId":"bought"}]}`); res.StatusCode != 201 || string(b) != `"theirs"` || !strings.Contains(shop.body, "bought") {

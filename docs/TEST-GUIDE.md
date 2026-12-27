@@ -401,6 +401,7 @@ Do these from outside the home network as well as from home.
 - [ ] **17.38 Time left.** The bottom of the page says how long the chapter still takes. Read some pages at your own pace: it comes closer to it.
 - [ ] **17.39 Read aloud.** In an e-book press the loudspeaker: the sentence read is marked and the page follows. Try another voice and speed, space to pause, and **Read aloud from here** on a selected passage. On a phone too.
 - [ ] **17.40 My reading.** Set a goal in **Books**, **My reading**, and mark a book as finished: it counts. Change its day to last year: it moves there. Add a paper book. Another person's page has none of it.
+- [ ] **17.41 From Browsy to the Kobo.** Read some pages on the Kobo, close the book and sync. In Browsy, **Read** opens it there. Read a chapter further, close it, sync the Kobo and open the book: it is where you stopped in Browsy. Turn some pages back on the Kobo and sync: Browsy goes back too.
 
 ## 18. Music (optional module)
 
