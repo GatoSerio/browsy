@@ -11,13 +11,13 @@ const AT_ONCE = 10
 // online, and what was corrected written to the disk.
 export default function Details({ reading, mode, onMode, onBook }: { reading: boolean; mode: string; onMode: (m: string) => void; onBook: (id: number) => void }) {
   const tab = (m: string, label: string) => (
-    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 flex-1 rounded-md px-3 text-sm whitespace-nowrap', mode === m ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
+    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 flex-1 rounded-mark px-3 text-read whitespace-nowrap', mode === m ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
       {label}
     </button>
   )
   return (
     <div>
-      <div role="group" aria-label="What to do" className="mb-4 flex max-w-md overflow-x-auto rounded-lg border border-slate-700 p-0.5">
+      <div role="group" aria-label="What to do" className="mb-4 flex max-w-md overflow-x-auto rounded-control border border-edge p-0.5">
         {tab('', 'Find online')}
         {tab('beside', 'Save beside')}
         {tab('inside', 'Save inside')}
@@ -66,30 +66,30 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
   }
   return (
     <>
-      <p className="mb-4 max-w-prose text-sm text-slate-400">
+      <p className="mb-4 max-w-prose text-read text-faint">
         {inside
           ? 'Puts the details, and the cover you chose, inside each EPUB, so that they go with it anywhere. The file as it was is kept for 30 days among its versions (in Files).'
           : 'Writes the details in a small .opf file with the book’s name, next to it. The book itself isn’t touched, and other programs, such as Calibre, can read it.'}{' '}
         Only books whose files say something else than the library are listed.
       </p>
       {inside && others > 0 && (
-        <p className="mb-4 text-sm text-slate-400">
+        <p className="mb-4 text-read text-faint">
           {others} {others === 1 ? 'PDF or audiobook differs' : 'PDFs and audiobooks differ'} too: for those, use Save beside.
         </p>
       )}
       <ActionBar>
         {ready.length > 0 && (
           <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
+            <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
             {picked.length} of {ready.length} chosen
           </label>
         )}
-        <span className="text-slate-400">{total === 0 ? 'The files say all that the library does.' : total > files.length && `The first ${files.length} of ${total} are shown`}</span>
+        <span className="text-faint">{total === 0 ? 'The files say all that the library does.' : total > files.length && `The first ${files.length} of ${total} are shown`}</span>
         {total > 0 && (
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {inside && (
-              <label className="flex min-h-10 items-center gap-2 text-slate-300">
-                <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
+              <label className="flex min-h-10 items-center gap-2 text-soft">
+                <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
                 Then move their .opf to the trash
               </label>
             )}
@@ -99,7 +99,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
           </div>
         )}
       </ActionBar>
-      <ul className="divide-y divide-slate-800">
+      <ul className="divide-y divide-lift">
         {files.map((f) => (
           <WriteRow
             key={f.id}
@@ -119,17 +119,17 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
 function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: boolean; busy: boolean; error?: string; onFlip: () => void; onBook: () => void }) {
   const why = error ?? (f.state === 'denied' ? 'You can’t change this file' : f.state === 'arriving' ? 'It changed just now: wait a minute' : '')
   return (
-    <li className="flex gap-3 py-3 text-sm">
-      <input type="checkbox" aria-label={`Write ${f.title}`} className="mt-1 h-4 w-4 shrink-0 accent-sky-500 disabled:opacity-30" checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
+    <li className="flex gap-3 py-3 text-read">
+      <input type="checkbox" aria-label={`Write ${f.title}`} className="mt-1 h-4 w-4 shrink-0 accent-accent disabled:opacity-30" checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0">
           <BookName title={f.title} onBook={onBook} />
-          <p className="text-xs break-words text-slate-500">
+          <p className="text-side break-words text-faint">
             {f.disk}/{f.to}
           </p>
-          {why && <p className={cx('text-xs', error ? 'text-red-400' : 'text-amber-300')}>{why}</p>}
+          {why && <p className={cx('text-side', error ? 'text-bad' : 'text-warn')}>{why}</p>}
         </div>
-        <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs max-lg:mt-2">
+        <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-side max-lg:mt-2">
           {f.changes.map((c) => (
             <Said key={c.field} field={c.field} from={c.from} to={c.field === 'cover' ? 'The one you chose' : c.to} />
           ))}
@@ -140,7 +140,7 @@ function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: bool
 }
 
 const BookName = ({ title, onBook }: { title: string; onBook: () => void }) => (
-  <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-sky-300" title="See and change its details">
+  <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">
     {title}
   </button>
 )
@@ -150,9 +150,9 @@ const oneLine = (s?: string) => s?.split('\n').filter(Boolean).join(', ')
 function Said({ field, from, to }: { field: string; from?: string; to?: string }) {
   return (
     <div className="contents">
-      <dt className="text-slate-500">{FIELD[field] ?? field}</dt>
+      <dt className="text-faint">{FIELD[field] ?? field}</dt>
       <dd className="line-clamp-3 break-words">
-        {from && <span className="text-slate-500 line-through">{oneLine(from)}</span>} {to ? <span className="text-slate-200">{oneLine(to)}</span> : <span className="text-slate-400">nothing</span>}
+        {from && <span className="text-faint line-through">{oneLine(from)}</span>} {to ? <span className="text-soft">{oneLine(to)}</span> : <span className="text-faint">nothing</span>}
       </dd>
     </div>
   )
@@ -239,15 +239,15 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
   const done = asked.length
   return (
     <>
-      <p className="mb-4 max-w-prose text-sm text-slate-400">
+      <p className="mb-4 max-w-prose text-read text-faint">
         Asks {names?.length ? new Intl.ListFormat('en').format(names) : 'the catalogues'} about one book after the other, sending only its title, author or ISBN. What a book hasn’t got is ticked; what it says differently isn’t. What someone typed is never replaced. Nothing changes until you save.
       </p>
       <ActionBar>
         <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
+          <input type="checkbox" className="h-4 w-4 accent-accent" disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
           Also books with nothing missing
         </label>
-        <span role="status" className="text-slate-400">
+        <span role="status" className="text-faint">
           {running ? `${done} looked up, ${todo.length} to go. Keep this page open.` : `${todo.length} to look up${done ? `, ${done} done` : ''}`}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -267,47 +267,47 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
           )}
         </div>
       </ActionBar>
-      <ul className="divide-y divide-slate-800">
+      <ul className="divide-y divide-lift">
         {asked.map((b) => {
           const a = answers[b.id]
           return (
-            <li key={b.id} className={cx('py-3 text-sm lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', a.saved && 'opacity-60')}>
+            <li key={b.id} className={cx('py-3 text-read lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', a.saved && 'opacity-60')}>
               <div className="min-w-0">
                 <BookName title={b.title} onBook={() => onBook(b.id)} />
-                <p className="text-xs text-slate-400">{b.authors.join(', ')}</p>
-                {a.saved ? <p className="text-xs text-emerald-400">Saved</p> : a.note && <p className="text-xs text-slate-400">{a.note}</p>}
+                <p className="text-side text-faint">{b.authors.join(', ')}</p>
+                {a.saved ? <p className="text-side text-good">Saved</p> : a.note && <p className="text-side text-faint">{a.note}</p>}
               </div>
               <ul className="space-y-1 max-lg:mt-2">
                 {a.changes?.map((c) => (
                   <li key={c.field}>
-                    <label className="flex gap-3 rounded-md py-1 hover:bg-slate-900">
+                    <label className="flex gap-3 rounded-mark py-1 hover:bg-raised">
                       <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
                         disabled={a.saved || saving}
                         checked={!!a.saved || on(b.id, c)}
                         onChange={() => setFlipped((s) => (s.has(`${b.id} ${c.field}`) ? new Set([...s].filter((x) => x !== `${b.id} ${c.field}`)) : new Set(s).add(`${b.id} ${c.field}`)))}
                       />
-                      <span className="w-20 shrink-0 text-xs leading-5 text-slate-500">{FIELD[c.field] ?? c.field}</span>
+                      <span className="w-20 shrink-0 text-side leading-5 text-faint">{FIELD[c.field] ?? c.field}</span>
                       <span className="min-w-0 flex-1 break-words">
                         {c.field === 'cover' ? (
                           <span className="flex items-end gap-3">
-                            <img src={currentCover(b.id)} alt="The cover it has" loading="lazy" className="h-20 rounded opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                            <img src={currentCover(b.id)} alt="The cover it has" loading="lazy" className="h-20 rounded-mark opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
                             <img
                               src={coverOnline(c.to)}
                               alt="The cover found"
-                              className="h-28 rounded"
+                              className="h-28 rounded-mark"
                               // One that can't be had isn't on offer.
                               onError={() => setAnswers((x) => ({ ...x, [b.id]: { ...x[b.id], changes: x[b.id].changes?.filter((y) => y !== c) } }))}
                             />
                           </span>
                         ) : (
                           <span className="line-clamp-3">
-                            {c.from && <span className="text-slate-500 line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
+                            {c.from && <span className="text-faint line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs leading-5 text-slate-500 max-sm:hidden">{c.source}</span>
+                      <span className="shrink-0 text-side leading-5 text-faint max-sm:hidden">{c.source}</span>
                     </label>
                   </li>
                 ))}

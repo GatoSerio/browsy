@@ -47,7 +47,7 @@ export default function AutoCheck({ kind, lastScan }: { kind: AutoCheckKind; las
     status = `Last checked ${formatDate(info.checkedAt)}; later changes need a new scan`
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-side text-faint">
       <label className="flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="h-4 w-4" checked={info.enabled} onChange={(e) => toggle(e.target.checked)} />
         Keep up to date as files change{info.disks.length > 0 && ` (${info.disks.join(', ')})`}

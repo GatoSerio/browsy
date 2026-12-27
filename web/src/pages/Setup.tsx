@@ -32,15 +32,15 @@ export default function Setup() {
 
   return (
     <FullScreen>
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-window bg-raised p-6">
         <div className="flex items-center gap-3">
           <img src="/icon.svg" alt="" className="h-10 w-10" />
           <h1 className="text-2xl font-semibold">Welcome to Browsy</h1>
         </div>
-        <p className="text-sm text-slate-400">Create the administrator account. You can add other people afterwards.</p>
+        <p className="text-read text-faint">Create the administrator account. You can add other people afterwards.</p>
         <Field label="Setup code">
           <Input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
-          <span className="mt-1 block text-xs text-slate-400">
+          <span className="mt-1 block text-side text-faint">
             Find the code in Browsy’s log: <code>docker logs browsy</code> (or the <code>BROWSY_SETUP_TOKEN</code> you set). It proves you run this server.
           </span>
         </Field>
@@ -53,7 +53,7 @@ export default function Setup() {
         <Field label="Repeat password">
           <Input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />
         </Field>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
           Create admin account
         </Button>

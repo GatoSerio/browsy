@@ -16,16 +16,16 @@ export default function ReadersDialog({ onClose }: { onClose: () => void }) {
     <Modal title="E-readers" onClose={onClose}>
       <div className="two">
         <Kobo />
-        <hr className="my-6 border-slate-800" />
+        <hr className="my-6 border-lift" />
         <KoboSync />
-        <hr className="my-6 border-slate-800" />
+        <hr className="my-6 border-lift" />
         <Apps />
-        <hr className="my-6 border-slate-800" />
+        <hr className="my-6 border-lift" />
         <Kindle />
       </div>
-      <p className="mt-6 text-sm text-slate-400">
+      <p className="mt-6 text-read text-faint">
         A Kobo or an app connected here opens your books and nothing else.{' '}
-        <Link to="/account" className="text-sky-300 underline">
+        <Link to="/account" className="text-accent underline">
           Account
         </Link>{' '}
         lists them under app passwords, to disconnect one.
@@ -36,8 +36,8 @@ export default function ReadersDialog({ onClose }: { onClose: () => void }) {
 
 function Address({ url }: { url: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-slate-950 px-3 py-2">
-      <span className="min-w-0 flex-1 font-mono text-sm break-all">{url}</span>
+    <div className="flex items-center gap-2 rounded-control bg-ground px-3 py-2">
+      <span className="min-w-0 flex-1 font-mono text-read break-all">{url}</span>
       <CopyButton text={url} label="Copy" />
     </div>
   )
@@ -68,17 +68,17 @@ function Kobo() {
         Kobo and other e-readers, in their browser
       </h3>
       {done ? (
-        <p role="status" className="flex gap-2 text-sm text-emerald-300">
+        <p role="status" className="flex gap-2 text-read text-good">
           <CircleCheck className="h-5 w-5 shrink-0" /> Connected. Your books show on the e-reader in a few seconds.
         </p>
       ) : reader ? (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-read">
           <p>
             Connect this {reader.name === 'Kobo' ? 'Kobo' : 'e-reader'} to your books? It asked from {reader.ip}
             {reader.outside ? ', outside your home network' : ''}.
           </p>
           {(reader.outside || !reader.sameNetwork) && (
-            <p className="flex gap-2 rounded-lg border border-amber-800 bg-amber-950/40 p-3 text-amber-200">
+            <p className="flex gap-2 rounded-control border border-warn/40 bg-warn-wash p-3 text-warn">
               <TriangleAlert className="h-5 w-5 shrink-0" />
               {reader.sameNetwork ? 'Only continue if the code is on an e-reader of yours.' : 'It is on another network than you are now. Only continue if the code is on an e-reader of yours, not one someone sent you.'}
             </p>
@@ -104,13 +104,13 @@ function Kobo() {
         </div>
       ) : (
         <form
-          className="space-y-3 text-sm"
+          className="space-y-3 text-read"
           onSubmit={(e) => {
             e.preventDefault()
             run(async () => setReader(await booksApi.checkReader(code)))
           }}
         >
-          <p className="text-slate-400">On a Kobo, open More, Beta features, Web browser, and go to:</p>
+          <p className="text-faint">On a Kobo, open More, Beta features, Web browser, and go to:</p>
           <Address url={`${location.origin}/kobo`} />
           <div className="flex items-end gap-2">
             <div className="min-w-0 flex-1">
@@ -125,7 +125,7 @@ function Kobo() {
         </form>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-read text-bad">
           {error}
         </p>
       )}
@@ -155,19 +155,19 @@ function KoboSync() {
     setBusy(false)
   }
   return (
-    <section aria-labelledby="kobo-sync" className="tall space-y-3 text-sm">
+    <section aria-labelledby="kobo-sync" className="tall space-y-3 text-read">
       <h3 id="kobo-sync" className="text-base font-medium">
         Kobo, with its Sync button
       </h3>
-      <p className="text-slate-400">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go. How far you read on the Kobo shows here.</p>
+      <p className="text-faint">The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go. How far you read on the Kobo shows here.</p>
       {!!kobos.data?.length && (
-        <ul aria-label="Your Kobos" className="divide-y divide-slate-800 rounded-lg border border-slate-800">
+        <ul aria-label="Your Kobos" className="divide-y divide-lift rounded-control border border-lift">
           {kobos.data.map((k) => (
             <li key={k.id} className="flex items-center gap-3 px-3 py-2">
-              <TabletSmartphone className="h-5 w-5 shrink-0 text-sky-400" />
+              <TabletSmartphone className="h-5 w-5 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
                 <p>{k.model ? `Kobo ${k.model}` : 'Kobo'}</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-side text-faint">
                   {k.synced ? `Last synced ${formatDate(new Date(k.synced * 1000).toISOString())}` : 'Not synced yet'} · {k.books} {k.books === 1 ? 'book' : 'books'}
                   {k.firmware && ` · version ${k.firmware}`}
                 </p>
@@ -195,7 +195,7 @@ function KoboSync() {
                 <label className="flex min-h-10 items-center gap-3">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 shrink-0 accent-sky-500"
+                    className="h-4 w-4 shrink-0 accent-accent"
                     checked={chosen.data.includes(s.id)}
                     onChange={(e) => {
                       const on = e.target.checked
@@ -213,7 +213,7 @@ function KoboSync() {
                     }}
                   />
                   <span className="min-w-0 flex-1 break-words">
-                    {s.name} <span className="text-slate-400">({s.books})</span>
+                    {s.name} <span className="text-faint">({s.books})</span>
                   </span>
                 </label>
               </li>
@@ -222,7 +222,7 @@ function KoboSync() {
         </fieldset>
       )}
       {line ? (
-        <div className="space-y-3 rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
+        <div className="space-y-3 rounded-control border border-good/40 bg-good-wash p-3">
           <p>This line is for one Kobo. Copy it now: it will not be shown again. Whoever has it can open your books.</p>
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 font-mono break-all">{line}</span>
@@ -253,7 +253,7 @@ function KoboSync() {
         </Button>
       )}
       {(error || shelves.isError || chosen.isError || kobos.isError) && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error || errorText(shelves.error ?? chosen.error ?? kobos.error)}
         </p>
       )}
@@ -268,14 +268,14 @@ function Apps() {
   const confirmed = useConfirmed()
   const qc = useQueryClient()
   return (
-    <section aria-labelledby="opds" className="space-y-3 text-sm">
+    <section aria-labelledby="opds" className="space-y-3 text-read">
       <h3 id="opds" className="text-base font-medium">
         KOReader and other reading apps
       </h3>
-      <p className="text-slate-400">Add an OPDS catalog in the app, with this address:</p>
+      <p className="text-faint">Add an OPDS catalog in the app, with this address:</p>
       <Address url={`${location.origin}/m/books/opds`} />
       {login ? (
-        <div className="space-y-2 rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
+        <div className="space-y-2 rounded-control border border-good/40 bg-good-wash p-3">
           <p>
             Username <b>{login.username}</b>, and this password. Copy it now: it will not be shown again.
           </p>
@@ -303,7 +303,7 @@ function Apps() {
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}
@@ -329,15 +329,15 @@ function Kindle() {
   if (!mail.data) return null
   const { address, from } = mail.data
   return (
-    <section aria-labelledby="kindle" className="space-y-3 text-sm">
+    <section aria-labelledby="kindle" className="space-y-3 text-read">
       <h3 id="kindle" className="text-base font-medium">
         Kindle, by e-mail
       </h3>
       {!from ? (
-        <p className="text-slate-400">Browsy can’t send e-mail yet. An admin sets that up in Admin, Alerts, under Email.</p>
+        <p className="text-faint">Browsy can’t send e-mail yet. An admin sets that up in Admin, Alerts, under Email.</p>
       ) : (
         <>
-          <p className="text-slate-400">
+          <p className="text-faint">
             <KindleHelp from={from} />
           </p>
           <form
@@ -367,12 +367,12 @@ function Kindle() {
             </Button>
           </form>
           {saved && (
-            <p role="status" className="text-emerald-300">
+            <p role="status" className="text-good">
               Saved. {address && 'Books have a button to send them there.'}
             </p>
           )}
           {error && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-bad">
               {error}
             </p>
           )}

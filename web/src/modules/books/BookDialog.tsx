@@ -91,12 +91,12 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
           <div className="w-32 shrink-0 self-start sm:w-44 lg:w-72">
             <Cover book={b} large />
           </div>
-          <div className="min-w-0 flex-1 space-y-4 text-sm">
+          <div className="min-w-0 flex-1 space-y-4 text-read">
             <div className="space-y-1">
               {b.authors.length > 0 && (
                 <p className="flex flex-wrap gap-x-3 text-base">
                   {b.authors.map((a) => (
-                    <Link key={a.id} to={authorLink(a.id, a.name)} className="text-sky-300 hover:underline">
+                    <Link key={a.id} to={authorLink(a.id, a.name)} className="text-accent hover:underline">
                       {a.name}
                     </Link>
                   ))}
@@ -104,31 +104,31 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
               )}
               {b.series && (
                 <p>
-                  <Link to={seriesLink(b.series)} className="text-sky-300 hover:underline">
+                  <Link to={seriesLink(b.series)} className="text-accent hover:underline">
                     {b.series}
                   </Link>
-                  {b.seriesIndex ? <span className="text-slate-400">, book {b.seriesIndex}</span> : null}
+                  {b.seriesIndex ? <span className="text-faint">, book {b.seriesIndex}</span> : null}
                 </p>
               )}
-              <p className="text-slate-400">{[b.year, b.publisher, b.language && languageName(b.language), b.isbn && `ISBN ${b.isbn}`].filter(Boolean).join(' · ')}</p>
+              <p className="text-faint">{[b.year, b.publisher, b.language && languageName(b.language), b.isbn && `ISBN ${b.isbn}`].filter(Boolean).join(' · ')}</p>
             </div>
             <ul className="space-y-2">
               {b.files.map((f) => (
-                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-lg border border-slate-800 py-1.5 pr-1.5 pl-3">
+                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-control border border-lift py-1.5 pr-1.5 pl-3">
                   <div className="min-w-0 flex-1">
                     <p>
-                      {FORMAT_LABEL[f.format]} <span className="text-slate-400">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
+                      {FORMAT_LABEL[f.format]} <span className="text-faint">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
                     </p>
-                    {started(f) && <p className="text-xs text-sky-300">{leftOf(f)}</p>}
-                    {f.protected && <p className="text-xs text-amber-200">Copy-protected: it opens only in the Kindle it was bought for</p>}
-                    {f.place?.finished && <p className="text-xs text-slate-400">Finished</p>}
-                    {f.narrator && <p className="truncate text-xs text-slate-400">Read by {f.narrator}</p>}
-                    <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-xs text-slate-500 hover:text-sky-300" title={`Show in Files: ${f.disk}/${f.path}`}>
+                    {started(f) && <p className="text-side text-accent">{leftOf(f)}</p>}
+                    {f.protected && <p className="text-side text-warn">Copy-protected: it opens only in the Kindle it was bought for</p>}
+                    {f.place?.finished && <p className="text-side text-faint">Finished</p>}
+                    {f.narrator && <p className="truncate text-side text-faint">Read by {f.narrator}</p>}
+                    <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-side text-faint hover:text-accent" title={`Show in Files: ${f.disk}/${f.path}`}>
                       {f.disk}/{f.path}
                     </Link>
                   </div>
                   <SendButton file={f} />
-                  <a href={downloadUrl(f)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title={f.folder ? 'Download as a zip' : 'Download'} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
+                  <a href={downloadUrl(f)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title={f.folder ? 'Download as a zip' : 'Download'} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift">
                     <Download className="h-4 w-4" />
                   </a>
                   {!f.protected && (
@@ -146,7 +146,7 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
                 <button
                   aria-pressed={!!b.want}
                   onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}
-                  className={cx('inline-flex min-h-10 items-center gap-2 rounded-lg border px-3', b.want ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+                  className={cx('inline-flex min-h-10 items-center gap-2 rounded-control border px-3', b.want ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
                 >
                   <Bookmark className={cx('h-4 w-4', b.want && 'fill-current')} /> To read
                 </button>
@@ -169,7 +169,7 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
               )}
             </div>
             <OnShelves book={b} />
-            {b.description && <p className="max-w-prose leading-relaxed whitespace-pre-line text-slate-300">{b.description}</p>}
+            {b.description && <p className="max-w-prose leading-relaxed whitespace-pre-line text-soft">{b.description}</p>}
             {b.canEdit && (
               <Button onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" /> Edit details
@@ -203,7 +203,7 @@ function OnShelves({ book }: { book: BookDetail }) {
   const shared = shelves.data?.filter((s) => s.shared && (admin || book.shelves.includes(s.id))) ?? []
   const chip = (s: Counted) => {
     const on = book.shelves.includes(s.id)
-    const look = cx('min-h-9 rounded-lg border px-3', on ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')
+    const look = cx('min-h-9 rounded-control border px-3', on ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')
     return s.shared && !admin ? (
       <span key={s.id} className={cx(look, 'inline-flex items-center')}>
         {s.name}
@@ -217,7 +217,7 @@ function OnShelves({ book }: { book: BookDetail }) {
   return (
     <div className="space-y-2">
       <div role="group" aria-label="My shelves" className="flex flex-wrap items-center gap-2">
-        <span className="text-slate-400">My shelves</span>
+        <span className="text-faint">My shelves</span>
         {shelves.data?.filter((s) => !s.shared).map(chip)}
         <IconButton
           label="New shelf with this book"
@@ -232,7 +232,7 @@ function OnShelves({ book }: { book: BookDetail }) {
       </div>
       {shared.length > 0 && (
         <div role="group" aria-label="Shelves for everyone" className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-400">For everyone</span>
+          <span className="text-faint">For everyone</span>
           {shared.map(chip)}
         </div>
       )}
@@ -338,7 +338,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
         <div className="col-span-2 min-w-0 lg:col-span-1">{now}</div>
         <div className="lg:pt-6">
           {!p ? null : !same ? (
-            <IconButton type="button" label={`Use this ${label}`} onClick={() => take([k])} className="text-sky-300!">
+            <IconButton type="button" label={`Use this ${label}`} onClick={() => take([k])} className="text-accent!">
               <ArrowLeft className="h-5 w-5 max-lg:rotate-90" />
             </IconButton>
           ) : taken ? (
@@ -346,7 +346,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
               <Undo2 className="h-5 w-5" />
             </IconButton>
           ) : (
-            <Check aria-label="The same" className="m-2.5 h-5 w-5 text-slate-500" />
+            <Check aria-label="The same" className="m-2.5 h-5 w-5 text-faint" />
           )}
         </div>
         <div className="min-w-0 lg:pt-6">
@@ -354,7 +354,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
             <img
               src={coverOnline(got.cover)}
               alt={`Cover from ${offer.found.source}`}
-              className="w-28 rounded lg:w-40"
+              className="w-28 rounded-mark lg:w-40"
               // One that can't be had isn't on offer.
               onError={() => {
                 setOffer({ ...offer, found: { ...offer.found, cover: undefined } })
@@ -362,7 +362,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
               }}
             />
           ) : (
-            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-lg border border-slate-800 px-3 py-2.5 text-sm break-words whitespace-pre-line', p && !same ? 'text-slate-100' : 'text-slate-500')}>{text || 'Not given'}</p>
+            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-control border border-lift px-3 py-2.5 text-read break-words whitespace-pre-line', p && !same ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
           )}
         </div>
       </div>
@@ -387,11 +387,11 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
       <Input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} {...props} />
     </Field>
   )
-  const area = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm'
+  const area = 'w-full rounded-control border border-edge bg-ground px-3 py-2 text-base text-ink outline-none focus:border-accent sm:text-read'
   const cover = (
     <div className="flex items-end gap-3">
       <div className="w-28 shrink-0 lg:w-40">
-        {v.cover && v.cover !== 'file' ? <img src={coverOnline(v.cover)} alt="New cover" className="w-full rounded" /> : <Cover key={v.cover} book={v.cover === 'file' ? { ...book, cover: 0 } : book} />}
+        {v.cover && v.cover !== 'file' ? <img src={coverOnline(v.cover)} alt="New cover" className="w-full rounded-mark" /> : <Cover key={v.cover} book={v.cover === 'file' ? { ...book, cover: 0 } : book} />}
       </div>
       {v.cover ? (
         <Button type="button" onClick={() => setV({ ...v, cover: '' })}>
@@ -423,7 +423,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-400">Everyone sees these details. The files change only when an admin writes them there.</p>
+          <p className="text-read text-faint">Everyone sees these details. The files change only when an admin writes them there.</p>
           {!offer && (
             <Button type="button" aria-expanded={finding} onClick={() => setFinding(!finding)}>
               <Globe className="h-4 w-4" /> Find online
@@ -431,8 +431,8 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
           )}
         </div>
         {offer && (
-          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 p-3">
-            <p role="status" className="mr-auto text-sm">
+          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control border border-edge p-3">
+            <p role="status" className="mr-auto text-read">
               Beside what {offer.found.source} has. Take what you want, then save.
             </p>
             <Button type="button" onClick={() => take(OFFERED)}>
@@ -488,7 +488,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
           </div>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-read text-bad">
             {error}
           </p>
         )}

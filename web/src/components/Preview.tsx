@@ -115,7 +115,7 @@ export default function Preview(props: {
   if (!file) {
     return (
       <div className="keep-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black">
-        <p className="text-slate-300">“{name}” is no longer in this folder.</p>
+        <p className="text-soft">“{name}” is no longer in this folder.</p>
         <Button onClick={onClose}>Close</Button>
       </div>
     )
@@ -158,13 +158,13 @@ export default function Preview(props: {
           <Minimize className="h-5 w-5" />
         </button>
       )}
-      <header className={cx('keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-slate-100', bars.hidden && 'hidden')}>
+      <header className={cx('keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-ink', bars.hidden && 'hidden')}>
         <IconButton label="Close" onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1">
-          <p className="truncate text-sm font-medium">{file.name}</p>
-          <p className="text-xs text-slate-400">
+          <p className="truncate text-read font-medium">{file.name}</p>
+          <p className="text-side text-faint">
             {idx + 1} of {files.length} · {formatBytes(file.size)}
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function Preview(props: {
             aria-label={native ? 'Leave full screen' : 'Full screen'}
             title={`${native ? 'Leave full screen' : 'Full screen'} (F)`}
             onClick={native ? leave : enter}
-            className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-sm text-slate-300 hover:bg-slate-800"
+            className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-control px-2 text-read text-soft hover:bg-lift"
           >
             {native ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
             <span className="max-sm:hidden">{native ? 'Leave full screen' : 'Full screen'}</span>
@@ -256,27 +256,27 @@ export default function Preview(props: {
         )}
         {showInfo && <div aria-hidden className="absolute inset-0 z-20" onClick={() => setShowInfo(false)} />}
         {showInfo && (
-          <div className="absolute right-2 bottom-2 left-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-xl bg-slate-900/95 p-4 text-sm sm:left-auto sm:w-80">
+          <div className="absolute right-2 bottom-2 left-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-card bg-raised/95 p-4 text-read sm:left-auto sm:w-80">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="text-slate-400">Name</dt>
+              <dt className="text-faint">Name</dt>
               <dd className="break-all">{file.name}</dd>
-              <dt className="text-slate-400">Size</dt>
+              <dt className="text-faint">Size</dt>
               <dd>
                 {formatBytes(file.size)} ({file.size.toLocaleString()} bytes)
               </dd>
-              <dt className="text-slate-400">Modified</dt>
+              <dt className="text-faint">Modified</dt>
               <dd>{formatDate(file.mtime)}</dd>
-              <dt className="text-slate-400">Location</dt>
+              <dt className="text-faint">Location</dt>
               <dd className="break-all">{location}</dd>
             </dl>
             {kind === 'audio' && (
               <Suspense fallback={null}>
-                <MusicDetails url={source.tags(joinPath(dir, file.name))} className="mt-3 border-t border-slate-800 pt-3" />
+                <MusicDetails url={source.tags(joinPath(dir, file.name))} className="mt-3 border-t border-lift pt-3" />
               </Suspense>
             )}
             {kind === 'image' && (
               <Suspense fallback={null}>
-                <PhotoDetails url={source.photo(joinPath(dir, file.name))} className="mt-3 border-t border-slate-800 pt-3" />
+                <PhotoDetails url={source.photo(joinPath(dir, file.name))} className="mt-3 border-t border-lift pt-3" />
               </Suspense>
             )}
           </div>
@@ -326,9 +326,9 @@ function Body({
   if (failed && kind === 'video')
     return (
       <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <img src={big} alt="" className="max-h-[50dvh] max-w-full rounded" onError={(e) => (e.currentTarget.style.display = 'none')} />
-        <p className="text-slate-300">Your browser can’t play this video format.</p>
-        <button onClick={onDownload} className="rounded-lg bg-sky-600 px-4 py-2 text-sm text-white">
+        <img src={big} alt="" className="max-h-[50dvh] max-w-full rounded-mark" onError={(e) => (e.currentTarget.style.display = 'none')} />
+        <p className="text-soft">Your browser can’t play this video format.</p>
+        <button onClick={onDownload} className="rounded-control bg-main px-4 py-2 text-read text-white">
           Download ({formatBytes(file.size)})
         </button>
       </div>
@@ -403,8 +403,8 @@ function NoPreview({ file, onDownload, reason }: { file: Entry; onDownload: () =
   return (
     <div className="flex flex-col items-center gap-4 p-6 text-center">
       <FileIcon kind={kindOf(file.name)} className="h-20 w-20" />
-      <p className="text-slate-300">{reason ?? 'No preview for this kind of file.'}</p>
-      {maybeUnsupported(file.name) && <p className="text-sm text-slate-500">This format often needs a dedicated app.</p>}
+      <p className="text-soft">{reason ?? 'No preview for this kind of file.'}</p>
+      {maybeUnsupported(file.name) && <p className="text-read text-faint">This format often needs a dedicated app.</p>}
       <Button variant="primary" onClick={onDownload}>
         <Download className="h-4 w-4" /> Download ({formatBytes(file.size)})
       </Button>
@@ -475,7 +475,7 @@ function TextView({
   const asText = !showRich && !showMarkdown
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex items-center gap-3 border-b border-slate-800 bg-slate-950 px-3 py-1 text-xs text-slate-400">
+      <div className="flex items-center gap-3 border-b border-lift bg-ground px-3 py-1 text-side text-faint">
         {rich && <ViewTabs value={formatted} onChange={setFormatted} labels={[rich.label, rich.textLabel ?? 'Text']} />}
         {markdown && (
           <label className="flex items-center gap-1">
@@ -503,7 +503,7 @@ function TextView({
         ) : showMarkdown && docs ? (
           <NoteView host={docs} name={name} mtime={mtime} text={text} resolveHref={resolve} />
         ) : showMarkdown ? (
-          <div className="min-h-0 flex-1 overflow-auto bg-slate-950 p-4 text-slate-200">
+          <div className="min-h-0 flex-1 overflow-auto bg-ground p-4 text-soft">
             <div className="mx-auto max-w-3xl">
               <Markdown text={text} resolve={resolve} />
             </div>
@@ -516,7 +516,7 @@ function TextView({
             <CodeEditor value={text} name={name} readOnly wrap={wrap} onChange={() => {}} />
           </div>
         ) : (
-          <pre className={cx('min-h-0 flex-1 overflow-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200 sm:text-sm', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')}>{text}</pre>
+          <pre className={cx('min-h-0 flex-1 overflow-auto bg-ground p-4 font-mono text-side leading-relaxed text-soft sm:text-read', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')}>{text}</pre>
         )}
       </Suspense>
     </div>
@@ -549,7 +549,7 @@ function RichBody({
       return <CsvTable text={text} name={name} truncated={truncated} />
     case 'cook':
       return (
-        <div className="h-full overflow-auto bg-slate-950 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="h-full overflow-auto bg-ground px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-5xl pt-4">
             <RecipeWithPantry text={text} name={name} images={recipeImages} resolve={resolve} folder={folder} kitchen={kitchen} />
           </div>
@@ -588,9 +588,9 @@ function recipeImages(files: Entry[], name: string, url: (name: string) => strin
 // Two views of one file: formatted (a recipe, a table) or as written.
 function ViewTabs({ value, onChange, labels }: { value: boolean; onChange: (v: boolean) => void; labels: [string, string] }) {
   return (
-    <div className="flex rounded-md border border-slate-700 p-0.5" role="tablist" aria-label="View">
+    <div className="flex rounded-mark border border-edge p-0.5" role="tablist" aria-label="View">
       {([true, false] as const).map((v, i) => (
-        <button key={labels[i]} role="tab" aria-selected={value === v} onClick={() => onChange(v)} className={cx('rounded px-2 py-0.5', value === v ? 'bg-slate-700 text-slate-50' : 'hover:text-slate-200')}>
+        <button key={labels[i]} role="tab" aria-selected={value === v} onClick={() => onChange(v)} className={cx('rounded-mark px-2 py-0.5', value === v ? 'bg-edge text-ink' : 'hover:text-soft')}>
           {labels[i]}
         </button>
       ))}

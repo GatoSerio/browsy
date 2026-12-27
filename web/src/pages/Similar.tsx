@@ -96,12 +96,12 @@ export default function Similar() {
   const pending = first ? first.images - first.hashed - first.unreadable : 0
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6">
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <section className="rounded-card bg-raised p-4 text-read">
         <div className="flex flex-wrap items-center gap-3">
-          <Images className="h-5 w-5 text-sky-400" />
+          <Images className="h-5 w-5 text-accent" />
           <div className="min-w-0 flex-1">
             <p className="font-medium">Find photos that look the same</p>
-            <p className="text-slate-400">
+            <p className="text-faint">
               Finds resized, re-saved and lightly edited copies that are not byte-for-byte identical.
               {first && ` ${first.hashed.toLocaleString()} of ${first.images.toLocaleString()} images checked`}
               {first && first.unreadable > 0 && `, ${first.unreadable.toLocaleString()} unreadable`}
@@ -112,7 +112,7 @@ export default function Similar() {
             aria-label="Disk"
             value={onDisk}
             onChange={(e) => (setOnDisk(e.target.value), setSelected(new Set()))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5"
+            className="rounded-control border border-edge bg-ground px-2 py-1.5"
           >
             <option value="">All disks</option>
             {(disks.data ?? []).map((d) => (
@@ -130,10 +130,10 @@ export default function Similar() {
         </div>
         {job && job.filesTotal > 0 && (
           <div className="mt-3">
-            <div className="h-1.5 overflow-hidden rounded bg-slate-800">
-              <div className="h-full bg-sky-500" style={{ width: `${(job.filesDone / job.filesTotal) * 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-mark bg-lift">
+              <div className="h-full bg-accent" style={{ width: `${(job.filesDone / job.filesTotal) * 100}%` }} />
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-side text-faint">
               {job.filesDone.toLocaleString()} of {job.filesTotal.toLocaleString()} images. Each image needs a thumbnail, so the first check of a big photo library
               takes a while. You can leave this page.
             </p>
@@ -141,7 +141,7 @@ export default function Similar() {
         )}
       </section>
 
-      <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+      <fieldset className="flex flex-wrap items-center gap-2 text-read">
         <legend className="sr-only">How similar</legend>
         {LEVELS.map(([t, label, hint]) => (
           <button
@@ -149,21 +149,21 @@ export default function Similar() {
             aria-pressed={threshold === t}
             title={hint}
             onClick={() => (setThreshold(t), setSelected(new Set()))}
-            className={cx('rounded-full border px-3 py-1.5', threshold === t ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+            className={cx('rounded-full border px-3 py-1.5', threshold === t ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
           >
             {label}
           </button>
         ))}
-        <span className="text-xs text-slate-500">{LEVELS.find((l) => l[0] === threshold)?.[2]}</span>
+        <span className="text-side text-faint">{LEVELS.find((l) => l[0] === threshold)?.[2]}</span>
       </fieldset>
 
       {q.isLoading && <Spinner />}
-      {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
       {first && groups.length === 0 && (
-        <p className="py-8 text-center text-slate-400">{first.hashed === 0 ? 'No images checked yet. Start a check above.' : 'No similar images found at this level.'}</p>
+        <p className="py-8 text-center text-faint">{first.hashed === 0 ? 'No images checked yet. Start a check above.' : 'No similar images found at this level.'}</p>
       )}
       {first && first.total > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-side text-faint">
           {first.total.toLocaleString()} group{first.total === 1 ? '' : 's'} of similar images, largest first. The first image of each group is the biggest file.
         </p>
       )}
@@ -171,15 +171,15 @@ export default function Similar() {
       {groups.map((g) => {
         const picked = g.images.filter((im) => selected.has(key(im)))
         return (
-          <section key={key(g.images[0])} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-            <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
+          <section key={key(g.images[0])} className="rounded-card bg-raised p-3">
+            <div className="mb-2 flex items-center gap-2 text-side text-faint">
               <span className="flex-1">
                 {g.images.length} images · {formatBytes(g.bytes)}
               </span>
               {g.images.length >= 2 && (
                 <Link
                   to={compareUrl('file', picked.length === 2 ? picked[0] : g.images[0], picked.length === 2 ? picked[1] : g.images[1])}
-                  className="flex items-center gap-1 rounded px-2 py-1 text-sky-400 hover:bg-slate-800"
+                  className="flex items-center gap-1 rounded-mark px-2 py-1 text-accent hover:bg-lift"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" /> {picked.length === 2 ? 'Compare selected' : 'Compare first two'}
                 </Link>
@@ -191,42 +191,42 @@ export default function Similar() {
                 const on = selected.has(k)
                 const canTrash = writable.has(im.disk)
                 return (
-                  <li key={k} className={cx('overflow-hidden rounded-lg border bg-slate-950', on ? 'border-red-500' : 'border-slate-800')}>
+                  <li key={k} className={cx('overflow-hidden rounded-control border bg-ground', on ? 'border-bad' : 'border-lift')}>
                     <button
                       onClick={() => canTrash && toggle(g.images, im)}
                       disabled={!canTrash}
                       aria-pressed={on}
                       aria-label={`${on ? 'Keep' : 'Select for trash'}: ${im.path}`}
-                      className="relative block aspect-square w-full bg-slate-900"
+                      className="relative block aspect-square w-full bg-raised"
                     >
                       <img src={thumbUrl(im.disk, im.path)} alt="" loading="lazy" className={cx('h-full w-full object-cover', on && 'opacity-50')} />
                       {on && (
-                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-xs text-white">
+                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-mark bg-bad-main px-1.5 py-0.5 text-side text-white">
                           <Trash2 className="h-3 w-3" /> Trash
                         </span>
                       )}
                       {i === 0 && !on && (
-                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 text-xs text-emerald-300">
+                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-mark bg-raised/90 px-1.5 py-0.5 text-side text-good">
                           <Check className="h-3 w-3" /> Largest
                         </span>
                       )}
                     </button>
-                    <div className="p-2 text-xs">
-                      <p className="truncate text-slate-200" title={im.path}>
+                    <div className="p-2 text-side">
+                      <p className="truncate text-soft" title={im.path}>
                         {baseName(im.path)}
                       </p>
-                      <p className="truncate text-slate-500" title={[im.disk, parentOf(im.path)].filter(Boolean).join('/')}>
+                      <p className="truncate text-faint" title={[im.disk, parentOf(im.path)].filter(Boolean).join('/')}>
                         {[im.disk, parentOf(im.path)].filter(Boolean).join('/')}
                       </p>
-                      <p className="flex items-center justify-between text-slate-500">
+                      <p className="flex items-center justify-between text-faint">
                         <span>
                           {formatBytes(im.size)} · {formatShortDate(new Date(im.mtime * 1000).toISOString())}
                         </span>
-                        <Link to={`${filesUrl(im.disk, parentOf(im.path))}?view=${encodeURIComponent(baseName(im.path))}`} aria-label="Open in folder" className="p-1 hover:text-slate-200">
+                        <Link to={`${filesUrl(im.disk, parentOf(im.path))}?view=${encodeURIComponent(baseName(im.path))}`} aria-label="Open in folder" className="p-1 hover:text-soft">
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
                       </p>
-                      {i > 0 && <p className="text-slate-500">{im.distance === 0 ? 'Looks identical' : `${im.distance} of 64 details differ`}</p>}
+                      {i > 0 && <p className="text-faint">{im.distance === 0 ? 'Looks identical' : `${im.distance} of 64 details differ`}</p>}
                     </div>
                   </li>
                 )
@@ -245,8 +245,8 @@ export default function Similar() {
 
       {selected.size > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex justify-center px-4 md:bottom-[calc(1rem+var(--player-h,0px))] md:pl-60">
-          <div className="enter-rise flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 shadow-xl">
-            <span className="text-sm">
+          <div className="enter-rise flex items-center gap-3 rounded-card border border-edge bg-raised px-4 py-2 shadow-xl">
+            <span className="text-read">
               {selected.size} selected · {formatBytes(selBytes)}
             </span>
             <Button variant="ghost" onClick={() => setSelected(new Set())}>

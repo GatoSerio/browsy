@@ -42,26 +42,26 @@ export default function Account({ user }: { user: User }) {
           <ProfileSection user={user} />
           <ThemeSection />
           <WhatsNewLink />
-          <Link to="/about" className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600">
-            <Info className="h-5 w-5 text-sky-400" />
+          <Link to="/about" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+            <Info className="h-5 w-5 text-accent" />
             <span className="min-w-0 flex-1">
               <span className="block">About Browsy</span>
-              <span className="block text-xs text-slate-400">Version, build{user.role === 'admin' ? ', the machine and its stats' : ''}</span>
+              <span className="block text-side text-faint">Version, build{user.role === 'admin' ? ', the machine and its stats' : ''}</span>
             </span>
-            <ChevronRight className="h-5 w-5 text-slate-500" />
+            <ChevronRight className="h-5 w-5 text-faint" />
           </Link>
           {user.role === 'admin' && (
-            <Link to="/admin" className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600 md:hidden">
-              <Shield className="h-5 w-5 text-amber-400" />
+            <Link to="/admin" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint md:hidden">
+              <Shield className="h-5 w-5 text-warn" />
               <span className="flex-1">Admin: users, access, indexing, activity log</span>
-              <ChevronRight className="h-5 w-5 text-slate-500" />
+              <ChevronRight className="h-5 w-5 text-faint" />
             </Link>
           )}
           {user.clients !== 'apps' || user.role === 'admin' ? (
-            <Link to="/shares" className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600">
-              <Link2 className="h-5 w-5 text-sky-400" />
+            <Link to="/shares" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+              <Link2 className="h-5 w-5 text-accent" />
               <span className="flex-1">Shares: links and what you shared with people</span>
-              <ChevronRight className="h-5 w-5 text-slate-500" />
+              <ChevronRight className="h-5 w-5 text-faint" />
             </Link>
           ) : null}
           {user.role === 'admin' && <ShowHomesSection user={user} />}
@@ -75,7 +75,7 @@ export default function Account({ user }: { user: User }) {
         <div className="xl:col-start-1 2xl:col-start-3 2xl:row-start-1">
           {user.clients === 'web' && user.role !== 'admin' ? (
             <Card title="Apps and network drive">
-              <p className="text-sm text-slate-400">Your account uses the web app only. Ask an admin if you need the Nextcloud apps or the network drive.</p>
+              <p className="text-read text-faint">Your account uses the web app only. Ask an admin if you need the Nextcloud apps or the network drive.</p>
             </Card>
           ) : (
             <DriveSection />
@@ -112,38 +112,38 @@ function ProfileSection({ user }: { user: User }) {
     }
   }
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="rounded-card bg-raised p-4">
       <div className="flex items-center gap-4">
         <button type="button" onClick={() => setEditing(true)} className="group relative rounded-full" aria-label="Change your picture">
           <Avatar id={user.id} name={user.username} version={user.avatar} size={72} />
-          <span className="absolute -bottom-1 -right-1 rounded-full border border-slate-700 bg-slate-800 p-1.5 text-slate-200 group-hover:bg-slate-700">
+          <span className="absolute -bottom-1 -right-1 rounded-full border border-edge bg-lift p-1.5 text-soft group-hover:bg-edge">
             <Pencil className="h-3.5 w-3.5" />
           </span>
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-medium">{user.username}</p>
-          <p className="text-sm text-slate-400">{user.role === 'admin' ? 'Admin' : 'User'}</p>
+          <p className="text-read text-faint">{user.role === 'admin' ? 'Admin' : 'User'}</p>
         </div>
       </div>
       {user.space && <SpaceBar space={user.space} className="mt-4" />}
       {hasLimits(user.limits) && (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-slate-400">Limits set by an admin:</p>
+          <p className="mb-1 text-side text-faint">Limits set by an admin:</p>
           <LimitsSummary eff={user.limits} skip={user.space ? ['quota'] : []} />
         </div>
       )}
       {user.expiresAt > 0 && user.role !== 'admin' && (
-        <p className="mt-3 text-sm text-amber-300">Your account works until {formatDate(new Date(user.expiresAt * 1000).toISOString())}.</p>
+        <p className="mt-3 text-read text-warn">Your account works until {formatDate(new Date(user.expiresAt * 1000).toISOString())}.</p>
       )}
       <label className="mt-4 block">
-        <span className="mb-1 block text-sm text-slate-300">Email</span>
+        <span className="mb-1 block text-read text-soft">Email</span>
         <div className="flex gap-2">
           <Input type="email" value={email} placeholder="you@example.com" onChange={(e) => setEmail(e.target.value)} />
           <Button onClick={saveEmail} busy={saving} disabled={email.trim() === user.email}>
             Save
           </Button>
         </div>
-        <span className="mt-1 block text-xs text-slate-400">Where a link to choose a new password goes if you forget yours.</span>
+        <span className="mt-1 block text-side text-faint">Where a link to choose a new password goes if you forget yours.</span>
       </label>
       {editing && (
         <AvatarEditor
@@ -170,7 +170,7 @@ function ShowHomesSection({ user }: { user: User }) {
   const [busy, setBusy] = useState(false)
   return (
     <Card title="Users’ folders">
-      <label className="flex items-start gap-3 text-sm">
+      <label className="flex items-start gap-3 text-read">
         <input
           type="checkbox"
           className="mt-0.5 h-4 w-4"
@@ -191,7 +191,7 @@ function ShowHomesSection({ user }: { user: User }) {
         />
         <span>
           Show the folder with everyone’s home folders
-          <span className="block text-xs text-slate-400">
+          <span className="block text-side text-faint">
             Off, you see your own files, the disks and spaces, as everyone else does. On, the home folders’ disk is listed too, here and in the Nextcloud apps.
           </span>
         </span>
@@ -214,24 +214,24 @@ function ThemeSection() {
               setTheme(t.id)
               set(t.id)
             }}
-            className={`flex flex-col gap-2 rounded-lg border p-2 text-left text-sm ${theme === t.id ? 'border-sky-500 ring-1 ring-sky-500' : 'border-slate-700 hover:border-slate-500'}`}
+            className={`flex flex-col gap-2 rounded-control border p-2 text-left text-read ${theme === t.id ? 'border-accent ring-1 ring-accent' : 'border-edge hover:border-faint'}`}
           >
-            <span className="flex h-10 overflow-hidden rounded-md border border-white/10" style={{ background: t.swatch[0] }} aria-hidden>
-              <span className="m-1.5 flex-1 rounded" style={{ background: t.swatch[1] }} />
+            <span className="flex h-10 overflow-hidden rounded-mark border border-white/10" style={{ background: t.swatch[0] }} aria-hidden>
+              <span className="m-1.5 flex-1 rounded-mark" style={{ background: t.swatch[1] }} />
               <span className="my-3 mr-2 w-4 rounded-full" style={{ background: t.swatch[2] }} />
             </span>
             {t.label}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">On this device only.</p>
+      <p className="mt-2 text-side text-faint">On this device only.</p>
     </Card>
   )
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="rounded-card bg-raised p-4">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>
@@ -274,11 +274,11 @@ function PasswordForm() {
           <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
         {(keys.data?.length ?? 0) > 0 && (
-          <label className="flex items-start gap-3 text-sm">
+          <label className="flex items-start gap-3 text-read">
             <input type="checkbox" className="mt-0.5 h-4 w-4" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
             <span>
               Also remove my passkeys
-              <span className="block text-xs text-slate-400">Do this if a device with a passkey was lost or stolen.</span>
+              <span className="block text-side text-faint">Do this if a device with a passkey was lost or stolen.</span>
             </span>
           </label>
         )}
@@ -301,7 +301,7 @@ function TotpSection({ user }: { user: User }) {
   if (user.totpEnabled) {
     return (
       <Card title="Two-step verification: on">
-        <p className="mb-3 text-sm text-slate-400">You need a code from your authenticator app when logging in.</p>
+        <p className="mb-3 text-read text-faint">You need a code from your authenticator app when logging in.</p>
         <form
           className="flex gap-2"
           onSubmit={async (e) => {
@@ -328,7 +328,7 @@ function TotpSection({ user }: { user: User }) {
     <Card title="Two-step verification">
       {!setup ? (
         <>
-          <p className="mb-3 text-sm text-slate-400">
+          <p className="mb-3 text-read text-faint">
             Recommended. After your password, Browsy also asks for a 6-digit code from an app such as Google Authenticator, 1Password or
             Aegis.
           </p>
@@ -351,10 +351,10 @@ function TotpSection({ user }: { user: User }) {
             }
           }}
         >
-          <p className="text-sm text-slate-400">Scan this with your authenticator app, then enter the code it shows.</p>
-          <img src={setup.qrPng} alt="QR code for your authenticator app" className="h-48 w-48 rounded bg-white p-2" />
-          <p className="text-xs break-all text-slate-500">
-            Or enter this key by hand: <span className="font-mono text-slate-300">{setup.secret}</span>
+          <p className="text-read text-faint">Scan this with your authenticator app, then enter the code it shows.</p>
+          <img src={setup.qrPng} alt="QR code for your authenticator app" className="h-48 w-48 rounded-mark bg-white p-2" />
+          <p className="text-side break-all text-faint">
+            Or enter this key by hand: <span className="font-mono text-soft">{setup.secret}</span>
           </p>
           <Field label="6-digit code">
             <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required />
@@ -407,19 +407,19 @@ function PasskeySection() {
 
   return (
     <Card title="Passkeys">
-      <p className="mb-3 text-sm text-slate-400">
+      <p className="mb-3 text-read text-faint">
         Log in with your fingerprint, face or device PIN instead of a password. A passkey also skips the authenticator code.
       </p>
       {keys.isLoading ? (
         <Spinner />
       ) : (
-        <ul className="mb-3 divide-y divide-slate-800">
+        <ul className="mb-3 divide-y divide-lift">
           {keys.data?.map((k) => (
             <li key={k.id} className="flex items-center gap-3 py-2">
-              <KeyRound className="h-5 w-5 shrink-0 text-emerald-400" />
+              <KeyRound className="h-5 w-5 shrink-0 text-good" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{k.name}</p>
-                <p className="text-xs text-slate-500">
+                <p className="truncate text-read">{k.name}</p>
+                <p className="text-side text-faint">
                   Added {formatDate(k.createdAt)}
                   {k.lastUsed ? ` · last used ${formatDate(k.lastUsed)}` : ' · not used yet'}
                 </p>
@@ -460,7 +460,7 @@ function PasskeySection() {
           <KeyRound className="h-4 w-4" /> Add a passkey
         </Button>
       ) : (
-        <p className="text-sm text-amber-300">Passkeys need Browsy opened over HTTPS (for example through tailscale serve).</p>
+        <p className="text-read text-warn">Passkeys need Browsy opened over HTTPS (for example through tailscale serve).</p>
       )}
     </Card>
   )
@@ -478,22 +478,22 @@ function SessionsSection() {
   const others = list.data?.filter((s) => !s.current) ?? []
   return (
     <Card title="Logged-in browsers">
-      <p className="mb-3 text-sm text-slate-400">
+      <p className="mb-3 text-read text-faint">
         Where you are logged in to Browsy. Log out a browser you don’t recognise, then change your password. A login lasts at most 90 days.
       </p>
       {list.isLoading ? (
         <Spinner />
       ) : (
-        <ul className="mb-3 divide-y divide-slate-800">
+        <ul className="mb-3 divide-y divide-lift">
           {list.data?.map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-2">
-              <MonitorSmartphone className="h-5 w-5 shrink-0 text-sky-400" />
+              <MonitorSmartphone className="h-5 w-5 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">
+                <p className="truncate text-read">
                   {s.device || 'Unknown browser'}
-                  {s.current && <span className="ml-2 rounded bg-emerald-900 px-1.5 py-0.5 text-xs text-emerald-200">this one</span>}
+                  {s.current && <span className="ml-2 rounded-mark bg-good-wash px-1.5 py-0.5 text-side text-good">this one</span>}
                 </p>
-                <p className="truncate text-xs text-slate-500">
+                <p className="truncate text-side text-faint">
                   {s.ip && `${s.ip} · `}logged in {formatDate(s.created)} · last used {formatDate(s.lastSeen)}
                 </p>
               </div>
@@ -534,42 +534,42 @@ function DriveSection() {
 
   return (
     <Card title="Network drive (WebDAV)">
-      <p className="mb-3 text-sm text-slate-400">
+      <p className="mb-3 text-read text-faint">
         Open your disks in Windows Explorer, the Mac Finder or the iPhone Files app. Each device logs in with your username and its own
         app password, which you can revoke at any time. Sync apps use app passwords too.
       </p>
-      <div className="mb-3 flex items-center gap-2 rounded-lg bg-slate-950 px-3 py-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-sm">{url}</span>
+      <div className="mb-3 flex items-center gap-2 rounded-control bg-ground px-3 py-2">
+        <span className="min-w-0 flex-1 truncate font-mono text-read">{url}</span>
         <CopyButton text={url} label="Copy" />
       </div>
-      <details className="mb-3 text-sm text-slate-400">
-        <summary className="cursor-pointer text-slate-300">How to connect</summary>
+      <details className="mb-3 text-read text-faint">
+        <summary className="cursor-pointer text-soft">How to connect</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
-            <b className="text-slate-300">Windows:</b> File Explorer → This PC → Map network drive, folder <span className="font-mono">{url}</span>. Windows caps single files at about 50 MB unless the limit is raised.
+            <b className="text-soft">Windows:</b> File Explorer → This PC → Map network drive, folder <span className="font-mono">{url}</span>. Windows caps single files at about 50 MB unless the limit is raised.
           </li>
           <li>
-            <b className="text-slate-300">Mac:</b> Finder → Go → Connect to Server (⌘K) → <span className="font-mono">{url}</span>
+            <b className="text-soft">Mac:</b> Finder → Go → Connect to Server (⌘K) → <span className="font-mono">{url}</span>
           </li>
           <li>
-            <b className="text-slate-300">iPhone / iPad:</b> Files → ⋯ → Connect to Server → <span className="font-mono">{url}</span>
+            <b className="text-soft">iPhone / iPad:</b> Files → ⋯ → Connect to Server → <span className="font-mono">{url}</span>
           </li>
           <li>Linux: in Files, Other Locations → <span className="font-mono">{url.replace(/^http(s?)/, 'dav$1')}</span></li>
         </ul>
         <p className="mt-2">Use the HTTPS address (tailscale serve). Most systems refuse to send passwords to plain HTTP.</p>
       </details>
-      <details className="mb-3 text-sm text-slate-400">
-        <summary className="cursor-pointer text-slate-300">Sync app with offline files (Nextcloud desktop)</summary>
+      <details className="mb-3 text-read text-faint">
+        <summary className="cursor-pointer text-soft">Sync app with offline files (Nextcloud desktop)</summary>
         <p className="mt-2">
-          The free <b className="text-slate-300">Nextcloud desktop</b> app (Windows, Mac, Linux) works with Browsy: your disks appear in Explorer or
+          The free <b className="text-soft">Nextcloud desktop</b> app (Windows, Mac, Linux) works with Browsy: your disks appear in Explorer or
           Finder, files download when you open them, and you can keep folders offline. Install it, choose “Log in”, and enter{' '}
           <span className="font-mono">{location.origin}</span> as the server address. A browser window opens here to approve the app; it then gets
           its own app password, listed below.
         </p>
       </details>
       {created && (
-        <div className="mb-3 rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
-          <p className="mb-2 text-sm">
+        <div className="mb-3 rounded-control border border-good/40 bg-good-wash p-3">
+          <p className="mb-2 text-read">
             App password for <b>{created.name}</b>. Copy it now: it will not be shown again.
           </p>
           <div className="flex items-center gap-2">
@@ -587,13 +587,13 @@ function DriveSection() {
         <Spinner />
       ) : (
         !!list.data?.length && (
-          <ul className="mb-3 divide-y divide-slate-800">
+          <ul className="mb-3 divide-y divide-lift">
             {list.data.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2">
-                <HardDrive className="h-5 w-5 shrink-0 text-sky-400" />
+                <HardDrive className="h-5 w-5 shrink-0 text-accent" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{a.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="truncate text-read">{a.name}</p>
+                  <p className="text-side text-faint">
                     {a.scope && `Opens only ${MODULES.find((m) => m.id === a.scope)?.label ?? a.scope} · `}Created {formatDate(a.createdAt)}
                     {a.lastUsed ? ` · last used ${formatDate(a.lastUsed)}` : ' · not used yet'}
                   </p>
@@ -649,14 +649,14 @@ function WhatsNewLink() {
   const server = useQuery({ queryKey: ['version'], queryFn: api.version, staleTime: 60_000 })
   const fresh = useUnseen().length > 0
   return (
-    <Link to="/whats-new" className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600">
-      <Sparkles className="h-5 w-5 text-sky-400" />
+    <Link to="/whats-new" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint">
+      <Sparkles className="h-5 w-5 text-accent" />
       <span className="min-w-0 flex-1">
         <span className="block">What’s new</span>
-        <span className="block text-xs text-slate-400">Browsy {server.data?.version ?? latest}</span>
+        <span className="block text-side text-faint">Browsy {server.data?.version ?? latest}</span>
       </span>
-      {fresh && <span className="rounded bg-sky-600 px-2 py-0.5 text-xs font-medium text-white">New</span>}
-      <ChevronRight className="h-5 w-5 text-slate-500" />
+      {fresh && <span className="rounded-mark bg-main px-2 py-0.5 text-side font-medium text-white">New</span>}
+      <ChevronRight className="h-5 w-5 text-faint" />
     </Link>
   )
 }

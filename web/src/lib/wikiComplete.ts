@@ -96,7 +96,7 @@ export function wikiComplete(names: () => string[]): Extension {
       ]),
     ),
     EditorView.baseTheme({
-      '.cm-tooltip:has(> .cm-wiki-complete)': { border: '1px solid var(--color-slate-700)', backgroundColor: 'var(--color-slate-900)', borderRadius: '8px', overflow: 'hidden' },
+      '.cm-tooltip:has(> .cm-wiki-complete)': { border: '1px solid var(--color-edge)', backgroundColor: 'var(--color-raised)', borderRadius: '8px', overflow: 'hidden' },
       '.cm-wiki-complete': { minWidth: '12rem', maxWidth: '24rem', padding: '4px', fontSize: '13px' },
       '.cm-wiki-complete > div': { padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', color: '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
       '.cm-wiki-complete > div[aria-selected=true]': { backgroundColor: 'rgba(2,132,199,0.35)' },

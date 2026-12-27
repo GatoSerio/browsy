@@ -100,7 +100,7 @@ function listProps({ entries, cursor, onCursor, selected }: ViewProps) {
   } as const
 }
 
-const cursorRing = 'outline-2 -outline-offset-2 outline-sky-500'
+const cursorRing = 'outline-2 -outline-offset-2 outline-accent'
 
 // Thumbnail with a file-type icon as fallback (and while loading fails).
 export function Thumb({ disk, path, name, isDir, className, iconClass }: { disk: string; path: string; name: string; isDir: boolean; className: string; iconClass?: string }) {
@@ -149,11 +149,11 @@ function useItemHandlers(
 }
 
 function FavStar({ className }: { className?: string }) {
-  return <Star className={cx('inline h-3 w-3 fill-amber-400 align-[-1px] text-amber-400', className)} aria-label="Favorite" />
+  return <Star className={cx('inline h-3 w-3 fill-warn align-[-1px] text-warn', className)} aria-label="Favorite" />
 }
 
 function Check({ on }: { on: boolean }) {
-  return <span className={cx('block h-4 w-4 rounded border', on ? 'border-sky-400 bg-sky-500' : 'border-slate-400 bg-slate-950/60')} />
+  return <span className={cx('block h-4 w-4 rounded-mark border', on ? 'border-accent bg-accent' : 'border-faint bg-ground/60')} />
 }
 
 export function ListView(props: ViewProps) {
@@ -180,8 +180,8 @@ export function ListView(props: ViewProps) {
             aria-selected={isSel}
             className={cx(
               props.cursor === e.name && cursorRing,
-              'group absolute inset-x-0 flex h-[60px] cursor-pointer items-center gap-3 border-b border-slate-900 px-2 select-none sm:px-3',
-              isSel ? 'bg-sky-950/60' : 'hover:bg-slate-900',
+              'group absolute inset-x-0 flex h-[60px] cursor-pointer items-center gap-3 border-b border-raised px-2 select-none sm:px-3',
+              isSel ? 'bg-wash' : 'hover:bg-raised',
             )}
             style={{ transform: `translateY(${v.start - virt.options.scrollMargin}px)` }}
             {...handlers(e)}
@@ -198,28 +198,28 @@ export function ListView(props: ViewProps) {
               <Check on={isSel} />
             </button>
             <div className="flex h-10 w-10 shrink-0 items-center justify-center">
-              <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-10 w-10 rounded object-cover" />
+              <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-10 w-10 rounded-mark object-cover" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 items-center text-sm">
+              <p className="flex min-w-0 items-center text-read">
                 <span className="max-w-full shrink-0 truncate">{e.name}</span>
-                {e.isLink && <span className="ml-1 shrink-0 text-xs text-slate-500">↪</span>}
+                {e.isLink && <span className="ml-1 shrink-0 text-side text-faint">↪</span>}
                 {isFavorite(disk, joinPath(dir, e.name)) && <FavStar className="ml-1 shrink-0" />}
                 <TagChips {...tagsOf(e.name)} className="ml-1.5 overflow-hidden" narrow />
               </p>
-              <p className="text-xs text-slate-500 sm:hidden">
+              <p className="text-side text-faint sm:hidden">
                 {formatShortDate(e.mtime)}
                 {(!e.isDir || e.sized) && ` · ${formatBytes(e.size)}`}
               </p>
             </div>
-            <span className="hidden w-32 shrink-0 truncate text-xs text-slate-400 xl:block">{kindLabel[kindOf(e.name, e.isDir)]}</span>
+            <span className="hidden w-32 shrink-0 truncate text-side text-faint xl:block">{kindLabel[kindOf(e.name, e.isDir)]}</span>
             <span
-              className="hidden w-24 shrink-0 text-right text-xs text-slate-400 sm:block"
+              className="hidden w-24 shrink-0 text-right text-side text-faint sm:block"
               title={e.isDir && e.sized ? `${e.files ?? 0} file${e.files === 1 ? '' : 's'}, with everything inside` : undefined}
             >
               {!e.isDir || e.sized ? formatBytes(e.size) : ''}
             </span>
-            <span className="hidden w-32 shrink-0 text-right text-xs text-slate-400 md:block">{formatShortDate(e.mtime)}</span>
+            <span className="hidden w-32 shrink-0 text-right text-side text-faint md:block">{formatShortDate(e.mtime)}</span>
             <IconButton
               tabIndex={-1}
               label="More actions"
@@ -297,27 +297,27 @@ export function GridView(props: ViewProps) {
                   id={itemId(v.index * cols + i)}
                   role="option"
                   aria-selected={isSel}
-                  className={cx('group relative cursor-pointer rounded-lg select-none', props.cursor === e.name && cursorRing)}
+                  className={cx('group relative cursor-pointer rounded-control select-none', props.cursor === e.name && cursorRing)}
                   style={{ width: cell }}
                   {...handlers(e)}
                 >
                   <div
                     className={cx(
-                      'relative flex items-center justify-center overflow-hidden rounded-lg bg-slate-900',
-                      isSel ? 'ring-2 ring-sky-400' : 'group-hover:ring-1 group-hover:ring-slate-600',
+                      'relative flex items-center justify-center overflow-hidden rounded-control bg-raised',
+                      isSel ? 'ring-2 ring-accent' : 'group-hover:ring-1 group-hover:ring-edge',
                     )}
                     style={{ height: cell }}
                   >
                     <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-full w-full object-cover" iconClass="h-14 w-14" />
                     {!e.isDir && kindOf(e.name) === 'video' && <VideoScrub disk={disk} path={joinPath(dir, e.name)} />}
                   </div>
-                  <p className="mt-1 truncate px-0.5 text-xs" title={e.name} style={{ height: LABEL_H - 8 }}>
+                  <p className="mt-1 truncate px-0.5 text-side" title={e.name} style={{ height: LABEL_H - 8 }}>
                     {isFavorite(disk, joinPath(dir, e.name)) && <FavStar className="mr-1" />}
                     {labelDot(tagsOf(e.name)?.label) && (
                       <span className={cx('mr-1 inline-block h-2.5 w-2.5 rounded-full align-[-1px]', labelDot(tagsOf(e.name)?.label))} aria-label={`${tagsOf(e.name)?.label} label`} />
                     )}
                     {e.name}
-                    <span className="block text-[11px] text-slate-500">{e.isDir && !e.sized ? formatShortDate(e.mtime) : formatBytes(e.size)}</span>
+                    <span className="block text-tiny text-faint">{e.isDir && !e.sized ? formatShortDate(e.mtime) : formatBytes(e.size)}</span>
                   </p>
                   <button
                     tabIndex={-1}
@@ -398,7 +398,7 @@ function RowMenu({
   ]
   return (
     <Menu onClose={onClose} label={`Actions for ${entry.name}`} at={{ x, y }} className="w-52">
-      <p className="truncate border-b border-slate-800 px-3 py-2 text-xs text-slate-400">{entry.name}</p>
+      <p className="truncate border-b border-lift px-3 py-2 text-side text-faint">{entry.name}</p>
       {items.map(([label, fn, danger]) => (
         <MenuItem
           key={label}

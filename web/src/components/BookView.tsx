@@ -117,18 +117,18 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className={cx('flex flex-wrap items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
+      <div className={cx('flex flex-wrap items-center gap-1 border-b border-lift bg-ground px-2 py-1 text-side', bars?.hidden && 'hidden')}>
         {place?.marks && (
-          <button className={cx(tool, list && 'bg-slate-800')} aria-expanded={list} onClick={() => setList((l) => !l)}>
+          <button className={cx(tool, list && 'bg-lift')} aria-expanded={list} onClick={() => setList((l) => !l)}>
             <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
           </button>
         )}
-        <span className="min-w-0 flex-1 truncate px-1 text-slate-300">{title}</span>
-        <button className={cx(tool, fitWidth && 'bg-slate-800')} aria-pressed={fitWidth} onClick={() => setFitWidth((f) => !f)}>
+        <span className="min-w-0 flex-1 truncate px-1 text-soft">{title}</span>
+        <button className={cx(tool, fitWidth && 'bg-lift')} aria-pressed={fitWidth} onClick={() => setFitWidth((f) => !f)}>
           <ArrowLeftRight className="h-4 w-4" /> Fit width
         </button>
         <button
-          className={cx(tool, spread && 'bg-slate-800', 'max-sm:hidden')}
+          className={cx(tool, spread && 'bg-lift', 'max-sm:hidden')}
           aria-pressed={spread}
           onClick={() => {
             localStorage.setItem('browsy.comic.spread', spread ? '0' : '1')
@@ -137,12 +137,12 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
         >
           <Columns2 className="h-4 w-4" /> Two pages
         </button>
-        <button className={cx(tool, rtl && 'bg-slate-800')} aria-pressed={rtl} onClick={() => setRtl((r) => !r)} title="Right to left, as in manga">
+        <button className={cx(tool, rtl && 'bg-lift')} aria-pressed={rtl} onClick={() => setRtl((r) => !r)} title="Right to left, as in manga">
           <BookOpen className="h-4 w-4" /> Right to left
         </button>
         {place?.marks && (
           <button
-            className={cx(tool, marked.length > 0 && 'text-sky-400')}
+            className={cx(tool, marked.length > 0 && 'text-accent')}
             aria-pressed={marked.length > 0}
             aria-label="Bookmark this page"
             title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'}
@@ -159,7 +159,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
       <div className="relative flex min-h-0 flex-1 flex-col">
         {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
-          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
+          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-lift bg-ground p-2 shadow-xl">
             <BookmarkList
               bookmarks={bookmarks}
               where={(m) => new Date(m.created * 1000).toLocaleDateString()}
@@ -200,7 +200,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
           </div>
         </div>
       </div>
-      <div className={cx('flex items-center gap-3 border-t border-slate-800 bg-slate-950 px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-xs text-slate-400', bars?.hidden && 'hidden')}>
+      <div className={cx('flex items-center gap-3 border-t border-lift bg-ground px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-side text-faint', bars?.hidden && 'hidden')}>
         <span className="tabular-nums">
           {shown.map((i) => i + 1).join('–')} of {names.length}
         </span>

@@ -75,7 +75,7 @@ export function Star({ id, className }: { id: string; className?: string }) {
       title={on ? 'Take out of favourites' : 'Add to favourites'}
       aria-pressed={on}
       data-favourite
-      className={cx('shrink-0 rounded-full p-2 hover:bg-slate-800', on ? 'text-rose-400' : 'text-slate-500', className)}
+      className={cx('shrink-0 rounded-full p-2 hover:bg-lift', on ? 'text-rose-400' : 'text-faint', className)}
       onClick={() =>
         run(async () => {
           await musicApi.star(id, !on)
@@ -110,10 +110,10 @@ export function AlbumTile({ a, by = true }: { a: Album; by?: boolean }) {
   const run = useRun()
   return (
     <div className="group relative">
-      <Link to={albumLink(a.id)} className="block rounded-lg outline-offset-4">
-        <Artwork src={coverUrl(a.coverArt)} lazy className="aspect-square w-full rounded-md" />
-        <span className="mt-2 line-clamp-2 text-sm font-medium group-hover:text-sky-300">{a.name}</span>
-        <span className="line-clamp-1 text-xs text-slate-400">{[by && a.artist, a.year].filter(Boolean).join(' · ')}</span>
+      <Link to={albumLink(a.id)} className="block rounded-control outline-offset-4">
+        <Artwork src={coverUrl(a.coverArt)} lazy className="aspect-square w-full rounded-mark" />
+        <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
+        <span className="line-clamp-1 text-side text-faint">{[by && a.artist, a.year].filter(Boolean).join(' · ')}</span>
       </Link>
       <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
         <button
@@ -143,10 +143,10 @@ export function ArtistGrid({ artists }: { artists: Artist[] }) {
     <ul className={tiles}>
       {artists.map((a) => (
         <li key={a.id} className="[contain-intrinsic-size:auto_12rem] [content-visibility:auto]">
-          <Link to={artistLink(a.id)} className="group block rounded-lg p-1 text-center outline-offset-2">
+          <Link to={artistLink(a.id)} className="group block rounded-control p-1 text-center outline-offset-2">
             <Artwork src={coverUrl(a.coverArt)} lazy className="aspect-square w-full rounded-full [&>img]:object-[50%_25%]" />
-            <span className="mt-2 line-clamp-2 text-sm font-medium group-hover:text-sky-300">{a.name}</span>
-            <span className="text-xs text-slate-400">
+            <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
+            <span className="text-side text-faint">
               {a.albumCount} {a.albumCount === 1 ? 'album' : 'albums'}
             </span>
           </Link>
@@ -185,8 +185,8 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   return (
     <>
       {picked && (
-        <div role="toolbar" aria-label="Chosen songs" className="enter-menu sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1">
-          <span role="status" className="px-2 text-sm">
+        <div role="toolbar" aria-label="Chosen songs" className="enter-menu sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-control border border-edge bg-raised p-1">
+          <span role="status" className="px-2 text-read">
             {chosen.length.toLocaleString()} chosen
           </span>
           <Button variant="ghost" className="mr-auto" onClick={() => setPicked(new Set(chosen.length === songs.length ? [] : songs.map((x) => x.id)))}>
@@ -214,32 +214,32 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           const on = now === `music:${x.id}`
           return (
             <li key={`${i} ${x.id}`} className="[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]">
-              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Disc {x.discNumber ?? 1}</p>}
-              <div className={cx('flex items-center rounded-lg', mark ? 'bg-sky-600/25' : on ? 'bg-sky-600/15' : 'hover:bg-slate-900')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
+              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-side font-medium tracking-wide text-faint uppercase">Disc {x.discNumber ?? 1}</p>}
+              <div className={cx('flex items-center rounded-control', mark ? 'bg-wash' : on ? 'bg-wash' : 'hover:bg-raised')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
                 <div className="relative flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2">
                   {picked ? (
                     <>
-                      <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={`Choose ${x.title}`} className="absolute inset-0 z-10 rounded-lg select-none" />
-                      <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded border', mark ? 'border-sky-500 bg-sky-600 text-white' : 'border-slate-600')}>
+                      <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={`Choose ${x.title}`} className="absolute inset-0 z-10 rounded-control select-none" />
+                      <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded-mark border', mark ? 'border-accent bg-main text-white' : 'border-edge')}>
                         {mark && <Check className="h-4 w-4" />}
                       </span>
                     </>
                   ) : (
-                    <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-lg" />
+                    <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-control" />
                   )}
-                  {numbers ? <span className={cx('w-7 shrink-0 text-right text-sm tabular-nums', on ? 'text-sky-300' : 'text-slate-500')}>{x.track || i + 1}</span> : <Artwork src={coverUrl(x.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded" />}
+                  {numbers ? <span className={cx('w-7 shrink-0 text-right text-read tabular-nums', on ? 'text-accent' : 'text-faint')}>{x.track || i + 1}</span> : <Artwork src={coverUrl(x.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded-mark" />}
                   <span className="min-w-0 flex-1">
-                    <span className={cx('block truncate text-sm font-medium', on && 'text-sky-300')}>{x.title}</span>
-                    <span className="-my-1 block truncate py-1 text-xs text-slate-400">
+                    <span className={cx('block truncate text-read font-medium', on && 'text-accent')}>{x.title}</span>
+                    <span className="-my-1 block truncate py-1 text-side text-faint">
                       <ArtistNames t={trackOf(x)} className={overRow} />
                     </span>
                   </span>
                   {!numbers && (
-                    <span className="min-w-0 flex-1 truncate py-1 text-sm text-slate-400 max-md:hidden">
+                    <span className="min-w-0 flex-1 truncate py-1 text-read text-faint max-md:hidden">
                       <AlbumName t={trackOf(x)} className={overRow} />
                     </span>
                   )}
-                  <span className="shrink-0 text-xs text-slate-500 tabular-nums">{clock(x.duration)}</span>
+                  <span className="shrink-0 text-side text-faint tabular-nums">{clock(x.duration)}</span>
                 </div>
                 <Star id={x.id} className="max-sm:hidden" />
                 <IconButton
@@ -271,10 +271,10 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
             Add to a playlist
           </MenuItem>
           <StarItem id={m.id} onDone={close} />
-          <Link role="menuitem" tabIndex={-1} to={albumLink(m.albumId)} onClick={close} className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800">
+          <Link role="menuitem" tabIndex={-1} to={albumLink(m.albumId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
             <Disc3 className="h-4 w-4" /> Go to the album
           </Link>
-          <Link role="menuitem" tabIndex={-1} to={artistLink(m.artistId)} onClick={close} className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800">
+          <Link role="menuitem" tabIndex={-1} to={artistLink(m.artistId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
             <Person className="h-4 w-4" /> Go to the artist
           </Link>
           <MenuItem icon={<Info className="h-4 w-4" />} onClick={() => (setAbout(m.id), close())}>
@@ -293,7 +293,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           <MenuItem icon={<ListChecks className="h-4 w-4" />} onClick={() => (setPicked(new Set([m.id])), (last.current = menu.i), close())}>
             Select
           </MenuItem>
-          <a role="menuitem" tabIndex={-1} href={songUrl(m.id)} download onClick={close} className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800">
+          <a role="menuitem" tabIndex={-1} href={songUrl(m.id)} download onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
             <Download className="h-4 w-4" /> Download
           </a>
           {onTakeOut && (
@@ -388,9 +388,9 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
           ?.filter((p) => !p.readonly)
           .map((p) => (
             <li key={p.id}>
-              <button className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm hover:bg-slate-800" onClick={() => add(() => musicApi.addToPlaylist(p.id, ids), p.name)}>
+              <button className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-read hover:bg-lift" onClick={() => add(() => musicApi.addToPlaylist(p.id, ids), p.name)}>
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                <span className="text-xs text-slate-500">{p.songCount}</span>
+                <span className="text-side text-faint">{p.songCount}</span>
               </button>
             </li>
           ))}
@@ -414,7 +414,7 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-8" aria-label={title}>
-      <h2 className="mb-3 text-sm font-medium tracking-wide text-slate-400 uppercase">{title}</h2>
+      <h2 className="mb-3 text-read font-medium tracking-wide text-faint uppercase">{title}</h2>
       {children}
     </section>
   )

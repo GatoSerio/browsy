@@ -629,35 +629,35 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className={cx('flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
+      <div className={cx('flex items-center gap-1 border-b border-lift bg-ground px-2 py-1 text-side', bars?.hidden && 'hidden')}>
         {tabs.length > 0 && (
-          <button className={cx(tool, 'min-h-8', side && side !== 'find' && 'bg-slate-800')} onClick={() => setSide((s) => (s && s !== 'find' ? null : tabs[0]))} aria-expanded={!!side && side !== 'find'} aria-label={place?.marks ? 'Contents and bookmarks' : 'Contents'}>
+          <button className={cx(tool, 'min-h-8', side && side !== 'find' && 'bg-lift')} onClick={() => setSide((s) => (s && s !== 'find' ? null : tabs[0]))} aria-expanded={!!side && side !== 'find'} aria-label={place?.marks ? 'Contents and bookmarks' : 'Contents'}>
             <List className="h-4 w-4" /> <span className="max-sm:hidden">Contents</span>
           </button>
         )}
-        <span className="min-w-0 flex-1 truncate px-1 text-slate-400">
-          <span className="text-slate-200">{book.title}</span>
+        <span className="min-w-0 flex-1 truncate px-1 text-faint">
+          <span className="text-soft">{book.title}</span>
           {book.author && ` · ${book.author}`}
           {current && <span className="max-sm:hidden"> · {current.label}</span>}
         </span>
-        <span className="px-1 text-slate-400 tabular-nums" title={left ? `About ${about(left.book)} to the end of the book` : undefined}>
+        <span className="px-1 text-faint tabular-nums" title={left ? `About ${about(left.book)} to the end of the book` : undefined}>
           {percent}
           {left && seen!.progress < 0.985 && <span className="max-sm:hidden"> · {about(left.book)} left</span>}
         </span>
-        <button className={cx(tool, 'min-h-8', side === 'find' && 'bg-slate-800')} aria-expanded={side === 'find'} onClick={() => setSide((s) => (s === 'find' ? null : 'find'))} title="Search this book" aria-label="Search this book">
+        <button className={cx(tool, 'min-h-8', side === 'find' && 'bg-lift')} aria-expanded={side === 'find'} onClick={() => setSide((s) => (s === 'find' ? null : 'find'))} title="Search this book" aria-label="Search this book">
           <Search className="h-4 w-4" />
         </button>
         {canSpeak && (
-          <button className={cx(tool, 'min-h-8', aloud.now && 'text-sky-400')} aria-pressed={!!aloud.now} disabled={!seen} onClick={() => (aloud.now ? aloud.stop() : readFrom(Math.round(seen!.from * shown!.text.length)))} title="Read aloud" aria-label="Read aloud">
+          <button className={cx(tool, 'min-h-8', aloud.now && 'text-accent')} aria-pressed={!!aloud.now} disabled={!seen} onClick={() => (aloud.now ? aloud.stop() : readFrom(Math.round(seen!.from * shown!.text.length)))} title="Read aloud" aria-label="Read aloud">
             <Volume2 className="h-4 w-4" />
           </button>
         )}
         {place?.marks && (
-          <button className={cx(tool, 'min-h-8', marked.length > 0 && 'text-sky-400')} aria-pressed={marked.length > 0} disabled={!seen} onClick={toggleMark} title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'} aria-label="Bookmark this page">
+          <button className={cx(tool, 'min-h-8', marked.length > 0 && 'text-accent')} aria-pressed={marked.length > 0} disabled={!seen} onClick={toggleMark} title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'} aria-label="Bookmark this page">
             {marked.length ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
           </button>
         )}
-        <button className={cx(tool, 'min-h-8', settings && 'bg-slate-800')} aria-expanded={settings} onClick={() => setSettings((s) => !s)} title="Letters, colours and pages" aria-label="How the book looks">
+        <button className={cx(tool, 'min-h-8', settings && 'bg-lift')} aria-expanded={settings} onClick={() => setSettings((s) => !s)} title="Letters, colours and pages" aria-label="How the book looks">
           <Type className="h-4 w-4" />
         </button>
       </div>
@@ -674,11 +674,11 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           />
         )}
         {side && (
-          <nav aria-label={side === 'contents' ? 'Contents' : side === 'find' ? 'Search' : 'Bookmarks'} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-slate-800 bg-slate-950 text-sm shadow-xl lg:static lg:shadow-none">
+          <nav aria-label={side === 'contents' ? 'Contents' : side === 'find' ? 'Search' : 'Bookmarks'} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-lift bg-ground text-read shadow-xl lg:static lg:shadow-none">
             {tabs.length > 1 && (
-              <div className="flex gap-1 border-b border-slate-800 p-1" role="tablist">
+              <div className="flex gap-1 border-b border-lift p-1" role="tablist">
                 {tabs.map((t) => (
-                  <button key={t} role="tab" aria-selected={side === t} onClick={() => setSide(t)} className={cx('min-h-8 flex-auto rounded-md px-2 whitespace-nowrap', side === t ? 'bg-slate-800 text-slate-50' : 'text-slate-400')}>
+                  <button key={t} role="tab" aria-selected={side === t} onClick={() => setSide(t)} className={cx('min-h-8 flex-auto rounded-mark px-2 whitespace-nowrap', side === t ? 'bg-lift text-ink' : 'text-faint')}>
                     {t === 'contents' ? 'Contents' : t === 'find' ? 'Search' : `Bookmarks${bookmarks.marks.length ? ` (${bookmarks.marks.length})` : ''}`}
                   </button>
                 ))}
@@ -686,7 +686,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
             )}
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {side === 'contents' && left && (
-                <p className="px-2 pb-2 text-xs text-slate-400">
+                <p className="px-2 pb-2 text-side text-faint">
                   {percent} read, about {about(left.book)} left
                 </p>
               )}
@@ -703,7 +703,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
                       closeSide()
                     }}
                     style={{ paddingLeft: `${0.5 + t.depth}rem` }}
-                    className={cx('block w-full rounded px-2 py-1 text-left hover:bg-slate-800', t === current ? 'text-sky-300' : 'text-slate-300')}
+                    className={cx('block w-full rounded-mark px-2 py-1 text-left hover:bg-lift', t === current ? 'text-accent' : 'text-soft')}
                   >
                     {t.label || '—'}
                   </button>
@@ -777,7 +777,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {/* How far the book is, when nothing else says it. */}
           {bars?.hidden && seen && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-[var(--book-muted)] opacity-60" style={{ width: `${seen.progress * 100}%` }} />}
           {/* Always at the bottom of the screen, however short the chapter. */}
-          <div className={cx('flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-xs', bars?.hidden && 'hidden')}>
+          <div className={cx('flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-side', bars?.hidden && 'hidden')}>
             <button className="book-nav" aria-label={paged ? 'Previous page' : 'Previous chapter'} disabled={chapter === 0 && (!paged || page.n === 0)} onClick={() => (paged ? back() : open(chapter - 1, {}))}>
               <ChevronLeft className="h-5 w-5" /> {!paged && 'Previous'}
             </button>
@@ -796,27 +796,27 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {picked && !word && (term || place?.marks || canSpeak) && (
             <div className="absolute inset-x-0 bottom-[calc(2.5rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-3">
               {/* The selection must outlive the press. */}
-              <div className="enter-rise flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm text-slate-100 shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
+              <div className="enter-rise flex max-w-full flex-wrap items-center justify-center gap-1 rounded-card border border-edge bg-raised p-1 text-read text-ink shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
                 {term && (
-                  <button className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800" onClick={() => setWord(term)}>
-                    <BookOpenText className="h-4 w-4 shrink-0 text-sky-400" /> <span className="truncate">Meaning of “{term}”</span>
+                  <button className="flex min-h-10 min-w-0 items-center gap-2 rounded-control px-3 hover:bg-lift" onClick={() => setWord(term)}>
+                    <BookOpenText className="h-4 w-4 shrink-0 text-accent" /> <span className="truncate">Meaning of “{term}”</span>
                   </button>
                 )}
                 {place?.marks && <Colours onPick={highlight} />}
                 {canSpeak && (
-                  <button className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800" title="Read aloud from here" aria-label="Read aloud from here" onClick={() => readFrom(picked.from)}>
-                    <Volume2 className="h-4 w-4 text-sky-400" />
+                  <button className="flex min-h-10 shrink-0 items-center gap-2 rounded-control px-3 hover:bg-lift" title="Read aloud from here" aria-label="Read aloud from here" onClick={() => readFrom(picked.from)}>
+                    <Volume2 className="h-4 w-4 text-accent" />
                   </button>
                 )}
                 {place?.marks && (
                   <button
-                    className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800"
+                    className="flex min-h-10 shrink-0 items-center gap-2 rounded-control px-3 hover:bg-lift"
                     onClick={async () => {
                       await mark(shown?.text.length ? Math.min(1, picked.from / shown.text.length) : 0, picked.text)
                       document.getSelection()?.removeAllRanges()
                     }}
                   >
-                    <Bookmark className="h-4 w-4 text-sky-400" /> <span className="max-sm:sr-only">Bookmark</span>
+                    <Bookmark className="h-4 w-4 text-accent" /> <span className="max-sm:sr-only">Bookmark</span>
                   </button>
                 )}
               </div>
@@ -834,7 +834,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
 function LitPanel({ mark, onColour, onNote, onRemove, onClose }: { mark: Mark; onColour: (c: Colour) => void; onNote: (note: string) => Promise<boolean>; onRemove: () => void; onClose: () => void }) {
   const [note, setNote] = useState(mark.note ?? '')
   return (
-    <section aria-label="Highlight" className="enter-rise absolute inset-x-0 bottom-0 z-20 space-y-2 rounded-t-xl border-t border-slate-700 bg-slate-900 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-slate-200 shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-xl sm:border">
+    <section aria-label="Highlight" className="enter-rise absolute inset-x-0 bottom-0 z-20 space-y-2 rounded-t-card border-t border-edge bg-raised p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-read text-soft shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-card sm:border">
       <div className="flex items-center">
         <Colours value={mark.colour} onPick={onColour} />
         <span className="flex-1" />
@@ -842,13 +842,13 @@ function LitPanel({ mark, onColour, onNote, onRemove, onClose }: { mark: Mark; o
           <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
-      <textarea aria-label="Note" placeholder="Write a note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-md border border-slate-700 bg-slate-950 p-2 text-base text-slate-100 sm:text-sm" />
+      <textarea aria-label="Note" placeholder="Write a note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-mark border border-edge bg-ground p-2 text-base text-ink sm:text-read" />
       <div className="flex justify-end gap-2">
-        <button className="min-h-9 rounded-md px-3 text-slate-300 hover:bg-slate-800" onClick={onClose}>
+        <button className="min-h-9 rounded-mark px-3 text-soft hover:bg-lift" onClick={onClose}>
           Close
         </button>
         {note.trim() !== (mark.note ?? '') && (
-          <button className="min-h-9 rounded-md bg-sky-600 px-3 text-white" onClick={async () => (await onNote(note.trim())) && onClose()}>
+          <button className="min-h-9 rounded-mark bg-main px-3 text-white" onClick={async () => (await onNote(note.trim())) && onClose()}>
             Save note
           </button>
         )}

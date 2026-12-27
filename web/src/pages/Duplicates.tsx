@@ -42,7 +42,7 @@ export default function Duplicates() {
             role="tab"
             aria-selected={tab === t}
             onClick={() => setParams(t === 'exact' ? {} : { tab: t }, { replace: true })}
-            className={cx('rounded-lg px-3 py-1.5 text-sm', tab === t ? 'bg-slate-800 text-slate-50' : 'text-slate-400 hover:text-slate-200')}
+            className={cx('rounded-control px-3 py-1.5 text-read', tab === t ? 'bg-lift text-ink' : 'text-faint hover:text-soft')}
           >
             {label}
           </button>
@@ -149,56 +149,56 @@ function Exact() {
         <ScanPanel key={scan?.id ?? 0} disks={(disks.data ?? []).filter((d) => d.mounted).map((d) => d.name)} last={scan?.disks} lastMin={scan?.minSize} running={running} lastScan={scan ? `${scan.id} ${scan.status}` : undefined} onStart={startScan} />
 
         {running && (
-          <section className="rounded-xl border border-sky-900 bg-sky-950/40 p-4 text-sm">
+          <section className="rounded-card border border-accent bg-wash p-4 text-read">
             <p className="font-medium">Looking for duplicates…</p>
             {job && job.bytesTotal > 0 && (
               <>
-                <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-800">
-                  <div className="h-full bg-sky-500" style={{ width: `${(job.bytesDone / job.bytesTotal) * 100}%` }} />
+                <div className="mt-2 h-1.5 overflow-hidden rounded-mark bg-lift">
+                  <div className="h-full bg-accent" style={{ width: `${(job.bytesDone / job.bytesTotal) * 100}%` }} />
                 </div>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-side text-faint">
                   {formatBytes(job.bytesDone)} of {formatBytes(job.bytesTotal)} read · {job.filesDone.toLocaleString()} of {job.filesTotal.toLocaleString()} files
                 </p>
               </>
             )}
-            <p className="mt-1 text-xs text-slate-400">Only files that share their size with another file are read. You can leave this page; it keeps going.</p>
+            <p className="mt-1 text-side text-faint">Only files that share their size with another file are read. You can leave this page; it keeps going.</p>
           </section>
         )}
-        {scan?.status === 'failed' && <p className="text-sm text-red-400">The last scan failed: {scan.error}</p>}
+        {scan?.status === 'failed' && <p className="text-read text-bad">The last scan failed: {scan.error}</p>}
 
         {q.isLoading && <Spinner />}
-        {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
-        {first && !scan && <p className="text-sm text-slate-400">No scan yet. Choose the disks and press Find duplicates.</p>}
+        {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
+        {first && !scan && <p className="text-read text-faint">No scan yet. Choose the disks and press Find duplicates.</p>}
 
         {first && first.result.total > 0 && (
           <>
             <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
               <div>
-                <p className="text-xs text-slate-400">Space used by extra copies</p>
+                <p className="text-side text-faint">Space used by extra copies</p>
                 <p className="text-2xl font-semibold">{formatBytes(first.result.wasted)}</p>
               </div>
-              <p className="pb-1 text-sm text-slate-400">
+              <p className="pb-1 text-read text-faint">
                 {first.result.total.toLocaleString()} files with copies · {first.result.files.toLocaleString()} files in all
                 {scan?.finishedAt && ` · scanned ${formatShortDate(scan.finishedAt)}`}
               </p>
             </div>
 
             {first.result.folders.length > 0 && (
-              <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <h2 className="text-sm font-semibold">Folders with the same files</h2>
-                <p className="text-xs text-slate-400">Often a backup or a copy made long ago. Compare them to see what differs.</p>
-                <ul className="mt-3 divide-y divide-slate-800">
+              <section className="rounded-card bg-raised p-4">
+                <h2 className="text-read font-semibold">Folders with the same files</h2>
+                <p className="text-side text-faint">Often a backup or a copy made long ago. Compare them to see what differs.</p>
+                <ul className="mt-3 divide-y divide-lift">
                   {first.result.folders.slice(0, 8).map((f) => (
-                    <li key={f.a + f.b} className="flex items-center gap-3 py-2 text-sm">
+                    <li key={f.a + f.b} className="flex items-center gap-3 py-2 text-read">
                       <div className="min-w-0 flex-1">
                         <p className="truncate" title={f.a}>
                           {f.a || '/'}
                         </p>
-                        <p className="truncate text-slate-400" title={f.b}>
+                        <p className="truncate text-faint" title={f.b}>
                           {f.b || '/'}
                         </p>
                       </div>
-                      <span className="shrink-0 text-right text-xs text-slate-400 tabular-nums">
+                      <span className="shrink-0 text-right text-side text-faint tabular-nums">
                         {f.files.toLocaleString()} files
                         <br />
                         {formatBytes(f.bytes)}
@@ -220,13 +220,13 @@ function Exact() {
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm" aria-label="Sort">
+              <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 rounded-control border border-edge bg-raised px-2 text-read" aria-label="Sort">
                 <option value="wasted">Most space wasted</option>
                 <option value="size">Largest files</option>
                 <option value="copies">Most copies</option>
                 <option value="name">Name</option>
               </select>
-              <select value={onDisk} onChange={(e) => setOnDisk(e.target.value)} className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm" aria-label="Disk">
+              <select value={onDisk} onChange={(e) => setOnDisk(e.target.value)} className="h-10 rounded-control border border-edge bg-raised px-2 text-read" aria-label="Disk">
                 <option value="">All disks</option>
                 {(disks.data ?? []).map((d) => (
                   <option key={d.name} value={d.name}>
@@ -237,7 +237,7 @@ function Exact() {
               <select
                 value=""
                 onChange={(e) => e.target.value && applyRule(e.target.value as Rule)}
-                className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm"
+                className="h-10 rounded-control border border-edge bg-raised px-2 text-read"
                 aria-label="Select copies automatically"
               >
                 <option value="">Select automatically…</option>
@@ -256,7 +256,7 @@ function Exact() {
                 </Button>
               )}
             </div>
-            <p className="-mt-2 text-xs text-slate-500">Automatic selection applies to the {groups.length.toLocaleString()} groups loaded below. Checked copies go to the trash.</p>
+            <p className="-mt-2 text-side text-faint">Automatic selection applies to the {groups.length.toLocaleString()} groups loaded below. Checked copies go to the trash.</p>
 
             <ul className="space-y-3 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-3 2xl:space-y-0">
               {groups.map((g) => (
@@ -272,13 +272,13 @@ function Exact() {
             )}
           </>
         )}
-        {first && scan?.status === 'done' && first.result.total === 0 && <p className="text-sm text-slate-400">No duplicates found.</p>}
+        {first && scan?.status === 'done' && first.result.total === 0 && <p className="text-read text-faint">No duplicates found.</p>}
       </div>
 
       {selected.size > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur md:bottom-[var(--player-h,0px)] md:left-60">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 border-t border-lift bg-ground/95 backdrop-blur md:bottom-[var(--player-h,0px)] md:left-60">
           <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 xl:max-w-none xl:px-6">
-            <p className="flex-1 text-sm">
+            <p className="flex-1 text-read">
               <span className="font-semibold">{selected.size.toLocaleString()}</span> selected · frees {formatBytes(selBytes)}
             </p>
             <Button variant="danger" onClick={trash}>
@@ -310,11 +310,11 @@ function ScanPanel({
   const [minSize, setMinSize] = useState(lastMin && MIN_SIZES.some(([v]) => v === lastMin) ? lastMin : 1024 * 1024)
   const set = chosen.size ? chosen : new Set(disks)
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="rounded-card bg-raised p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-400">Disks</span>
+        <span className="text-read text-faint">Disks</span>
         {disks.map((d) => (
-          <label key={d} className={cx('flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm', set.has(d) ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}>
+          <label key={d} className={cx('flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-read', set.has(d) ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}>
             <input
               type="checkbox"
               className="sr-only"
@@ -329,7 +329,7 @@ function ScanPanel({
             {d}
           </label>
         ))}
-        <select value={minSize} onChange={(e) => setMinSize(Number(e.target.value))} className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm" aria-label="Minimum size">
+        <select value={minSize} onChange={(e) => setMinSize(Number(e.target.value))} className="h-9 rounded-control border border-edge bg-ground px-2 text-read" aria-label="Minimum size">
           {MIN_SIZES.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -340,7 +340,7 @@ function ScanPanel({
           <CopyIcon className="h-4 w-4" /> Find duplicates
         </Button>
       </div>
-      <p className="mt-2 text-xs text-slate-500">Files are compared by content, not by name. Hashes are remembered, so later scans only read new or changed files.</p>
+      <p className="mt-2 text-side text-faint">Files are compared by content, not by name. Hashes are remembered, so later scans only read new or changed files.</p>
       <div className="mt-2">
         <AutoCheck kind="dupes" lastScan={lastScan} />
       </div>
@@ -351,14 +351,14 @@ function ScanPanel({
 function GroupCard({ g, selected, writable, onToggle }: { g: DupeGroup; selected: Set<string>; writable: Set<string>; onToggle: (g: DupeGroup, disk: string, path: string) => void }) {
   const first = g.copies[0]
   return (
-    <li className="rounded-xl border border-slate-800 bg-slate-900">
-      <div className="flex items-center gap-3 border-b border-slate-800 p-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-950">
+    <li className="rounded-card bg-raised">
+      <div className="flex items-center gap-3 border-b border-lift p-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-mark bg-ground">
           <Thumb disk={first.disk} path={first.path} name={g.name} isDir={false} className="h-12 w-12 object-cover" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{g.name}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-side text-faint">
             {formatBytes(g.size)} × {g.copies.length} copies · {formatBytes(g.size * (g.copies.length - 1))} extra
           </p>
         </div>
@@ -368,24 +368,24 @@ function GroupCard({ g, selected, writable, onToggle }: { g: DupeGroup; selected
           const k = key(c.disk, c.path)
           const can = writable.has(c.disk)
           return (
-            <li key={k} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <li key={k} className="flex items-center gap-3 px-3 py-2 text-read">
               <input
                 type="checkbox"
-                className="h-5 w-5 shrink-0 accent-red-500 disabled:opacity-30"
+                className="h-5 w-5 shrink-0 accent-bad disabled:opacity-30"
                 checked={selected.has(k)}
                 disabled={!can}
                 title={can ? 'Move this copy to the trash' : 'You have read-only access to this disk'}
                 aria-label={`Trash ${c.disk}/${c.path}`}
                 onChange={() => onToggle(g, c.disk, c.path)}
               />
-              <div className={cx('min-w-0 flex-1', selected.has(k) && 'text-slate-500 line-through')}>
+              <div className={cx('min-w-0 flex-1', selected.has(k) && 'text-faint line-through')}>
                 <p className="truncate" title={`${c.disk}/${c.path}`}>
-                  <span className="text-slate-400">{c.disk}/</span>
+                  <span className="text-faint">{c.disk}/</span>
                   {c.path}
                 </p>
               </div>
-              <span className="shrink-0 text-xs text-slate-500 max-sm:hidden">{formatShortDate(new Date(c.mtime * 1000).toISOString())}</span>
-              <Link to={`${filesUrl(c.disk, parentOf(c.path))}?view=${encodeURIComponent(c.path.split('/').pop()!)}`} className="shrink-0 p-1 text-slate-400 hover:text-slate-50" aria-label="Open">
+              <span className="shrink-0 text-side text-faint max-sm:hidden">{formatShortDate(new Date(c.mtime * 1000).toISOString())}</span>
+              <Link to={`${filesUrl(c.disk, parentOf(c.path))}?view=${encodeURIComponent(c.path.split('/').pop()!)}`} className="shrink-0 p-1 text-faint hover:text-ink" aria-label="Open">
                 <ExternalLink className="h-4 w-4" />
               </Link>
             </li>

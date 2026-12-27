@@ -21,7 +21,7 @@ export default function PhotoDetails({ url, className }: { url: string; classNam
   const rows: [React.ReactNode, string, React.ReactNode][] = []
   if (p.taken) rows.push([<CalendarClock />, 'Taken', takenText(p.taken, p.offset)])
   const camera = cameraName(p.make, p.model)
-  if (camera || p.lens) rows.push([<Camera />, 'Camera', [camera, p.lens && <span className="block text-slate-400">{p.lens}</span>]])
+  if (camera || p.lens) rows.push([<Camera />, 'Camera', [camera, p.lens && <span className="block text-faint">{p.lens}</span>]])
   const shot = exposureText(p)
   if (shot) rows.push([<Aperture />, 'Exposure', shot])
   if (p.width && p.height) {
@@ -36,12 +36,12 @@ export default function PhotoDetails({ url, className }: { url: string; classNam
       'Place',
       <>
         {coords(lat, lon)}
-        {p.altitude !== undefined && <span className="text-slate-400"> · {Math.round(p.altitude)} m</span>}
+        {p.altitude !== undefined && <span className="text-faint"> · {Math.round(p.altitude)} m</span>}
         <span className="mt-0.5 flex flex-wrap gap-x-3">
-          <a className="inline-flex items-center gap-1 text-sky-400 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`}>
+          <a className="inline-flex items-center gap-1 text-accent hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`}>
             OpenStreetMap <ExternalLink className="h-3 w-3" />
           </a>
-          <a className="inline-flex items-center gap-1 text-sky-400 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}>
+          <a className="inline-flex items-center gap-1 text-accent hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}>
             Google Maps <ExternalLink className="h-3 w-3" />
           </a>
         </span>
@@ -52,22 +52,22 @@ export default function PhotoDetails({ url, className }: { url: string; classNam
   if (!rows.length && !extra.length) return null
   return (
     <div className={className}>
-      <dl className="space-y-2 text-sm">
+      <dl className="space-y-2 text-read">
         {rows.map(([icon, label, value]) => (
           <div key={label} className="flex gap-2.5">
-            <dt className="mt-0.5 shrink-0 text-slate-400 [&>svg]:h-4 [&>svg]:w-4" title={label} aria-label={label}>
+            <dt className="mt-0.5 shrink-0 text-faint [&>svg]:h-4 [&>svg]:w-4" title={label} aria-label={label}>
               {icon}
             </dt>
-            <dd className="min-w-0 break-words text-slate-200">{value}</dd>
+            <dd className="min-w-0 break-words text-soft">{value}</dd>
           </div>
         ))}
       </dl>
       {extra.length > 0 && (
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-read">
           {extra.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-slate-400">{k}</dt>
-              <dd className="min-w-0 break-words text-slate-200">{v}</dd>
+              <dt className="text-faint">{k}</dt>
+              <dd className="min-w-0 break-words text-soft">{v}</dd>
             </div>
           ))}
         </dl>

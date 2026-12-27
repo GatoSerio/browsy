@@ -17,11 +17,11 @@ function schedule(j: CopyJobInput) {
 }
 
 const statusText: Record<CopyJob['lastStatus'], [string, string]> = {
-  '': ['Not run yet', 'text-slate-400'],
-  running: ['Running…', 'text-sky-300'],
-  ok: ['Done', 'text-emerald-300'],
-  partial: ['Done with problems', 'text-amber-300'],
-  failed: ['Failed', 'text-red-400'],
+  '': ['Not run yet', 'text-faint'],
+  running: ['Running…', 'text-accent'],
+  ok: ['Done', 'text-good'],
+  partial: ['Done with problems', 'text-warn'],
+  failed: ['Failed', 'text-bad'],
 }
 
 // Admin: folders kept copied to another disk on a schedule (backups).
@@ -33,7 +33,7 @@ export default function CopyJobs() {
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-3 xl:[column-span:all]">
-        <p className="min-w-0 flex-1 text-sm text-slate-400">
+        <p className="min-w-0 flex-1 text-read text-faint">
           Keep a folder copied to another disk, at the times you choose. Only new and changed files are copied. Nothing is lost on the copy: older versions, and files a
           mirror removes, go to that disk’s trash. Every week each copy is also checked against the original (with alert email set up, you get a report).
         </p>
@@ -41,7 +41,7 @@ export default function CopyJobs() {
           <Plus className="h-4 w-4" /> New scheduled copy
         </Button>
       </div>
-      {q.data?.length === 0 && <p className="rounded-xl xl:[column-span:all] border border-dashed border-slate-700 p-6 text-center text-slate-400">No scheduled copies yet.</p>}
+      {q.data?.length === 0 && <p className="rounded-card xl:[column-span:all] border border-dashed border-edge p-6 text-center text-faint">No scheduled copies yet.</p>}
       {q.data?.map((j) => (
         <JobCard key={j.id} job={j} onEdit={() => setEditing(j)} />
       ))}
@@ -66,11 +66,11 @@ function JobCard({ job, onEdit }: { job: CopyJob; onEdit: () => void }) {
     qc.invalidateQueries({ queryKey: ['copy-jobs'] })
   }
   return (
-    <section className={cx('rounded-xl border border-slate-800 bg-slate-900 p-4', !job.enabled && 'opacity-60')}>
+    <section className={cx('rounded-card border border-lift bg-raised p-4', !job.enabled && 'opacity-60')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate font-semibold">{job.name}</h2>
-        {!job.enabled && <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400">paused</span>}
-        <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">{job.mode === 'mirror' ? 'Mirror' : 'Copy'}</span>
+        {!job.enabled && <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint">paused</span>}
+        <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-soft">{job.mode === 'mirror' ? 'Mirror' : 'Copy'}</span>
         <IconButton label="Run now" disabled={job.running} onClick={() => act(() => api.runCopyJob(job.id), 'Started: see Activity for progress')}>
           <Play className="h-4 w-4" />
         </IconButton>
@@ -87,27 +87,27 @@ function JobCard({ job, onEdit }: { job: CopyJob; onEdit: () => void }) {
           <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
-      <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      <p className="mb-2 flex flex-wrap items-center gap-2 text-read">
         <span className="break-all">{where(job.srcDisk, job.srcPath)}</span>
-        <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" />
+        <ArrowRight className="h-4 w-4 shrink-0 text-faint" />
         <span className="break-all">{where(job.dstDisk, job.dstPath)}</span>
       </p>
-      <p className="text-xs text-slate-400">
+      <p className="text-side text-faint">
         {schedule(job)}
         {job.enabled && job.nextRun && ` · next ${formatDate(job.nextRun)}`}
         {job.verify && ' · checks every copy'}
       </p>
-      <div className="mt-3 rounded-lg bg-slate-950 px-3 py-2 text-sm">
+      <div className="mt-3 rounded-control bg-ground px-3 py-2 text-read">
         <span className={tone}>{label}</span>
-        {job.lastStart && <span className="text-slate-500"> · {formatDate(job.lastEnd ?? job.lastStart)}</span>}
+        {job.lastStart && <span className="text-faint"> · {formatDate(job.lastEnd ?? job.lastStart)}</span>}
         {r && !job.running && job.lastStatus !== '' && (
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-side text-faint">
             {r.copied} new, {r.updated} changed{job.mode === 'mirror' && `, ${r.removed} removed`}, {r.same.toLocaleString()} already up to date · {formatBytes(r.bytes)} copied
           </p>
         )}
-        {r?.note && <p className="mt-1 text-xs text-amber-300">{r.note}</p>}
+        {r?.note && <p className="mt-1 text-side text-warn">{r.note}</p>}
         {!job.running && r?.errors && r.errors.length > 0 && (
-          <details className="mt-1 text-xs text-red-300">
+          <details className="mt-1 text-side text-bad">
             <summary className="cursor-pointer">
               {r.errorCount} {r.errorCount === 1 ? 'problem' : 'problems'}
             </summary>
@@ -154,8 +154,8 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
   }
 
   const pathButton = (side: 'src' | 'dst', disk: string, path: string) => (
-    <button type="button" onClick={() => setPicking(side)} className="w-full rounded-lg border border-slate-700 px-3 py-2 text-left text-sm hover:border-slate-500">
-      {disk ? <span className="break-all">{where(disk, path)}</span> : <span className="text-slate-500">Choose a folder…</span>}
+    <button type="button" onClick={() => setPicking(side)} className="w-full rounded-control border border-edge px-3 py-2 text-left text-read hover:border-faint">
+      {disk ? <span className="break-all">{where(disk, path)}</span> : <span className="text-faint">Choose a folder…</span>}
     </button>
   )
 
@@ -167,11 +167,11 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <span className="mb-1 block text-sm text-slate-400">Copy this folder</span>
+            <span className="mb-1 block text-read text-faint">Copy this folder</span>
             {pathButton('src', f.srcDisk, f.srcPath)}
           </div>
           <div>
-            <span className="mb-1 block text-sm text-slate-400">Into this folder</span>
+            <span className="mb-1 block text-read text-faint">Into this folder</span>
             {pathButton('dst', f.dstDisk, f.dstPath)}
           </div>
         </div>
@@ -188,10 +188,10 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
               role="radio"
               aria-checked={f.mode === m}
               onClick={() => set({ mode: m })}
-              className={cx('rounded-lg border p-3 text-left', f.mode === m ? 'border-sky-500 bg-sky-500/10' : 'border-slate-700 hover:border-slate-500')}
+              className={cx('rounded-control border p-3 text-left', f.mode === m ? 'border-accent bg-wash' : 'border-edge hover:border-faint')}
             >
               <div className="font-medium">{label}</div>
-              <div className="text-xs text-slate-400">{hint}</div>
+              <div className="text-side text-faint">{hint}</div>
             </button>
           ))}
         </div>
@@ -208,7 +208,7 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
             />
           </Field>
           <div>
-            <span className="mb-1 block text-sm text-slate-400">On</span>
+            <span className="mb-1 block text-read text-faint">On</span>
             <div className="flex gap-1">
               {DAYS.map((d, i) => (
                 <button
@@ -216,7 +216,7 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
                   key={d}
                   aria-pressed={!!(f.days & (1 << i))}
                   onClick={() => set({ days: f.days ^ (1 << i) })}
-                  className={cx('h-9 w-10 rounded-lg border text-xs', f.days & (1 << i) ? 'border-sky-500 bg-sky-950 text-slate-50' : 'border-slate-700 text-slate-400')}
+                  className={cx('h-9 w-10 rounded-control border text-side', f.days & (1 << i) ? 'border-accent bg-wash text-ink' : 'border-edge text-faint')}
                 >
                   {d}
                 </button>
@@ -224,16 +224,16 @@ function JobForm({ job, onClose }: { job: CopyJob | null; onClose: () => void })
             </div>
           </div>
         </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={f.verify} onChange={(e) => set({ verify: e.target.checked })} className="mt-0.5 h-4 w-4 accent-sky-500" />
+        <label className="flex items-start gap-2 text-read">
+          <input type="checkbox" checked={f.verify} onChange={(e) => set({ verify: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent" />
           <span>
             Check every copied file by reading it back
-            <span className="block text-xs text-slate-500">Safer on old or failing disks; copying takes about twice as long.</span>
+            <span className="block text-side text-faint">Safer on old or failing disks; copying takes about twice as long.</span>
           </span>
         </label>
         {job && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={f.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="h-4 w-4 accent-sky-500" />
+          <label className="flex items-center gap-2 text-read">
+            <input type="checkbox" checked={f.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="h-4 w-4 accent-accent" />
             Run on schedule (untick to pause)
           </label>
         )}

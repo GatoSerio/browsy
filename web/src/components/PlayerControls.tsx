@@ -7,13 +7,13 @@ import { cx } from './ui'
 
 // The buttons of Browsy's player, in its bar and on the page of a song.
 
-const round = (on = false) => cx('press shrink-0 rounded-full p-2 disabled:opacity-40', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
+const round = (on = false) => cx('press shrink-0 rounded-full p-2 disabled:opacity-40', on ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')
 
 export function PlayPause({ className, small }: { className?: string; small?: boolean }) {
   const { playing } = usePlayer()
   const Icon = playing ? Pause : Play
   return (
-    <button aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'} onClick={toggle} className={cx('press shrink-0 rounded-full bg-slate-100 text-slate-950 hover:bg-white', small ? 'p-2.5' : 'p-3.5', className)}>
+    <button aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'} onClick={toggle} className={cx('press shrink-0 rounded-full bg-ink text-ground hover:bg-soft', small ? 'p-2.5' : 'p-3.5', className)}>
       <Icon className={cx('fill-current', small ? 'h-5 w-5' : 'h-7 w-7')} />
     </button>
   )
@@ -92,7 +92,7 @@ export function SeekBar({ className }: { className?: string }) {
     setDrag(null)
   }
   return (
-    <div className={cx('flex items-center gap-3 text-xs text-slate-400 tabular-nums', className)}>
+    <div className={cx('flex items-center gap-3 text-side text-faint tabular-nums', className)}>
       <span className="w-10 text-right">{clock(at)}</span>
       <input
         type="range"
@@ -109,7 +109,7 @@ export function SeekBar({ className }: { className?: string }) {
         onTouchEnd={drop}
         onKeyUp={drop}
         onBlur={drop}
-        className="h-6 min-w-0 flex-1 cursor-pointer accent-sky-500"
+        className="h-6 min-w-0 flex-1 cursor-pointer accent-accent"
       />
       <span className="w-10">{clock(duration)}</span>
     </div>
@@ -134,7 +134,7 @@ export function VolumeControl({ className }: { className?: string }) {
       >
         {v ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
       </button>
-      <input type="range" aria-label="Volume" min={0} max={1} step={0.02} value={v} onChange={(e) => setVolume(+e.target.value)} className="w-20 cursor-pointer accent-sky-500 max-sm:hidden" />
+      <input type="range" aria-label="Volume" min={0} max={1} step={0.02} value={v} onChange={(e) => setVolume(+e.target.value)} className="w-20 cursor-pointer accent-accent max-sm:hidden" />
     </div>
   )
 }

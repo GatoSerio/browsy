@@ -37,16 +37,16 @@ export default function ArtistPage({ id, admin }: { id: string; admin: boolean }
         </PlayBoth>
       </Top>
       {about.isLoading && (
-        <p role="status" className="mb-6 flex items-center gap-2 text-sm text-slate-400">
+        <p role="status" className="mb-6 flex items-center gap-2 text-read text-faint">
           <Spinner className="h-4 w-4" /> Asking Wikipedia
         </p>
       )}
-      {w?.later && <p className="mb-6 text-sm text-slate-400">Wikipedia takes no more questions for now. Browsy asks again in a minute.</p>}
+      {w?.later && <p className="mb-6 text-read text-faint">Wikipedia takes no more questions for now. Browsy asks again in a minute.</p>}
       {w && !w.later && (w.text || w.photoBy || admin) && <Biography w={w} admin={admin} onWho={() => setAsking('who')} />}
       {!q.data.wikipedia && admin && (
-        <p className="mb-6 text-sm text-slate-400">
+        <p className="mb-6 text-read text-faint">
           Biographies and photos of the artists can come from Wikipedia.{' '}
-          <button className="text-sky-300 hover:underline" onClick={() => setAsking('setup')}>
+          <button className="text-accent hover:underline" onClick={() => setAsking('setup')}>
             Set it up
           </button>
         </p>
@@ -100,19 +100,19 @@ function Biography({ w, admin, onWho }: { w: About; admin: boolean; onWho: () =>
   const [open, setOpen] = useState(false)
   const long = w.text.length > 420
   const link = (to: string, text: string) => (
-    <a href={to} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
+    <a href={to} target="_blank" rel="noreferrer" className="text-accent hover:underline">
       {text}
     </a>
   )
   return (
-    <section aria-label="Biography" className="mb-8 max-w-3xl text-sm">
-      {w.text && <p className={cx('leading-relaxed whitespace-pre-line text-slate-200', long && !open && 'line-clamp-5')}>{w.text}</p>}
+    <section aria-label="Biography" className="mb-8 max-w-3xl text-read">
+      {w.text && <p className={cx('leading-relaxed whitespace-pre-line text-soft', long && !open && 'line-clamp-5')}>{w.text}</p>}
       {long && (
-        <button aria-expanded={open} className="py-1 text-sky-300 hover:underline" onClick={() => setOpen(!open)}>
+        <button aria-expanded={open} className="py-1 text-accent hover:underline" onClick={() => setOpen(!open)}>
           {open ? 'Read less' : 'Read more'}
         </button>
       )}
-      <p className="mt-1 text-xs text-slate-400">
+      <p className="mt-1 text-side text-faint">
         {w.text && <>From {link(w.page, 'Wikipedia')}, CC BY-SA. </>}
         {w.photo && w.photoPage && (
           <>
@@ -122,7 +122,7 @@ function Biography({ w, admin, onWho }: { w: About; admin: boolean; onWho: () =>
         )}
         {!w.known && 'Wikipedia doesn’t know them. '}
         {admin && (
-          <button className="text-sky-300 hover:underline" onClick={onWho}>
+          <button className="text-accent hover:underline" onClick={onWho}>
             {w.known ? 'Not them?' : 'Look by another name'}
           </button>
         )}
@@ -148,7 +148,7 @@ function WhoDialog({ id, name, onClose }: { id: string; name: string; onClose: (
     })
     setBusy(false)
   }
-  const row = 'flex min-h-12 w-full flex-col justify-center rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-800 disabled:opacity-60'
+  const row = 'flex min-h-12 w-full flex-col justify-center rounded-control px-3 py-2 text-left text-read hover:bg-lift disabled:opacity-60'
   return (
     <Modal title={`Who is ${name}?`} onClose={onClose}>
       <form
@@ -167,9 +167,9 @@ function WhoDialog({ id, name, onClose }: { id: string; name: string; onClose: (
       <ul>
         {q.data?.found.map((w) => (
           <li key={w.id}>
-            <button disabled={busy} aria-current={w.id === q.data.now || undefined} className={cx(row, w.id === q.data.now && 'bg-sky-600/15')} onClick={() => pick(w.id)}>
+            <button disabled={busy} aria-current={w.id === q.data.now || undefined} className={cx(row, w.id === q.data.now && 'bg-wash')} onClick={() => pick(w.id)}>
               <span className="font-medium">{w.name}</span>
-              <span className="text-slate-400">{w.about}</span>
+              <span className="text-faint">{w.about}</span>
             </button>
           </li>
         ))}
@@ -218,31 +218,31 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
     setBusy(false)
   }
   return (
-    <section aria-label="Biographies and photos" className={cx('space-y-3 text-sm', !bare && 'mt-6')}>
+    <section aria-label="Biographies and photos" className={cx('space-y-3 text-read', !bare && 'mt-6')}>
       {!bare && <h3 className="font-medium">Biographies and photos</h3>}
       <label className="flex items-start gap-3">
-        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500" checked={w.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />
+        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" checked={w.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />
         <span>
           Get them from Wikipedia
-          <span className="mt-1 block text-slate-400">Browsy asks Wikipedia about each artist in the library, once and one at a time, and keeps what comes. Only the artists’ names are sent. The apps show them too.</span>
+          <span className="mt-1 block text-faint">Browsy asks Wikipedia about each artist in the library, once and one at a time, and keeps what comes. Only the artists’ names are sent. The apps show them too.</span>
         </span>
       </label>
       {w.on && (
         <>
           <label className="flex flex-wrap items-center gap-2">
             Language
-            <select className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3" value={lang} disabled={busy} onChange={(e) => save({ lang: e.target.value })}>
+            <select className="min-h-11 rounded-control border border-edge bg-raised px-3" value={lang} disabled={busy} onChange={(e) => save({ lang: e.target.value })}>
               {LANGS.map((l) => (
                 <option key={l} value={l}>
                   {named(l)}
                 </option>
               ))}
             </select>
-            <span className="text-slate-400">English where there is none</span>
+            <span className="text-faint">English where there is none</span>
           </label>
           <details>
-            <summary className="cursor-pointer py-1 text-slate-300">Contact, optional</summary>
-            <p className="my-2 text-slate-400">A web or e-mail address that goes with every question. Wikipedia may refuse less often a program that gives one.</p>
+            <summary className="cursor-pointer py-1 text-soft">Contact, optional</summary>
+            <p className="my-2 text-faint">A web or e-mail address that goes with every question. Wikipedia may refuse less often a program that gives one.</p>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -259,7 +259,7 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
         </>
       )}
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}

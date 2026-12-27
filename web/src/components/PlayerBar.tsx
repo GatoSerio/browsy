@@ -44,16 +44,16 @@ export default function PlayerBar() {
   if (!t) return null
   return (
     <>
-      <section aria-label="Player" data-player style={glow} className="glow-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[39] h-16 border-t border-slate-800 bg-slate-900/95 backdrop-blur md:bottom-0 md:left-60">
+      <section aria-label="Player" data-player style={glow} className="glow-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[39] h-16 border-t border-lift bg-raised/95 backdrop-blur md:bottom-0 md:left-60">
         <Line />
         <div className="flex h-full items-center gap-1 px-2 sm:gap-2 sm:px-3">
-          <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 hover:bg-slate-800 lg:max-w-xs lg:flex-none lg:basis-1/4">
-            <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-lg" />
-            <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded" />
+          <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
+            <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-control" />
+            <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded-mark" />
             <span className="min-w-0 flex-1" aria-live="polite">
-              <span className="block truncate text-sm font-medium">{t.title}</span>
+              <span className="block truncate text-read font-medium">{t.title}</span>
               {(t.artist || t.album) && (
-                <span className="block truncate text-xs text-slate-400">
+                <span className="block truncate text-side text-faint">
                   <ArtistNames t={t} className={overRow} />
                   {t.artist && t.album && ' · '}
                   <AlbumName t={t} className={overRow} />
@@ -78,11 +78,11 @@ export default function PlayerBar() {
           <SeekBar className="max-w-xl flex-1 max-lg:hidden" />
           <VolumeControl className="max-lg:hidden" />
           {canMini && (
-            <IconButton label={mini ? 'Close the small player' : 'Small player'} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-sky-400')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast('The browser didn’t allow another window.', 'error'))}>
+            <IconButton label={mini ? 'Close the small player' : 'Small player'} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast('The browser didn’t allow another window.', 'error'))}>
               <PictureInPicture2 className="h-5 w-5" />
             </IconButton>
           )}
-          <button aria-label="Stop and close the player" title="Stop" onClick={stop} className="shrink-0 rounded-full p-2 text-slate-400 hover:bg-slate-800">
+          <button aria-label="Stop and close the player" title="Stop" onClick={stop} className="shrink-0 rounded-full p-2 text-faint hover:bg-lift">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -105,8 +105,8 @@ export default function PlayerBar() {
 function Line() {
   const { time, duration } = usePlayerTime()
   return (
-    <span aria-hidden className={cx('absolute inset-x-0 top-0 h-0.5 bg-slate-800 lg:hidden')}>
-      <span className="block h-full bg-sky-500" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />
+    <span aria-hidden className={cx('absolute inset-x-0 top-0 h-0.5 bg-lift lg:hidden')}>
+      <span className="block h-full bg-accent" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />
     </span>
   )
 }

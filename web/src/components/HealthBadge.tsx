@@ -20,10 +20,10 @@ export const healthLabel = (s: HealthStatus) => LOOK[s]?.label ?? s
 export default function HealthBadge({ status, asleep, className }: { status: HealthStatus; asleep?: boolean; className?: string }) {
   const { label, color, Icon } = LOOK[status] ?? LOOK.unknown
   return (
-    <span className={cx('inline-flex items-center gap-1 text-xs font-medium text-slate-200', className)}>
+    <span className={cx('inline-flex items-center gap-1 text-side font-medium text-soft', className)}>
       <Icon className="h-4 w-4 shrink-0" style={{ color }} aria-hidden />
       {label}
-      {asleep && status !== 'asleep' && <Moon className="h-3.5 w-3.5 text-slate-500" aria-label="asleep" />}
+      {asleep && status !== 'asleep' && <Moon className="h-3.5 w-3.5 text-faint" aria-label="asleep" />}
     </span>
   )
 }

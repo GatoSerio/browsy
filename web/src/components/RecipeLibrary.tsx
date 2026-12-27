@@ -168,13 +168,13 @@ export default function RecipeLibrary(props: {
     <div className="p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Find by name, tag or ingredient…"
             aria-label="Find recipes"
-            className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 pr-3 pl-9 text-base outline-none focus:border-sky-500 sm:text-sm"
+            className="h-10 w-full rounded-control border border-edge bg-raised pr-3 pl-9 text-base outline-none focus:border-accent sm:text-read"
           />
         </label>
         {(planFile || props.canWrite) && (
@@ -200,7 +200,7 @@ export default function RecipeLibrary(props: {
               key={k}
               aria-pressed={tag === k}
               onClick={() => setTag(tag === k ? null : k)}
-              className={cx('rounded-full px-2.5 py-0.5 text-xs', tag === k ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')}
+              className={cx('rounded-full px-2.5 py-0.5 text-side', tag === k ? 'bg-main text-white' : 'bg-lift text-soft hover:bg-edge')}
             >
               {v.label} <span className="opacity-60">{v.count}</span>
             </button>
@@ -213,30 +213,30 @@ export default function RecipeLibrary(props: {
           <Spinner className="h-7 w-7" />
         </div>
       )}
-      {q.isError && <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="p-6 text-center text-bad">{errorText(q.error)}</p>}
       {q.data && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-side text-faint">
           {shown.length === cards.length ? `${cards.length} ${cards.length === 1 ? 'recipe' : 'recipes'}` : `${shown.length} of ${cards.length} recipes`}
           {cards.length > 0 && ', here and in the folders inside'}
           {(cards.length >= MAX_RECIPES || entries.filter((e) => e.isDir && !e.name.startsWith('.')).length > MAX_FOLDERS) &&
             `. Only the first ${MAX_RECIPES} recipes and ${MAX_FOLDERS} folders are read; open a folder to see the rest`}
         </p>
       )}
-      {q.data && cards.length === 0 && <p className="p-10 text-center text-slate-400">No recipes (.cook files) here yet.</p>}
+      {q.data && cards.length === 0 && <p className="p-10 text-center text-faint">No recipes (.cook files) here yet.</p>}
       <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
         {shown.map((c) => (
           <li key={`${c.dir}/${c.name}`}>
-            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-left hover:border-slate-600">
-              <div className="flex aspect-[4/3] items-center justify-center bg-slate-800">
+            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-card bg-raised text-left hover:border-faint">
+              <div className="flex aspect-[4/3] items-center justify-center bg-lift">
                 {c.photo ? (
                   <img src={thumbUrl(disk, join(path, c.photo))} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : (
-                  <ChefHat className="h-10 w-10 text-slate-600" />
+                  <ChefHat className="h-10 w-10 text-faint" />
                 )}
               </div>
               <div className="p-2.5">
-                <p className="line-clamp-2 font-medium text-slate-100 group-hover:text-slate-50">{c.title}</p>
-                <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-400">
+                <p className="line-clamp-2 font-medium text-ink group-hover:text-ink">{c.title}</p>
+                <p className="mt-1 flex flex-wrap gap-x-3 text-side text-faint">
                   {c.minutes !== null && (
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
@@ -250,8 +250,8 @@ export default function RecipeLibrary(props: {
                     </span>
                   )}
                 </p>
-                {c.dir && <p className="mt-1 truncate text-xs text-slate-500">{c.dir}</p>}
-                {c.tags.length > 0 && <p className="mt-1 truncate text-xs text-sky-300/80">{c.tags.slice(0, 4).join(' · ')}</p>}
+                {c.dir && <p className="mt-1 truncate text-side text-faint">{c.dir}</p>}
+                {c.tags.length > 0 && <p className="mt-1 truncate text-side text-accent">{c.tags.slice(0, 4).join(' · ')}</p>}
               </div>
             </button>
           </li>
@@ -295,16 +295,16 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
   return (
     <Modal title="Import a recipe" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
-        <p className="text-sm text-slate-400">Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.</p>
+        <p className="text-read text-faint">Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.</p>
         <Field label="Link">
           <Input autoFocus type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} className="accent-sky-500" />
+        <label className="flex items-center gap-2 text-read">
+          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} className="accent-accent" />
           Save its photo too
         </label>
         {error && (
-          <p className="flex items-start gap-2 text-sm text-red-400" role="alert">
+          <p className="flex items-start gap-2 text-read text-bad" role="alert">
             <X className="mt-0.5 h-4 w-4 shrink-0" />
             {error}
           </p>

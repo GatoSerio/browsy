@@ -118,7 +118,7 @@ export function LimitsSummary({ eff, skip = [], className }: { eff: Effective; s
   return (
     <div className={cx('flex flex-wrap gap-1.5', className)}>
       {chips.map((c) => (
-        <span key={c} className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+        <span key={c} className="rounded-full bg-lift px-2 py-0.5 text-side text-soft">
           {c}
         </span>
       ))}
@@ -147,17 +147,17 @@ function SpeedInput({ value, onChange }: { value: number; onChange: (v: number) 
         placeholder="No limit"
         value={text}
         onChange={(e) => update(e.target.value, unit)}
-        className="w-28 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500"
+        className="w-28 rounded-control border border-edge bg-ground px-3 py-2 text-read outline-none focus:border-accent"
         aria-label="Speed"
       />
-      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm" aria-label="Unit">
+      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="rounded-control border border-edge bg-ground px-2 py-2 text-read" aria-label="Unit">
         {SPEEDS.map(([l, u]) => (
           <option key={l} value={u}>
             {l}
           </option>
         ))}
       </select>
-      {value > 0 && <span className="text-xs text-slate-500">≈ {Math.round((value * 8) / 1e6)} Mbit/s</span>}
+      {value > 0 && <span className="text-side text-faint">≈ {Math.round((value * 8) / 1e6)} Mbit/s</span>}
     </div>
   )
 }
@@ -176,17 +176,17 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
             placeholder="No limit"
             value={(value as number) || ''}
             onChange={(e) => onChange(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))}
-            className="w-24 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500"
+            className="w-24 rounded-control border border-edge bg-ground px-3 py-2 text-read outline-none focus:border-accent"
             aria-label="Days"
           />
-          <span className="text-sm text-slate-400">days</span>
+          <span className="text-read text-faint">days</span>
         </div>
       )
     case 'allow':
     case 'require': {
       const opts = kind === 'allow' ? (['Allowed', 'Not allowed'] as const) : (['Required', 'Not required'] as const)
       return (
-        <div className="flex rounded-lg border border-slate-700 text-xs">
+        <div className="flex rounded-control border border-edge text-side">
           {opts.map((o, i) => {
             const v = i === 0
             return (
@@ -195,7 +195,7 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
                 type="button"
                 aria-pressed={value === v}
                 onClick={() => onChange(v)}
-                className={cx('px-2.5 py-1.5 first:rounded-l-lg last:rounded-r-lg', value === v ? 'bg-sky-700 text-white' : 'text-slate-400 hover:bg-slate-800')}
+                className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', value === v ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
               >
                 {o}
               </button>
@@ -218,9 +218,9 @@ export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { 
         const from = eff?.from[f.key]
         const inherited = eff && from !== undefined && from !== '' ? `${limitText(f.key, eff[f.key])} (from ${from})` : limitText(f.key, DEFAULTS[f.key])
         return (
-          <div key={f.key} className="rounded-lg bg-slate-950 p-3">
+          <div key={f.key} className="rounded-control bg-ground p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex-1 text-sm text-slate-200">{f.label}</span>
+              <span className="flex-1 text-read text-soft">{f.label}</span>
               <select
                 value={set ? 'set' : 'unset'}
                 aria-label={`${f.label}: set here or not`}
@@ -230,7 +230,7 @@ export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { 
                   else delete next[f.key]
                   onChange(next)
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs"
+                className="rounded-control border border-edge bg-raised px-2 py-1 text-side"
               >
                 <option value="unset">{group || admin || !grouped ? 'Not set' : 'From their groups'}</option>
                 <option value="set">{group ? 'Set for members' : 'Set for them'}</option>
@@ -241,13 +241,13 @@ export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { 
                 <ValueInput kind={f.kind} value={value[f.key]!} onChange={(v) => onChange({ ...value, [f.key]: v })} />
               </div>
             ) : (
-              !group && <p className="mt-1 text-xs text-slate-400">Now: {inherited}</p>
+              !group && <p className="mt-1 text-side text-faint">Now: {inherited}</p>
             )}
-            <p className="mt-1 text-xs text-slate-500">{f.hint}</p>
+            <p className="mt-1 text-side text-faint">{f.hint}</p>
           </div>
         )
       })}
-      {admin && <p className="text-xs text-slate-500">Admins can always share, and group defaults don’t apply to them.</p>}
+      {admin && <p className="text-side text-faint">Admins can always share, and group defaults don’t apply to them.</p>}
     </div>
   )
 }

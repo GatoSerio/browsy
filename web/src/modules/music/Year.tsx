@@ -33,9 +33,9 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
     <ul className="flex flex-wrap gap-2">
       {list.map((a) => (
         <li key={a.id} className="max-w-full">
-          <Link to={artistLink(a.id!)} className="flex min-h-10 items-center gap-2 rounded-full border border-slate-700 px-3 text-sm hover:bg-slate-800">
+          <Link to={artistLink(a.id!)} className="flex min-h-10 items-center gap-2 rounded-full border border-edge px-3 text-read hover:bg-lift">
             <span className="min-w-0 truncate">{a.name}</span>
-            <span className="text-xs text-slate-400" title={plays(a.plays)}>
+            <span className="text-side text-faint" title={plays(a.plays)}>
               {a.plays.toLocaleString()}
             </span>
           </Link>
@@ -48,7 +48,7 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">{name ? `${name}: ${y.year}` : `Your ${y.year}`}</h2>
         {(y.years.length > 1 || !y.years.includes(y.year)) && (
-          <select aria-label="Year" className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm" value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
+          <select aria-label="Year" className="min-h-11 rounded-control border border-edge bg-raised px-3 text-read" value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
             {(y.years.includes(y.year) ? y.years : [y.year, ...y.years]).map((x) => (
               <option key={x}>{x}</option>
             ))}
@@ -61,10 +61,10 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
         <>
           <dl className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             {tiles.map(([label, value, more]) => (
-              <div key={label} className="rounded-lg border border-slate-800 bg-slate-900 p-4 max-xl:last:col-span-full">
-                <dt className="text-xs text-slate-400">{label}</dt>
+              <div key={label} className="rounded-control bg-raised p-4 max-xl:last:col-span-full">
+                <dt className="text-side text-faint">{label}</dt>
                 <dd className="mt-1 text-xl font-semibold">{value}</dd>
-                <dd className="mt-0.5 text-xs text-slate-400">{more || '\u00a0'}</dd>
+                <dd className="mt-0.5 text-side text-faint">{more || '\u00a0'}</dd>
               </div>
             ))}
           </dl>
@@ -102,10 +102,10 @@ export default function YearPage({ person, name, year, onYear }: { person?: numb
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5">
                 {y.top.albums.map((a) => (
                   <li key={a.id}>
-                    <Link to={albumLink(a.id!)} className="group block rounded-lg outline-offset-4">
-                      <Artwork src={coverUrl(a.cover)} lazy className="aspect-square w-full rounded-md" />
-                      <span className="mt-2 line-clamp-2 text-sm font-medium group-hover:text-sky-300">{a.name}</span>
-                      <span className="line-clamp-1 text-xs text-slate-400">{[a.artist, plays(a.plays)].filter(Boolean).join(' · ')}</span>
+                    <Link to={albumLink(a.id!)} className="group block rounded-control outline-offset-4">
+                      <Artwork src={coverUrl(a.cover)} lazy className="aspect-square w-full rounded-mark" />
+                      <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
+                      <span className="line-clamp-1 text-side text-faint">{[a.artist, plays(a.plays)].filter(Boolean).join(' · ')}</span>
                     </Link>
                   </li>
                 ))}

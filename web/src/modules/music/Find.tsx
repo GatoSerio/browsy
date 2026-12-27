@@ -45,7 +45,7 @@ function useFind(sorts: Choice) {
 
 function Pick({ label, any, all, value, onPick }: { label: string; any: string; all: Choice; value: string; onPick: (v: string) => void }) {
   return (
-    <select aria-label={label} className={cx(selectCls, 'max-w-full', value && 'border-sky-600 text-sky-200')} value={value} onChange={(e) => onPick(e.target.value)}>
+    <select aria-label={label} className={cx(selectCls, 'max-w-full', value && 'border-accent text-accent')} value={value} onChange={(e) => onPick(e.target.value)}>
       <option value="">{any}</option>
       {all.map(([v, l]) => (
         <option key={v} value={v}>

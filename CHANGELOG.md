@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.37.0] - 2026-12-27
+
+A new look, the same on every screen.
+
+- **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
+- **Text is a little larger**, and nothing is smaller than 13 pixels.
+- **Calmer screens:** cards and windows stand out by their tone instead of by lines around them, and corners are the same everywhere.
+- **Colours are easier to read** in all six themes: text on every background, and white on the main buttons.
+
 ## [1.36.0] - 2026-12-27
 
 Books and Music: a security review, and the two made more alike.

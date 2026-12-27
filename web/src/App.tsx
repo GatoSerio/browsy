@@ -73,10 +73,10 @@ function LoggedIn() {
         />
       </FullScreen>
     )
-  if (setup.isError) return <FullScreen><p className="text-red-400">Cannot reach the Browsy server.</p></FullScreen>
+  if (setup.isError) return <FullScreen><p className="text-bad">Cannot reach the Browsy server.</p></FullScreen>
   if (setup.data?.needed) return <Setup />
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />
-  if (!me.data) return <FullScreen><p className="text-red-400">{String(me.error)}</p></FullScreen>
+  if (!me.data) return <FullScreen><p className="text-bad">{String(me.error)}</p></FullScreen>
   if (me.data.clients === 'apps' && me.data.role !== 'admin') return <AppsOnly user={me.data} />
 
   return (
@@ -117,13 +117,13 @@ function LoggedIn() {
 function AppsOnly({ user }: { user: User }) {
   return (
     <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-lift px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
           <span className="text-lg font-semibold">Browsy</span>
         </Link>
         <span className="flex-1" />
-        <Link to="/account" className="text-sm text-slate-300 hover:text-slate-50">
+        <Link to="/account" className="text-read text-soft hover:text-ink">
           {user.username}
         </Link>
       </header>
@@ -136,15 +136,15 @@ function AppsOnly({ user }: { user: User }) {
           <Route
             path="*"
             element={
-              <div className="mx-auto max-w-xl space-y-4 p-6 text-sm text-slate-300">
-                <h1 className="text-xl font-semibold text-slate-100">Use the Nextcloud apps</h1>
+              <div className="mx-auto max-w-xl space-y-4 p-6 text-read text-soft">
+                <h1 className="text-xl font-semibold text-ink">Use the Nextcloud apps</h1>
                 <p>
                   Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the
-                  app with this address, <span className="font-mono text-slate-100">{window.location.origin}</span>, and approve it here when asked.
+                  app with this address, <span className="font-mono text-ink">{window.location.origin}</span>, and approve it here when asked.
                 </p>
                 <p>
                   Other apps (a network drive, WebDAV apps) log in with an app password, made in{' '}
-                  <Link to="/account" className="text-sky-300 underline">
+                  <Link to="/account" className="text-accent underline">
                     Account
                   </Link>
                   .

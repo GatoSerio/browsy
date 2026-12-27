@@ -7,9 +7,9 @@ export const LABELS: { color: LabelColor; name: string; dot: string; ring: strin
   { color: 'orange', name: 'Orange', dot: 'bg-orange-500', ring: 'ring-orange-400' },
   { color: 'yellow', name: 'Yellow', dot: 'bg-yellow-400', ring: 'ring-yellow-300' },
   { color: 'green', name: 'Green', dot: 'bg-emerald-500', ring: 'ring-emerald-400' },
-  { color: 'blue', name: 'Blue', dot: 'bg-sky-500', ring: 'ring-sky-400' },
+  { color: 'blue', name: 'Blue', dot: 'bg-blue-500', ring: 'ring-blue-400' },
   { color: 'purple', name: 'Purple', dot: 'bg-violet-500', ring: 'ring-violet-400' },
-  { color: 'gray', name: 'Gray', dot: 'bg-slate-400', ring: 'ring-slate-300' },
+  { color: 'gray', name: 'Gray', dot: 'bg-gray-400', ring: 'ring-gray-300' },
 ]
 
 export const labelDot = (c?: string) => LABELS.find((l) => l.color === c)?.dot

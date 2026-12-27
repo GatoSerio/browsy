@@ -306,7 +306,7 @@ export default function SpeedTest({ user }: { user: User }) {
     <div className="pb-24">
       <PageHeader title="Network test" />
       <div className="mx-auto max-w-5xl space-y-6 p-4 xl:max-w-none xl:px-6 2xl:grid 2xl:grid-cols-3 2xl:items-start 2xl:gap-4 2xl:space-y-0">
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <section className="rounded-card bg-raised p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-2">
             <Meter icon={<Timer className="h-4 w-4" />} label="Ping" value={res.pingMs} unit="ms" active={phase === 'ping'} fmt={(n) => n.toFixed(n < 10 ? 1 : 0)} />
             <Meter icon={<Timer className="h-4 w-4" />} label="Jitter" value={res.jitterMs} unit="ms" active={phase === 'ping'} fmt={(n) => n.toFixed(n < 10 ? 1 : 0)} />
@@ -317,7 +317,7 @@ export default function SpeedTest({ user }: { user: User }) {
             <Button variant="primary" onClick={start} busy={running} disabled={running}>
               <Gauge className="h-4 w-4" /> {phase === 'idle' ? 'Start test' : running ? 'Testing…' : 'Test again'}
             </Button>
-            <span className="text-sm text-slate-400">
+            <span className="text-read text-faint">
               {phase === 'ping' && 'Measuring latency…'}
               {phase === 'down' && 'Measuring download…'}
               {phase === 'up' && 'Measuring upload…'}
@@ -325,11 +325,11 @@ export default function SpeedTest({ user }: { user: User }) {
               {phase === 'done' && 'Done. Save it to compare places later.'}
             </span>
           </div>
-          {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+          {err && <p className="mt-3 text-read text-bad">{err}</p>}
           {phase === 'done' && (
-            <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-800 pt-4">
+            <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-lift pt-4">
               <label className="min-w-0 flex-1">
-                <span className="mb-1 block text-xs text-slate-400">Label (where you are, e.g. “Office wifi”)</span>
+                <span className="mb-1 block text-side text-faint">Label (where you are, e.g. “Office wifi”)</span>
                 <Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !saved && save()} disabled={saved} />
               </label>
               <Button onClick={save} busy={saving} disabled={saved}>
@@ -342,7 +342,7 @@ export default function SpeedTest({ user }: { user: User }) {
         <div className="grid gap-4 md:grid-cols-2 2xl:contents">
           <Panel title="Connection, as Browsy sees it">
             {info.isLoading && <Spinner />}
-            {info.isError && <p className="text-red-400">{errorText(info.error)}</p>}
+            {info.isError && <p className="text-bad">{errorText(info.error)}</p>}
             {i && (
               <Rows
                 rows={[
@@ -370,14 +370,14 @@ export default function SpeedTest({ user }: { user: User }) {
                 .map(([k, v]) => [DETAIL_LABEL[k] ?? k, fmtDetail(k, v)])}
             />
             {place && (
-              <p className="mt-3 flex items-center gap-2 text-sm">
-                <MapPin className="h-4 w-4 text-sky-400" />
+              <p className="mt-3 flex items-center gap-2 text-read">
+                <MapPin className="h-4 w-4 text-accent" />
                 {place.source === 'none' ? (
-                  <span className="text-slate-400">Location not available (not allowed, or not over HTTPS)</span>
+                  <span className="text-faint">Location not available (not allowed, or not over HTTPS)</span>
                 ) : (
                   <>
                     <PlaceText place={place} />
-                    <span className="text-xs text-slate-500">{place.source === 'browser' ? 'from your browser' : 'from Cloudflare'}</span>
+                    <span className="text-side text-faint">{place.source === 'browser' ? 'from your browser' : 'from Cloudflare'}</span>
                   </>
                 )}
               </p>
@@ -437,7 +437,7 @@ function fmtDetail(k: string, v: unknown): string {
 function PlaceText({ place }: { place: Pick<Place, 'text' | 'lat' | 'lon'> }) {
   if (place.lat === undefined || place.lon === undefined) return <span>{place.text}</span>
   return (
-    <a className="text-sky-400 hover:underline" target="_blank" rel="noreferrer noopener" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=15/${place.lat}/${place.lon}`}>
+    <a className="text-accent hover:underline" target="_blank" rel="noreferrer noopener" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=15/${place.lat}/${place.lon}`}>
       {place.text}
     </a>
   )
@@ -445,13 +445,13 @@ function PlaceText({ place }: { place: Pick<Place, 'text' | 'lat' | 'lon'> }) {
 
 function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; label: string; value?: number; unit: string; active: boolean; fmt: (n: number) => string }) {
   return (
-    <div className={cx('rounded-lg border bg-slate-950/40 p-3', active ? 'border-sky-500' : 'border-slate-800')}>
-      <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-slate-400">
+    <div className={cx('rounded-control border bg-ground/40 p-3', active ? 'border-accent' : 'border-lift')}>
+      <div className="flex items-center gap-1.5 text-side uppercase tracking-wide text-faint">
         {icon} {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
         <span className="text-2xl font-semibold tabular-nums">{value === undefined ? '–' : fmt(value)}</span>
-        <span className="text-sm text-slate-400">{unit}</span>
+        <span className="text-read text-faint">{unit}</span>
       </div>
     </div>
   )
@@ -459,8 +459,8 @@ function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; lab
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
+    <section className="rounded-card bg-raised p-4">
+      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
       {children}
     </section>
   )
@@ -468,12 +468,12 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function Rows({ rows }: { rows: [string, string | undefined | null | false | 0][] }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-read">
       {rows
         .filter(([, v]) => v)
         .map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-slate-400">{k}</dt>
+            <dt className="text-faint">{k}</dt>
             <dd className="min-w-0 break-words">{v}</dd>
           </div>
         ))}
@@ -502,20 +502,20 @@ function SavedResults({ admin }: { admin: boolean }) {
   return (
     <section className="2xl:col-span-full">
       <div className="mb-3 flex items-center gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-slate-400">Saved results</h2>
+        <h2 className="text-read font-medium uppercase tracking-wide text-faint">Saved results</h2>
         {admin && (
-          <label className="ml-auto flex items-center gap-2 text-sm text-slate-300">
+          <label className="ml-auto flex items-center gap-2 text-read text-soft">
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s
           </label>
         )}
       </div>
       {list.isLoading && <Spinner />}
-      {list.isError && <p className="text-red-400">{errorText(list.error)}</p>}
-      {list.data?.length === 0 && <p className="text-sm text-slate-400">No saved results yet. Run a test and save it, in each place you use Browsy from.</p>}
+      {list.isError && <p className="text-bad">{errorText(list.error)}</p>}
+      {list.data?.length === 0 && <p className="text-read text-faint">No saved results yet. Run a test and save it, in each place you use Browsy from.</p>}
       {!!list.data?.length && (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-900 text-left text-xs uppercase tracking-wide text-slate-400">
+        <div className="overflow-x-auto rounded-card border border-lift">
+          <table className="w-full text-read">
+            <thead className="bg-raised text-left text-side uppercase tracking-wide text-faint">
               <tr>
                 <th className="w-6 p-2" />
                 <th className="p-2">When</th>
@@ -547,21 +547,21 @@ function ResultRow({ r, all, open, toggle, remove }: { r: SpeedResult; all: bool
   const lon = typeof d.longitude === 'number' ? d.longitude : undefined
   return (
     <>
-      <tr className="cursor-pointer border-t border-slate-800 hover:bg-slate-900/60" onClick={toggle}>
-        <td className="p-2 text-slate-500">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
+      <tr className="cursor-pointer border-t border-lift hover:bg-raised/60" onClick={toggle}>
+        <td className="p-2 text-faint">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
         <td className="whitespace-nowrap p-2">{formatDate(r.createdAt)}</td>
         {all && <td className="p-2">{r.user}</td>}
-        <td className="p-2">{r.label || <span className="text-slate-500">—</span>}</td>
+        <td className="p-2">{r.label || <span className="text-faint">—</span>}</td>
         <td className="whitespace-nowrap p-2 text-right tabular-nums">{fmtMbps(r.downMbps)} Mbps</td>
         <td className="whitespace-nowrap p-2 text-right tabular-nums">{fmtMbps(r.upMbps)} Mbps</td>
         <td className="whitespace-nowrap p-2 text-right tabular-nums">{r.pingMs.toFixed(r.pingMs < 10 ? 1 : 0)} ms</td>
         <td className="whitespace-nowrap p-2">{ROUTE_LABEL[r.route] ?? r.route}</td>
-        <td className="p-2 font-mono text-xs">{r.clientIp}</td>
+        <td className="p-2 font-mono text-side">{r.clientIp}</td>
         <td className="p-2">
           <button
             type="button"
             aria-label="Delete result"
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-red-400"
+            className="rounded-mark p-1 text-faint hover:bg-lift hover:text-bad"
             onClick={(e) => {
               e.stopPropagation()
               remove()
@@ -572,7 +572,7 @@ function ResultRow({ r, all, open, toggle, remove }: { r: SpeedResult; all: bool
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-slate-800 bg-slate-950/40">
+        <tr className="border-t border-lift bg-ground/40">
           <td />
           <td colSpan={all ? 9 : 8} className="p-3">
             <Rows
@@ -585,7 +585,7 @@ function ResultRow({ r, all, open, toggle, remove }: { r: SpeedResult; all: bool
               ]}
             />
             {lat !== undefined && lon !== undefined && (
-              <p className="mt-2 text-sm">
+              <p className="mt-2 text-read">
                 <PlaceText place={{ text: 'Show on a map', lat, lon }} />
               </p>
             )}

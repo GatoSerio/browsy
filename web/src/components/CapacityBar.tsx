@@ -9,7 +9,7 @@ export default function CapacityBar({ disk, className }: { disk: Disk; className
   const color = pct >= 97 ? COLORS.critical : pct >= 90 ? COLORS.warning : COLORS.series
   return (
     <div
-      className={cx('h-2 overflow-hidden rounded bg-slate-800', className)}
+      className={cx('h-2 overflow-hidden rounded-mark bg-lift', className)}
       role="meter"
       aria-valuemin={0}
       aria-valuemax={100}

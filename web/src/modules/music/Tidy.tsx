@@ -58,11 +58,11 @@ function Overview() {
       )}
       <Section title="Written in two ways">
         {!h.ways.length ? (
-          <p className="text-sm text-slate-400">No artist or genre looks like another.</p>
+          <p className="text-read text-faint">No artist or genre looks like another.</p>
         ) : (
           <>
-            <p className="mb-3 text-sm text-slate-400">Press the way it should be. The others are written like it, in every song you can change.</p>
-            <ul className="divide-y divide-slate-800">
+            <p className="mb-3 text-read text-faint">Press the way it should be. The others are written like it, in every song you can change.</p>
+            <ul className="divide-y divide-lift">
               {h.ways.map((w) => (
                 <Ways key={w.kind + w.names} w={w} />
               ))}
@@ -88,13 +88,13 @@ function Ways({ w }: { w: TwoWays }) {
   }
   return (
     <li className="flex flex-wrap items-center gap-2 py-3" aria-label={w.ways[0].name}>
-      <span className="w-14 text-xs text-slate-500">{w.kind === 'artist' ? 'Artist' : 'Genre'}</span>
+      <span className="w-14 text-side text-faint">{w.kind === 'artist' ? 'Artist' : 'Genre'}</span>
       {w.ways.map((x) => (
         <Button key={x.name} busy={busy === x.name} disabled={!!busy} className="max-w-full whitespace-pre-wrap" onClick={() => go(x.name, () => musicApi.oneName(w.kind, w.ways.map((y) => y.name).filter((n) => n !== x.name), x.name), `Now ${x.name}`)}>
-          <span className="min-w-0 break-words">{x.name}</span> <span className="text-xs font-normal text-slate-400">{x.songs.toLocaleString()}</span>
+          <span className="min-w-0 break-words">{x.name}</span> <span className="text-side font-normal text-faint">{x.songs.toLocaleString()}</span>
         </Button>
       ))}
-      <Button variant="ghost" className="text-slate-400" busy={busy === ' '} disabled={!!busy} onClick={() => go(' ', () => musicApi.apart(w.kind, w.names), 'Not shown again')}>
+      <Button variant="ghost" className="text-faint" busy={busy === ' '} disabled={!!busy} onClick={() => go(' ', () => musicApi.apart(w.kind, w.names), 'Not shown again')}>
         Not the same
       </Button>
     </li>
@@ -114,7 +114,7 @@ function Lacking({ id, label, songs, help }: (typeof LACKS)[number]) {
   return (
     <>
       <Heading back="/music?view=tidy">{label}</Heading>
-      <p className="mt-1 mb-4 max-w-2xl text-sm text-slate-400">{help}</p>
+      <p className="mt-1 mb-4 max-w-2xl text-read text-faint">{help}</p>
       {list.isLoading && <Waiting className="py-12" label="Loading…" />}
       {list.isError && !list.data && <LoadError query={list} />}
       {list.data && !all.songs.length && !all.albums.length && <Empty>None left.</Empty>}

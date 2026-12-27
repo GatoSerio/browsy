@@ -47,7 +47,7 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
         <Spinner className="h-7 w-7" />
       </div>
     )
-  if (q.isError) return <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
 
   const tab = (m: Mode, label: string, Icon: typeof MapIcon, n?: number) => (
@@ -55,10 +55,10 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
       role="tab"
       aria-selected={mode === m}
       onClick={() => setMode(m)}
-      className={cx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm', mode === m ? 'bg-slate-800 text-slate-50' : 'text-slate-400 hover:text-slate-200')}
+      className={cx('flex items-center gap-1.5 rounded-mark px-3 py-1.5 text-read', mode === m ? 'bg-lift text-ink' : 'text-faint hover:text-soft')}
     >
       <Icon className="h-4 w-4" /> {label}
-      {n !== undefined && <span className="text-xs text-slate-500 tabular-nums">{n.toLocaleString()}</span>}
+      {n !== undefined && <span className="text-side text-faint tabular-nums">{n.toLocaleString()}</span>}
     </button>
   )
 
@@ -69,7 +69,7 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
           {tab('timeline', 'Timeline', CalendarDays, photos.length)}
           {tab('map', 'Map', MapIcon, placed.length)}
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-side text-faint">
           {data.pending > 0 ? (
             <span className="inline-flex items-center gap-1.5">
               <Spinner className="h-3 w-3" /> Reading when and where photos were taken… {data.pending.toLocaleString()} to go
@@ -82,7 +82,7 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
         </p>
       </div>
       {photos.length === 0 ? (
-        <p className="p-10 text-center text-slate-400">There are no photos in this folder or the folders inside it.</p>
+        <p className="p-10 text-center text-faint">There are no photos in this folder or the folders inside it.</p>
       ) : mode === 'timeline' ? (
         <TimelineGrid disk={disk} path={path} data={data} onOpen={setOpen} />
       ) : (
@@ -156,13 +156,13 @@ function TimelineGrid({ disk, path, data, onOpen }: { disk: string; path: string
           if (r.kind === 'event')
             return (
               <div key={v.index} className="absolute inset-x-0 flex items-end gap-2 pb-2" style={style}>
-                <h2 className="truncate text-base font-semibold text-slate-50">{r.label}</h2>
-                <span className="shrink-0 pb-0.5 text-xs text-slate-500">{r.sub}</span>
+                <h2 className="truncate text-base font-semibold text-ink">{r.label}</h2>
+                <span className="shrink-0 pb-0.5 text-side text-faint">{r.sub}</span>
               </div>
             )
           if (r.kind === 'day')
             return (
-              <div key={v.index} className="absolute inset-x-0 flex items-end pb-1.5 text-sm text-slate-400" style={style}>
+              <div key={v.index} className="absolute inset-x-0 flex items-end pb-1.5 text-read text-faint" style={style}>
                 {r.label}
               </div>
             )
@@ -184,7 +184,7 @@ function Tile({ disk, path, photo, size, onOpen }: { disk: string; path: string;
   const [src, setSrc] = useState<'thumb' | 'raw' | 'none'>('thumb')
   const title = `${photo.name}\n${photo.exact ? 'Taken' : 'Saved'} ${dayLabel(photo.taken.slice(0, 10))}, ${timeLabel(photo.taken)}`
   return (
-    <button onClick={onOpen} title={title} aria-label={photo.name} className="overflow-hidden rounded bg-slate-900 outline-sky-400 hover:opacity-90 focus-visible:outline-2" style={{ width: size, height: size }}>
+    <button onClick={onOpen} title={title} aria-label={photo.name} className="overflow-hidden rounded-mark bg-raised outline-accent hover:opacity-90 focus-visible:outline-2" style={{ width: size, height: size }}>
       {src === 'none' ? (
         <span className="flex h-full w-full items-center justify-center">
           <FileIcon kind="image" className="h-10 w-10" />

@@ -59,7 +59,7 @@ export default function Login() {
     return (
       <FullScreen>
         <form
-          className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+          className="w-full max-w-sm space-y-4 rounded-window bg-raised p-6"
           onSubmit={async (e) => {
             e.preventDefault()
             setBusy(true)
@@ -78,20 +78,20 @@ export default function Login() {
             <h1 className="text-2xl font-semibold">Forgot password</h1>
           </div>
           {sent ? (
-            <p className="text-sm text-slate-300">{sent.charAt(0).toUpperCase() + sent.slice(1)}. Check your email (and its spam folder); the link works for an hour.</p>
+            <p className="text-read text-soft">{sent.charAt(0).toUpperCase() + sent.slice(1)}. Check your email (and its spam folder); the link works for an hour.</p>
           ) : (
             <>
-              <p className="text-sm text-slate-400">Enter your username or email. If your account has an email address, a link to choose a new password is sent there.</p>
+              <p className="text-read text-faint">Enter your username or email. If your account has an email address, a link to choose a new password is sent there.</p>
               <Field label="Username or email">
                 <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="off" autoFocus required />
               </Field>
-              {error && <p className="text-sm text-red-400">{error}</p>}
+              {error && <p className="text-read text-bad">{error}</p>}
               <Button type="submit" variant="primary" busy={busy} className="w-full">
                 Send link
               </Button>
             </>
           )}
-          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setForgot(false), setSent(''), setError(''))}>
+          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setForgot(false), setSent(''), setError(''))}>
             Back to login
           </button>
         </form>
@@ -100,7 +100,7 @@ export default function Login() {
 
   return (
     <FullScreen>
-      <form onSubmit={submit} method="post" action="/api/auth/login" className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <form onSubmit={submit} method="post" action="/api/auth/login" className="w-full max-w-sm space-y-4 rounded-window bg-raised p-6">
         <div className="mb-2 flex items-center gap-3">
           <img src="/icon.svg" alt="" className="h-10 w-10" />
           <h1 className="text-2xl font-semibold">Browsy</h1>
@@ -156,24 +156,24 @@ export default function Login() {
             />
           </Field>
         )}
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
           {needCode ? 'Verify' : 'Log in'}
         </Button>
         {needCode && (
-          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setNeedCode(false), setCode(''), setPassword(''), setError(''))}>
+          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setNeedCode(false), setCode(''), setPassword(''), setError(''))}>
             Log in as someone else
           </button>
         )}
         {!needCode && canReset && (
-          <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => (setForgot(true), setError(''))}>
+          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setForgot(true), setError(''))}>
             Forgot password?
           </button>
         )}
         {!needCode && passkeysSupported() && (
           <>
-            <div className="flex items-center gap-3 text-xs text-slate-500">
-              <span className="h-px flex-1 bg-slate-800" /> or <span className="h-px flex-1 bg-slate-800" />
+            <div className="flex items-center gap-3 text-side text-faint">
+              <span className="h-px flex-1 bg-lift" /> or <span className="h-px flex-1 bg-lift" />
             </div>
             <Button type="button" onClick={passkey} disabled={busy} className="w-full">
               <KeyRound className="h-4 w-4" /> Log in with a passkey

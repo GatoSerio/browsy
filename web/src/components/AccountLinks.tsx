@@ -34,7 +34,7 @@ export function LinkDialog({ user, link, onClose }: { user: Pick<AdminUser, 'id'
   return (
     <Modal title={invite ? `Invite for ${user.username}` : `Password reset for ${user.username}`} onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-sm text-slate-300">
+        <p className="text-read text-soft">
           {invite
             ? `Send ${user.username} this link. They choose their password there, and can then log in.`
             : `With this link ${user.username} chooses a new password. Their current one works until then.`}{' '}
@@ -42,7 +42,7 @@ export function LinkDialog({ user, link, onClose }: { user: Pick<AdminUser, 'id'
         </p>
         {cur.url && (
           <>
-            <div className="break-all rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-200">{cur.url}</div>
+            <div className="break-all rounded-control bg-ground p-3 font-mono text-side text-soft">{cur.url}</div>
             <div className="flex flex-wrap gap-2">
               <CopyButton text={cur.url} />
               {canMail && user.email && (
@@ -51,13 +51,13 @@ export function LinkDialog({ user, link, onClose }: { user: Pick<AdminUser, 'id'
                 </Button>
               )}
             </div>
-            {cur.emailedTo && <p className="text-sm text-emerald-300">Emailed to {cur.emailedTo}.</p>}
-            {!canMail && <p className="text-xs text-slate-500">To email links, <Link to="/admin?tab=alerts" onClick={onClose} className="text-sky-400 hover:underline">set up email under Admin → Alerts</Link>.</p>}
-            {canMail && !user.email && <p className="text-xs text-slate-500">Add their email address to email it.</p>}
+            {cur.emailedTo && <p className="text-read text-good">Emailed to {cur.emailedTo}.</p>}
+            {!canMail && <p className="text-side text-faint">To email links, <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent hover:underline">set up email under Admin → Alerts</Link>.</p>}
+            {canMail && !user.email && <p className="text-side text-faint">Add their email address to email it.</p>}
             {cur.qrPng && (
               <div className="flex flex-col items-center gap-1">
-                <img src={cur.qrPng} alt={`QR code of the link for ${user.username}`} className="h-44 w-44 rounded bg-white p-2" />
-                <span className="text-xs text-slate-400">Or open it on their phone with this code.</span>
+                <img src={cur.qrPng} alt={`QR code of the link for ${user.username}`} className="h-44 w-44 rounded-mark bg-white p-2" />
+                <span className="text-side text-faint">Or open it on their phone with this code.</span>
               </div>
             )}
           </>

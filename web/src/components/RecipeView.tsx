@@ -201,12 +201,12 @@ export default function RecipeView({
   const empty = !items.length && !Object.keys(recipe.meta).length
 
   return (
-    <div className="recipe text-slate-200">
-      {image && <img key={image} src={image} alt="" className="mb-5 max-h-80 w-full rounded-xl object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-      <h1 className="text-2xl font-semibold text-slate-50 sm:text-3xl">{title}</h1>
-      {description && <p className="mt-2 whitespace-pre-line text-slate-300">{description}</p>}
+    <div className="recipe text-soft">
+      {image && <img key={image} src={image} alt="" className="mb-5 max-h-80 w-full rounded-card object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{title}</h1>
+      {description && <p className="mt-2 whitespace-pre-line text-soft">{description}</p>}
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-400">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-read text-faint">
         {t.total !== null && (
           <span className="flex items-center gap-1.5" title={t.fromTimers ? 'The timers in the steps, added up' : undefined}>
             <Clock className="h-4 w-4" />
@@ -216,7 +216,7 @@ export default function RecipeView({
         {author && <span>By {author}</span>}
         {src &&
           (src.url ? (
-            <a href={src.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sky-400 hover:underline">
+            <a href={src.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-accent hover:underline">
               {src.label} <ExternalLink className="h-3.5 w-3.5" />
             </a>
           ) : (
@@ -226,7 +226,7 @@ export default function RecipeView({
       {tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
+            <span key={tag} className="rounded-full bg-lift px-2.5 py-0.5 text-side text-soft">
               {tag}
             </span>
           ))}
@@ -234,11 +234,11 @@ export default function RecipeView({
       )}
 
       {empty ? (
-        <p className="mt-8 text-slate-400">This recipe is empty. Write steps with @ingredients{'{}'}, #cookware{'{}'} and ~timers{'{}'}.</p>
+        <p className="mt-8 text-faint">This recipe is empty. Write steps with @ingredients{'{}'}, #cookware{'{}'} and ~timers{'{}'}.</p>
       ) : (
         <>
           {/* Controls */}
-          <div className="sticky top-0 z-10 -mx-4 mt-5 flex flex-wrap items-center gap-2 border-y border-slate-800 bg-slate-950/95 px-4 py-2 backdrop-blur print:hidden">
+          <div className="sticky top-0 z-10 -mx-4 mt-5 flex flex-wrap items-center gap-2 border-y border-lift bg-ground/95 px-4 py-2 backdrop-blur print:hidden">
             {base ? (
               <Stepper
                 label="Servings"
@@ -259,14 +259,14 @@ export default function RecipeView({
                 reset={mult !== 1 ? () => setMult(1) : undefined}
               />
             )}
-            <div className="flex rounded-lg border border-slate-700 p-0.5" role="radiogroup" aria-label="Units">
+            <div className="flex rounded-control border border-edge p-0.5" role="radiogroup" aria-label="Units">
               {SYSTEMS.map(([s, label]) => (
                 <button
                   key={s}
                   role="radio"
                   aria-checked={sys === s}
                   onClick={() => chooseSys(s)}
-                  className={cx('h-8 rounded-md px-2.5 text-sm', sys === s ? 'bg-slate-700 text-slate-50' : 'text-slate-400 hover:text-slate-200')}
+                  className={cx('h-8 rounded-mark px-2.5 text-read', sys === s ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}
                 >
                   {label}
                 </button>
@@ -285,13 +285,13 @@ export default function RecipeView({
           <div className="mt-5 grid gap-8 md:grid-cols-[minmax(14rem,18rem)_1fr]">
             <aside className="min-w-0">
               <div className="mb-2 flex items-center gap-2">
-                <h2 className="flex-1 text-lg font-semibold text-slate-100">Ingredients</h2>
+                <h2 className="flex-1 text-lg font-semibold text-ink">Ingredients</h2>
                 {baker && (
                   <button
                     onClick={togglePct}
                     aria-pressed={showPct}
                     title="Baker’s percentages: each ingredient as a share of the flour’s weight"
-                    className={cx('flex h-7 items-center gap-1 rounded-md border px-2 text-xs print:hidden', showPct ? 'border-sky-600 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-400 hover:text-slate-200')}
+                    className={cx('flex h-7 items-center gap-1 rounded-mark border px-2 text-side print:hidden', showPct ? 'border-accent bg-wash text-accent' : 'border-edge text-faint hover:text-soft')}
                   >
                     <Percent className="h-3.5 w-3.5" /> Baker’s
                   </button>
@@ -313,19 +313,19 @@ export default function RecipeView({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-500">None marked with @.</p>
+                <p className="text-read text-faint">None marked with @.</p>
               )}
-              {sys !== 'original' && <p className="mt-2 text-xs text-slate-500">Weights stay weights and volumes stay volumes. Hover an amount to see it as written.</p>}
+              {sys !== 'original' && <p className="mt-2 text-side text-faint">Weights stay weights and volumes stay volumes. Hover an amount to see it as written.</p>}
               {tools.length > 0 && (
                 <>
-                  <h2 className="mt-6 mb-2 text-lg font-semibold text-slate-100">Cookware</h2>
-                  <ul className="space-y-1 text-sm">
+                  <h2 className="mt-6 mb-2 text-lg font-semibold text-ink">Cookware</h2>
+                  <ul className="space-y-1 text-read">
                     {tools.map((c) => (
                       <li key={c.name} className="flex items-center gap-2">
-                        <CookingPot className="h-4 w-4 shrink-0 text-sky-400" />
+                        <CookingPot className="h-4 w-4 shrink-0 text-accent" />
                         <span>
                           {c.name}
-                          {c.qty && <span className="text-slate-400"> · {amount(c.qty, c.unit, 1, sys).text}</span>}
+                          {c.qty && <span className="text-faint"> · {amount(c.qty, c.unit, 1, sys).text}</span>}
                         </span>
                       </li>
                     ))}
@@ -333,12 +333,12 @@ export default function RecipeView({
                 </>
               )}
               {extra.length > 0 && (
-                <details className="mt-6 text-sm">
-                  <summary className="cursor-pointer text-slate-400 hover:text-slate-200">More details</summary>
+                <details className="mt-6 text-read">
+                  <summary className="cursor-pointer text-faint hover:text-soft">More details</summary>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                     {extra.map(([key, v]) => (
                       <Fragment key={key}>
-                        <dt className="text-slate-500 capitalize">{key}</dt>
+                        <dt className="text-faint capitalize">{key}</dt>
                         <dd className="min-w-0 break-words">{metaText(v)}</dd>
                       </Fragment>
                     ))}
@@ -348,15 +348,15 @@ export default function RecipeView({
             </aside>
 
             <section className="min-w-0">
-              <h2 className="mb-2 text-lg font-semibold text-slate-100">Steps</h2>
+              <h2 className="mb-2 text-lg font-semibold text-ink">Steps</h2>
               {recipe.sections.map((sec, si) => (
                 <div key={si} className={si ? 'mt-6' : ''}>
-                  {sec.name && <h3 className="mb-2 font-semibold text-amber-200">{sec.name}</h3>}
+                  {sec.name && <h3 className="mb-2 font-semibold text-warn">{sec.name}</h3>}
                   <ol className="space-y-3">
                     {sec.items.map((it, ii) => {
                       if (it.type === 'note')
                         return (
-                          <li key={ii} className="border-l-2 border-slate-600 pl-3 text-sm text-slate-400 italic">
+                          <li key={ii} className="border-l-2 border-edge pl-3 text-read text-faint italic">
                             {it.text}
                           </li>
                         )
@@ -369,15 +369,15 @@ export default function RecipeView({
                             aria-label={done.has(n) ? `Step ${n + 1}: done` : `Mark step ${n + 1} done`}
                             aria-pressed={done.has(n)}
                             className={cx(
-                              'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                              done.has(n) ? 'bg-emerald-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700',
+                              'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-read font-semibold',
+                              done.has(n) ? 'bg-good-main text-white' : 'bg-lift text-soft hover:bg-edge',
                             )}
                           >
                             {n + 1}
                           </button>
                           <div className="min-w-0 flex-1 leading-relaxed">
                             <StepText tokens={it.tokens} ctx={ctx} />
-                            {photo && <img key={photo} src={photo} alt="" className="mt-2 max-h-56 rounded-lg" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+                            {photo && <img key={photo} src={photo} alt="" className="mt-2 max-h-56 rounded-control" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                           </div>
                         </li>
                       )
@@ -439,18 +439,18 @@ function BakersBox({ b, k, onFlour }: { b: Bakers; k: number; onFlour: (g: numbe
     setDraft(null)
   }
   return (
-    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-sm print:hidden">
+    <div className="mb-3 rounded-control border border-lift bg-raised/60 p-2.5 text-read print:hidden">
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <span>
-          Flour <b className="text-slate-100">100%</b>
+          Flour <b className="text-ink">100%</b>
         </span>
         {b.hydration !== null && (
           <span title="The liquids’ weight as a share of the flour’s">
-            Hydration <b className="text-slate-100">{pctFormat(b.hydration * 100)}</b>
+            Hydration <b className="text-ink">{pctFormat(b.hydration * 100)}</b>
           </span>
         )}
       </div>
-      <label className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+      <label className="mt-2 flex items-center gap-2 text-side text-faint">
         Scale to
         <input
           inputMode="decimal"
@@ -459,7 +459,7 @@ function BakersBox({ b, k, onFlour }: { b: Bakers; k: number; onFlour: (g: numbe
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
           aria-label="Grams of flour"
-          className="h-7 w-20 rounded border border-slate-700 bg-slate-950 px-2 text-right text-sm text-slate-100 tabular-nums outline-none focus:border-sky-500"
+          className="h-7 w-20 rounded-mark border border-edge bg-ground px-2 text-right text-read text-ink tabular-nums outline-none focus:border-accent"
         />
         g of flour
       </label>
@@ -500,18 +500,18 @@ function numberSteps(r: Recipe): NumberedStep[] {
 function Stepper(props: { label: string; icon?: React.ReactNode; value: string; onMinus: () => void; onPlus: () => void; minusDisabled?: boolean; reset?: () => void }) {
   return (
     <div className="flex items-center gap-1" role="group" aria-label={props.label}>
-      <button aria-label="Fewer" disabled={props.minusDisabled} onClick={props.onMinus} className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 hover:bg-slate-800 disabled:opacity-40">
+      <button aria-label="Fewer" disabled={props.minusDisabled} onClick={props.onMinus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift disabled:opacity-40">
         <Minus className="h-4 w-4" />
       </button>
-      <span className="flex min-w-24 items-center justify-center gap-1.5 px-1 text-sm whitespace-nowrap" aria-live="polite">
+      <span className="flex min-w-24 items-center justify-center gap-1.5 px-1 text-read whitespace-nowrap" aria-live="polite">
         {props.icon}
         {props.value}
       </span>
-      <button aria-label="More" onClick={props.onPlus} className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 hover:bg-slate-800">
+      <button aria-label="More" onClick={props.onPlus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift">
         <Plus className="h-4 w-4" />
       </button>
       {props.reset && (
-        <button onClick={props.reset} className="ml-1 text-xs text-sky-400 hover:underline">
+        <button onClick={props.reset} className="ml-1 text-side text-accent hover:underline">
           Reset
         </button>
       )}
@@ -526,7 +526,7 @@ function ToolButton({ label, title, icon, onClick, disabled }: { label: string; 
       title={title}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+      className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40"
     >
       {icon}
       <span className="max-sm:hidden">{label}</span>
@@ -554,24 +554,24 @@ export function IngredientRow({
   const [adding, setAdding] = useState(false)
   return (
     <li className="group/row flex items-baseline gap-1">
-      <label className={cx('flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 rounded px-1 py-0.5 hover:bg-slate-900', have && 'text-slate-500 line-through')}>
-        {pct !== undefined && <span className="order-last ml-auto pl-2 text-xs text-sky-300 tabular-nums">{pct}</span>}
-        <input type="checkbox" checked={have} onChange={onToggle} className="translate-y-0.5 accent-emerald-500" />
+      <label className={cx('flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 rounded-mark px-1 py-0.5 hover:bg-raised', have && 'text-faint line-through')}>
+        {pct !== undefined && <span className="order-last ml-auto pl-2 text-side text-accent tabular-nums">{pct}</span>}
+        <input type="checkbox" checked={have} onChange={onToggle} className="translate-y-0.5 accent-good" />
         <span className="min-w-0">
           {e.amount && (
-            <span className={cx('font-medium', !have && 'text-amber-200')} title={e.amount.converted ? `As written: ${e.amount.original}` : undefined}>
+            <span className={cx('font-medium', !have && 'text-warn')} title={e.amount.converted ? `As written: ${e.amount.original}` : undefined}>
               {e.amount.text}{' '}
             </span>
           )}
           {e.name}
-          {e.optional && <span className="text-slate-500"> (optional)</span>}
-          {e.notes.length > 0 && <span className="text-slate-500">, {e.notes.join(', ')}</span>}
+          {e.optional && <span className="text-faint"> (optional)</span>}
+          {e.notes.length > 0 && <span className="text-faint">, {e.notes.join(', ')}</span>}
           {pantry && (
-            <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-emerald-950/70 px-1.5 text-xs text-emerald-300 no-underline" title={pantry.section ? `In the pantry file, under ${pantry.section}` : undefined}>
+            <span className="ml-1.5 inline-flex items-center gap-1 rounded-mark bg-good-wash px-1.5 text-side text-good no-underline" title={pantry.section ? `In the pantry file, under ${pantry.section}` : undefined}>
               <Package className="h-3 w-3" /> in the pantry
             </span>
           )}
-          {e.from && e.from.length > 0 && <span className="block text-xs text-slate-500">{e.from.join(' · ')}</span>}
+          {e.from && e.from.length > 0 && <span className="block text-side text-faint">{e.from.join(' · ')}</span>}
         </span>
       </label>
       {onPantry && (
@@ -583,7 +583,7 @@ export function IngredientRow({
             setAdding(true)
             onPantry().finally(() => setAdding(false))
           }}
-          className="shrink-0 rounded p-1 text-slate-500 opacity-60 hover:bg-slate-800 hover:text-emerald-300 hover:opacity-100 focus:opacity-100 disabled:opacity-30 print:hidden sm:opacity-0 sm:group-hover/row:opacity-100"
+          className="shrink-0 rounded-mark p-1 text-faint opacity-60 hover:bg-lift hover:text-good hover:opacity-100 focus:opacity-100 disabled:opacity-30 print:hidden sm:opacity-0 sm:group-hover/row:opacity-100"
         >
           <PackagePlus className="h-4 w-4" />
         </button>
@@ -606,10 +606,10 @@ function StepText({ tokens, ctx, big }: { tokens: Token[]; ctx: StepCtx; big?: b
         if (t.t === 'ing') {
           const a = t.qty ? amount(t.qty, t.unit, ctx.k, ctx.sys, t.fixed) : null
           return (
-            <span key={i} className="font-medium text-amber-200">
+            <span key={i} className="font-medium text-warn">
               {t.name}
               {a && (
-                <span className="ml-1 rounded bg-amber-950/70 px-1 text-[0.85em] font-normal text-amber-100" title={a.converted ? `As written: ${a.original}` : undefined}>
+                <span className="ml-1 rounded-mark bg-warn-wash px-1 text-[0.85em] font-normal text-warn" title={a.converted ? `As written: ${a.original}` : undefined}>
                   {a.text}
                 </span>
               )}
@@ -618,9 +618,9 @@ function StepText({ tokens, ctx, big }: { tokens: Token[]; ctx: StepCtx; big?: b
         }
         if (t.t === 'cw')
           return (
-            <span key={i} className="font-medium text-sky-300">
+            <span key={i} className="font-medium text-accent">
               {t.name}
-              {t.qty && <span className="text-sky-200/80"> ({amount(t.qty, t.unit, 1, ctx.sys).text})</span>}
+              {t.qty && <span className="text-accent"> ({amount(t.qty, t.unit, 1, ctx.sys).text})</span>}
             </span>
           )
         const secs = timerSeconds(t.qty, t.unit)
@@ -630,7 +630,7 @@ function StepText({ tokens, ctx, big }: { tokens: Token[]; ctx: StepCtx; big?: b
             key={i}
             onClick={() => ctx.onTimer(t.name || label, secs)}
             title="Start a timer"
-            className="inline-flex items-center gap-1 rounded-md bg-violet-950 px-1.5 align-baseline font-medium text-violet-200 hover:bg-violet-900"
+            className="inline-flex items-center gap-1 rounded-mark bg-violet-950 px-1.5 align-baseline font-medium text-violet-200 hover:bg-violet-900"
           >
             <Timer className="h-[0.9em] w-[0.9em]" />
             {t.name ? `${t.name}, ${label}` : label}
@@ -691,21 +691,21 @@ function KitchenMode({
 
   const used = step.item.tokens.filter((t): t is Extract<Token, { t: 'ing' }> => t.t === 'ing')
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={`Cooking ${title}`} className="enter-fade outline-none fixed inset-0 z-[60] flex flex-col bg-slate-950 text-slate-100">
-      <header className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <button aria-label="Leave cooking mode" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-800">
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={`Cooking ${title}`} className="enter-fade outline-none fixed inset-0 z-[60] flex flex-col bg-ground text-ink">
+      <header className="flex items-center gap-2 border-b border-lift px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <button aria-label="Leave cooking mode" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-lift">
           <X className="h-5 w-5" />
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{title}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-side text-faint">
             Step {at + 1} of {steps.length}
             {step.section ? ` · ${step.section}` : ''}
           </p>
         </div>
       </header>
-      <div className="h-1 bg-slate-800">
-        <div className="h-full bg-sky-500 transition-all" style={{ width: `${((at + 1) / steps.length) * 100}%` }} />
+      <div className="h-1 bg-lift">
+        <div className="h-full bg-accent transition-all" style={{ width: `${((at + 1) / steps.length) * 100}%` }} />
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-5 py-8">
         <div className="mx-auto max-w-3xl">
@@ -713,8 +713,8 @@ function KitchenMode({
           {used.length > 0 && (
             <ul className="mt-8 flex flex-wrap gap-2 text-base">
               {used.map((t, i) => (
-                <li key={i} className="rounded-lg bg-slate-900 px-3 py-1.5">
-                  {t.qty && <span className="font-medium text-amber-200">{amount(t.qty, t.unit, ctx.k, ctx.sys, t.fixed).text} </span>}
+                <li key={i} className="rounded-control bg-raised px-3 py-1.5">
+                  {t.qty && <span className="font-medium text-warn">{amount(t.qty, t.unit, ctx.k, ctx.sys, t.fixed).text} </span>}
                   {t.name}
                 </li>
               ))}
@@ -725,16 +725,16 @@ function KitchenMode({
           </div>
         </div>
       </div>
-      <footer className="grid grid-cols-2 gap-3 border-t border-slate-800 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <button disabled={at === 0} onClick={() => setAt(at - 1)} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-slate-800 text-lg disabled:opacity-40">
+      <footer className="grid grid-cols-2 gap-3 border-t border-lift p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <button disabled={at === 0} onClick={() => setAt(at - 1)} className="flex h-14 items-center justify-center gap-2 rounded-card bg-lift text-lg disabled:opacity-40">
           <ChevronLeft className="h-6 w-6" /> Back
         </button>
         {at < steps.length - 1 ? (
-          <button onClick={() => setAt(at + 1)} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-sky-600 text-lg text-white">
+          <button onClick={() => setAt(at + 1)} className="flex h-14 items-center justify-center gap-2 rounded-card bg-main text-lg text-white">
             Next <ChevronRight className="h-6 w-6" />
           </button>
         ) : (
-          <button onClick={onClose} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-lg text-white">
+          <button onClick={onClose} className="flex h-14 items-center justify-center gap-2 rounded-card bg-good-main text-lg text-white">
             Done
           </button>
         )}
@@ -828,7 +828,7 @@ function StepPlain({ tokens, ctx }: { tokens: Token[]; ctx: StepCtx }) {
 export function CookSource({ text, wrap = true }: { text: string; wrap?: boolean }) {
   const lines = useMemo(() => highlightLines(text), [text])
   return (
-    <pre className={cx('min-h-0 flex-1 overflow-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200 sm:text-sm', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')}>
+    <pre className={cx('min-h-0 flex-1 overflow-auto bg-ground p-4 font-mono text-side leading-relaxed text-soft sm:text-read', wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')}>
       {lines.map((parts, i) => (
         <Fragment key={i}>
           {parts.map(([cls, s], j) => (cls ? <span key={j} className={cls}>{s}</span> : <Fragment key={j}>{s}</Fragment>))}
@@ -841,14 +841,14 @@ export function CookSource({ text, wrap = true }: { text: string; wrap?: boolean
 
 type Part = [string, string]
 const C = {
-  meta: 'text-slate-500',
-  key: 'text-sky-300',
-  value: 'text-emerald-300',
-  comment: 'text-slate-500 italic',
-  section: 'text-amber-200 font-semibold',
-  note: 'text-slate-400 italic',
-  ing: 'text-amber-300',
-  cw: 'text-sky-300',
+  meta: 'text-faint',
+  key: 'text-accent',
+  value: 'text-good',
+  comment: 'text-faint italic',
+  section: 'text-warn font-semibold',
+  note: 'text-faint italic',
+  ing: 'text-warn',
+  cw: 'text-accent',
   tm: 'text-violet-300',
 }
 

@@ -59,15 +59,15 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
           <>
             <CoverArt src={t.cover} visual={visual} className="w-[min(80vw,52dvh)]" />
             <p className="mt-6 line-clamp-2 max-w-4xl text-center text-2xl font-semibold sm:text-4xl">{t.title}</p>
-            <p className="mt-2 max-w-4xl truncate text-center text-slate-300 sm:text-xl">{[t.artist, t.album].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 max-w-4xl truncate text-center text-soft sm:text-xl">{[t.artist, t.album].filter(Boolean).join(' · ')}</p>
           </>
         )}
       </div>
       <div className={cx('relative mx-auto w-full max-w-2xl space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-500 focus-within:opacity-100', hide && 'pointer-events-none opacity-0')}>
         {singing && (
-          <p className="truncate text-center text-sm">
+          <p className="truncate text-center text-read">
             <span className="font-medium">{t.title}</span>
-            {t.artist && <span className="text-slate-300"> · {t.artist}</span>}
+            {t.artist && <span className="text-soft"> · {t.artist}</span>}
           </p>
         )}
         <SeekBar />
@@ -76,7 +76,7 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
           <VolumeControl />
           {s.source.actions?.(t)}
           {words.any && (
-            <IconButton label="Lyrics" aria-pressed={lyrics} className={lyrics ? 'text-sky-400' : undefined} onClick={onLyrics}>
+            <IconButton label="Lyrics" aria-pressed={lyrics} className={lyrics ? 'text-accent' : undefined} onClick={onLyrics}>
               <MicVocal className="h-5 w-5" />
             </IconButton>
           )}

@@ -53,7 +53,7 @@ export function CopyButton({ text, label = 'Copy link' }: { text: string; label?
         }
       }}
     >
-      {done ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />} {done ? 'Copied' : label}
+      {done ? <Check className="h-4 w-4 text-good" /> : <Copy className="h-4 w-4" />} {done ? 'Copied' : label}
     </Button>
   )
 }
@@ -103,18 +103,18 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
         <PeopleSection disk={disk} path={path} />
         {created ? (
           <div className="tall space-y-3">
-            <p className="text-sm text-slate-300">
+            <p className="text-read text-soft">
               Anyone with this link can{' '}
               {isDir ? 'browse and download this folder' : created.canEdit ? 'view, download and edit this file, live with everyone else who has it open' : 'view and download this file'}
               {created.hasPassword ? ' after entering the password' : ''}. {expiryText(created.expiresAt)}.
             </p>
             {privateOnly(created) && (
-              <p className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
+              <p className="rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">
                 This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To share with anyone, ask an
                 admin to set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
               </p>
             )}
-            <Input readOnly value={shareUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" className="font-mono text-sm" />
+            <Input readOnly value={shareUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" className="font-mono text-read" />
             <div className="flex justify-end gap-2">
               <CopyButton text={shareUrl(created)} />
               <Button variant="primary" onClick={onClose}>
@@ -123,16 +123,16 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
             </div>
           </div>
         ) : limits && !limits.shareLinks ? (
-          <p className="text-sm text-slate-400">Share links are turned off for you. Ask an admin if you need one.</p>
+          <p className="text-read text-faint">Share links are turned off for you. Ask an admin if you need one.</p>
         ) : (
           <form onSubmit={create} className="tall space-y-4">
-            <h3 className="text-sm font-medium text-slate-300">By link</h3>
-            <p className="text-sm text-slate-400">
+            <h3 className="text-read font-medium text-soft">By link</h3>
+            <p className="text-read text-faint">
               Make a link for people without a Browsy account. They need to reach Browsy, so the link only works for people outside your network if
               Browsy is published on the internet (a Cloudflare Tunnel, Tailscale Funnel or a reverse proxy).
             </p>
             <fieldset>
-              <legend className="mb-1.5 text-sm text-slate-300">Link works for</legend>
+              <legend className="mb-1.5 text-read text-soft">Link works for</legend>
               <div className="flex flex-wrap gap-2">
                 {expiry.map(([d, label]) => (
                   <button
@@ -140,27 +140,27 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
                     type="button"
                     aria-pressed={days === d}
                     onClick={() => setDays(d)}
-                    className={cx('rounded-full border px-3 py-1.5 text-sm', days === d ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+                    className={cx('rounded-full border px-3 py-1.5 text-read', days === d ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
                   >
                     {label}
                   </button>
                 ))}
               </div>
             </fieldset>
-            {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
+            {maxDays > 0 && <p className="-mt-2 text-side text-faint">Your links can last at most {maxDays} days.</p>}
             {editable && (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2 text-read">
                 <input type="checkbox" className="mt-1" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} />
                 <span>
                   Let them edit it
-                  <span className="block text-xs text-slate-500">They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.</span>
+                  <span className="block text-side text-faint">They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.</span>
                 </span>
               </label>
             )}
             {needPassword ? (
-              <p className="text-xs text-slate-500">Your links need a password.</p>
+              <p className="text-side text-faint">Your links need a password.</p>
             ) : (
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-read">
                 <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
               </label>
             )}
@@ -185,19 +185,19 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
           <Spinner className="mt-4" />
         ) : (
           live.length > 0 && (
-            <section className="mt-5 border-t border-slate-800 pt-4">
-              <h3 className="mb-2 text-sm font-medium text-slate-300">Existing links</h3>
+            <section className="mt-5 border-t border-lift pt-4">
+              <h3 className="mb-2 text-read font-medium text-soft">Existing links</h3>
               <ul className="space-y-2">
                 {live.map((s) => {
                   const st = shareStatus(s)
                   return (
-                    <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className={cx('min-w-0 flex-1', st.tone === 'off' && 'text-slate-500')}>
+                    <li key={s.id} className="flex flex-wrap items-center gap-2 text-read">
+                      <span className={cx('min-w-0 flex-1', st.tone === 'off' && 'text-faint')}>
                         {s.hasPassword && <Lock className="mr-1 inline h-3.5 w-3.5" aria-label="Password" />}
                         {s.canEdit && <Pencil className="mr-1 inline h-3.5 w-3.5" aria-label="Can edit" />}
                         {s.notify && <Mail className="mr-1 inline h-3.5 w-3.5" aria-label="Emails you" />}
                         {s.revoked ? 'Turned off' : expiryText(s.expiresAt, s.expired)}
-                        <span className="block text-xs text-slate-500">{shareUseText(s)}</span>
+                        <span className="block text-side text-faint">{shareUseText(s)}</span>
                       </span>
                       {st.tone === 'ok' && <CopyButton text={shareUrl(s)} label="Copy" />}
                       {s.canEdit && (
@@ -282,15 +282,15 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
   }
   const canWrite = info.data.maxAccess === 'write'
   return (
-    <section className="mb-5 border-b border-slate-800 pb-5">
-      <h3 className="mb-1 text-sm font-medium text-slate-300">With people</h3>
-      <p className="mb-3 text-sm text-slate-400">They find it at their top level, in Browsy and in the Nextcloud apps.</p>
+    <section className="mb-5 border-b border-lift pb-5">
+      <h3 className="mb-1 text-read font-medium text-soft">With people</h3>
+      <p className="mb-3 text-read text-faint">They find it at their top level, in Browsy and in the Nextcloud apps.</p>
       {shares.length > 0 && (
         <ul className="mb-3 space-y-2">
           {shares.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-sm">
+            <li key={s.id} className="flex items-center gap-2 text-read">
               {s.groupId ? (
-                <Users className="h-4 w-4 text-slate-400" aria-label="Group" />
+                <Users className="h-4 w-4 text-faint" aria-label="Group" />
               ) : (
                 <Avatar id={s.userId ?? 0} name={s.username ?? '?'} version={people.data?.users.find((p) => p.id === s.userId)?.avatar} size={22} />
               )}
@@ -300,7 +300,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
                 value={s.access}
                 disabled={busy || off}
                 onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm"
+                className="rounded-control border border-edge bg-raised px-2 py-1 text-read"
               >
                 <option value="read">{ACCESS_LABEL.read}</option>
                 {(canWrite || s.access === 'write') && <option value="write">{ACCESS_LABEL.write}</option>}
@@ -309,7 +309,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
                 type="button"
                 aria-label={`Stop sharing with ${s.username || s.group}`}
                 title="Stop sharing"
-                className="rounded p-1.5 text-slate-400 hover:bg-slate-800"
+                className="rounded-mark p-1.5 text-faint hover:bg-lift"
                 onClick={async () => {
                   await api.deletePeopleShare(s.id).catch((err) => toast(errorText(err), 'error'))
                   refresh()
@@ -321,14 +321,14 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
           ))}
         </ul>
       )}
-      {off && <p className="text-sm text-amber-300">{info.data.reason}. You can still stop these shares.</p>}
+      {off && <p className="text-read text-warn">{info.data.reason}. You can still stop these shares.</p>}
       {!off && (
         <form onSubmit={add} className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Person or group"
             value={who}
             onChange={(e) => setWho(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-sm"
+            className="min-w-0 flex-1 rounded-control border border-edge bg-raised px-2 py-2 text-read"
           >
             <option value="">Choose a person or group…</option>
             {(people.data?.users ?? []).some((p) => !taken.has(`u${p.id}`)) && (
@@ -350,7 +350,7 @@ function PeopleSection({ disk, path }: { disk: string; path: string }) {
               </optgroup>
             )}
           </select>
-          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-sm">
+          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="rounded-control border border-edge bg-raised px-2 py-2 text-read">
             <option value="read">{ACCESS_LABEL.read}</option>
             {canWrite && <option value="write">{ACCESS_LABEL.write}</option>}
           </select>

@@ -7,7 +7,7 @@ export default function Artwork({ src, className, lazy }: { src?: string; classN
   const [bad, setBad] = useState(false)
   useEffect(() => setBad(false), [src])
   return (
-    <span className={cx('flex items-center justify-center overflow-hidden bg-slate-800 text-slate-500', className)}>
+    <span className={cx('flex items-center justify-center overflow-hidden bg-lift text-faint', className)}>
       {src && !bad ? <img key={src} src={src} alt="" loading={lazy ? 'lazy' : undefined} decoding="async" className="h-full w-full object-cover" onError={() => setBad(true)} /> : <Music className="h-2/5 w-2/5" />}
     </span>
   )

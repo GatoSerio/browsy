@@ -439,6 +439,6 @@ Know these before you install it.
 - **No face or object recognition** in photos.
 - **No comments on files.**
 - **No cloud or remote storage connectors** (S3, Google Drive, FTP): mount them into the container yourself.
-- **English only,** with six colour themes (one light) but no branding options.
+- **English only,** with six colour themes (one light) and letters made to be easy to tell apart, but no branding options.
 - **No plugins to install.** Optional parts ([modules](modules.md)) come with Browsy and are turned on in the compose file.
 - **Not for many servers:** one container, one SQLite database.

@@ -33,7 +33,7 @@ const TOTAL_LIMITS: [number, string][] = [
 function Pills<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm text-slate-300">{label}</legend>
+      <legend className="mb-1.5 text-read text-soft">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(([v, l]) => (
           <button
@@ -41,7 +41,7 @@ function Pills<T extends string | number>({ label, value, options, onChange }: {
             type="button"
             aria-pressed={value === v}
             onClick={() => onChange(v)}
-            className={cx('rounded-full border px-3 py-1.5 text-sm', value === v ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+            className={cx('rounded-full border px-3 py-1.5 text-read', value === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
           >
             {l}
           </button>
@@ -104,17 +104,17 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
     <Modal title={`Request files into “${name}”`} onClose={onClose}>
       {created ? (
         <div className="space-y-3">
-          <p className="text-sm text-slate-300">
+          <p className="text-read text-soft">
             Anyone with this link can upload files into this folder{created.hasPassword ? ' after entering the password' : ''}. They can’t see what is in it,
             and nothing is ever replaced: a name already used gets a number. {expiryText(created.expiresAt)}.
           </p>
           {privateOnly(created) && (
-            <p className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
+            <p className="rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">
               This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To ask anyone, ask an admin to
               set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
             </p>
           )}
-          <Input readOnly value={requestUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Upload link" className="font-mono text-sm" />
+          <Input readOnly value={requestUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Upload link" className="font-mono text-read" />
           <div className="flex justify-end gap-2">
             <CopyButton text={requestUrl(created)} />
             <Button variant="primary" onClick={onClose}>
@@ -123,10 +123,10 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
           </div>
         </div>
       ) : limits && !limits.shareLinks ? (
-        <p className="text-sm text-slate-400">Links are turned off for you. Ask an admin if you need one.</p>
+        <p className="text-read text-faint">Links are turned off for you. Ask an admin if you need one.</p>
       ) : (
         <form onSubmit={create} className="space-y-4">
-          <p className="text-sm text-slate-400">
+          <p className="text-read text-faint">
             Make a link for people without a Browsy account to send you files. They only see the title and can’t see or change what is already here. Files
             count toward your space.
           </p>
@@ -136,14 +136,14 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
                 <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={name} maxLength={100} />
               </Field>
               <Pills label="Link works for" value={days} options={expiry} onChange={setDays} />
-              {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
+              {maxDays > 0 && <p className="-mt-2 text-side text-faint">Your links can last at most {maxDays} days.</p>}
               <Pills label="Largest file" value={maxFile} options={FILE_LIMITS} onChange={setMaxFile} />
               <Pills label="All files together" value={maxBytes} options={TOTAL_LIMITS} onChange={setMaxBytes} />
             </div>
             <div className="space-y-4">
               <fieldset>
-                <legend className="mb-1.5 text-sm text-slate-300">When they give their name</legend>
-                <div className="space-y-1.5 text-sm">
+                <legend className="mb-1.5 text-read text-soft">When they give their name</legend>
+                <div className="space-y-1.5 text-read">
                   <label className="flex items-center gap-2">
                     <input type="radio" name="nameMode" checked={nameMode === 'folder'} onChange={() => setNameMode('folder')} /> Put their files in a folder with their name
                   </label>
@@ -153,9 +153,9 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
                 </div>
               </fieldset>
               {needPassword ? (
-                <p className="text-xs text-slate-500">Your links need a password.</p>
+                <p className="text-side text-faint">Your links need a password.</p>
               ) : (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-read">
                   <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
                 </label>
               )}
@@ -182,8 +182,8 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
         <Spinner className="mt-4" />
       ) : (
         others.length > 0 && (
-          <div className="mt-5 border-t border-slate-800 pt-4">
-            <h3 className="mb-2 text-sm font-medium text-slate-300">Upload links to this folder</h3>
+          <div className="mt-5 border-t border-lift pt-4">
+            <h3 className="mb-2 text-read font-medium text-soft">Upload links to this folder</h3>
             <ul className="space-y-3">
               {others.map((r) => (
                 <li key={r.id}>
@@ -202,19 +202,19 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
 export function RequestSummary({ r }: { r: UploadRequest }) {
   const on = requestOn(r)
   return (
-    <div className="min-w-0 text-sm">
-      <p className={cx('truncate', !on && 'text-slate-500')}>
+    <div className="min-w-0 text-read">
+      <p className={cx('truncate', !on && 'text-faint')}>
         {r.hasPassword && <Lock className="mr-1 inline h-3.5 w-3.5" aria-label="Password" />}
         {r.notify && <Mail className="mr-1 inline h-3.5 w-3.5" aria-label="Emails you" />}
         {r.label || r.name}
-        {r.revoked && <span className="ml-1 text-amber-300">· Turned off</span>}
+        {r.revoked && <span className="ml-1 text-warn">· Turned off</span>}
       </p>
-      <p className={cx('text-xs', r.expired ? 'text-amber-300' : 'text-slate-500')}>
+      <p className={cx('text-side', r.expired ? 'text-warn' : 'text-faint')}>
         {expiryText(r.expiresAt, r.expired)}
         {r.maxFile > 0 && ` · files up to ${formatBytes(r.maxFile)}`}
         {r.maxBytes > 0 && ` · ${formatBytes(r.maxBytes)} in all`}
       </p>
-      <p className="text-xs text-slate-500">{requestUseText(r)}</p>
+      <p className="text-side text-faint">{requestUseText(r)}</p>
     </div>
   )
 }
@@ -253,7 +253,7 @@ export function RequestActions({ r, compact, onDelete }: { r: UploadRequest; com
         )}
         {onDelete && (
           <IconButton label="Delete upload link" onClick={onDelete}>
-            <Trash2 className="h-4 w-4 text-red-400" />
+            <Trash2 className="h-4 w-4 text-bad" />
           </IconButton>
         )}
       </div>
@@ -275,14 +275,14 @@ function OpenUploads({ r }: { r: UploadRequest }) {
   if (list.isLoading) return <Spinner className="mt-2" />
   const items = list.data ?? []
   return (
-    <div className="mt-2 rounded-lg border border-slate-800 p-2 text-sm">
-      <p className="mb-1 text-xs text-slate-500">Unfinished uploads. Cancel the ones nobody is sending any more.</p>
-      <ul className="divide-y divide-slate-800">
+    <div className="mt-2 rounded-control border border-lift p-2 text-read">
+      <p className="mb-1 text-side text-faint">Unfinished uploads. Cancel the ones nobody is sending any more.</p>
+      <ul className="divide-y divide-lift">
         {items.map((u) => (
           <li key={u.id} className="flex items-center gap-2 py-1">
             <div className="min-w-0 flex-1">
               <p className="truncate">{u.name}</p>
-              <p className="text-xs text-slate-500">
+              <p className="text-side text-faint">
                 {formatBytes(u.received)} of {formatBytes(u.size)} · last sent {formatDate(u.activeAt)}
               </p>
             </div>

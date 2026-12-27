@@ -24,7 +24,7 @@ export default function MountControls({ disk }: { disk: string }) {
   const [confirm, setConfirm] = useState<Action | null>(null)
   const d = q.data?.disks?.find((x) => x.name === disk)
   if (!q.data?.available) return null
-  if (q.data.error) return <p className="mx-4 mt-3 rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">Mount helper: {q.data.error}</p>
+  if (q.data.error) return <p className="mx-4 mt-3 rounded-control border border-warn/40 bg-warn-wash p-3 text-read text-warn">Mount helper: {q.data.error}</p>
   if (!d) return null
 
   const canRW = d.modes.includes('rw') && !d.noRW
@@ -41,13 +41,13 @@ export default function MountControls({ disk }: { disk: string }) {
   }
 
   return (
-    <section className="mx-4 mt-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="mx-4 mt-3 rounded-card bg-raised p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Plug className={cx('h-5 w-5 shrink-0', d.mounted ? 'text-emerald-400' : 'text-slate-500')} aria-hidden />
+        <Plug className={cx('h-5 w-5 shrink-0', d.mounted ? 'text-good' : 'text-faint')} aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-slate-200">{stateText(d)}</p>
-          {d.fs && <p className="text-xs text-slate-500">{d.fs.toUpperCase()}{d.noRW && ` · ${d.noRW}`}</p>}
-          {d.problem && <p className="mt-1 text-xs text-amber-300">Automatic mount failed: {d.problem}</p>}
+          <p className="text-read text-soft">{stateText(d)}</p>
+          {d.fs && <p className="text-side text-faint">{d.fs.toUpperCase()}{d.noRW && ` · ${d.noRW}`}</p>}
+          {d.problem && <p className="mt-1 text-side text-warn">Automatic mount failed: {d.problem}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {actions.map((x) => (
@@ -91,7 +91,7 @@ function ConfirmMount({ disk, action, onClose }: { disk: MountDisk; action: Acti
   return (
     <Modal title={`${title}: ${disk.name}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-slate-300">
+        <p className="text-read text-soft">
           {action === 'unmount'
             ? 'The disk disappears from Browsy until it is mounted again. Uploads and copies to it must have finished.'
             : action === 'rw'
@@ -100,16 +100,16 @@ function ConfirmMount({ disk, action, onClose }: { disk: MountDisk; action: Acti
         </p>
         <Input type="password" autoFocus autoComplete="current-password" placeholder="Your password" aria-label="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && (
-          <div className="rounded-lg border border-red-800/60 bg-red-950/40 p-3 text-sm text-red-200" role="alert">
+          <div className="rounded-control border border-bad/40 bg-bad-wash p-3 text-read text-bad" role="alert">
             <p>{error.msg}</p>
             {error.users && (
               <>
-                <ul className="mt-2 list-disc space-y-0.5 pl-5 font-mono text-xs">
+                <ul className="mt-2 list-disc space-y-0.5 pl-5 font-mono text-side">
                   {error.users.map((u) => (
                     <li key={u}>{u}</li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs text-red-300">Close what’s using it (a copy, a sync, a terminal open in a folder on it) and try again.</p>
+                <p className="mt-2 text-side text-bad">Close what’s using it (a copy, a sync, a terminal open in a folder on it) and try again.</p>
               </>
             )}
           </div>
@@ -134,20 +134,20 @@ export function UnknownDisks() {
   const list = q.data?.unknown ?? []
   if (!q.data?.available || list.length === 0) return null
   return (
-    <section className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="text-sm font-medium text-slate-200">Plugged in, not set up</h2>
-      <p className="mt-1 text-xs text-slate-400">
+    <section className="mb-6 rounded-card bg-raised p-4">
+      <h2 className="text-read font-medium text-soft">Plugged in, not set up</h2>
+      <p className="mt-1 text-side text-faint">
         To manage one from Browsy, add its line to <code className="font-mono">/etc/browsy-mounter.conf</code> on the server and restart the helper (
         <code className="font-mono">sudo systemctl restart browsy-mounter</code>).
       </p>
-      <ul className="mt-3 divide-y divide-slate-800">
+      <ul className="mt-3 divide-y divide-lift">
         {list.map((u) => (
           <li key={u.uuid} className="flex flex-wrap items-center gap-2 py-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm">
-                {u.label || u.device} <span className="text-xs text-slate-500">· {u.fs.toUpperCase()} · {formatBytes(u.size)}{u.mountedAt && ` · now mounted at ${u.mountedAt}`}</span>
+              <p className="text-read">
+                {u.label || u.device} <span className="text-side text-faint">· {u.fs.toUpperCase()} · {formatBytes(u.size)}{u.mountedAt && ` · now mounted at ${u.mountedAt}`}</span>
               </p>
-              <code className="block truncate font-mono text-xs text-slate-400">{u.line}</code>
+              <code className="block truncate font-mono text-side text-faint">{u.line}</code>
             </div>
             <CopyButton text={u.line} label="Copy line" />
           </li>

@@ -24,15 +24,15 @@ export function DisksOverview({ user }: { user: User }) {
       <PageHeader title="Disk health & space" />
       <div className="mx-auto max-w-5xl p-4 xl:max-w-none xl:px-6">
         {disks.isLoading && <Spinner />}
-        {disks.isError && <p className="text-red-400">{errorText(disks.error)}</p>}
+        {disks.isError && <p className="text-bad">{errorText(disks.error)}</p>}
         {user.role === 'admin' && <UnknownDisks />}
         {groupDisks(disks.data ?? []).map(([title, list]) => (
           <section key={title} className="mb-6">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
+            <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {list.map((d) => (
                 <li key={d.name}>
-                  <Link to={`/disks/${encodeURIComponent(d.name)}`} className="block rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600">
+                  <Link to={`/disks/${encodeURIComponent(d.name)}`} className="block rounded-card bg-raised p-4 hover:border-faint">
                     <div className="flex items-center gap-3">
                       <DiskIcon disk={d} className="h-6 w-6" />
                       <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
@@ -41,11 +41,11 @@ export function DisksOverview({ user }: { user: User }) {
                       ) : d.health ? (
                         <HealthBadge status={d.health.status} asleep={d.health.asleep} />
                       ) : (
-                        <span className="text-xs text-slate-500">Not checked yet</span>
+                        <span className="text-side text-faint">Not checked yet</span>
                       )}
                     </div>
                     {!isFolder(d) && <CapacityBar disk={d} className="mt-3" />}
-                    <div className="mt-2 flex items-center gap-3 text-xs text-slate-400">
+                    <div className="mt-2 flex items-center gap-3 text-side text-faint">
                       <span className="flex-1">{spaceText(d)}</span>
                       {d.health?.tempC != null && (
                         <span className="inline-flex items-center gap-0.5">
@@ -55,7 +55,7 @@ export function DisksOverview({ user }: { user: User }) {
                       )}
                     </div>
                     {d.health && d.health.problems.length > 0 && (
-                      <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-300">
+                      <ul className="mt-2 list-disc space-y-0.5 pl-5 text-side text-soft">
                         {d.health.problems.slice(0, 3).map((p) => (
                           <li key={p}>{p}</li>
                         ))}
@@ -97,8 +97,8 @@ function ForgetFolder({ disk }: { disk: string }) {
   }
   return (
     <div className="mx-auto max-w-4xl px-4 pt-4 xl:max-w-none xl:px-6">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
-        <p className="min-w-0 flex-1 text-slate-400">Nothing is mounted here. If this folder is left over from an old mount, you can take it off the list.</p>
+      <div className="flex flex-wrap items-center gap-3 rounded-card bg-raised p-4 text-read">
+        <p className="min-w-0 flex-1 text-faint">Nothing is mounted here. If this folder is left over from an old mount, you can take it off the list.</p>
         <Button onClick={forget}>Remove from list</Button>
       </div>
     </div>
@@ -121,17 +121,17 @@ export function DiskDetail({ user }: { user: User }) {
     <div>
       <PageHeader title={disk}>
         {d?.mounted && (
-          <Link to={filesUrl(disk, '')} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-slate-800 px-3 text-sm hover:bg-slate-700">
+          <Link to={filesUrl(disk, '')} className="inline-flex min-h-10 items-center gap-2 rounded-control bg-lift px-3 text-read hover:bg-edge">
             <FolderOpen className="h-4 w-4" /> <span className="max-sm:hidden">Browse</span>
           </Link>
         )}
       </PageHeader>
-      <div className="flex gap-1 border-b border-slate-800 px-4">
-        <Link to="/disks" className="-ml-2 mr-1 flex min-w-10 items-center justify-center text-slate-400 hover:text-slate-50" aria-label="All disks">
+      <div className="flex gap-1 border-b border-lift px-4">
+        <Link to="/disks" className="-ml-2 mr-1 flex min-w-10 items-center justify-center text-faint hover:text-ink" aria-label="All disks">
           <ChevronLeft className="h-5 w-5" />
         </Link>
         {d && (
-          <span className="mr-2 flex items-center gap-1.5 text-xs text-slate-400" title={d.source}>
+          <span className="mr-2 flex items-center gap-1.5 text-side text-faint" title={d.source}>
             <DiskIcon disk={d} className="h-4 w-4" /> {TYPE_LABEL[diskType(d)]}
           </span>
         )}
@@ -139,7 +139,7 @@ export function DiskDetail({ user }: { user: User }) {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={cx('border-b-2 px-3 py-2 text-sm', tab === t ? 'border-sky-500 text-slate-50' : 'border-transparent text-slate-400')}
+            className={cx('border-b-2 px-3 py-2 text-read', tab === t ? 'border-accent text-ink' : 'border-transparent text-faint')}
           >
             {t === 'health' ? 'Health' : 'Space'}
           </button>
@@ -203,7 +203,7 @@ function HealthTab({ disk, info, user }: { disk: string; info?: Disk; user: User
   const forecast = useMemo(() => fullIn(q.data?.usage ?? []), [q.data])
 
   if (q.isLoading) return <Spinner className="m-8" />
-  if (q.isError) return <p className="p-4 text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="p-4 text-bad">{errorText(q.error)}</p>
   const r = q.data?.report
   const dayFmt = (x: number) => new Date(x).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
   const timeFmt = (x: number) => new Date(x).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -211,9 +211,9 @@ function HealthTab({ disk, info, user }: { disk: string; info?: Disk; user: User
   return (
     <div className={cx('mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6', q.isPlaceholderData && 'opacity-60')}>
       {info && !isDrive(info) ? (
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-400">
+        <section className="rounded-card bg-raised p-4 text-read text-faint">
           This is a network share: its health is up to the machine that serves it. Browsy watches whether it is connected and how full it gets.
-          {info.source && <p className="mt-2 text-xs text-slate-500">Share: {info.source}</p>}
+          {info.source && <p className="mt-2 text-side text-faint">Share: {info.source}</p>}
         </section>
       ) : (
         <StatusCard report={r} interval={q.data?.interval ?? 60}>
@@ -240,12 +240,12 @@ function HealthTab({ disk, info, user }: { disk: string; info?: Disk; user: User
       {r && (r.passed !== undefined || r.attrs?.length || r.nvme) && <Facts r={r} isAdmin={isAdmin} />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-400">History</span>
+        <span className="text-read text-faint">History</span>
         {RANGES.map(([v, l]) => (
           <button
             key={v}
             onClick={() => setDays(v)}
-            className={cx('rounded-full border px-3 py-1 text-sm', days === v ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+            className={cx('rounded-full border px-3 py-1 text-read', days === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
           >
             {l}
           </button>
@@ -274,24 +274,24 @@ function HealthTab({ disk, info, user }: { disk: string; info?: Disk; user: User
 
 function StatusCard({ report: r, interval, children }: { report: HealthReport | null | undefined; interval: number; children?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="rounded-card bg-raised p-4">
       <div className="flex flex-wrap items-center gap-3">
-        {r ? <HealthBadge status={r.status} asleep={r.asleep} className="text-base" /> : <span className="text-slate-400">Not checked yet</span>}
-        <span className="flex-1 text-xs text-slate-500">
+        {r ? <HealthBadge status={r.status} asleep={r.asleep} className="text-base" /> : <span className="text-faint">Not checked yet</span>}
+        <span className="flex-1 text-side text-faint">
           {r && `Checked ${formatDate(r.checkedAt)}`}
           {r?.dataFrom && ` · SMART data from ${formatDate(r.dataFrom)}`}
           {interval > 0 ? ` · every ${interval >= 60 ? `${interval / 60} h` : `${interval} min`}` : ' · automatic checks are off'}
         </span>
       </div>
       {r && r.problems.length > 0 && (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-200">
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-read text-soft">
           {r.problems.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
       )}
-      {r?.status === 'ok' && <p className="mt-2 text-sm text-slate-400">No warning signs in the SMART data.</p>}
-      {r?.note && <p className="mt-2 text-sm text-slate-400">{r.note}</p>}
+      {r?.status === 'ok' && <p className="mt-2 text-read text-faint">No warning signs in the SMART data.</p>}
+      {r?.note && <p className="mt-2 text-read text-faint">{r.note}</p>}
       {children && <div className="mt-3">{children}</div>}
     </section>
   )
@@ -318,11 +318,11 @@ function Facts({ r, isAdmin }: { r: HealthReport; isAdmin: boolean }) {
   if (isAdmin && r.firmware) facts.push(['Firmware', r.firmware])
   if (isAdmin && r.device) facts.push(['Device', r.device])
   return (
-    <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+    <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-raised sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       {facts.map(([k, v]) => (
-        <div key={k} className="-mt-px -ml-px border-t border-l border-slate-800 p-3">
-          <dt className="text-xs text-slate-400">{k}</dt>
-          <dd className="mt-0.5 truncate text-sm font-semibold text-slate-100" title={v}>
+        <div key={k} className="-mt-px -ml-px border-t border-l border-lift p-3">
+          <dt className="text-side text-faint">{k}</dt>
+          <dd className="mt-0.5 truncate text-read font-semibold text-ink" title={v}>
             {v}
           </dd>
         </div>
@@ -337,8 +337,8 @@ function AttrTable({ report }: { report: HealthReport }) {
   return (
     <Card title="SMART attributes" subtitle={all ? 'All attributes' : 'The ones that predict failure'}>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead className="text-left text-xs text-slate-400">
+        <table className="w-full text-read tabular-nums">
+          <thead className="text-left text-side text-faint">
             <tr>
               <th className="py-1 pr-2 font-normal">ID</th>
               <th className="py-1 pr-2 font-normal">Attribute</th>
@@ -350,14 +350,14 @@ function AttrTable({ report }: { report: HealthReport }) {
             {rows.map((a) => {
               const bad = (a.thresh > 0 && a.value <= a.thresh) || (a.watch && a.raw > 0 && a.id !== 199)
               return (
-                <tr key={a.id} className="border-t border-slate-800">
-                  <td className="py-1.5 pr-2 text-slate-500">{a.id}</td>
+                <tr key={a.id} className="border-t border-lift">
+                  <td className="py-1.5 pr-2 text-faint">{a.id}</td>
                   <td className="py-1.5 pr-2">{a.name}</td>
-                  <td className={cx('py-1.5 pr-2 text-right', bad ? 'font-semibold text-amber-300' : 'text-slate-200')}>
+                  <td className={cx('py-1.5 pr-2 text-right', bad ? 'font-semibold text-warn' : 'text-soft')}>
                     {a.rawText || a.raw}
                     {bad && <span className="sr-only"> (warning)</span>}
                   </td>
-                  <td className="py-1.5 pr-2 text-right whitespace-nowrap text-slate-400">
+                  <td className="py-1.5 pr-2 text-right whitespace-nowrap text-faint">
                     {a.value} / {a.worst} / {a.thresh}
                   </td>
                 </tr>
@@ -366,7 +366,7 @@ function AttrTable({ report }: { report: HealthReport }) {
           </tbody>
         </table>
       </div>
-      <button onClick={() => setAll(!all)} className="mt-2 text-xs text-sky-400 hover:underline">
+      <button onClick={() => setAll(!all)} className="mt-2 text-side text-accent hover:underline">
         {all ? 'Show only the important ones' : `Show all ${report.attrs?.length} attributes`}
       </button>
     </Card>
@@ -375,9 +375,9 @@ function AttrTable({ report }: { report: HealthReport }) {
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+    <section className="rounded-card bg-raised p-4">
+      <h2 className="text-read font-semibold">{title}</h2>
+      {subtitle && <p className="text-side text-faint">{subtitle}</p>}
       {children && <div className="mt-3">{children}</div>}
     </section>
   )
@@ -447,14 +447,14 @@ function SpaceTab({ disk, mounted }: { disk: string; mounted: boolean }) {
   const crumbs = path ? path.split('/') : []
   return (
     <div className={cx('mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6', q.isPlaceholderData && 'opacity-60')}>
-      <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Folder">
-        <button onClick={() => go('')} className={cx('rounded px-1.5 py-0.5 hover:bg-slate-800', !path && 'font-semibold')}>
+      <nav className="flex flex-wrap items-center gap-1 text-read" aria-label="Folder">
+        <button onClick={() => go('')} className={cx('rounded-mark px-1.5 py-0.5 hover:bg-lift', !path && 'font-semibold')}>
           {disk}
         </button>
         {crumbs.map((c, i) => (
           <span key={i} className="flex items-center gap-1">
-            <ChevronRight className="h-4 w-4 text-slate-600" />
-            <button onClick={() => go(crumbs.slice(0, i + 1).join('/'))} className={cx('rounded px-1.5 py-0.5 hover:bg-slate-800', i === crumbs.length - 1 && 'font-semibold')}>
+            <ChevronRight className="h-4 w-4 text-faint" />
+            <button onClick={() => go(crumbs.slice(0, i + 1).join('/'))} className={cx('rounded-mark px-1.5 py-0.5 hover:bg-lift', i === crumbs.length - 1 && 'font-semibold')}>
               {c}
             </button>
           </span>
@@ -463,15 +463,15 @@ function SpaceTab({ disk, mounted }: { disk: string; mounted: boolean }) {
 
       {!path && <StorageByType disk={disk} />}
       {q.isLoading && <Spinner />}
-      {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
       {q.data && (
         <>
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
             <div>
-              <p className="text-xs text-slate-400">In this folder</p>
+              <p className="text-side text-faint">In this folder</p>
               <p className="text-2xl font-semibold">{formatBytes(q.data.total.size)}</p>
             </div>
-            <p className="pb-1 text-sm text-slate-400">
+            <p className="pb-1 text-read text-faint">
               {q.data.total.files.toLocaleString()} files in {q.data.total.dirs.toLocaleString()} folders
             </p>
             <div className="ml-auto flex gap-2">
@@ -481,17 +481,17 @@ function SpaceTab({ disk, mounted }: { disk: string; mounted: boolean }) {
                 </Button>
               )}
               {mounted && (
-                <Link to={filesUrl(disk, path)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-slate-800 px-3 text-sm hover:bg-slate-700">
+                <Link to={filesUrl(disk, path)} className="inline-flex min-h-10 items-center gap-2 rounded-control bg-lift px-3 text-read hover:bg-edge">
                   <FolderOpen className="h-4 w-4" /> Open folder
                 </Link>
               )}
             </div>
           </div>
-          {!q.data.indexed && <p className="text-sm text-amber-300">The first index scan of this disk has not finished; sizes are still growing.</p>}
+          {!q.data.indexed && <p className="text-read text-warn">The first index scan of this disk has not finished; sizes are still growing.</p>}
           {tiles.length === 0 ? (
-            <p className="text-sm text-slate-400">This folder is empty.</p>
+            <p className="text-read text-faint">This folder is empty.</p>
           ) : (
-            <section className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+            <section className="rounded-card bg-raised p-3">
               <Treemap
                 tiles={tiles}
                 legend={
@@ -519,18 +519,18 @@ function SpaceTab({ disk, mounted }: { disk: string; mounted: boolean }) {
               </Card>
             )}
             <Card title="Largest items here">
-              <ol className="space-y-1 text-sm">
+              <ol className="space-y-1 text-read">
                 {q.data.children.slice(0, 10).map((c) => (
                   <li key={c.name} className="flex items-center gap-2">
-                    {c.isDir ? <Folder className="h-4 w-4 shrink-0 text-slate-400" /> : <File className="h-4 w-4 shrink-0 text-slate-500" />}
+                    {c.isDir ? <Folder className="h-4 w-4 shrink-0 text-faint" /> : <File className="h-4 w-4 shrink-0 text-faint" />}
                     <span className="min-w-0 flex-1 truncate" title={c.name}>
                       {c.name}
                     </span>
-                    <span className="shrink-0 text-slate-400 tabular-nums">{formatBytes(c.size)}</span>
+                    <span className="shrink-0 text-faint tabular-nums">{formatBytes(c.size)}</span>
                   </li>
                 ))}
               </ol>
-              <Link to={`/search?disk=${encodeURIComponent(disk)}&sort=-size`} className="mt-3 inline-flex items-center gap-1 text-xs text-sky-400 hover:underline">
+              <Link to={`/search?disk=${encodeURIComponent(disk)}&sort=-size`} className="mt-3 inline-flex items-center gap-1 text-side text-accent hover:underline">
                 <SearchIcon className="h-3.5 w-3.5" /> Largest files on the whole disk
               </Link>
             </Card>

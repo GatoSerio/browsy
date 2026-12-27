@@ -40,10 +40,10 @@ export default function About({ user }: { user: User }) {
       <div className="mx-auto max-w-4xl space-y-4 p-4 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0 xl:px-6 2xl:grid-cols-3">
         <Card>
           <div className="flex items-center gap-4">
-            <img src="/icon.svg" alt="" className="h-14 w-14 rounded-xl" />
+            <img src="/icon.svg" alt="" className="h-14 w-14 rounded-card" />
             <div className="min-w-0 flex-1">
               <h2 className="text-xl font-semibold">Browsy</h2>
-              <p className="text-sm text-slate-400">A file manager for your home server and its disks.</p>
+              <p className="text-read text-faint">A file manager for your home server and its disks.</p>
             </div>
           </div>
           {a ? (
@@ -51,21 +51,21 @@ export default function About({ user }: { user: User }) {
               className="mt-4"
               rows={[
                 ['Version', a.version.split('+')[0]],
-                ['Commit', a.commit && <code className="text-sky-300">{a.commit}</code>],
+                ['Commit', a.commit && <code className="text-accent">{a.commit}</code>],
                 ['Built', a.built && formatDate(a.built)],
                 ['Running for', `${duration((Date.now() - new Date(a.started).getTime()) / 1000)}, since ${formatDate(a.started)}`],
                 ['Server', `Go ${a.goVersion.replace(/^go/, '')} · ${a.platform}`],
                 ['Web app', `React ${webVersion('react')} · built with Vite`],
-                ['Contact', <a href="mailto:ola@gatoserio.com" className="text-sky-400 hover:underline">ola@gatoserio.com</a>],
+                ['Contact', <a href="mailto:ola@gatoserio.com" className="text-accent hover:underline">ola@gatoserio.com</a>],
               ]}
             />
           ) : (
             <Spinner className="mt-4" />
           )}
-          <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-lg border border-slate-800 p-3 hover:border-slate-600">
-            <Sparkles className="h-4 w-4 text-sky-400" />
-            <span className="flex-1 text-sm">What’s new: every release and what changed</span>
-            <ChevronRight className="h-4 w-4 text-slate-500" />
+          <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control border border-lift p-3 hover:border-faint">
+            <Sparkles className="h-4 w-4 text-accent" />
+            <span className="flex-1 text-read">What’s new: every release and what changed</span>
+            <ChevronRight className="h-4 w-4 text-faint" />
           </Link>
         </Card>
 
@@ -73,15 +73,15 @@ export default function About({ user }: { user: User }) {
 
         {a && (
           <Card title="Made with">
-            <p className="mb-3 text-sm text-slate-400">
+            <p className="mb-3 text-read text-faint">
               Browsy stands on these open-source libraries. Thumbnails and previews also use libvips, ffmpeg and poppler, and disk health uses smartmontools.
             </p>
             <details className="group">
-              <summary className="cursor-pointer text-sm text-sky-400">Server: {a.deps.length} Go modules</summary>
+              <summary className="cursor-pointer text-read text-accent">Server: {a.deps.length} Go modules</summary>
               <DepList deps={a.deps.map((d) => ({ name: d.path, version: d.version }))} />
             </details>
             <details className="group mt-2">
-              <summary className="cursor-pointer text-sm text-sky-400">Web app: {__WEB_DEPS__.length} packages</summary>
+              <summary className="cursor-pointer text-read text-accent">Web app: {__WEB_DEPS__.length} packages</summary>
               <DepList deps={__WEB_DEPS__} />
             </details>
           </Card>
@@ -139,15 +139,15 @@ function SystemCards({ s }: { s: SystemInfo }) {
 
       <Card title="Records">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-read">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-side uppercase tracking-wide text-faint">
                 <th className="py-2 pr-4 font-medium" />
                 <th className="py-2 pr-4 font-medium">Since start</th>
                 <th className="py-2 font-medium">All time, since {unixShort(t.all.since)}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-lift">
               <RecordRow label="Fastest download" pick={(r) => r.download} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
               <RecordRow label="Fastest upload" pick={(r) => r.upload} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
               <RecordRow label="Busiest second" pick={(r) => r.perSecond} fmt={(r) => `${num(r.value)} requests`} s={t} />
@@ -159,7 +159,7 @@ function SystemCards({ s }: { s: SystemInfo }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-side text-faint">
           Speeds count transfers of 4 MB or more, from the first byte to the last, as Browsy sees them. The container’s network has received{' '}
           {formatBytes(s.network.received)} and sent {formatBytes(s.network.sent)} since it started.
         </p>
@@ -174,15 +174,15 @@ function SystemCards({ s }: { s: SystemInfo }) {
           ]}
         />
         {s.data.disks.length > 0 && (
-          <table className="mt-3 w-full text-sm">
+          <table className="mt-3 w-full text-read">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-side uppercase tracking-wide text-faint">
                 <th className="py-2 pr-4 font-medium">Disk</th>
                 <th className="py-2 pr-4 text-right font-medium">Files</th>
                 <th className="py-2 text-right font-medium">Size</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-lift">
               {s.data.disks.map((d) => (
                 <tr key={d.disk}>
                   <td className="py-1.5 pr-4">{d.disk}</td>
@@ -195,9 +195,9 @@ function SystemCards({ s }: { s: SystemInfo }) {
         )}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {COUNTS.map(([key, label]) => (
-            <div key={key} className="rounded-lg bg-slate-950 p-3">
+            <div key={key} className="rounded-control bg-ground p-3">
               <div className="text-lg font-semibold tabular-nums">{num(s.data.counts[key] ?? 0)}</div>
-              <div className="text-xs text-slate-400">{label}</div>
+              <div className="text-side text-faint">{label}</div>
             </div>
           ))}
         </div>
@@ -226,14 +226,14 @@ function RecordRow({ label, pick, fmt, s }: { label: string; pick: (r: StatRecor
     r.value > 0 ? (
       <>
         <span className="tabular-nums">{fmt(r)}</span>
-        {r.at && <span className="block text-xs text-slate-500">{unixShort(r.at)}</span>}
+        {r.at && <span className="block text-side text-faint">{unixShort(r.at)}</span>}
       </>
     ) : (
-      <span className="text-slate-600">None yet</span>
+      <span className="text-faint">None yet</span>
     )
   return (
     <tr>
-      <td className="py-2 pr-4 text-slate-400">{label}</td>
+      <td className="py-2 pr-4 text-faint">{label}</td>
       <td className="py-2 pr-4">{cell(pick(s.sinceStartRecords))}</td>
       <td className="py-2">{cell(pick(s.all.records))}</td>
     </tr>
@@ -243,7 +243,7 @@ function RecordRow({ label, pick, fmt, s }: { label: string; pick: (r: StatRecor
 function TotalRow({ label, v, s }: { label: string; v: (t: SystemInfo['traffic']['sinceStart']) => string; s: SystemInfo['traffic'] }) {
   return (
     <tr>
-      <td className="py-2 pr-4 text-slate-400">{label}</td>
+      <td className="py-2 pr-4 text-faint">{label}</td>
       <td className="py-2 pr-4 tabular-nums">{v(s.sinceStart)}</td>
       <td className="py-2 tabular-nums">{v(s.all.totals)}</td>
     </tr>
@@ -252,8 +252,8 @@ function TotalRow({ label, v, s }: { label: string; v: (t: SystemInfo['traffic']
 
 function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      {title && <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>}
+    <section className="rounded-card bg-raised p-4">
+      {title && <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>}
       {children}
     </section>
   )
@@ -261,12 +261,12 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
 
 function Rows({ rows, className }: { rows: [string, ReactNode][]; className?: string }) {
   return (
-    <dl className={cx('grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm', className)}>
+    <dl className={cx('grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1.5 text-read', className)}>
       {rows
         .filter(([, v]) => v !== '' && v !== undefined && v !== null && v !== false)
         .map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-slate-400">{k}</dt>
+            <dt className="text-faint">{k}</dt>
             <dd className="min-w-0 break-words">{v}</dd>
           </div>
         ))}
@@ -278,8 +278,8 @@ function Meter({ value, label }: { value: number; label: string }) {
   const v = Math.max(0, Math.min(100, value))
   return (
     <span className="flex items-center gap-2">
-      <span className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-slate-800">
-        <span className={cx('block h-full rounded-full', v > 85 ? 'bg-red-500' : v > 60 ? 'bg-amber-400' : 'bg-sky-500')} style={{ width: `${v}%` }} />
+      <span className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-lift">
+        <span className={cx('block h-full rounded-full', v > 85 ? 'bg-bad' : v > 60 ? 'bg-warn' : 'bg-accent')} style={{ width: `${v}%` }} />
       </span>
       <span className="tabular-nums">{label}</span>
     </span>
@@ -288,13 +288,13 @@ function Meter({ value, label }: { value: number; label: string }) {
 
 function DepList({ deps }: { deps: { name: string; version: string }[] }) {
   return (
-    <ul className="mt-2 grid gap-x-4 gap-y-0.5 text-xs sm:grid-cols-2">
+    <ul className="mt-2 grid gap-x-4 gap-y-0.5 text-side sm:grid-cols-2">
       {[...deps]
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((d) => (
           <li key={d.name} className="flex min-w-0 gap-2">
-            <span className="truncate text-slate-300">{d.name}</span>
-            <span className="shrink-0 text-slate-500">{d.version}</span>
+            <span className="truncate text-soft">{d.name}</span>
+            <span className="shrink-0 text-faint">{d.version}</span>
           </li>
         ))}
     </ul>

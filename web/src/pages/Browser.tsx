@@ -458,15 +458,15 @@ export default function Browser({ user }: { user: User }) {
       onDrop={onDrop}
     >
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-lift bg-ground/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         {selecting ? (
           <div className="flex h-14 items-center gap-1 px-2">
             <IconButton label="Clear selection" onClick={() => setSelected(new Set())}>
               <X className="h-5 w-5" />
             </IconButton>
-            <span className="flex-1 whitespace-nowrap text-sm font-medium">{selNames.length} selected</span>
+            <span className="flex-1 whitespace-nowrap text-read font-medium">{selNames.length} selected</span>
             <IconButton label={details ? 'Hide details' : 'Show details'} aria-pressed={details} onClick={toggleDetails} className="max-lg:hidden">
-              <PanelRight className={cx('h-5 w-5', details && 'text-sky-400')} />
+              <PanelRight className={cx('h-5 w-5', details && 'text-accent')} />
             </IconButton>
             {(() => {
               // On phones only the main actions fit; the rest go in "More".
@@ -502,7 +502,7 @@ export default function Browser({ user }: { user: User }) {
                       { label: 'Duplicate', icon: <CopyPlus className="h-5 w-5" />, run: () => duplicate(selNames) },
                       { label: 'Move to…', icon: <FolderInput className="h-5 w-5" />, run: () => setPicker({ op: 'move', names: selNames }) },
                       ...(selNames.length === 1 ? [{ label: 'Rename', icon: <Pencil className="h-5 w-5" />, run: () => rename(selNames[0]) }] : []),
-                      { label: 'Move to trash', icon: <Trash2 className="h-5 w-5 text-red-400" />, run: () => remove(selNames), main: true, danger: true },
+                      { label: 'Move to trash', icon: <Trash2 className="h-5 w-5 text-bad" />, run: () => remove(selNames), main: true, danger: true },
                     ]
                   : []),
               ]
@@ -538,14 +538,14 @@ export default function Browser({ user }: { user: User }) {
               <ArrowLeft className="h-5 w-5" />
             </IconButton>
             <h1 className="min-w-0 flex-1 truncate px-1 text-base font-semibold md:hidden">{title}</h1>
-            <nav aria-label="Breadcrumbs" className="hidden min-w-0 flex-1 items-center text-sm md:flex">
-              <Link to={filesUrl(disk, base.path)} className="shrink-0 rounded px-2 py-1 font-medium hover:bg-slate-800">
+            <nav aria-label="Breadcrumbs" className="hidden min-w-0 flex-1 items-center text-read md:flex">
+              <Link to={filesUrl(disk, base.path)} className="shrink-0 rounded-mark px-2 py-1 font-medium hover:bg-lift">
                 {base.label}
               </Link>
               {crumbs.map((c, i) => (
                 <span key={i} className="flex min-w-0 items-center">
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-600" />
-                  <Link to={filesUrl(disk, [base.path, ...crumbs.slice(0, i + 1)].filter(Boolean).join('/'))} className="truncate rounded px-2 py-1 hover:bg-slate-800">
+                  <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+                  <Link to={filesUrl(disk, [base.path, ...crumbs.slice(0, i + 1)].filter(Boolean).join('/'))} className="truncate rounded-mark px-2 py-1 hover:bg-lift">
                     {c}
                   </Link>
                 </span>
@@ -555,7 +555,7 @@ export default function Browser({ user }: { user: User }) {
               <Search className="h-5 w-5" />
             </IconButton>
             <IconButton label={isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites'} onClick={() => toggleFavorite(disk, path, title, true)} className="max-sm:hidden">
-              <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-amber-400 text-amber-400')} />
+              <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />
             </IconButton>
             <SortMenu sort={sort} setSort={setSort} label={sortLabel} />
             {hasNotes && (
@@ -565,12 +565,12 @@ export default function Browser({ user }: { user: User }) {
             )}
             {recipeFolder && (
               <IconButton label={libraryOn ? 'Show files' : 'Show as a recipe library'} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))}>
-                <ChefHat className={cx('h-5 w-5', libraryOn && 'text-sky-400')} />
+                <ChefHat className={cx('h-5 w-5', libraryOn && 'text-accent')} />
               </IconButton>
             )}
             {photoFolder && (
               <IconButton label={photosOn ? 'Show files' : 'Show photos by date and on a map'} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })}>
-                <Images className={cx('h-5 w-5', photosOn && 'text-sky-400')} />
+                <Images className={cx('h-5 w-5', photosOn && 'text-accent')} />
               </IconButton>
             )}
             <IconButton label={view === 'grid' ? 'List view' : 'Grid view'} onClick={() => (setLibrary(false), photosOn && setSearch({}), setView(view === 'grid' ? 'list' : 'grid'))} className="max-sm:hidden">
@@ -582,7 +582,7 @@ export default function Browser({ user }: { user: User }) {
               </IconButton>
             )}
             <IconButton label={details ? 'Hide details' : 'Show details'} aria-pressed={details} onClick={toggleDetails} className="max-lg:hidden">
-              <PanelRight className={cx('h-5 w-5', details && 'text-sky-400')} />
+              <PanelRight className={cx('h-5 w-5', details && 'text-accent')} />
             </IconButton>
             <IconButton label="Refresh" onClick={refresh} className="max-sm:hidden">
               <RefreshCw className={cx('h-5 w-5', list.isFetching && 'animate-spin')} />
@@ -614,7 +614,7 @@ export default function Browser({ user }: { user: User }) {
                       [
                         [
                           isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites',
-                          <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-amber-400 text-amber-400')} />,
+                          <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />,
                           () => toggleFavorite(disk, path, title, true),
                         ],
                         [
@@ -649,7 +649,7 @@ export default function Browser({ user }: { user: User }) {
               onKeyDown={(e) => e.key === 'Escape' && toggleFilter()}
               placeholder="Filter by name…"
               aria-label="Filter by name"
-              className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-base outline-none focus:border-sky-500 sm:text-sm"
+              className="h-10 w-full rounded-control border border-edge bg-raised px-3 text-base outline-none focus:border-accent sm:text-read"
             />
           </div>
         )}
@@ -679,14 +679,14 @@ export default function Browser({ user }: { user: User }) {
               {list.error instanceof ApiError && list.error.status === 404 ? (
                 <>
                   <p className="font-medium">This folder isn’t here</p>
-                  <p className="mt-1 text-sm text-slate-400">It may have been moved, renamed or deleted, or its disk isn’t connected.</p>
+                  <p className="mt-1 text-read text-faint">It may have been moved, renamed or deleted, or its disk isn’t connected.</p>
                   <Button className="mt-4" onClick={up}>
                     {path && path !== base.path ? 'Go to the folder above' : 'Go to all disks'}
                   </Button>
                 </>
               ) : (
                 <>
-                  <p className="text-red-400">{errorText(list.error)}</p>
+                  <p className="text-bad">{errorText(list.error)}</p>
                   <Button className="mt-4" onClick={() => list.refetch()} busy={list.isFetching}>
                     Try again
                   </Button>
@@ -695,7 +695,7 @@ export default function Browser({ user }: { user: User }) {
             </div>
           )}
           {list.data?.passThrough && (
-            <p className="mx-3 mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-400">Only the folders shared with you are shown here.</p>
+            <p className="mx-3 mt-2 rounded-control bg-raised px-3 py-2 text-side text-faint">Only the folders shared with you are shown here.</p>
           )}
           {list.data && libraryOn && (
             <Suspense
@@ -730,7 +730,7 @@ export default function Browser({ user }: { user: User }) {
             </Suspense>
           )}
           {list.data && !libraryOn && !photosOn && entries.length === 0 && (
-            <p className="p-10 text-center text-slate-400">{filter ? 'No matches in this folder.' : 'This folder is empty.'}</p>
+            <p className="p-10 text-center text-faint">{filter ? 'No matches in this folder.' : 'This folder is empty.'}</p>
           )}
           {list.data && !libraryOn && !photosOn && entries.length > 0 && (
             <FilesView
@@ -777,7 +777,7 @@ export default function Browser({ user }: { user: User }) {
             />
           )}
           {list.data && (
-            <p className="px-4 py-6 text-center text-xs text-slate-500">
+            <p className="px-4 py-6 text-center text-side text-faint">
               {plural(list.data.entries.filter((e) => e.isDir).length, 'folder')} · {plural(list.data.entries.filter((e) => !e.isDir).length, 'file')} ·{' '}
               {formatBytes(list.data.entries.reduce((s, e) => s + e.size, 0))}
               {!canWrite && !list.data.passThrough && (list.data?.readOnly ? ' · mounted read-only' : ' · read-only')}
@@ -805,15 +805,15 @@ export default function Browser({ user }: { user: User }) {
         <button
           onClick={() => fileInput.current?.click()}
           aria-label="Upload"
-          className="press fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg sm:hidden"
+          className="press fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex h-14 w-14 items-center justify-center rounded-window bg-main text-white shadow-lg sm:hidden"
         >
           <Upload className="h-6 w-6" />
         </button>
       )}
 
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-40 m-3 flex items-center justify-center rounded-2xl border-2 border-dashed border-sky-400 bg-sky-500/10">
-          <p className="rounded-lg bg-slate-900 px-4 py-2 text-lg">Drop to upload to {title}</p>
+        <div className="pointer-events-none fixed inset-0 z-40 m-3 flex items-center justify-center rounded-window border-2 border-dashed border-accent bg-wash">
+          <p className="rounded-control bg-raised px-4 py-2 text-lg">Drop to upload to {title}</p>
         </div>
       )}
 
@@ -849,7 +849,7 @@ export default function Browser({ user }: { user: User }) {
 
       {uploadConflict && (
         <Modal title="Some items already exist" onClose={() => setUploadConflict(null)}>
-          <p className="mb-2 text-sm text-slate-300">
+          <p className="mb-2 text-read text-soft">
             {uploadConflict.clashes.length === 1 ? `“${uploadConflict.clashes[0]}” already exists` : `${uploadConflict.clashes.length} items already exist`}{' '}
             in this folder. What should happen?
           </p>
@@ -867,10 +867,10 @@ export default function Browser({ user }: { user: User }) {
                   enqueue(disk, path, uploadConflict.files, c)
                   setUploadConflict(null)
                 }}
-                className="rounded-lg border border-slate-700 p-3 text-left hover:border-sky-500"
+                className="rounded-control border border-edge p-3 text-left hover:border-accent"
               >
                 <div className="font-medium">{label}</div>
-                <div className="text-xs text-slate-400">{hint}</div>
+                <div className="text-side text-faint">{hint}</div>
               </button>
             ))}
           </div>
@@ -938,7 +938,7 @@ export default function Browser({ user }: { user: User }) {
       {editing && (
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-ground">
               <Spinner className="h-8 w-8" />
             </div>
           }
@@ -976,7 +976,7 @@ function SortMenu({ sort, setSort, label }: { sort: Sort; setSort: (s: Sort) => 
                   setSort({ key: k, dir: sort.key === k ? (-sort.dir as 1 | -1) : k === 'name' ? 1 : -1 })
                   setOpen(false)
                 }}
-                className={cx('justify-between', sort.key === k && 'text-sky-400')}
+                className={cx('justify-between', sort.key === k && 'text-accent')}
               >
                 {{ name: 'Name', size: 'Size', mtime: 'Date modified' }[k]}
                 {sort.key === k && <span>{sort.dir === 1 ? '↑' : '↓'}</span>}

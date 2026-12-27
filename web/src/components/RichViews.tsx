@@ -14,15 +14,15 @@ const StaticCode = lazy(() => import('./CodeEditor').then((m) => ({ default: m.S
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm">
-      <Search className="h-4 w-4 text-slate-500" />
+    <label className="flex items-center gap-2 rounded-control border border-edge bg-raised px-2.5 py-1.5 text-read">
+      <Search className="h-4 w-4 text-faint" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 bg-transparent outline-none" />
     </label>
   )
 }
 
 function Problem({ children }: { children: React.ReactNode }) {
-  return <p className="p-6 text-center text-slate-400">{children}</p>
+  return <p className="p-6 text-center text-faint">{children}</p>
 }
 
 function useParsed<T>(fn: () => T, deps: unknown[]): { value?: T; error?: string } {
@@ -48,13 +48,13 @@ export function ContactsView({ text }: { text: string }) {
   }, [contacts, q])
   if (!contacts.length) return <Problem>There are no contacts in this file.</Problem>
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-3xl space-y-3">
         <div className="flex items-center gap-3">
           <div className="flex-1">
             <SearchBox value={q} onChange={setQ} placeholder="Search contacts" />
           </div>
-          <span className="text-xs text-slate-400">{shown.length === contacts.length ? `${contacts.length} contacts` : `${shown.length} of ${contacts.length}`}</span>
+          <span className="text-side text-faint">{shown.length === contacts.length ? `${contacts.length} contacts` : `${shown.length} of ${contacts.length}`}</span>
         </div>
         <ul className="space-y-2">
           {shown.slice(0, 1000).map((c, i) => (
@@ -76,27 +76,27 @@ function ContactCard({ c }: { c: Contact }) {
     .join('')
   const row = (icon: React.ReactNode, body: React.ReactNode, label?: string, key?: React.Key) => (
     <li key={key} className="flex items-start gap-2">
-      <span className="mt-0.5 text-slate-500 [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
+      <span className="mt-0.5 text-faint [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
       <span className="min-w-0 flex-1 break-words">{body}</span>
-      {label && <span className="text-xs text-slate-500">{label}</span>}
+      {label && <span className="text-side text-faint">{label}</span>}
     </li>
   )
   return (
-    <li className="rounded-xl border border-slate-800 bg-slate-900/60">
+    <li className="rounded-card border border-lift bg-raised/60">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 p-3 text-left">
-        {c.photo ? <img src={c.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-900 text-sm font-medium text-sky-200">{initials || '?'}</span>}
+        {c.photo ? <img src={c.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wash text-read font-medium text-accent">{initials || '?'}</span>}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-slate-50">{c.name}</span>
-          <span className="block truncate text-xs text-slate-400">{[c.title, c.org].filter(Boolean).join(' · ') || c.phones[0]?.value || c.emails[0]?.value}</span>
+          <span className="block truncate font-medium text-ink">{c.name}</span>
+          <span className="block truncate text-side text-faint">{[c.title, c.org].filter(Boolean).join(' · ') || c.phones[0]?.value || c.emails[0]?.value}</span>
         </span>
-        {open ? <ChevronDown className="h-4 w-4 text-slate-500" /> : <ChevronRight className="h-4 w-4 text-slate-500" />}
+        {open ? <ChevronDown className="h-4 w-4 text-faint" /> : <ChevronRight className="h-4 w-4 text-faint" />}
       </button>
       {open && (
-        <ul className="space-y-1.5 border-t border-slate-800 p-3 text-sm text-slate-200">
+        <ul className="space-y-1.5 border-t border-lift p-3 text-read text-soft">
           {c.phones.map((p, i) =>
             row(
               <Phone />,
-              <a href={`tel:${p.value.replace(/[^\d+]/g, '')}`} className="text-sky-400 hover:underline">
+              <a href={`tel:${p.value.replace(/[^\d+]/g, '')}`} className="text-accent hover:underline">
                 {p.value}
               </a>,
               p.type,
@@ -106,7 +106,7 @@ function ContactCard({ c }: { c: Contact }) {
           {c.emails.map((e, i) =>
             row(
               <Mail />,
-              <a href={`mailto:${e.value}`} className="text-sky-400 hover:underline">
+              <a href={`mailto:${e.value}`} className="text-accent hover:underline">
                 {e.value}
               </a>,
               e.type,
@@ -118,7 +118,7 @@ function ContactCard({ c }: { c: Contact }) {
               <MapPin />,
               <>
                 <span className="whitespace-pre-line">{a.value}</span>{' '}
-                <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(a.value.replace(/\n/g, ', '))}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-xs text-sky-400 hover:underline">
+                <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(a.value.replace(/\n/g, ', '))}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-side text-accent hover:underline">
                   Map <ExternalLink className="h-3 w-3" />
                 </a>
               </>,
@@ -129,7 +129,7 @@ function ContactCard({ c }: { c: Contact }) {
           {c.urls.map((u, i) =>
             row(
               <Globe />,
-              <a href={/^https?:/i.test(u) ? u : `https://${u}`} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+              <a href={/^https?:/i.test(u) ? u : `https://${u}`} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
                 {u}
               </a>,
               undefined,
@@ -137,8 +137,8 @@ function ContactCard({ c }: { c: Contact }) {
             ),
           )}
           {c.birthday && row(<Cake />, birthday(c.birthday), undefined, 'b')}
-          {c.nickname && <li className="text-slate-400">Also known as {c.nickname}</li>}
-          {c.note && <li className="whitespace-pre-line text-slate-400">{c.note}</li>}
+          {c.nickname && <li className="text-faint">Also known as {c.nickname}</li>}
+          {c.note && <li className="whitespace-pre-line text-faint">{c.note}</li>}
         </ul>
       )}
     </li>
@@ -182,16 +182,16 @@ export function CalendarView({ text }: { text: string }) {
     else m.days.push({ date: e.start, events: [e] })
   }
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-3xl space-y-4">
-        {parsed.value?.name && <h2 className="text-lg font-semibold text-slate-50">{parsed.value.name}</h2>}
+        {parsed.value?.name && <h2 className="text-lg font-semibold text-ink">{parsed.value.name}</h2>}
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-48 flex-1">
             <SearchBox value={q} onChange={setQ} placeholder="Search events" />
           </div>
-          <div className="flex rounded-md border border-slate-700 p-0.5 text-xs" role="tablist">
+          <div className="flex rounded-mark border border-edge p-0.5 text-side" role="tablist">
             {[false, true].map((v) => (
-              <button key={String(v)} role="tab" aria-selected={all === v} onClick={() => setAll(v)} className={cx('rounded px-2 py-1', all === v ? 'bg-slate-700 text-slate-50' : 'text-slate-400')}>
+              <button key={String(v)} role="tab" aria-selected={all === v} onClick={() => setAll(v)} className={cx('rounded-mark px-2 py-1', all === v ? 'bg-edge text-ink' : 'text-faint')}>
                 {v ? `All (${events.length})` : `Coming up (${upcoming})`}
               </button>
             ))}
@@ -200,13 +200,13 @@ export function CalendarView({ text }: { text: string }) {
         {!shown.length && <Problem>{upcoming === 0 && !all ? 'Nothing coming up: every event in this calendar is in the past.' : 'No events match.'}</Problem>}
         {months.map((m) => (
           <section key={m.label}>
-            <h3 className="sticky -top-4 z-10 bg-slate-950/95 py-1 text-sm font-semibold text-slate-300 capitalize">{m.label}</h3>
+            <h3 className="sticky -top-4 z-10 bg-ground/95 py-1 text-read font-semibold text-soft capitalize">{m.label}</h3>
             <ol className="space-y-2">
               {m.days.map((d) => (
                 <li key={d.date.toDateString()} className="flex gap-3">
-                  <div className={cx('w-12 shrink-0 pt-1 text-center', d.date.toDateString() === today.toDateString() && 'text-sky-400')}>
+                  <div className={cx('w-12 shrink-0 pt-1 text-center', d.date.toDateString() === today.toDateString() && 'text-accent')}>
                     <div className="text-xl leading-none font-semibold">{d.date.getDate()}</div>
-                    <div className="text-xs text-slate-500">{d.date.toLocaleDateString(undefined, { weekday: 'short' })}</div>
+                    <div className="text-side text-faint">{d.date.toLocaleDateString(undefined, { weekday: 'short' })}</div>
                   </div>
                   <ul className="min-w-0 flex-1 space-y-1.5">
                     {d.events.map((e, i) => (
@@ -231,10 +231,10 @@ function EventRow({ e }: { e: CalEvent }) {
   else if (!e.allDay) when = e.end ? `${time(e.start)}–${e.end.toDateString() === e.start.toDateString() ? time(e.end) : e.end.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : time(e.start)
   const more = e.description || e.url
   return (
-    <li className={cx('rounded-lg border-l-4 bg-slate-900/70 px-3 py-2 text-sm', e.cancelled ? 'border-slate-600 opacity-60' : 'border-sky-500')}>
+    <li className={cx('rounded-control border-l-4 bg-raised/70 px-3 py-2 text-read', e.cancelled ? 'border-edge opacity-60' : 'border-accent')}>
       <button className="w-full text-left" onClick={() => more && setOpen((o) => !o)} aria-expanded={more ? open : undefined}>
-        <span className={cx('font-medium text-slate-50', e.cancelled && 'line-through')}>{e.summary}</span>
-        <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-400">
+        <span className={cx('font-medium text-ink', e.cancelled && 'line-through')}>{e.summary}</span>
+        <span className="mt-0.5 flex flex-wrap gap-x-3 text-side text-faint">
           <span>{when}</span>
           {e.location && (
             <span className="flex items-center gap-1">
@@ -251,10 +251,10 @@ function EventRow({ e }: { e: CalEvent }) {
         </span>
       </button>
       {open && (
-        <div className="mt-2 space-y-1 border-t border-slate-800 pt-2 text-slate-300">
+        <div className="mt-2 space-y-1 border-t border-lift pt-2 text-soft">
           {e.description && <p className="whitespace-pre-line">{e.description}</p>}
           {e.url && (
-            <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+            <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
               {e.url}
             </a>
           )}
@@ -308,39 +308,39 @@ function TrackBody({ geo }: { geo: Geo }) {
   // The hovered point of the height profile, shown on the map too.
   const at = hover !== null ? points[hover] : null
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-4xl space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold text-slate-50">{geo.name || geo.tracks[0]?.name || 'Track'}</h2>
-          {s.start && <span className="text-sm text-slate-400">{new Date(s.start).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}</span>}
+          <h2 className="text-lg font-semibold text-ink">{geo.name || geo.tracks[0]?.name || 'Track'}</h2>
+          {s.start && <span className="text-read text-faint">{new Date(s.start).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}</span>}
         </div>
         {facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {facts.map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-slate-900 px-3 py-2">
-                <dt className="text-xs text-slate-500">{k}</dt>
-                <dd className="font-medium text-slate-50">{v}</dd>
+              <div key={k} className="rounded-control bg-raised px-3 py-2">
+                <dt className="text-side text-faint">{k}</dt>
+                <dd className="font-medium text-ink">{v}</dd>
               </div>
             ))}
           </dl>
         )}
         <TrackMap geo={geo} box={[minLat, maxLat, minLon, maxLon]} at={at} />
-        <p className="flex flex-wrap gap-x-4 text-xs text-slate-500">
+        <p className="flex flex-wrap gap-x-4 text-side text-faint">
           <span>Browsy draws no map underneath (it fetches nothing from other sites).</span>
-          <a href={`https://www.openstreetmap.org/?mlat=${center.lat.toFixed(5)}&mlon=${center.lon.toFixed(5)}#map=${zoom}/${center.lat.toFixed(5)}/${center.lon.toFixed(5)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sky-400 hover:underline">
+          <a href={`https://www.openstreetmap.org/?mlat=${center.lat.toFixed(5)}&mlon=${center.lon.toFixed(5)}#map=${zoom}/${center.lat.toFixed(5)}/${center.lon.toFixed(5)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
             Open the area in OpenStreetMap <ExternalLink className="h-3 w-3" />
           </a>
         </p>
         {points.some((p) => p.ele !== undefined) && <Profile points={points} onHover={setHover} hover={hover} />}
         {geo.places.length > 0 && (
           <section>
-            <h3 className="mb-1 text-sm font-medium text-slate-400">Places</h3>
-            <ul className="grid gap-1 text-sm sm:grid-cols-2">
+            <h3 className="mb-1 text-read font-medium text-faint">Places</h3>
+            <ul className="grid gap-1 text-read sm:grid-cols-2">
               {geo.places.slice(0, 500).map((p, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-amber-400" />
-                  <span className="min-w-0 flex-1 truncate text-slate-200">{p.name || `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`}</span>
-                  <a href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-400 hover:underline">
+                <li key={i} className="flex items-center gap-2 rounded-mark bg-raised px-3 py-1.5">
+                  <MapPin className="h-4 w-4 shrink-0 text-warn" />
+                  <span className="min-w-0 flex-1 truncate text-soft">{p.name || `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`}</span>
+                  <a href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer" className="text-side text-accent hover:underline">
                     Map
                   </a>
                 </li>
@@ -374,10 +374,10 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
   const nice = [1, 2, 5].flatMap((m) => [1, 10, 100, 1000, 10000, 100000].map((p) => m * p)).sort((a, b) => a - b)
   const bar = nice.filter((m) => m / metresPerUnit <= 160).pop() ?? 1
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl border border-slate-800 bg-slate-950" role="img" aria-label="The track drawn from above">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-card border border-lift bg-ground" role="img" aria-label="The track drawn from above">
       <defs>
         <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
-          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="var(--color-slate-800)" strokeWidth="1" />
+          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="var(--color-lift)" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width={W} height={H} fill="url(#grid)" />
@@ -388,10 +388,10 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
         return (
           <g key={i}>
             <path d={d} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={x(first.lon)} cy={y(first.lat)} r="7" fill="#22c55e" stroke="var(--color-slate-950)" strokeWidth="2">
+            <circle cx={x(first.lon)} cy={y(first.lat)} r="7" fill="#22c55e" stroke="var(--color-ground)" strokeWidth="2">
               <title>Start</title>
             </circle>
-            <circle cx={x(last.lon)} cy={y(last.lat)} r="7" fill="#ef4444" stroke="var(--color-slate-950)" strokeWidth="2">
+            <circle cx={x(last.lon)} cy={y(last.lat)} r="7" fill="#ef4444" stroke="var(--color-ground)" strokeWidth="2">
               <title>End</title>
             </circle>
           </g>
@@ -399,9 +399,9 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
       })}
       {geo.places.map((p, i) => (
         <g key={i} transform={`translate(${x(p.lon)},${y(p.lat)})`}>
-          <path d="M0,0 C-6,-10 -9,-14 -9,-18 A9,9 0 1 1 9,-18 C9,-14 6,-10 0,0 Z" fill="#fbbf24" stroke="var(--color-slate-950)" strokeWidth="1.5" />
+          <path d="M0,0 C-6,-10 -9,-14 -9,-18 A9,9 0 1 1 9,-18 C9,-14 6,-10 0,0 Z" fill="#fbbf24" stroke="var(--color-ground)" strokeWidth="1.5" />
           {p.name && (
-            <text y="-30" textAnchor="middle" fontSize="14" fill="var(--color-slate-200)" stroke="var(--color-slate-950)" strokeWidth="3" paintOrder="stroke">
+            <text y="-30" textAnchor="middle" fontSize="14" fill="var(--color-soft)" stroke="var(--color-ground)" strokeWidth="3" paintOrder="stroke">
               {p.name}
             </text>
           )}
@@ -409,12 +409,12 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
       ))}
       {at && <circle cx={x(at.lon)} cy={y(at.lat)} r="8" fill="none" stroke="#fff" strokeWidth="3" />}
       <g transform={`translate(${pad},${H - pad})`}>
-        <line x1="0" x2={bar / metresPerUnit} y1="0" y2="0" stroke="var(--color-slate-400)" strokeWidth="3" />
-        <text x="0" y="-8" fontSize="14" fill="var(--color-slate-400)">
+        <line x1="0" x2={bar / metresPerUnit} y1="0" y2="0" stroke="var(--color-faint)" strokeWidth="3" />
+        <text x="0" y="-8" fontSize="14" fill="var(--color-faint)">
           {km(bar)}
         </text>
       </g>
-      <text x={W - pad} y={pad + 4} textAnchor="end" fontSize="16" fill="var(--color-slate-500)">
+      <text x={W - pad} y={pad + 4} textAnchor="end" fontSize="16" fill="var(--color-faint)">
         N ↑
       </text>
     </svg>
@@ -450,17 +450,17 @@ function Profile({ points, hover, onHover }: { points: Point[]; hover: number | 
   const cur = hover !== null ? data.find((p) => p.i >= hover) : undefined
   return (
     <figure>
-      <figcaption className="mb-1 text-sm font-medium text-slate-400">
+      <figcaption className="mb-1 text-read font-medium text-faint">
         Height
         {cur && (
-          <span className="ml-2 font-normal text-slate-300">
+          <span className="ml-2 font-normal text-soft">
             {Math.round(cur.e)} m at {km(cur.d)}
           </span>
         )}
       </figcaption>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full rounded-xl border border-slate-800 bg-slate-900"
+        className="w-full rounded-card bg-raised"
         onMouseLeave={() => onHover(null)}
         onMouseMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
@@ -472,13 +472,13 @@ function Profile({ points, hover, onHover }: { points: Point[]; hover: number | 
       >
         <path d={`${line}L${W},${H}L0,${H}Z`} fill="#0ea5e9" fillOpacity="0.2" />
         <path d={line} fill="none" stroke="#38bdf8" strokeWidth="2" />
-        <text x="6" y="16" fontSize="13" fill="var(--color-slate-400)">
+        <text x="6" y="16" fontSize="13" fill="var(--color-faint)">
           {Math.round(top)} m
         </text>
-        <text x="6" y={H - 6} fontSize="13" fill="var(--color-slate-400)">
+        <text x="6" y={H - 6} fontSize="13" fill="var(--color-faint)">
           {Math.round(bottom)} m
         </text>
-        <text x={W - 6} y={H - 6} fontSize="13" fill="var(--color-slate-400)" textAnchor="end">
+        <text x={W - 6} y={H - 6} fontSize="13" fill="var(--color-faint)" textAnchor="end">
           {km(total)}
         </text>
         {cur && <line x1={x(cur.d)} x2={x(cur.d)} y1="0" y2={H} stroke="#fff" strokeOpacity="0.6" />}
@@ -503,11 +503,11 @@ export function DiffView({ text }: { text: string }) {
       return n
     })
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-6xl space-y-3">
-        {patch.preamble.length > 0 && <pre className="rounded-lg bg-slate-900 p-3 text-xs whitespace-pre-wrap text-slate-400">{patch.preamble.join('\n').trim()}</pre>}
-        <p className="text-sm text-slate-300">
-          {patch.files.length} {patch.files.length === 1 ? 'file' : 'files'} changed · <span className="text-green-400">+{added}</span> <span className="text-red-400">−{removed}</span>
+        {patch.preamble.length > 0 && <pre className="rounded-control bg-raised p-3 text-side whitespace-pre-wrap text-faint">{patch.preamble.join('\n').trim()}</pre>}
+        <p className="text-read text-soft">
+          {patch.files.length} {patch.files.length === 1 ? 'file' : 'files'} changed · <span className="text-good">+{added}</span> <span className="text-bad">−{removed}</span>
         </p>
         {patch.files.map((f, i) => (
           <FileDiff key={i} f={f} open={!closed.has(i)} onToggle={() => toggle(i)} />
@@ -519,26 +519,26 @@ export function DiffView({ text }: { text: string }) {
 
 function FileDiff({ f, open, onToggle }: { f: FilePatch; open: boolean; onToggle: () => void }) {
   const name = f.status === 'renamed' ? `${f.from} → ${f.to}` : f.to || f.from
-  const badge = { added: ['New', 'bg-green-900 text-green-300'], deleted: ['Deleted', 'bg-red-900 text-red-300'], renamed: ['Renamed', 'bg-amber-900 text-amber-300'], binary: ['Binary', 'bg-slate-700 text-slate-300'], changed: null }[f.status]
+  const badge = { added: ['New', 'bg-good-wash text-good'], deleted: ['Deleted', 'bg-bad-wash text-bad'], renamed: ['Renamed', 'bg-warn-wash text-warn'], binary: ['Binary', 'bg-edge text-soft'], changed: null }[f.status]
   const total = f.added + f.removed
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-800">
-      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 bg-slate-900 px-3 py-2 text-left text-sm">
-        {open ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />}
-        <span className="min-w-0 flex-1 truncate font-mono text-slate-100">{name}</span>
-        {badge && <span className={cx('rounded px-1.5 py-0.5 text-[11px]', badge[1])}>{badge[0]}</span>}
-        <span className="text-xs text-green-400">+{f.added}</span>
-        <span className="text-xs text-red-400">−{f.removed}</span>
+    <section className="overflow-hidden rounded-card border border-lift">
+      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 bg-raised px-3 py-2 text-left text-read">
+        {open ? <ChevronDown className="h-4 w-4 shrink-0 text-faint" /> : <ChevronRight className="h-4 w-4 shrink-0 text-faint" />}
+        <span className="min-w-0 flex-1 truncate font-mono text-ink">{name}</span>
+        {badge && <span className={cx('rounded-mark px-1.5 py-0.5 text-tiny', badge[1])}>{badge[0]}</span>}
+        <span className="text-side text-good">+{f.added}</span>
+        <span className="text-side text-bad">−{f.removed}</span>
         {total > 0 && (
-          <span className="flex h-2 w-16 overflow-hidden rounded bg-slate-800" aria-hidden>
-            <span className="bg-green-500" style={{ width: `${(f.added / total) * 100}%` }} />
-            <span className="bg-red-500" style={{ width: `${(f.removed / total) * 100}%` }} />
+          <span className="flex h-2 w-16 overflow-hidden rounded-mark bg-lift" aria-hidden>
+            <span className="bg-good" style={{ width: `${(f.added / total) * 100}%` }} />
+            <span className="bg-bad" style={{ width: `${(f.removed / total) * 100}%` }} />
           </span>
         )}
       </button>
       {open && f.hunks.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse font-mono text-xs leading-5">
+          <table className="w-full border-collapse font-mono text-side leading-5">
             <tbody>
               {f.hunks.map((h, i) => (
                 <HunkRows key={i} header={h.header} lines={h.lines} />
@@ -554,16 +554,16 @@ function FileDiff({ f, open, onToggle }: { f: FilePatch; open: boolean; onToggle
 function HunkRows({ header, lines }: { header: string; lines: FilePatch['hunks'][number]['lines'] }) {
   return (
     <>
-      <tr className="bg-sky-950/40 text-sky-300">
+      <tr className="bg-wash text-accent">
         <td colSpan={3} className="px-3 py-1 whitespace-pre">
           {header}
         </td>
       </tr>
       {lines.map((l, i) => (
-        <tr key={i} className={l.op === '+' ? 'bg-green-950/50' : l.op === '-' ? 'bg-red-950/50' : ''}>
-          <td className="w-12 border-r border-slate-800 px-2 text-right text-slate-600 select-none">{l.a ?? ''}</td>
-          <td className="w-12 border-r border-slate-800 px-2 text-right text-slate-600 select-none">{l.b ?? ''}</td>
-          <td className={cx('px-3 whitespace-pre', l.op === '+' ? 'text-green-300' : l.op === '-' ? 'text-red-300' : l.op === '\\' ? 'text-slate-500 italic' : 'text-slate-300')}>
+        <tr key={i} className={l.op === '+' ? 'bg-good-wash' : l.op === '-' ? 'bg-bad-wash' : ''}>
+          <td className="w-12 border-r border-lift px-2 text-right text-faint select-none">{l.a ?? ''}</td>
+          <td className="w-12 border-r border-lift px-2 text-right text-faint select-none">{l.b ?? ''}</td>
+          <td className={cx('px-3 whitespace-pre', l.op === '+' ? 'text-good' : l.op === '-' ? 'text-bad' : l.op === '\\' ? 'text-faint italic' : 'text-soft')}>
             <span className="select-none">{l.op === '\\' ? '' : l.op}</span>
             {l.text}
           </td>
@@ -601,9 +601,9 @@ export function NotebookView({ text }: { text: string }) {
   const lang = (nb.metadata?.language_info?.name ?? nb.metadata?.kernelspec?.language ?? 'python').toLowerCase()
   const codeName = `cell.${LANG_EXT[lang] ?? 'txt'}`
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-4xl space-y-3">
-        {nb.metadata?.kernelspec?.display_name && <p className="text-xs text-slate-500">{nb.metadata.kernelspec.display_name}</p>}
+        {nb.metadata?.kernelspec?.display_name && <p className="text-side text-faint">{nb.metadata.kernelspec.display_name}</p>}
         {cells.map((c, i) => (
           <NotebookCell key={i} cell={c} codeName={codeName} />
         ))}
@@ -623,22 +623,22 @@ function NotebookCell({ cell, codeName }: { cell: Cell; codeName: string }) {
     })
     return (
       <Suspense fallback={null}>
-        <Markdown text={md} className="px-1 text-slate-200" />
+        <Markdown text={md} className="px-1 text-soft" />
       </Suspense>
     )
   }
-  if (cell.cell_type !== 'code') return <pre className="rounded-lg bg-slate-900 p-3 text-sm whitespace-pre-wrap text-slate-300">{src}</pre>
+  if (cell.cell_type !== 'code') return <pre className="rounded-control bg-raised p-3 text-read whitespace-pre-wrap text-soft">{src}</pre>
   return (
     <div className="space-y-1">
       <div className="flex gap-2">
-        <span className="w-12 shrink-0 pt-2 text-right font-mono text-xs text-sky-500">[{cell.execution_count ?? ' '}]</span>
-        <Suspense fallback={<pre className="min-w-0 flex-1 rounded-lg bg-slate-900 p-3 font-mono text-[13px]">{src}</pre>}>
-          <StaticCode code={src} name={codeName} className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-slate-800 bg-slate-900 p-3 font-mono text-[13px] leading-relaxed text-slate-200" />
+        <span className="w-12 shrink-0 pt-2 text-right font-mono text-side text-accent">[{cell.execution_count ?? ' '}]</span>
+        <Suspense fallback={<pre className="min-w-0 flex-1 rounded-control bg-raised p-3 font-mono text-tiny">{src}</pre>}>
+          <StaticCode code={src} name={codeName} className="min-w-0 flex-1 overflow-x-auto rounded-control bg-raised p-3 font-mono text-tiny leading-relaxed text-soft" />
         </Suspense>
       </div>
       {cell.outputs?.map((o, i) => (
         <div key={i} className="flex gap-2">
-          <span className="w-12 shrink-0 pt-1 text-right font-mono text-xs text-rose-400/70">{o.execution_count != null ? `[${o.execution_count}]` : ''}</span>
+          <span className="w-12 shrink-0 pt-1 text-right font-mono text-side text-rose-400/70">{o.execution_count != null ? `[${o.execution_count}]` : ''}</span>
           <div className="min-w-0 flex-1 overflow-x-auto">
             <CellOutput o={o} />
           </div>
@@ -649,28 +649,28 @@ function NotebookCell({ cell, codeName }: { cell: Cell; codeName: string }) {
 }
 
 function CellOutput({ o }: { o: Output }) {
-  if (o.output_type === 'stream') return <pre className={cx('px-1 font-mono text-[13px] whitespace-pre-wrap', o.name === 'stderr' ? 'bg-red-950/40 text-red-200' : 'text-slate-300')}>{noAnsi(joined(o.text))}</pre>
+  if (o.output_type === 'stream') return <pre className={cx('px-1 font-mono text-tiny whitespace-pre-wrap', o.name === 'stderr' ? 'bg-bad-wash text-bad' : 'text-soft')}>{noAnsi(joined(o.text))}</pre>
   if (o.output_type === 'error')
     return (
-      <pre className="rounded bg-red-950/40 p-2 font-mono text-[13px] whitespace-pre-wrap text-red-200">
+      <pre className="rounded-mark bg-bad-wash p-2 font-mono text-tiny whitespace-pre-wrap text-bad">
         {o.traceback?.length ? noAnsi(o.traceback.join('\n')) : `${o.ename}: ${o.evalue}`}
       </pre>
     )
   const d = o.data ?? {}
-  for (const t of ['image/png', 'image/jpeg', 'image/gif', 'image/webp']) if (d[t]) return <img src={`data:${t};base64,${joined(d[t]).replace(/\s/g, '')}`} alt="" className="max-w-full rounded bg-white" />
-  if (d['image/svg+xml']) return <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(joined(d['image/svg+xml']))}`} alt="" className="max-w-full rounded bg-white" />
+  for (const t of ['image/png', 'image/jpeg', 'image/gif', 'image/webp']) if (d[t]) return <img src={`data:${t};base64,${joined(d[t]).replace(/\s/g, '')}`} alt="" className="max-w-full rounded-mark bg-white" />
+  if (d['image/svg+xml']) return <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(joined(d['image/svg+xml']))}`} alt="" className="max-w-full rounded-mark bg-white" />
   if (d['text/html']) {
     const html = cleanHtml(joined(d['text/html']), { forbidAttr: ['class'] })
-    return <div className="nb-html md text-sm text-slate-200" dangerouslySetInnerHTML={{ __html: html }} />
+    return <div className="nb-html md text-read text-soft" dangerouslySetInnerHTML={{ __html: html }} />
   }
   if (d['text/markdown'])
     return (
       <Suspense fallback={null}>
-        <Markdown text={joined(d['text/markdown'])} className="text-slate-200" />
+        <Markdown text={joined(d['text/markdown'])} className="text-soft" />
       </Suspense>
     )
-  if (d['text/plain']) return <pre className="px-1 font-mono text-[13px] whitespace-pre-wrap text-slate-300">{noAnsi(joined(d['text/plain']))}</pre>
-  if (Object.keys(d).length) return <p className="text-xs text-slate-500">Output Browsy can’t show ({Object.keys(d).join(', ')}).</p>
+  if (d['text/plain']) return <pre className="px-1 font-mono text-tiny whitespace-pre-wrap text-soft">{noAnsi(joined(d['text/plain']))}</pre>
+  if (Object.keys(d).length) return <p className="text-side text-faint">Output Browsy can’t show ({Object.keys(d).join(', ')}).</p>
   return null
 }
 

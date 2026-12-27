@@ -43,11 +43,11 @@ export default function SidebarGroup({ title, icon, pages, note, ready, children
 
   return (
     <>
-      <button onClick={toggle} aria-expanded={open} aria-controls={id} className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-slate-300 hover:bg-slate-800/60">
+      <button onClick={toggle} aria-expanded={open} aria-controls={id} className="flex shrink-0 items-center gap-3 rounded-control px-3 py-1.5 text-left text-read text-soft hover:bg-lift/60">
         {icon} {title}
         <span className="ml-auto flex items-center gap-2">
           {!open && note}
-          <ChevronRight className={cx('h-4 w-4 text-slate-500 transition-transform', open && 'rotate-90')} />
+          <ChevronRight className={cx('h-4 w-4 text-faint transition-transform', open && 'rotate-90')} />
         </span>
       </button>
       <div ref={links} id={id} hidden={!open} className={cx('shrink-0 flex-col gap-1 pl-4', open && 'flex')}>

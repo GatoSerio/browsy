@@ -60,7 +60,7 @@ export default function VideoScrub({ disk, path }: { disk: string; path: string 
           style={{ width: fw * FRAME_COUNT, height: fh, left: (W - fw) / 2 - i * fw, top: (H - fh) / 2 }}
         />
         <span className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
-          <span className="block h-full bg-sky-400" style={{ width: `${((i + 1) / FRAME_COUNT) * 100}%` }} />
+          <span className="block h-full bg-accent" style={{ width: `${((i + 1) / FRAME_COUNT) * 100}%` }} />
         </span>
       </>
     )

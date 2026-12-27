@@ -16,7 +16,7 @@ export function SoundButtons({ visual, onVisual }: { visual: VisualKind; onVisua
       <IconButton
         label="Moving picture of the sound"
         aria-haspopup="menu"
-        className={visual !== 'off' ? 'text-sky-400' : undefined}
+        className={visual !== 'off' ? 'text-accent' : undefined}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           setAt({ x: r.right, y: r.top })

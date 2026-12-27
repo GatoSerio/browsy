@@ -19,10 +19,10 @@ export function SidebarSmartFolders({ linkClass }: { linkClass: (a: { isActive: 
   if (!saved.data?.length) return null
   return (
     <>
-      <div className="mt-3 mb-1 px-3 text-xs font-medium uppercase tracking-wide text-slate-500">Smart folders</div>
+      <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Smart folders</div>
       {saved.data.map((s) => (
         <Link key={s.id} to={savedUrl(s)} className={linkClass({ isActive: open === String(s.id) })} title={s.name}>
-          <FolderSearch className="h-4 w-4 text-sky-400" />
+          <FolderSearch className="h-4 w-4 text-accent" />
           <span className="min-w-0 flex-1 truncate">{s.name}</span>
         </Link>
       ))}
@@ -38,11 +38,11 @@ export function HomeSmartFolders({ Section }: { Section: (p: { title: string; ch
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {saved.data.map((s) => (
           <li key={s.id}>
-            <Link to={savedUrl(s)} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3 hover:border-slate-600">
-              <FolderSearch className="h-5 w-5 shrink-0 text-sky-400" />
+            <Link to={savedUrl(s)} className="flex items-center gap-3 rounded-card bg-raised p-3 hover:border-faint">
+              <FolderSearch className="h-5 w-5 shrink-0 text-accent" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name}</span>
-                <span className="block truncate text-xs text-slate-400">Saved search</span>
+                <span className="block truncate text-side text-faint">Saved search</span>
               </span>
             </Link>
           </li>

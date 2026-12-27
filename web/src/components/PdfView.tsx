@@ -64,10 +64,10 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
       keep()
     }
   }, [doc, url, place])
-  if (error) return <p className="p-6 text-center text-red-400">{/password/i.test(error) ? 'This PDF is protected with a password. Download it to open it with a PDF app.' : `Could not open this PDF: ${error}`}</p>
+  if (error) return <p className="p-6 text-center text-bad">{/password/i.test(error) ? 'This PDF is protected with a password. Download it to open it with a PDF app.' : `Could not open this PDF: ${error}`}</p>
   if (!doc) return <Spinner className="h-8 w-8" />
   const pages = (
-    <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-y-auto bg-slate-800 py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
+    <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-y-auto bg-lift py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
       {Array.from({ length: doc.numPages }, (_, i) => (
         <Page key={i} doc={doc} num={i + 1} ratio={ratio} />
       ))}
@@ -75,18 +75,18 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
   )
   if (!place?.marks) return pages
   const marked = bookmarks.marks.filter((m) => m.at === page)
-  const tool = 'flex min-h-8 items-center gap-1 rounded-md px-2 text-slate-300 hover:bg-slate-800'
+  const tool = 'flex min-h-8 items-center gap-1 rounded-mark px-2 text-soft hover:bg-lift'
   return (
     <div className="relative flex h-full w-full flex-col">
-      <div className={cx('flex items-center gap-1 border-b border-slate-800 bg-slate-950 px-2 py-1 text-xs', bars?.hidden && 'hidden')}>
-        <button className={cx(tool, list && 'bg-slate-800')} aria-expanded={list} onClick={() => setList((l) => !l)}>
+      <div className={cx('flex items-center gap-1 border-b border-lift bg-ground px-2 py-1 text-side', bars?.hidden && 'hidden')}>
+        <button className={cx(tool, list && 'bg-lift')} aria-expanded={list} onClick={() => setList((l) => !l)}>
           <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
         </button>
-        <span className="flex-1 text-center text-slate-400 tabular-nums">
+        <span className="flex-1 text-center text-faint tabular-nums">
           {page} of {doc.numPages}
         </span>
         <button
-          className={cx(tool, marked.length > 0 && 'text-sky-400')}
+          className={cx(tool, marked.length > 0 && 'text-accent')}
           aria-pressed={marked.length > 0}
           aria-label="Bookmark this page"
           title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'}
@@ -103,7 +103,7 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
         {pages}
         {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
-          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
+          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-lift bg-ground p-2 shadow-xl">
             <BookmarkList
               bookmarks={bookmarks}
               where={(m) => new Date(m.created * 1000).toLocaleDateString()}

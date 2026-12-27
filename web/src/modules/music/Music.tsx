@@ -93,7 +93,7 @@ export default function Music({ user }: { user: User }) {
           {status.data?.setUp && (
             <>
               <div className="relative min-w-36 flex-1 sm:max-w-sm sm:min-w-52">
-                <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-500" />
+                <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-faint" />
                 <Input type="search" aria-label="Search music" placeholder="Song, album or artist" value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
               </div>
               <Button onClick={() => run(() => playAnything())} title="Everything, in no order">
@@ -102,7 +102,7 @@ export default function Music({ user }: { user: User }) {
             </>
           )}
           {reading && (
-            <span role="status" className="flex items-center gap-2 text-sm text-slate-400 max-sm:w-full">
+            <span role="status" className="flex items-center gap-2 text-read text-faint max-sm:w-full">
               <Spinner className="h-4 w-4" />
               {status.data!.todo > 0 ? `Reading songs, ${done.toLocaleString()} of ${status.data!.todo.toLocaleString()}` : 'Looking for songs'}
             </span>
@@ -115,13 +115,13 @@ export default function Music({ user }: { user: User }) {
             <p className="mb-2 font-medium">No library yet</p>
             {user.role === 'admin' ? (
               <>
-                <p className="mb-4 text-sm text-slate-400">Choose the folders with your music. The songs show here and in your music apps; the files stay where they are.</p>
+                <p className="mb-4 text-read text-faint">Choose the folders with your music. The songs show here and in your music apps; the files stay where they are.</p>
                 <Button variant="primary" onClick={() => setFolders(true)}>
                   Choose folders
                 </Button>
               </>
             ) : (
-              <p className="text-sm text-slate-400">An admin still has to choose the folders with the music.</p>
+              <p className="text-read text-faint">An admin still has to choose the folders with the music.</p>
             )}
           </div>
         ) : p('album') ? (
@@ -184,9 +184,9 @@ function Genres() {
     <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {list.data.map((g) => (
         <li key={g.value}>
-          <Link to={`/music?genre=${encodeURIComponent(g.value)}`} className="flex min-h-12 items-center gap-3 border-b border-slate-800 px-1 text-sm hover:text-sky-300">
+          <Link to={`/music?genre=${encodeURIComponent(g.value)}`} className="flex min-h-12 items-center gap-3 border-b border-lift px-1 text-read hover:text-accent">
             <span className="min-w-0 flex-1 truncate">{g.value}</span>
-            <span className="text-xs text-slate-500">{g.songCount.toLocaleString()}</span>
+            <span className="text-side text-faint">{g.songCount.toLocaleString()}</span>
           </Link>
         </li>
       ))}
@@ -270,7 +270,7 @@ function AlbumPage({ id }: { id: string }) {
         title={a.name}
         lines={[
           a.artist && (
-            <Link to={artistLink(a.artistId)} className="text-base text-sky-300 hover:underline">
+            <Link to={artistLink(a.artistId)} className="text-base text-accent hover:underline">
               {a.artist}
             </Link>
           ),
@@ -330,14 +330,14 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
       <ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
         {list.data.map((p) => (
           <li key={p.id}>
-            <button onClick={() => onOpen(p.id)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-slate-900">
-              <Artwork src={p.songCount ? coverUrl(p.coverArt, 256) : undefined} lazy className="h-14 w-14 shrink-0 rounded" />
+            <button onClick={() => onOpen(p.id)} className="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-raised">
+              <Artwork src={p.songCount ? coverUrl(p.coverArt, 256) : undefined} lazy className="h-14 w-14 shrink-0 rounded-mark" />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-sm font-medium">
+                <span className="flex items-center gap-1.5 text-read font-medium">
                   <span className="truncate">{p.name}</span>
-                  {smart.has(p.id) && <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-label="Smart" />}
+                  {smart.has(p.id) && <Sparkles className="h-3.5 w-3.5 shrink-0 text-warn" aria-label="Smart" />}
                 </span>
-                <span className="block truncate text-xs text-slate-400">
+                <span className="block truncate text-side text-faint">
                   {count(p.songCount, 'song')}
                   {p.songCount > 0 && ` · ${lasts(p.duration)}`}
                   {p.owner !== user.username ? ` · by ${p.owner}` : p.public ? ' · everyone sees it' : ''}
@@ -396,7 +396,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
               >
                 <Pencil className="h-5 w-5" />
               </IconButton>
-              <IconButton label="Everyone sees it" aria-pressed={!!p.public} className={p.public ? 'text-sky-400' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
+              <IconButton label="Everyone sees it" aria-pressed={!!p.public} className={p.public ? 'text-accent' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
                 <Users className="h-5 w-5" />
               </IconButton>
               <IconButton

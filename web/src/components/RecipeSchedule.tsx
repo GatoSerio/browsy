@@ -129,21 +129,21 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
 
   return (
     <Modal title="Schedule" onClose={onClose} wide>
-      <div className="two space-y-3 text-sm">
+      <div className="two space-y-3 text-read">
         <div className="space-y-3">
-          <p className="text-slate-400">Choose when it should be ready, and see when to start each step. Steps take as long as their timers.</p>
+          <p className="text-faint">Choose when it should be ready, and see when to start each step. Steps take as long as their timers.</p>
           <div className="flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="mb-1 block text-slate-400">Ready at</span>
+              <span className="mb-1 block text-faint">Ready at</span>
               <input
                 type="datetime-local"
                 value={ready}
                 onChange={(e) => setReady(e.target.value)}
-                className="h-10 rounded-lg border border-slate-700 bg-slate-950 px-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm"
+                className="h-10 rounded-control border border-edge bg-ground px-2 text-base text-ink outline-none focus:border-accent sm:text-read"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-slate-400">Steps without a timer take</span>
+              <span className="mb-1 block text-faint">Steps without a timer take</span>
               <span className="flex items-center gap-2">
                 <input
                   type="number"
@@ -156,48 +156,48 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
                     localStorage.setItem(DEFAULT_KEY, String(v))
                   }}
                   aria-label="Minutes for a step without a timer"
-                  className="h-10 w-20 rounded-lg border border-slate-700 bg-slate-950 px-2 text-right text-base text-slate-100 tabular-nums outline-none focus:border-sky-500 sm:text-sm"
+                  className="h-10 w-20 rounded-control border border-edge bg-ground px-2 text-right text-base text-ink tabular-nums outline-none focus:border-accent sm:text-read"
                 />
                 min
               </span>
             </label>
           </div>
-          <p className="text-slate-400">
-            Start to finish: <b className="text-slate-200">{formatMinutes(total / 60)}</b>
+          <p className="text-faint">
+            Start to finish: <b className="text-soft">{formatMinutes(total / 60)}</b>
           </p>
           {tooSoon && (
-            <p className="rounded-lg border border-amber-700/60 bg-amber-950/50 px-3 py-2 text-amber-200" role="alert">
+            <p className="rounded-control border border-warn/40 bg-warn-wash px-3 py-2 text-warn" role="alert">
               That’s too soon: the first step would have started at {clockLabel(plan[0].start, now)}. Choose a later time.
             </p>
           )}
 
         </div>
         {valid && (
-          <ol className="tall relative ml-1 border-l border-slate-700 pl-0" aria-label="Timeline">
+          <ol className="tall relative ml-1 border-l border-edge pl-0" aria-label="Timeline">
             {plan.map((p, i) => (
               <li key={i} className="relative pb-3 pl-5">
-                <span className={cx('absolute top-1.5 -left-[5px] h-2.5 w-2.5 rounded-full', timed[i] ? 'bg-violet-400' : 'bg-slate-500')} />
+                <span className={cx('absolute top-1.5 -left-[5px] h-2.5 w-2.5 rounded-full', timed[i] ? 'bg-violet-400' : 'bg-faint')} />
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <span className={cx('font-semibold tabular-nums', p.start < Date.now() ? 'text-slate-500' : 'text-slate-100')}>{clockLabel(p.start, now)}</span>
-                  <span className="text-slate-400">Step {i + 1}</span>
-                  <span className={cx('inline-flex items-center gap-1 text-xs', timed[i] ? 'text-violet-300' : 'text-slate-500 italic')}>
+                  <span className={cx('font-semibold tabular-nums', p.start < Date.now() ? 'text-faint' : 'text-ink')}>{clockLabel(p.start, now)}</span>
+                  <span className="text-faint">Step {i + 1}</span>
+                  <span className={cx('inline-flex items-center gap-1 text-side', timed[i] ? 'text-violet-300' : 'text-faint italic')}>
                     {timed[i] ? <Timer className="h-3 w-3" /> : null}
                     {seconds[i] ? formatMinutes(seconds[i] / 60) : 'no time'}
                     {!timed[i] && ' (no timer)'}
                   </span>
                 </div>
-                <p className="mt-0.5 text-slate-300">{short(plain(steps[i].tokens))}</p>
+                <p className="mt-0.5 text-soft">{short(plain(steps[i].tokens))}</p>
               </li>
             ))}
             <li className="relative pl-5">
-              <span className="absolute top-1 -left-[7px] h-3.5 w-3.5 rounded-full border-2 border-slate-900 bg-emerald-500" />
-              <span className="font-semibold text-emerald-300 tabular-nums">{clockLabel(readyMs, now)}</span> <span className="text-slate-300">Ready</span>
+              <span className="absolute top-1 -left-[7px] h-3.5 w-3.5 rounded-full border-2 border-raised bg-good" />
+              <span className="font-semibold text-good tabular-nums">{clockLabel(readyMs, now)}</span> <span className="text-soft">Ready</span>
             </li>
           </ol>
         )}
 
-        <div className="space-y-2 border-t border-slate-800 pt-3">
-          <p className="font-medium text-slate-200">Reminders</p>
+        <div className="space-y-2 border-t border-lift pt-3">
+          <p className="font-medium text-soft">Reminders</p>
           <div className="flex flex-wrap gap-2">
             {inBrowser ? (
               <Button onClick={clearHere}>
@@ -214,14 +214,14 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
               </Button>
             )}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-side text-faint">
             Browser reminders come only while this page stays open.
             {server.data?.allowed && ` Phone reminders come from the server by ${server.data.channels.join(', ')}, even with Browsy closed.`}
           </p>
           {mine.length > 0 && (
-            <p className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <p className="flex flex-wrap items-center gap-2 text-side text-faint">
               {mine.length} {mine.length === 1 ? 'reminder' : 'reminders'} set on the server for this recipe; the next: {clockLabel(mine[0].at * 1000, now)}.
-              <button onClick={clearServer} disabled={busy} className="text-sky-400 hover:underline">
+              <button onClick={clearServer} disabled={busy} className="text-accent hover:underline">
                 Cancel them
               </button>
             </p>

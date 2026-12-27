@@ -124,15 +124,15 @@ export default function ShareInbox({ user }: { user: User }) {
   return (
     <div className="mx-auto max-w-2xl p-4 md:p-8">
       <h1 className="mb-1 flex items-center gap-2 text-xl font-semibold">
-        <Share2 className="h-5 w-5 text-sky-400" /> Save to Browsy
+        <Share2 className="h-5 w-5 text-accent" /> Save to Browsy
       </h1>
       {share.isLoading && <Spinner className="mt-6 h-6 w-6" />}
       {!share.isLoading && !data && (
-        <div className="mt-4 space-y-3 text-sm text-slate-400">
+        <div className="mt-4 space-y-3 text-read text-faint">
           {params.get('missed') ? (
-            <p className="text-amber-300">Browsy wasn’t ready to receive that share. Open the Browsy app once, then share again.</p>
+            <p className="text-warn">Browsy wasn’t ready to receive that share. Open the Browsy app once, then share again.</p>
           ) : params.get('failed') ? (
-            <p className="text-red-400">That share couldn’t be read. Try again, or upload the files from Browsy.</p>
+            <p className="text-bad">That share couldn’t be read. Try again, or upload the files from Browsy.</p>
           ) : (
             <p>Nothing waiting to be saved.</p>
           )}
@@ -144,30 +144,30 @@ export default function ShareInbox({ user }: { user: User }) {
       )}
       {data && (
         <>
-          <p className="mb-5 text-sm text-slate-400">
+          <p className="mb-5 text-read text-faint">
             {data.items.length > 0 ? `${data.items.length} file${data.items.length > 1 ? 's' : ''}, ${formatBytes(total)}${data.note ? ', and a link or text' : ''}` : 'A link or text'}
           </p>
 
           {data.items.length > 0 && (
             <ul className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
               {data.items.map((i) => (
-                <li key={i.name} className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
-                  <div className="flex aspect-square items-center justify-center bg-slate-900">
-                    {i.preview ? <img src={i.preview} alt="" className="h-full w-full object-cover" /> : <FileText className="h-8 w-8 text-slate-500" />}
+                <li key={i.name} className="overflow-hidden rounded-control border border-lift bg-ground">
+                  <div className="flex aspect-square items-center justify-center bg-raised">
+                    {i.preview ? <img src={i.preview} alt="" className="h-full w-full object-cover" /> : <FileText className="h-8 w-8 text-faint" />}
                   </div>
-                  <p className="truncate px-2 py-1 text-xs" title={i.name}>
+                  <p className="truncate px-2 py-1 text-side" title={i.name}>
                     {i.name}
                   </p>
-                  <p className="px-2 pb-1 text-[11px] text-slate-500">{formatBytes(i.file.size)}</p>
+                  <p className="px-2 pb-1 text-tiny text-faint">{formatBytes(i.file.size)}</p>
                 </li>
               ))}
             </ul>
           )}
 
           {data.note && (
-            <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950 p-3">
-              <p className="mb-2 whitespace-pre-wrap break-words text-sm text-slate-300">{data.note}</p>
-              <label className="flex items-center gap-2 text-sm">
+            <div className="mb-5 rounded-control border border-lift bg-ground p-3">
+              <p className="mb-2 whitespace-pre-wrap break-words text-read text-soft">{data.note}</p>
+              <label className="flex items-center gap-2 text-read">
                 <input type="checkbox" checked={saveNote} onChange={(e) => setSaveNote(e.target.checked)} /> Save as a text file
               </label>
               {saveNote && <Input className="mt-2" value={noteFile} onChange={(e) => setNoteFile(e.target.value)} aria-label="Text file name" />}
@@ -175,14 +175,14 @@ export default function ShareInbox({ user }: { user: User }) {
           )}
 
           <div className="mb-5">
-            <p className="mb-2 text-sm text-slate-400">Save in</p>
-            <button onClick={() => setPicking(true)} className="flex w-full items-center gap-3 rounded-lg border border-slate-700 px-3 py-3 text-left hover:bg-slate-900">
-              {destLabel === 'My files' ? <UserIcon className="h-5 w-5 text-sky-400" /> : <FolderInput className="h-5 w-5 text-sky-400" />}
+            <p className="mb-2 text-read text-faint">Save in</p>
+            <button onClick={() => setPicking(true)} className="flex w-full items-center gap-3 rounded-control border border-edge px-3 py-3 text-left hover:bg-raised">
+              {destLabel === 'My files' ? <UserIcon className="h-5 w-5 text-accent" /> : <FolderInput className="h-5 w-5 text-accent" />}
               <span className="min-w-0 flex-1 truncate">{destLabel || 'Choose a folder…'}</span>
-              <span className="text-sm text-sky-400">Change</span>
+              <span className="text-read text-accent">Change</span>
             </button>
-            {dest && check.isError && <p className="mt-1 text-xs text-red-400">That folder can’t be opened any more. Choose another.</p>}
-            {dest && check.data && !destOk && <p className="mt-1 text-xs text-red-400">You can’t add files to that folder. Choose another.</p>}
+            {dest && check.isError && <p className="mt-1 text-side text-bad">That folder can’t be opened any more. Choose another.</p>}
+            {dest && check.data && !destOk && <p className="mt-1 text-side text-bad">You can’t add files to that folder. Choose another.</p>}
           </div>
 
           <div className="flex justify-end gap-2">

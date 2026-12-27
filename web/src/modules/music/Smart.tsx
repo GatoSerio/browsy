@@ -78,8 +78,8 @@ export function described(rules: string) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="text-sm">
-      <p className="mb-1 text-slate-300">{label}</p>
+    <div className="text-read">
+      <p className="mb-1 text-soft">{label}</p>
       <div className="flex items-center gap-2">{children}</div>
     </div>
   )
@@ -88,7 +88,7 @@ function Pick({ label, any, all, value, onPick }: { label: string; any?: string;
   // What another version or a filter wrote is kept as it is.
   const known = !value || all.some(([v]) => v === value)
   return (
-    <select aria-label={label} className={cx(selectCls, 'w-full min-w-0', any !== undefined && value && 'border-sky-600 text-sky-200')} value={value} onChange={(e) => onPick(e.target.value)}>
+    <select aria-label={label} className={cx(selectCls, 'w-full min-w-0', any !== undefined && value && 'border-accent text-accent')} value={value} onChange={(e) => onPick(e.target.value)}>
       {any !== undefined && <option value="">{any}</option>}
       {!known && <option value={value}>{value}</option>}
       {all.map(([v, l]) => (
@@ -139,7 +139,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
           if (list || name.trim()) save()
         }}
       >
-        <p className="mb-4 text-sm text-slate-400">Say what songs it has. It keeps itself up to date, here and in your music apps.</p>
+        <p className="mb-4 text-read text-faint">Say what songs it has. It keeps itself up to date, here and in your music apps.</p>
         <div className="two space-y-4">
           <div className="space-y-4">
             {!list && (
@@ -154,7 +154,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
                     key={n}
                     type="button"
                     aria-pressed={text === write(read(x))}
-                    className={cx('min-h-9 rounded-full border px-3 text-sm hover:bg-slate-800', text === write(read(x)) ? 'border-sky-600 text-sky-200' : 'border-slate-700')}
+                    className={cx('min-h-9 rounded-full border px-3 text-read hover:bg-lift', text === write(read(x)) ? 'border-accent text-accent' : 'border-edge')}
                     onClick={() => {
                       setR(read(x))
                       if (!name.trim() || IDEAS.some(([o]) => o === name)) setName(n)
@@ -172,7 +172,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
               <ul className="-mt-2 flex flex-wrap gap-2">
                 {picked.map((g) => (
                   <li key={g}>
-                    <button type="button" aria-label={`Without ${g}`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-sky-600 px-3 text-sm text-sky-200 hover:bg-slate-800" onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
+                    <button type="button" aria-label={`Without ${g}`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-accent px-3 text-read text-accent hover:bg-lift" onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
                       {g} <X className="h-3.5 w-3.5" />
                     </button>
                   </li>
@@ -219,20 +219,20 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
             </Row>
           </div>
         </div>
-        <div role="status" className={cx('mt-4 min-h-10 rounded-lg bg-slate-950 px-3 py-2 text-sm', now.isPlaceholderData && 'opacity-60')}>
+        <div role="status" className={cx('mt-4 min-h-10 rounded-control bg-ground px-3 py-2 text-read', now.isPlaceholderData && 'opacity-60')}>
           {now.isError ? (
-            <span className="text-red-400">{errorText(now.error)}</span>
+            <span className="text-bad">{errorText(now.error)}</span>
           ) : (
             now.data && (
               <>
                 {now.data.length ? `Now: ${count(now.data.length, 'song')}, ${lasts(now.data.reduce((s, x) => s + x.duration, 0))}` : 'No song is like that now.'}
-                <span className="line-clamp-1 text-xs text-slate-400">{now.data.slice(0, 6).map((x) => x.title).join(' · ')}</span>
+                <span className="line-clamp-1 text-side text-faint">{now.data.slice(0, 6).map((x) => x.title).join(' · ')}</span>
               </>
             )
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-400">
+          <p role="alert" className="mt-3 text-read text-bad">
             {error}
           </p>
         )}

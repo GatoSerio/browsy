@@ -27,7 +27,7 @@ export default function Avatar({ id, name, version, size = 32, className }: { id
   useEffect(() => setBroken(false), [version])
   const style = { width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.4)) }
   if (version && !broken) {
-    return <img src={avatarSrc(id, version)} alt="" style={style} className={cx('shrink-0 rounded-full bg-slate-800 object-cover', className)} onError={() => setBroken(true)} />
+    return <img src={avatarSrc(id, version)} alt="" style={style} className={cx('shrink-0 rounded-full bg-lift object-cover', className)} onError={() => setBroken(true)} />
   }
   return (
     <span aria-hidden style={{ ...style, background: colorFor(name) }} className={cx('inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white', className)}>
@@ -171,7 +171,7 @@ export function AvatarEditor({ title, current, onSave, onRemove, onClose }: {
         {img ? (
           <>
             <div
-              className="relative touch-none select-none overflow-hidden rounded-lg bg-slate-950"
+              className="relative touch-none select-none overflow-hidden rounded-control bg-ground"
               style={{ width: VIEW, height: VIEW, cursor: 'grab' }}
               onPointerDown={down}
               onPointerMove={move}
@@ -195,23 +195,23 @@ export function AvatarEditor({ title, current, onSave, onRemove, onClose }: {
               <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" style={{ boxShadow: '0 0 0 9999px rgba(2, 6, 23, 0.7)' }} />
             </div>
             <div className="flex w-full max-w-[288px] items-center gap-2">
-              <button type="button" aria-label="Zoom out" className="rounded p-1 text-slate-300 hover:bg-slate-800" onClick={() => step(-1)}>
+              <button type="button" aria-label="Zoom out" className="rounded-mark p-1 text-soft hover:bg-lift" onClick={() => step(-1)}>
                 <ZoomOut className="h-4 w-4" />
               </button>
               <input
                 type="range"
                 aria-label="Zoom"
-                className="flex-1 accent-sky-500"
+                className="flex-1 accent-accent"
                 min={0}
                 max={1000}
                 value={Math.round((Math.log(pos.scale / minScale) / Math.log(maxScale / minScale)) * 1000) || 0}
                 onChange={(e) => zoomTo(minScale * Math.pow(maxScale / minScale, Number(e.target.value) / 1000))}
               />
-              <button type="button" aria-label="Zoom in" className="rounded p-1 text-slate-300 hover:bg-slate-800" onClick={() => step(1)}>
+              <button type="button" aria-label="Zoom in" className="rounded-mark p-1 text-soft hover:bg-lift" onClick={() => step(1)}>
                 <ZoomIn className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-center text-xs text-slate-400">Drag to move, pinch or scroll to zoom.</p>
+            <p className="text-center text-side text-faint">Drag to move, pinch or scroll to zoom.</p>
           </>
         ) : (
           <button
@@ -222,17 +222,17 @@ export function AvatarEditor({ title, current, onSave, onRemove, onClose }: {
               e.preventDefault()
               pick(e.dataTransfer.files[0])
             }}
-            className="flex flex-col items-center gap-3 rounded-full border-2 border-dashed border-slate-700 text-slate-300 hover:border-sky-500"
+            className="flex flex-col items-center gap-3 rounded-full border-2 border-dashed border-edge text-soft hover:border-accent"
             style={{ width: 200, height: 200, justifyContent: 'center' }}
           >
-            {current?.version ? <Avatar id={current.id} name={current.name} version={current.version} size={120} /> : <Camera className="h-10 w-10 text-slate-500" />}
-            <span className="text-sm">Choose a picture</span>
+            {current?.version ? <Avatar id={current.id} name={current.name} version={current.version} size={120} /> : <Camera className="h-10 w-10 text-faint" />}
+            <span className="text-read">Choose a picture</span>
           </button>
         )}
-        {err && <p className="text-sm text-red-400">{err}</p>}
+        {err && <p className="text-read text-bad">{err}</p>}
         <div className="flex w-full flex-wrap justify-end gap-2">
           {onRemove && current?.version ? (
-            <Button variant="ghost" className="mr-auto text-red-300" onClick={remove} disabled={busy}>
+            <Button variant="ghost" className="mr-auto text-bad" onClick={remove} disabled={busy}>
               <Trash2 className="h-4 w-4" /> Remove picture
             </Button>
           ) : null}

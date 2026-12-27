@@ -44,18 +44,18 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
 
   if (q.isLoading)
     return (
-      <div className="flex flex-col items-center gap-3 text-slate-400">
+      <div className="flex flex-col items-center gap-3 text-faint">
         <Spinner className="h-8 w-8" />
-        <p className="text-sm">Reading the archive…</p>
+        <p className="text-read">Reading the archive…</p>
       </div>
     )
-  if (q.isError) return <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
   const name = (e: ArchiveEntry) => e.name.slice(e.name.lastIndexOf('/') + 1)
 
   return (
-    <div className="flex h-full w-full flex-col bg-slate-950">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2 text-sm">
+    <div className="flex h-full w-full flex-col bg-ground">
+      <div className="flex flex-wrap items-center gap-2 border-b border-lift px-3 py-2 text-read">
         {dir && (
           <IconButton label="Up" onClick={() => setDir(dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '')}>
             <ArrowLeft className="h-5 w-5" />
@@ -63,7 +63,7 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{dir || 'Archive contents'}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-side text-faint">
             {data.format.name.toUpperCase()} · {data.files.toLocaleString()} files
             {data.totalSize > 0 && ` · ${formatBytes(data.totalSize)} unpacked`}
             {data.truncated && ' · only the first entries are shown'}
@@ -75,10 +75,10 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
           </Button>
         )}
       </div>
-      <ul className="min-h-0 flex-1 divide-y divide-slate-900 overflow-auto pb-[env(safe-area-inset-bottom)]">
-        {children.length === 0 && <li className="p-6 text-center text-slate-400">Empty folder</li>}
+      <ul className="min-h-0 flex-1 divide-y divide-raised overflow-auto pb-[env(safe-area-inset-bottom)]">
+        {children.length === 0 && <li className="p-6 text-center text-faint">Empty folder</li>}
         {children.map((e) => (
-          <li key={e.name} className="flex items-center gap-2 px-2 hover:bg-slate-900">
+          <li key={e.name} className="flex items-center gap-2 px-2 hover:bg-raised">
             {canWrite && (
               <input
                 type="checkbox"
@@ -92,21 +92,21 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
                     return n
                   })
                 }
-                className="h-5 w-5 shrink-0 accent-sky-500"
+                className="h-5 w-5 shrink-0 accent-accent"
               />
             )}
             <button onClick={() => (e.isDir ? setDir(e.name) : setViewing(e))} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
               <FileIcon kind={kindOf(e.name, e.isDir)} className="h-8 w-8 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{name(e)}</span>
-                <span className="block text-xs text-slate-500">
+                <span className="block truncate text-read">{name(e)}</span>
+                <span className="block text-side text-faint">
                   {e.isDir ? 'Folder' : e.size >= 0 ? formatBytes(e.size) : 'Size unknown'}
                   {e.mtime && !e.mtime.startsWith('0001') && ` · ${formatShortDate(e.mtime)}`}
                 </span>
               </span>
             </button>
             {!e.isDir && (
-              <a href={archiveEntryUrl(disk, path, e.name, true)} aria-label={`Download ${name(e)}`} className="rounded-lg p-2.5 text-slate-300 hover:bg-slate-800">
+              <a href={archiveEntryUrl(disk, path, e.name, true)} aria-label={`Download ${name(e)}`} className="rounded-control p-2.5 text-soft hover:bg-lift">
                 <Download className="h-5 w-5" />
               </a>
             )}
@@ -155,26 +155,26 @@ function EntryViewer({ disk, path, entry, onClose }: { disk: string; path: strin
   else if (kind === 'video') body = <video src={url} controls autoPlay className="max-h-full max-w-full" />
   else if (kind === 'audio') body = <audio src={url} controls autoPlay />
   else if (kind === 'text')
-    body = text === null ? <Spinner className="h-8 w-8" /> : <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs text-slate-200 sm:text-sm">{text}</pre>
+    body = text === null ? <Spinner className="h-8 w-8" /> : <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-side text-soft sm:text-read">{text}</pre>
   else
     body = (
       <div className="flex flex-col items-center gap-4 p-6 text-center">
         <FileIcon kind={kind} className="h-20 w-20" />
-        <p className="text-slate-300">No preview for this kind of file.</p>
-        <a href={archiveEntryUrl(disk, path, entry.name, true)} className="rounded-lg bg-sky-600 px-4 py-2 text-white">
+        <p className="text-soft">No preview for this kind of file.</p>
+        <a href={archiveEntryUrl(disk, path, entry.name, true)} className="rounded-control bg-main px-4 py-2 text-white">
           Download {entry.size >= 0 && `(${formatBytes(entry.size)})`}
         </a>
       </div>
     )
 
   return (
-    <div role="dialog" aria-label={`Preview of ${name}`} className="enter-fade keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-slate-100">
+    <div role="dialog" aria-label={`Preview of ${name}`} className="enter-fade keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-ink">
       <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Back to the archive" onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
-        <p className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{name}</p>
-        <a href={archiveEntryUrl(disk, path, entry.name, true)} aria-label="Download" className="rounded-lg p-2.5 hover:bg-slate-800">
+        <p className="min-w-0 flex-1 truncate px-1 text-read font-medium">{name}</p>
+        <a href={archiveEntryUrl(disk, path, entry.name, true)} aria-label="Download" className="rounded-control p-2.5 hover:bg-lift">
           <Download className="h-5 w-5" />
         </a>
       </header>

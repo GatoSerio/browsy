@@ -12,15 +12,15 @@ export function EmailOption({ checked, onChange, what }: { checked: boolean; onC
   const email = useLinkEmail()
   if (!email.data) return null
   return email.data.canEmail ? (
-    <label className="flex items-start gap-2 text-sm">
+    <label className="flex items-start gap-2 text-read">
       <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {what}
-        <span className="block text-xs text-slate-500">At most one email an hour for this link.</span>
+        <span className="block text-side text-faint">At most one email an hour for this link.</span>
       </span>
     </label>
   ) : (
-    <p className="flex items-center gap-2 text-xs text-slate-500">
+    <p className="flex items-center gap-2 text-side text-faint">
       <Mail className="h-3.5 w-3.5 shrink-0" /> Emails about links: {email.data.reason}.
     </p>
   )

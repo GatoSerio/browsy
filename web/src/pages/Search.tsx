@@ -179,7 +179,7 @@ export default function Search() {
 
   return (
     <div>
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-lift bg-ground/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <form
           className="flex flex-wrap items-center gap-2 px-3 py-2"
           onSubmit={(e) => {
@@ -189,7 +189,7 @@ export default function Search() {
           }}
         >
           <div className="relative min-w-60 flex-1">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-500" />
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-faint" />
             <input
               ref={input}
               type="search"
@@ -199,16 +199,16 @@ export default function Search() {
               onChange={(e) => setText(e.target.value)}
               placeholder={inContent ? 'Search inside documents…' : 'Search all disks…'}
               aria-label={inContent ? 'Search inside documents' : 'Search all disks'}
-              className="h-11 w-full rounded-xl border border-slate-700 bg-slate-900 pr-10 pl-10 text-base outline-none focus:border-sky-500 [&::-webkit-search-cancel-button]:appearance-none"
+              className="h-11 w-full rounded-card border border-edge bg-raised pr-10 pl-10 text-base outline-none focus:border-accent [&::-webkit-search-cancel-button]:appearance-none"
             />
             {text && (
-              <button type="button" aria-label="Clear" onClick={() => (setText(''), set('q', ''))} className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-slate-400">
+              <button type="button" aria-label="Clear" onClick={() => (setText(''), set('q', ''))} className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
                 <X className="h-5 w-5" />
               </button>
             )}
           </div>
           {content?.enabled && (
-            <div role="radiogroup" aria-label="Search in" className="flex shrink-0 rounded-xl border border-slate-700 p-0.5 text-sm max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:py-1.5">
+            <div role="radiogroup" aria-label="Search in" className="flex shrink-0 rounded-card border border-edge p-0.5 text-read max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:py-1.5">
               {[
                 ['', 'Names'],
                 ['content', 'Contents'],
@@ -219,7 +219,7 @@ export default function Search() {
                   role="radio"
                   aria-checked={(v === 'content') === inContent}
                   onClick={() => set('in', v)}
-                  className={cx('rounded-lg px-3 py-2', (v === 'content') === inContent ? 'bg-sky-900 text-sky-100' : 'text-slate-400 hover:text-slate-200')}
+                  className={cx('rounded-control px-3 py-2', (v === 'content') === inContent ? 'bg-wash text-accent' : 'text-faint hover:text-soft')}
                 >
                   {label}
                 </button>
@@ -232,7 +232,7 @@ export default function Search() {
             <button
               key={v}
               onClick={() => set('kind', v)}
-              className={cx('shrink-0 rounded-full border px-3 py-1.5 text-sm', kind === v ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+              className={cx('shrink-0 rounded-full border px-3 py-1.5 text-read', kind === v ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}
             >
               {label}
             </button>
@@ -261,27 +261,27 @@ export default function Search() {
           <Select label="Colour" value={label} onChange={(v) => set('label', v)} options={[['', 'Any colour'], ...LABELS.map((l) => [l.color, l.name] as [string, string])]} />
           <Select label="Sort" value={sort} onChange={(v) => set('sort', v)} options={SORTS} />
           {active && !smart && (
-            <button onClick={saveSearch} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:border-sky-500">
+            <button onClick={saveSearch} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-edge px-3 py-1.5 text-read text-soft hover:border-accent">
               <Bookmark className="h-4 w-4" /> Save search
             </button>
           )}
         </div>
         {when === 'range' && (
-          <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-sm text-slate-300">
+          <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-read text-soft">
             <label className="flex items-center gap-2">
               From
-              <input type="date" value={from} max={to || undefined} onChange={(e) => set('from', e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1" />
+              <input type="date" value={from} max={to || undefined} onChange={(e) => set('from', e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1" />
             </label>
             <label className="flex items-center gap-2">
               to
-              <input type="date" value={to} min={from || undefined} onChange={(e) => set('to', e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1" />
+              <input type="date" value={to} min={from || undefined} onChange={(e) => set('to', e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1" />
             </label>
           </div>
         )}
         {smart ? (
-          <div className="flex items-center gap-1 border-t border-slate-800 px-3 py-1.5">
-            <FolderSearch className="h-4 w-4 shrink-0 text-sky-400" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{smart.name}</span>
+          <div className="flex items-center gap-1 border-t border-lift px-3 py-1.5">
+            <FolderSearch className="h-4 w-4 shrink-0 text-accent" />
+            <span className="min-w-0 flex-1 truncate text-read font-medium">{smart.name}</span>
             {changed && (
               <Button
                 variant="ghost"
@@ -318,14 +318,14 @@ export default function Search() {
                 setMany({ saved: '' })
               }}
             >
-              <Trash2 className="h-4 w-4 text-red-400" />
+              <Trash2 className="h-4 w-4 text-bad" />
             </IconButton>
           </div>
         ) : null}
       </header>
 
       {!active && inContent && (
-        <div className="mx-auto max-w-lg p-6 text-center text-sm text-slate-400">
+        <div className="mx-auto max-w-lg p-6 text-center text-read text-faint">
           <p>Search the text inside {content ? content.files.toLocaleString() : ''} text files, PDFs and Office documents.</p>
           {content && content.pending > 0 && (
             <p className="mt-1">
@@ -336,7 +336,7 @@ export default function Search() {
         </div>
       )}
       {!active && !inContent && (
-        <div className="mx-auto max-w-lg p-6 text-center text-sm text-slate-400">
+        <div className="mx-auto max-w-lg p-6 text-center text-read text-faint">
           <p>
             Search names and folders across {indexed.toLocaleString()} indexed files{scanning.length > 0 && ' (indexing in progress…)'}.
           </p>
@@ -350,15 +350,15 @@ export default function Search() {
             <Button onClick={() => setParams({ kind: 'pdf', min: '10485760' })}>PDFs over 10 MB</Button>
           </div>
           <p className="mt-4">
-            Type <span className="font-mono text-slate-300">tag:holidays</span> to find what you tagged, or <span className="font-mono whitespace-nowrap text-slate-300">tag:"summer trip"</span> for a tag with spaces. Save a search to keep it in the sidebar as a smart folder.
+            Type <span className="font-mono text-soft">tag:holidays</span> to find what you tagged, or <span className="font-mono whitespace-nowrap text-soft">tag:"summer trip"</span> for a tag with spaces. Save a search to keep it in the sidebar as a smart folder.
           </p>
         </div>
       )}
 
       {active && results.isLoading && <Spinner className="m-8" />}
-      {results.isError && <p className="p-6 text-red-400">{errorText(results.error)}</p>}
+      {results.isError && <p className="p-6 text-bad">{errorText(results.error)}</p>}
       {active && first && (
-        <p className="px-4 pt-3 pb-1 text-xs text-slate-500">
+        <p className="px-4 pt-3 pb-1 text-side text-faint">
           {first.total === 0 ? 'No results' : `${first.more ? 'More than ' : ''}${first.total.toLocaleString()} result${first.total === 1 ? '' : 's'}`} · {first.tookMs} ms
           {scanning.length > 0 && ` · still indexing ${scanning.map((s) => s.disk).join(', ')}`}
         </p>
@@ -366,21 +366,21 @@ export default function Search() {
       <ul className={cx(results.isPlaceholderData && 'opacity-60')}>
         {hits.map((h) => (
           <li key={h.disk + '/' + h.path}>
-            <button onClick={() => open(h)} className="flex w-full items-center gap-3 border-b border-slate-900 px-3 py-2 text-left hover:bg-slate-900">
+            <button onClick={() => open(h)} className="flex w-full items-center gap-3 border-b border-raised px-3 py-2 text-left hover:bg-raised">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center">
-                <Thumb disk={h.disk} path={h.path} name={h.name} isDir={h.isDir} className="h-10 w-10 rounded object-cover" />
+                <Thumb disk={h.disk} path={h.path} name={h.name} isDir={h.isDir} className="h-10 w-10 rounded-mark object-cover" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 items-center text-sm">
+                <p className="flex min-w-0 items-center text-read">
                   <span className="max-w-full shrink-0 truncate">{inContent ? h.name : <Highlight text={h.name} query={q} />}</span>
                   <TagChips tags={h.tags} label={h.label} className="ml-1.5 overflow-hidden" narrow />
                 </p>
-                <p className="truncate text-xs text-slate-500">
+                <p className="truncate text-side text-faint">
                   {h.disk}/{h.parent} · {formatShortDate(h.mtime)}
                   {!h.isDir && ` · ${formatBytes(h.size)}`}
                 </p>
                 {h.snippet && (
-                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-300">
+                  <p className="mt-0.5 line-clamp-2 text-side text-soft">
                     <Snippet text={h.snippet} />
                   </p>
                 )}
@@ -402,11 +402,11 @@ export default function Search() {
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <label className={cx('relative flex shrink-0 items-center rounded-full border text-sm', value ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}>
+    <label className={cx('relative flex shrink-0 items-center rounded-full border text-read', value ? 'border-accent bg-wash text-accent' : 'border-edge text-soft')}>
       <span className="sr-only">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="appearance-none bg-transparent py-1.5 pr-8 pl-3 outline-none">
         {options.map(([v, l]) => (
-          <option key={v} value={v} className="bg-slate-900">
+          <option key={v} value={v} className="bg-raised">
             {l}
           </option>
         ))}
@@ -445,7 +445,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((p, i) =>
         p.m ? (
-          <mark key={i} className="rounded-sm bg-sky-900/70 text-sky-100">
+          <mark key={i} className="rounded-mark bg-wash text-accent">
             {p.s}
           </mark>
         ) : (
@@ -465,7 +465,7 @@ function Snippet({ text }: { text: string }) {
         const [m, rest] = part.split('\x02')
         return (
           <span key={i}>
-            <mark className="rounded-sm bg-sky-900/70 text-sky-100">{m}</mark>
+            <mark className="rounded-mark bg-wash text-accent">{m}</mark>
             {rest}
           </span>
         )

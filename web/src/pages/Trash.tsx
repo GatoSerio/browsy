@@ -115,15 +115,15 @@ export default function Trash({ me }: { me: User }) {
       {trash.isLoading && <Waiting className="p-10" label="Loading the trash…" hint="A disk that was asleep can take up to half a minute to wake up." />}
       {trash.isError && (
         <div className="p-10 text-center">
-          <p className="text-red-400">{errorText(trash.error)}</p>
+          <p className="text-bad">{errorText(trash.error)}</p>
           <Button className="mt-4" onClick={() => trash.refetch()} busy={trash.isFetching}>
             Try again
           </Button>
         </div>
       )}
-      {trash.data && items.length === 0 && <p className="p-10 text-center text-slate-400">The trash is empty.</p>}
+      {trash.data && items.length === 0 && <p className="p-10 text-center text-faint">The trash is empty.</p>}
       {trash.data && settings.data && (items.length > 0 || me.role === 'admin') && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-900 px-3 py-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-raised px-3 py-2 text-side text-faint">
           <p>
             {items.length > 0 && `${items.length.toLocaleString()} item${items.length > 1 ? 's' : ''}${size > 0 ? ` · ${formatBytes(size)} in files` : ''} · `}
             {keep ? `deleted for good after ${keep} days` : 'kept, taking up space, until someone deletes them for good'}
@@ -134,7 +134,7 @@ export default function Trash({ me }: { me: User }) {
               <select
                 value={keep}
                 onChange={(e) => setKeep(Number(e.target.value))}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
+                className="rounded-mark border border-edge bg-raised px-2 py-1 text-soft"
               >
                 {[...new Set([...KEEP, keep])]
                   .sort((a, b) => a - b)
@@ -149,7 +149,7 @@ export default function Trash({ me }: { me: User }) {
         </div>
       )}
       {items.length > 0 && (
-        <div className="hidden items-center gap-3 border-b border-slate-800 px-3 py-2 text-xs font-medium text-slate-400 xl:flex" aria-hidden>
+        <div className="hidden items-center gap-3 border-b border-lift px-3 py-2 text-side font-medium text-faint xl:flex" aria-hidden>
           <span className="w-4 shrink-0" />
           <span className="w-6 shrink-0" />
           <span className="min-w-0 flex-1">Name</span>
@@ -165,31 +165,31 @@ export default function Trash({ me }: { me: User }) {
           <li
             key={t.id}
             onClick={() => toggle(t.id)}
-            className={cx('flex cursor-pointer items-center gap-3 border-b border-slate-900 px-3 py-2', selected.has(t.id) ? 'bg-sky-950/60' : 'hover:bg-slate-900')}
+            className={cx('flex cursor-pointer items-center gap-3 border-b border-raised px-3 py-2', selected.has(t.id) ? 'bg-wash' : 'hover:bg-raised')}
           >
             <button
               role="checkbox"
               aria-checked={selected.has(t.id)}
               aria-label={`Select ${t.name}`}
               onClick={(e) => (e.stopPropagation(), toggle(t.id))}
-              className={cx('h-4 w-4 shrink-0 rounded border', selected.has(t.id) ? 'border-sky-400 bg-sky-500' : 'border-slate-500')}
+              className={cx('h-4 w-4 shrink-0 rounded-mark border', selected.has(t.id) ? 'border-accent bg-accent' : 'border-faint')}
             />
             <FileIcon kind={kindOf(t.name, t.isDir)} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm">{t.name}</p>
-              <p className="truncate text-xs text-slate-500 xl:hidden">
+              <p className="truncate text-read">{t.name}</p>
+              <p className="truncate text-side text-faint xl:hidden">
                 {t.disk}/{t.originalPath} · {formatDate(t.deletedAt)}
                 {t.deletedBy && ` · by ${t.deletedBy}`}
                 {!t.isDir && ` · ${formatBytes(t.size)}`}
               </p>
             </div>
             {/* Desktops: the details in columns. */}
-            <span className="hidden w-[30%] shrink-0 truncate text-xs text-slate-400 xl:block" title={`${t.disk}/${t.originalPath}`}>
+            <span className="hidden w-[30%] shrink-0 truncate text-side text-faint xl:block" title={`${t.disk}/${t.originalPath}`}>
               {t.disk}/{parentOf(t.originalPath)}
             </span>
-            <span className="hidden w-36 shrink-0 text-xs text-slate-400 xl:block">{formatDate(t.deletedAt)}</span>
-            <span className="hidden w-28 shrink-0 truncate text-xs text-slate-400 xl:block">{t.deletedBy}</span>
-            <span className="hidden w-20 shrink-0 text-right text-xs text-slate-400 xl:block">{t.isDir ? '' : formatBytes(t.size)}</span>
+            <span className="hidden w-36 shrink-0 text-side text-faint xl:block">{formatDate(t.deletedAt)}</span>
+            <span className="hidden w-28 shrink-0 truncate text-side text-faint xl:block">{t.deletedBy}</span>
+            <span className="hidden w-20 shrink-0 text-right text-side text-faint xl:block">{t.isDir ? '' : formatBytes(t.size)}</span>
             <IconButton
               label="Restore"
               onClick={(e) => {

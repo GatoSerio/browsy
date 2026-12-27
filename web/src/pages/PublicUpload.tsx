@@ -31,12 +31,12 @@ export default function PublicUpload() {
 
   return (
     <div className="min-h-dvh">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <header className="flex items-center gap-3 border-b border-lift px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <img src="/icon.svg" alt="" className="h-7 w-7" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{info.data?.title ?? 'Browsy'}</h1>
           {info.data?.owner && (
-            <p className="truncate text-xs text-slate-400">
+            <p className="truncate text-side text-faint">
               {info.data.owner} asks you for files
               {info.data.expiresAt && ` · link works until ${formatDate(info.data.expiresAt)}`}
             </p>
@@ -52,7 +52,7 @@ function Message({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="mx-auto mt-16 max-w-sm p-6 text-center">
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
-      <p className="text-sm text-slate-400">{children}</p>
+      <p className="text-read text-faint">{children}</p>
     </div>
   )
 }
@@ -64,7 +64,7 @@ function Unlock({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   return (
     <form
-      className="mx-auto mt-12 w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+      className="mx-auto mt-12 w-full max-w-sm space-y-4 rounded-window bg-raised p-6"
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
@@ -79,13 +79,13 @@ function Unlock({ token }: { token: string }) {
         }
       }}
     >
-      <div className="flex items-center gap-2 text-slate-300">
+      <div className="flex items-center gap-2 text-soft">
         <Lock className="h-5 w-5" /> This link is protected with a password.
       </div>
       <Field label="Password">
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required autoComplete="off" />
       </Field>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-read text-bad">{error}</p>}
       <Button type="submit" variant="primary" busy={busy} className="w-full">
         Open
       </Button>
@@ -287,7 +287,7 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
           disabled={sending}
         />
       </Field>
-      <p className="-mt-2 text-xs text-slate-500">
+      <p className="-mt-2 text-side text-faint">
         {name.trim()
           ? info.nameMode === 'prefix'
             ? `Your files are named like “${name.trim()} - photo.jpg”.`
@@ -309,46 +309,46 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
           add([...e.dataTransfer.files].filter((f) => f.size > 0 || f.type !== ''))
         }}
         className={cx(
-          'flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors',
-          dragging ? 'border-sky-400 bg-sky-500/10' : 'border-slate-700 bg-slate-900/50',
+          'flex flex-col items-center justify-center gap-3 rounded-window border-2 border-dashed px-4 py-10 text-center transition-colors',
+          dragging ? 'border-accent bg-wash' : 'border-edge bg-raised/50',
         )}
       >
-        <FileUp className="h-10 w-10 text-sky-400" />
-        <p className="text-sm text-slate-300">
+        <FileUp className="h-10 w-10 text-accent" />
+        <p className="text-read text-soft">
           <span className="max-sm:hidden">Drop files here, or </span>
           <span className="sm:hidden">Choose the files to send.</span>
         </p>
         <Button variant="primary" onClick={() => input.current?.click()}>
           <Upload className="h-4 w-4" /> Choose files
         </Button>
-        {limits.length > 0 && <p className="text-xs text-slate-500">{limits.join(' · ')}</p>}
-        <p className="text-xs text-slate-500">You can’t see what others sent, and nothing you send replaces anything.</p>
+        {limits.length > 0 && <p className="text-side text-faint">{limits.join(' · ')}</p>}
+        <p className="text-side text-faint">You can’t see what others sent, and nothing you send replaces anything.</p>
         <input ref={input} type="file" multiple hidden onChange={(e) => (add([...(e.target.files ?? [])]), (e.target.value = ''))} />
       </div>
 
       {items.length > 0 && (
         <section aria-label="Your files">
-          <p className="mb-2 text-sm text-slate-300">
+          <p className="mb-2 text-read text-soft">
             {sending ? 'Sending… keep this page open.' : done.length ? `Sent ${done.length} file${done.length === 1 ? '' : 's'}. Thank you!` : 'Nothing sent.'}
           </p>
-          <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          <ul className="divide-y divide-lift rounded-card bg-raised">
             {items.map((i) => (
               <li key={i.key} className="flex items-center gap-3 px-3 py-2">
                 {i.status === 'done' ? (
-                  <CircleCheck className="h-5 w-5 shrink-0 text-emerald-400" aria-label="Sent" />
+                  <CircleCheck className="h-5 w-5 shrink-0 text-good" aria-label="Sent" />
                 ) : i.status === 'failed' || i.status === 'cancelled' ? (
-                  <CircleX className="h-5 w-5 shrink-0 text-red-400" aria-label="Not sent" />
+                  <CircleX className="h-5 w-5 shrink-0 text-bad" aria-label="Not sent" />
                 ) : (
                   <Spinner className={cx('h-5 w-5 shrink-0', i.status === 'waiting' && 'opacity-40')} />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{i.file.name}</p>
+                  <p className="truncate text-read">{i.file.name}</p>
                   {i.status === 'uploading' || i.status === 'waiting' ? (
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.file.size))}>
-                      <div className="h-full bg-sky-500 transition-[width]" style={{ width: `${(100 * i.sent) / Math.max(1, i.file.size)}%` }} />
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-lift" role="progressbar" aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.file.size))}>
+                      <div className="h-full bg-accent transition-[width]" style={{ width: `${(100 * i.sent) / Math.max(1, i.file.size)}%` }} />
                     </div>
                   ) : (
-                    <p className={cx('text-xs', i.status === 'done' ? 'text-slate-500' : 'text-red-300')}>
+                    <p className={cx('text-side', i.status === 'done' ? 'text-faint' : 'text-bad')}>
                       {i.status === 'done' ? formatBytes(i.file.size) : i.status === 'cancelled' ? 'Cancelled' : i.error}
                     </p>
                   )}
@@ -356,11 +356,11 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
                 {i.status === 'failed' && (
                   <>
                     {!(info.maxFile && i.file.size > info.maxFile) && (
-                      <button aria-label={`Try ${i.file.name} again`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" onClick={() => retry(i.key)}>
+                      <button aria-label={`Try ${i.file.name} again`} className="rounded-control p-2 text-faint hover:bg-lift" onClick={() => retry(i.key)}>
                         <RotateCw className="h-4 w-4" />
                       </button>
                     )}
-                    <button aria-label={`Remove ${i.file.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" onClick={() => dismiss(i.key)}>
+                    <button aria-label={`Remove ${i.file.name}`} className="rounded-control p-2 text-faint hover:bg-lift" onClick={() => dismiss(i.key)}>
                       <X className="h-4 w-4" />
                     </button>
                   </>
@@ -368,7 +368,7 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
                 {(i.status === 'uploading' || i.status === 'waiting') && (
                   <button
                     aria-label={`Cancel ${i.file.name}`}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"
+                    className="rounded-control p-2 text-faint hover:bg-lift"
                     onClick={() => {
                       const it = list.current.find((x) => x.key === i.key)
                       if (!it) return

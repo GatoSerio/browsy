@@ -365,23 +365,23 @@ export default function TextEditor({
   ]
 
   return (
-    <div role="dialog" aria-label={`Editing ${name}`} className="enter-fade fixed inset-0 z-50 flex flex-col bg-slate-950 text-left">
-      <header className="flex items-center gap-1 border-b border-slate-800 px-2 pt-[env(safe-area-inset-top)]">
+    <div role="dialog" aria-label={`Editing ${name}`} className="enter-fade fixed inset-0 z-50 flex flex-col bg-ground text-left">
+      <header className="flex items-center gap-1 border-b border-lift px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close editor" onClick={close}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1 py-2">
-          <p className="truncate text-sm font-medium">{name}</p>
-          <p className={cx('text-xs', info?.status === 'error' || info?.offline ? 'text-amber-400' : 'text-slate-400')}>{status}</p>
+          <p className="truncate text-read font-medium">{name}</p>
+          <p className={cx('text-side', info?.status === 'error' || info?.offline ? 'text-warn' : 'text-faint')}>{status}</p>
         </div>
         {others.length > 0 && (
           <div className="mr-1 flex items-center -space-x-2" aria-label={`Also here: ${others.map((p) => p.name).join(', ')}`}>
             {others.slice(0, 4).map((p) => (
               <span key={p.userId} title={`${p.name}${p.guest ? ' (guest)' : ''} is here${p.canWrite ? '' : ', viewing'}`}>
-                <Avatar id={p.userId} name={p.name} version={p.avatar} size={28} className="ring-2 ring-slate-950" />
+                <Avatar id={p.userId} name={p.name} version={p.avatar} size={28} className="ring-2 ring-ground" />
               </span>
             ))}
-            {others.length > 4 && <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-700 text-xs ring-2 ring-slate-950">+{others.length - 4}</span>}
+            {others.length > 4 && <span className="flex h-7 w-7 items-center justify-center rounded-full bg-edge text-side ring-2 ring-ground">+{others.length - 4}</span>}
           </div>
         )}
         {formattable && !readOnly && doc && mode !== 'preview' && (
@@ -390,7 +390,7 @@ export default function TextEditor({
           </Button>
         )}
         {previewable && (
-          <div className="flex rounded-lg border border-slate-700 p-0.5" role="tablist" aria-label="View">
+          <div className="flex rounded-control border border-edge p-0.5" role="tablist" aria-label="View">
             {(
               [
                 ['edit', 'Edit', <Pencil className="h-4 w-4" />],
@@ -405,7 +405,7 @@ export default function TextEditor({
                 aria-label={label}
                 title={label}
                 onClick={() => setMode(m)}
-                className={cx('flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm', mode === m ? 'bg-slate-700 text-slate-50' : 'text-slate-400 hover:text-slate-200')}
+                className={cx('flex h-9 items-center gap-1.5 rounded-mark px-2.5 text-read', mode === m ? 'bg-edge text-ink' : 'text-faint hover:text-soft')}
               >
                 {icon}
                 <span className="max-sm:hidden">{label}</span>
@@ -421,10 +421,10 @@ export default function TextEditor({
       </header>
 
       {note && (
-        <div role="status" className={cx('flex items-start gap-2 border-b px-3 py-2 text-sm', info?.status === 'error' ? 'border-amber-900 bg-amber-950/60 text-amber-200' : 'border-sky-900 bg-sky-950/60 text-sky-200')}>
+        <div role="status" className={cx('flex items-start gap-2 border-b px-3 py-2 text-read', info?.status === 'error' ? 'border-warn/40 bg-warn-wash text-warn' : 'border-accent bg-wash text-accent')}>
           <p className="flex-1">{note}</p>
           {info?.status !== 'error' && (
-            <button aria-label="Dismiss" onClick={() => setHiddenNote(note)} className="text-slate-400 hover:text-slate-200">
+            <button aria-label="Dismiss" onClick={() => setHiddenNote(note)} className="text-faint hover:text-soft">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -432,9 +432,9 @@ export default function TextEditor({
       )}
 
       {(md || cook) && showEdit && !readOnly && (
-        <div className="flex gap-0.5 overflow-x-auto border-b border-slate-800 px-2 py-1" role="toolbar" aria-label="Formatting">
+        <div className="flex gap-0.5 overflow-x-auto border-b border-lift px-2 py-1" role="toolbar" aria-label="Formatting">
           {(cook ? cookTools : mdTools).map(([k, label, icon]) => (
-            <button key={k} aria-label={label} title={label} onClick={() => format(k)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 hover:bg-slate-800">
+            <button key={k} aria-label={label} title={label} onClick={() => format(k)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-mark text-soft hover:bg-lift">
               {icon}
             </button>
           ))}
@@ -443,7 +443,7 @@ export default function TextEditor({
 
       {loadError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="text-red-400">{loadError}</p>
+          <p className="text-bad">{loadError}</p>
           <Button onClick={onClose}>Close</Button>
         </div>
       ) : !doc ? (
@@ -453,7 +453,7 @@ export default function TextEditor({
       ) : (
         <div className="flex min-h-0 flex-1">
           {showEdit && (
-            <div className={cx('min-h-0 flex-1', showPreview && 'border-r border-slate-800')}>
+            <div className={cx('min-h-0 flex-1', showPreview && 'border-r border-lift')}>
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center">
@@ -494,7 +494,7 @@ export default function TextEditor({
             </div>
           )}
           {showPreview && !csv && (
-            <div className="min-h-0 flex-1 overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-slate-200">
+            <div className="min-h-0 flex-1 overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-soft">
               <div className="mx-auto max-w-3xl">
                 <Suspense fallback={<Spinner className="h-6 w-6" />}>
                   {cook ? <RecipeView text={text} name={name} resolve={link ? undefined : resolve} /> : <Markdown text={text} resolve={resolve} wiki={notes.wiki} />}
@@ -507,7 +507,7 @@ export default function TextEditor({
 
       {unsent !== null && (
         <Modal title="Your last changes didn’t get through" onClose={() => setUnsent(null)}>
-          <p className="text-sm text-slate-300">
+          <p className="text-read text-soft">
             “{name}” was opened again (it changed somewhere else, or the connection to Browsy was reset) before what you typed last reached it. The file now shows the
             latest saved text.
           </p>
@@ -534,7 +534,7 @@ export default function TextEditor({
 
       {conflict && (
         <Modal title="The file changed meanwhile" onClose={() => setConflict(false)}>
-          <p className="text-sm text-slate-300">Someone (or another device) saved “{name}” after you opened it. What should happen to your version?</p>
+          <p className="text-read text-soft">Someone (or another device) saved “{name}” after you opened it. What should happen to your version?</p>
           <div className="mt-4 grid gap-2">
             <ChoiceButton title="Save mine as a copy" hint="Both versions are kept" onClick={() => saveCopy()} />
             <ChoiceButton title="Replace theirs with mine" hint="Their changes are lost" onClick={() => save(true)} />
@@ -556,9 +556,9 @@ export default function TextEditor({
 
 function ChoiceButton({ title, hint, onClick }: { title: string; hint: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="rounded-lg border border-slate-700 p-3 text-left hover:border-sky-500">
+    <button onClick={onClick} className="rounded-control border border-edge p-3 text-left hover:border-accent">
       <div className="font-medium">{title}</div>
-      <div className="text-xs text-slate-400">{hint}</div>
+      <div className="text-side text-faint">{hint}</div>
     </button>
   )
 }

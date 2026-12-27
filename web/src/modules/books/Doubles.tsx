@@ -88,7 +88,7 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="min-w-60 flex-1 text-sm text-slate-400">
+        <p className="min-w-60 flex-1 text-read text-faint">
           {total === 0
             ? 'No book is here twice.'
             : `${total} ${total === 1 ? 'book seems' : 'books seem'} to be here more than once${total > groups.length ? `; the first ${groups.length} are shown` : ''}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.`}
@@ -110,9 +110,9 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
           const name = idOf(g)
           const off = !!busy || reading
           return (
-            <li key={name} className="rounded-xl border border-slate-800 p-3 sm:p-4" aria-label={g.files[0].title}>
+            <li key={name} className="rounded-card border border-lift p-3 sm:p-4" aria-label={g.files[0].title}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h2 className="min-w-48 flex-1 text-sm font-medium">{g.join && g.why !== 'isbn' ? 'An e-book and an audiobook that may be one book' : WHY[g.why]}</h2>
+                <h2 className="min-w-48 flex-1 text-read font-medium">{g.join && g.why !== 'isbn' ? 'An e-book and an audiobook that may be one book' : WHY[g.why]}</h2>
                 {booksOf(g).length > 1 && (
                   <Button variant="ghost" disabled={off} onClick={() => run(name, () => booksApi.distinctDoubles(booksOf(g)), 'They won’t be shown together again')}>
                     <Unlink className="h-4 w-4" /> {g.why === 'identical' ? 'Keep them all' : 'Not the same book'}
@@ -133,9 +133,9 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
                   </Button>
                 )}
               </div>
-              {orphan && <p className="mb-3 text-sm text-amber-300">One {orphan.format.toUpperCase()} has to stay.</p>}
-              {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-sm text-amber-300">Not the same people can open them all. As one book, whoever can open one of them sees the details of all.</p>}
-              {!orphan && loses && <p className="mb-3 text-sm text-amber-300">Not the same people can open the one that stays: someone may lose this book.</p>}
+              {orphan && <p className="mb-3 text-read text-warn">One {orphan.format.toUpperCase()} has to stay.</p>}
+              {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-read text-warn">Not the same people can open them all. As one book, whoever can open one of them sees the details of all.</p>}
+              {!orphan && loses && <p className="mb-3 text-read text-warn">Not the same people can open the one that stays: someone may lose this book.</p>}
               <ul className={cx('grid gap-3 md:grid-cols-2', g.files.length > 2 && 'xl:grid-cols-3')}>
                 {g.files.map((f) => (
                   <Card key={f.id} f={f} group={g} goes={goes(f)} choose={!g.join} off={off} onBook={() => onBook(f.book)} onFlip={() => setFlipped((s) => (s.has(f.id) ? new Set([...s].filter((x) => x !== f.id)) : new Set(s).add(f.id)))} />
@@ -165,44 +165,44 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
     ['Length', (x) => (x.duration ? hours(x.duration) : undefined)],
   ]
   return (
-    <li className={cx('flex min-w-0 flex-col gap-3 rounded-lg border p-3', goes ? 'border-red-900 bg-red-950/20' : 'border-slate-700')}>
+    <li className={cx('flex min-w-0 flex-col gap-3 rounded-control border p-3', goes ? 'border-bad/40 bg-bad-wash' : 'border-edge')}>
       <div className="flex min-w-0 flex-1 gap-3">
         <div className={cx('w-20 shrink-0', goes && 'opacity-50')}>
           <Cover book={book} />
         </div>
-        <div className="min-w-0 flex-1 text-sm">
-          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-sky-300" title="See and change its details">
+        <div className="min-w-0 flex-1 text-read">
+          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">
             {f.title}
           </button>
-          <p className="text-slate-300">
+          <p className="text-soft">
             {isAudio(f) ? `Audiobook (${f.format.toUpperCase()})` : f.format.toUpperCase()}, {formatBytes(f.size)}
-            {biggest && <span className="text-slate-400"> (the largest)</span>}
+            {biggest && <span className="text-faint"> (the largest)</span>}
           </p>
-          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-xs">
+          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-side">
             {rows.map(([label, of]) =>
               group.files.some(of) ? (
                 <div key={label} className="contents">
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd className={cx('break-words', group.files.some((x) => (of(x) ?? '') !== (of(f) ?? '')) ? 'text-sky-300' : 'text-slate-400')}>{of(f) || '–'}</dd>
+                  <dt className="text-faint">{label}</dt>
+                  <dd className={cx('break-words', group.files.some((x) => (of(x) ?? '') !== (of(f) ?? '')) ? 'text-accent' : 'text-faint')}>{of(f) || '–'}</dd>
                 </div>
               ) : null,
             )}
           </dl>
-          <p className="mt-1 text-xs break-words text-slate-500">
+          <p className="mt-1 text-side break-words text-faint">
             {f.disk}/{f.path}
           </p>
-          <p className="text-xs text-slate-400">{[f.incoming && 'Among the new books', f.edited && 'Details corrected by hand'].filter(Boolean).join(' · ')}</p>
+          <p className="text-side text-faint">{[f.incoming && 'Among the new books', f.edited && 'Details corrected by hand'].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
       {choose &&
         (f.locked ? (
-          <p className="text-xs text-slate-400">You can’t change this file: it stays.</p>
+          <p className="text-side text-faint">You can’t change this file: it stays.</p>
         ) : (
-          <div role="group" aria-label={`${f.disk}/${f.path}`} className="grid grid-cols-2 rounded-lg border border-slate-700 p-0.5 text-sm">
-            <button aria-pressed={!goes} disabled={off} onClick={() => goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-md', !goes ? 'bg-slate-700 text-slate-50' : 'text-slate-400 hover:text-slate-50')}>
+          <div role="group" aria-label={`${f.disk}/${f.path}`} className="grid grid-cols-2 rounded-control border border-edge p-0.5 text-read">
+            <button aria-pressed={!goes} disabled={off} onClick={() => goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-mark', !goes ? 'bg-edge text-ink' : 'text-faint hover:text-ink')}>
               <Check className="h-4 w-4" /> Keep
             </button>
-            <button aria-pressed={goes} disabled={off} onClick={() => !goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-md', goes ? 'bg-red-900 text-red-50' : 'text-slate-400 hover:text-slate-50')}>
+            <button aria-pressed={goes} disabled={off} onClick={() => !goes && onFlip()} className={cx('flex min-h-10 items-center justify-center gap-2 rounded-mark', goes ? 'bg-bad-wash text-bad' : 'text-faint hover:text-ink')}>
               <Trash2 className="h-4 w-4" /> Trash
             </button>
           </div>

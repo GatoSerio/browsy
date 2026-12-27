@@ -75,9 +75,9 @@ function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, m
 
 function ResumedNote({ at, onRestart }: { at: number; onRestart: () => void }) {
   return (
-    <p className="flex items-center gap-2 rounded-full bg-slate-800/90 px-3 py-1 text-xs text-slate-200">
+    <p className="flex items-center gap-2 rounded-full bg-lift/90 px-3 py-1 text-side text-soft">
       Carried on from {clock(at)}
-      <button onClick={onRestart} className="text-sky-400 hover:underline">
+      <button onClick={onRestart} className="text-accent hover:underline">
         Start over
       </button>
     </p>
@@ -178,12 +178,12 @@ export function AudioPlayer({
   // Wait for the tags, which say whether the song has its own cover.
   const coverUrl = tagsQ.isPending ? null : cover === 0 ? source.thumb(path, 1600) : cover === 1 && folderCover ? source.raw(joinPath(dir, folderCover.name)) : null
 
-  const btn = (on: boolean) => cx('press rounded-full p-2', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
+  const btn = (on: boolean) => cx('press rounded-full p-2', on ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')
 
   return (
     <div className="flex h-full w-full max-w-5xl flex-col gap-6 overflow-y-auto p-4 md:flex-row md:items-center md:justify-center md:p-8">
       <div className="flex flex-col items-center gap-4 md:w-1/2">
-        <div className="flex aspect-square w-full max-w-[min(20rem,40dvh)] items-center justify-center overflow-hidden rounded-xl bg-slate-900 shadow-2xl">
+        <div className="flex aspect-square w-full max-w-[min(20rem,40dvh)] items-center justify-center overflow-hidden rounded-card bg-raised shadow-2xl">
           {tagsQ.isPending ? null : coverUrl ? (
             <img key={coverUrl} src={coverUrl} alt="" className="h-full w-full object-cover" onError={() => setCover(cover === 0 && folderCover ? 1 : 2)} />
           ) : (
@@ -191,17 +191,17 @@ export function AudioPlayer({
           )}
         </div>
         <div className="w-full text-center">
-          <p className="text-lg font-semibold break-words text-slate-50">{title}</p>
-          {artist && <p className="text-slate-300">{artist}</p>}
+          <p className="text-lg font-semibold break-words text-ink">{title}</p>
+          {artist && <p className="text-soft">{artist}</p>}
           {tags?.album && (
-            <p className="text-sm text-slate-400">
+            <p className="text-read text-faint">
               {tags.album}
               {tags.year && ` · ${tags.year}`}
             </p>
           )}
           {chapter >= 0 && (
-            <p className="mt-1 text-sm text-sky-300">
-              <span className="text-slate-500">
+            <p className="mt-1 text-read text-accent">
+              <span className="text-faint">
                 Chapter {chapter + 1} of {chapters.length} ·{' '}
               </span>
               {chapters[chapter].title}
@@ -212,7 +212,7 @@ export function AudioPlayer({
         <SeekBar className="w-full" />
         {chapters.length > 1 && <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />}
         {place && duration > 0 && (
-          <p className="-mt-2 text-xs text-slate-400">
+          <p className="-mt-2 text-side text-faint">
             {chapter >= 0 && `${hours(Math.max(0, (chapters[chapter + 1]?.start ?? duration) - time) / speed)} left in this chapter, `}
             {hours(Math.max(0, duration - time) / speed)} {chapter >= 0 ? 'in the book' : 'left'}
           </p>
@@ -249,12 +249,12 @@ export function AudioPlayer({
       </div>
 
       {panel && (
-        <div className="flex min-h-64 flex-col rounded-xl bg-slate-900/70 md:h-[min(32rem,80%)] md:w-1/2">
-          <div className="flex gap-1 border-b border-slate-800 p-1 text-sm" role="tablist">
+        <div className="flex min-h-64 flex-col rounded-card bg-raised/70 md:h-[min(32rem,80%)] md:w-1/2">
+          <div className="flex gap-1 border-b border-lift p-1 text-read" role="tablist">
             {panels.map((p) => {
               const [Icon, label] = p === 'chapters' ? [ListOrdered, 'Chapters'] : p === 'bookmarks' ? [Bookmark, 'Bookmarks'] : p === 'queue' ? [ListMusic, 'This folder'] : [MicVocal, 'Lyrics']
               return (
-                <button key={p} role="tab" aria-selected={panel === p} onClick={() => setPanel(p)} className={cx('flex items-center gap-1.5 rounded-md px-3 py-1', panel === p ? 'bg-slate-800 text-slate-50' : 'text-slate-400')}>
+                <button key={p} role="tab" aria-selected={panel === p} onClick={() => setPanel(p)} className={cx('flex items-center gap-1.5 rounded-mark px-3 py-1', panel === p ? 'bg-lift text-ink' : 'text-faint')}>
                   <Icon className="h-4 w-4" /> {label}
                 </button>
               )
@@ -301,13 +301,13 @@ function QueueRow({ n, file, current, tagsUrl, onPlay }: { n: number; file: Entr
   const t = useMusicTags(tagsUrl, seen).data
   return (
     <li ref={ref}>
-      <button onClick={onPlay} aria-current={current || undefined} className={cx('flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm', current ? 'bg-sky-600/20 text-sky-300' : 'text-slate-200 hover:bg-slate-800')}>
-        <span className="w-6 shrink-0 text-right text-xs text-slate-500 tabular-nums">{t?.track || n}</span>
+      <button onClick={onPlay} aria-current={current || undefined} className={cx('flex w-full items-center gap-3 rounded-mark px-2 py-1.5 text-left text-read', current ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')}>
+        <span className="w-6 shrink-0 text-right text-side text-faint tabular-nums">{t?.track || n}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate">{t?.title || stem(file.name)}</span>
-          {t?.artist && <span className="block truncate text-xs text-slate-400">{t.artist}</span>}
+          {t?.artist && <span className="block truncate text-side text-faint">{t.artist}</span>}
         </span>
-        {t?.duration ? <span className="text-xs text-slate-500 tabular-nums">{clock(t.duration)}</span> : null}
+        {t?.duration ? <span className="text-side text-faint tabular-nums">{clock(t.duration)}</span> : null}
       </button>
     </li>
   )
@@ -322,7 +322,7 @@ export function Lyrics({ synced, plain, time, onSeek, big }: { synced?: { time: 
   }, [at])
   // Over the whole screen: large, and fading out at the top and bottom.
   const stage = 'w-full max-w-5xl [scrollbar-width:none] [mask-image:linear-gradient(transparent,black_25%,black_75%,transparent)]'
-  if (!synced) return <div tabIndex={big ? 0 : undefined} className={cx('min-h-0 flex-1 overflow-y-auto text-center leading-relaxed whitespace-pre-line text-slate-200', big ? `${stage} py-[25dvh] text-2xl outline-none sm:text-3xl` : 'p-4')}>{plain}</div>
+  if (!synced) return <div tabIndex={big ? 0 : undefined} className={cx('min-h-0 flex-1 overflow-y-auto text-center leading-relaxed whitespace-pre-line text-soft', big ? `${stage} py-[25dvh] text-2xl outline-none sm:text-3xl` : 'p-4')}>{plain}</div>
   return (
     <div ref={box} className={cx('min-h-0 flex-1 overflow-y-auto text-center', big ? `${stage} py-[40dvh]` : 'p-4')}>
       {synced.map((l, i) => (
@@ -333,7 +333,7 @@ export function Lyrics({ synced, plain, time, onSeek, big }: { synced?: { time: 
           className={cx(
             'block w-full transition',
             big ? 'py-3 text-2xl leading-tight font-bold sm:text-5xl' : 'py-1 text-lg leading-snug',
-            i === at ? 'font-semibold text-slate-50' : big ? 'text-white/40 hover:text-white/70' : 'text-slate-400 hover:text-slate-200',
+            i === at ? 'font-semibold text-ink' : big ? 'text-white/40 hover:text-white/70' : 'text-faint hover:text-soft',
           )}
         >
           {l.text || '♪'}
@@ -369,7 +369,7 @@ export function MusicDetails({ url, className }: { url: string; className?: stri
     <dl className={cx('grid grid-cols-[auto_1fr] gap-x-4 gap-y-1', className)}>
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className="text-slate-400">{k}</dt>
+          <dt className="text-faint">{k}</dt>
           <dd className="break-words">{v}</dd>
         </div>
       ))}
@@ -460,26 +460,26 @@ export function VideoPlayer({ source, dir, files, file, poster, onFailed }: { so
       {chapters.length > 1 && (
         <div className="w-full max-w-5xl shrink-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />
-          <div className="mt-1.5 flex items-center gap-2 text-sm">
-            <p className="min-w-0 flex-1 truncate text-slate-200">
+          <div className="mt-1.5 flex items-center gap-2 text-read">
+            <p className="min-w-0 flex-1 truncate text-soft">
               {chapter >= 0 && (
                 <>
-                  <span className="text-slate-500">
+                  <span className="text-faint">
                     Chapter {chapter + 1} of {chapters.length} ·{' '}
                   </span>
                   {chapters[chapter].title}
                 </>
               )}
             </p>
-            <button aria-expanded={showChapters} onClick={() => setShowChapters(!showChapters)} className={cx('flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1', showChapters ? 'bg-slate-800 text-slate-50' : 'text-slate-300 hover:bg-slate-800')}>
+            <button aria-expanded={showChapters} onClick={() => setShowChapters(!showChapters)} className={cx('flex shrink-0 items-center gap-1.5 rounded-mark px-2 py-1', showChapters ? 'bg-lift text-ink' : 'text-soft hover:bg-lift')}>
               <ListOrdered className="h-4 w-4" /> Chapters
             </button>
           </div>
         </div>
       )}
       {showChapters && chapters.length > 1 && (
-        <div className="absolute top-2 right-2 bottom-20 z-10 flex w-72 max-w-[calc(100%-1rem)] flex-col rounded-xl border border-slate-800 bg-slate-950/95 shadow-xl">
-          <p className="border-b border-slate-800 px-3 py-2 text-sm font-medium text-slate-50">Chapters</p>
+        <div className="absolute top-2 right-2 bottom-20 z-10 flex w-72 max-w-[calc(100%-1rem)] flex-col rounded-card border border-lift bg-ground/95 shadow-xl">
+          <p className="border-b border-lift px-3 py-2 text-read font-medium text-ink">Chapters</p>
           <ChapterList
             chapters={chapters}
             time={time}

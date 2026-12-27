@@ -107,7 +107,7 @@ export default function Books({ user }: { user: User }) {
                 v === 'tidy' && status.data?.arrived ? (
                   <>
                     {label}
-                    <span className="ml-2 rounded-full bg-sky-700 px-1.5 text-xs text-white" title="New books to put in the library">
+                    <span className="ml-2 rounded-full bg-main px-1.5 text-side text-white" title="New books to put in the library">
                       {status.data.arrived}
                     </span>
                   </>
@@ -117,7 +117,7 @@ export default function Books({ user }: { user: User }) {
             }))}
           />
           {reading && (
-            <span role="status" className="flex items-center gap-2 text-sm text-slate-400">
+            <span role="status" className="flex items-center gap-2 text-read text-faint">
               <Spinner className="h-4 w-4" />
               {status.data!.todo > 0 ? `Reading books, ${done} of ${status.data!.todo}` : 'Looking for books'}
             </span>
@@ -135,13 +135,13 @@ export default function Books({ user }: { user: User }) {
             <p className="mb-2 font-medium">No library yet</p>
             {user.role === 'admin' ? (
               <>
-                <p className="mb-4 text-sm text-slate-400">Choose the folders with your books. E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in them show here; the files stay where they are.</p>
+                <p className="mb-4 text-read text-faint">Choose the folders with your books. E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in them show here; the files stay where they are.</p>
                 <Button variant="primary" onClick={() => setSetup(true)}>
                   Choose folders
                 </Button>
               </>
             ) : (
-              <p className="text-sm text-slate-400">An admin still has to choose the folders with the books.</p>
+              <p className="text-read text-faint">An admin still has to choose the folders with the books.</p>
             )}
           </div>
         ) : view === 'authors' && !inside ? (
@@ -230,7 +230,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
         </div>
       )}
       {about && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400">
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-read text-faint">
           {!!about.next && <Button onClick={() => set({ book: String(about.next) }, { push: true })}>{about.read ? 'Next to read' : 'Start with the first'}</Button>}
           <span>
             {about.read} of {about.books} read
@@ -240,7 +240,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-auto sm:max-w-sm sm:min-w-52 sm:flex-1">
-          <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-faint" />
           <Input type="search" aria-label="Search books" placeholder="Title, author, series or ISBN" value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
         </div>
         <select aria-label="Format" className={selectCls} value={format} onChange={(e) => set({ format: e.target.value })}>
@@ -267,7 +267,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
           </select>
         )}
         {list.data && (
-          <span className="text-sm text-slate-400">
+          <span className="text-read text-faint">
             {total} {total === 1 ? 'book' : 'books'}
           </span>
         )}
@@ -278,12 +278,12 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
       <ul className={cx('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5', list.isPlaceholderData && 'opacity-60')}>
         {books.map((b) => (
           <li key={b.id}>
-            <Link to={bookLink(b.id)} className="group block w-full rounded-lg text-left outline-offset-4">
+            <Link to={bookLink(b.id)} className="group block w-full rounded-control text-left outline-offset-4">
               <Cover book={b} />
-              <span className="mt-2 line-clamp-2 text-sm font-medium group-hover:text-sky-300">{b.title}</span>
-              <span className="line-clamp-1 text-xs text-slate-400">{b.authors.map((a) => a.name).join(', ')}</span>
+              <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{b.title}</span>
+              <span className="line-clamp-1 text-side text-faint">{b.authors.map((a) => a.name).join(', ')}</span>
               {b.series && (
-                <span className="line-clamp-1 text-xs text-slate-500">
+                <span className="line-clamp-1 text-side text-faint">
                   {b.series}
                   {b.seriesIndex ? ` ${b.seriesIndex}` : ''}
                 </span>
@@ -313,13 +313,13 @@ function NameList({ kind, to }: { kind: 'authors' | 'series'; to: (c: Name) => s
       {!shown.length && <Empty>{f ? 'Nothing matches.' : kind === 'authors' ? 'No authors yet.' : 'None of the books says it is part of a series.'}</Empty>}
       <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((c) => (
-          <li key={c.id || c.name} className="border-b border-slate-800">
-            <Link to={to(c)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
+          <li key={c.id || c.name} className="border-b border-lift">
+            <Link to={to(c)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left text-read hover:text-accent">
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{c.name}</span>
-                {!!c.missing?.length && <span className="block truncate text-xs text-slate-500">Not here: {ranges(c.missing)}</span>}
+                {!!c.missing?.length && <span className="block truncate text-side text-faint">Not here: {ranges(c.missing)}</span>}
               </span>
-              <span className="text-xs text-slate-500">{c.read ? `${c.read} of ${c.books} read` : c.books}</span>
+              <span className="text-side text-faint">{c.read ? `${c.read} of ${c.books} read` : c.books}</span>
             </Link>
           </li>
         ))}
@@ -355,13 +355,13 @@ function Shelves() {
     return (
       <section aria-label={shared ? 'For everyone' : 'My shelves'}>
         <h2 className="mb-1 font-medium">{shared ? 'For everyone' : 'My shelves'}</h2>
-        <p className="mb-3 text-sm text-slate-400">{!shared ? 'Nobody else sees these.' : admin ? 'Admins choose what is on them. Each person sees only the books they can open.' : 'Chosen by your admins.'}</p>
+        <p className="mb-3 text-read text-faint">{!shared ? 'Nobody else sees these.' : admin ? 'Admins choose what is on them. Each person sees only the books they can open.' : 'Chosen by your admins.'}</p>
         <ul className="mb-4">
           {own.map((s) => (
-            <li key={s.id} className="flex items-center border-b border-slate-800">
-              <Link to={`/books?shelf=${s.id}&name=${encodeURIComponent(s.name)}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
+            <li key={s.id} className="flex items-center border-b border-lift">
+              <Link to={`/books?shelf=${s.id}&name=${encodeURIComponent(s.name)}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 py-2 text-left text-read hover:text-accent">
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                <span className="text-xs text-slate-500">{s.books}</span>
+                <span className="text-side text-faint">{s.books}</span>
               </Link>
               {admin && (
                 <IconButton
@@ -442,16 +442,16 @@ function FoldersDialog({ onClose }: { onClose: () => void }) {
     <Modal title="Library folders" onClose={onClose}>
       <div className="two">
         <div>
-          <p className="mb-3 text-sm text-slate-400">E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in these folders, and the folders inside them, are the library. Don’t choose a folder with music: each of its albums would be a book. People see the books they can already open in Files.</p>
+          <p className="mb-3 text-read text-faint">E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in these folders, and the folders inside them, are the library. Don’t choose a folder with music: each of its albums would be a book. People see the books they can already open in Files.</p>
           {list.isLoading && <Spinner className="m-3" />}
           {list.isError && <LoadError query={list} />}
           <ul className="mb-4">
             {list.data?.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
-                <Folder className="h-5 w-5 shrink-0 text-sky-400" />
+              <li key={f.id} className="flex items-center gap-3 border-b border-lift py-1 text-read">
+                <Folder className="h-5 w-5 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 break-words">
                   {[f.disk, f.path].filter(Boolean).join('/')}
-                  {f.incoming && <span className="block text-xs text-slate-400">For new books, until you put them in the library</span>}
+                  {f.incoming && <span className="block text-side text-faint">For new books, until you put them in the library</span>}
                 </span>
                 <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => run(() => booksApi.removeFolder(f.id))}>
                   <X className="h-4 w-4" />
@@ -502,21 +502,21 @@ function Sources() {
   }
   if (!list.data) return null
   return (
-    <details open={wide} className="mb-4 text-sm text-slate-400">
-      <summary className="cursor-pointer py-2 text-slate-300">What Browsy asks online ({list.data.filter((s) => s.on).length} on)</summary>
-      <ul className="divide-y divide-slate-800">
+    <details open={wide} className="mb-4 text-read text-faint">
+      <summary className="cursor-pointer py-2 text-soft">What Browsy asks online ({list.data.filter((s) => s.on).length} on)</summary>
+      <ul className="divide-y divide-lift">
         {list.data.map((s) => (
           <li key={s.id} className="space-y-2 py-3">
-            <label className="flex min-h-9 items-center gap-3 font-medium text-slate-200">
-              <input type="checkbox" className="h-4 w-4 accent-sky-500" checked={s.on} disabled={busy} onChange={(e) => set(s.id, { on: e.target.checked })} />
+            <label className="flex min-h-9 items-center gap-3 font-medium text-soft">
+              <input type="checkbox" className="h-4 w-4 accent-accent" checked={s.on} disabled={busy} onChange={(e) => set(s.id, { on: e.target.checked })} />
               {s.name}
             </label>
-            <p className="text-xs">{SOURCE_NOTES[s.id]}</p>
+            <p className="text-side">{SOURCE_NOTES[s.id]}</p>
             {s.on && s.region && (
               <label className="flex items-center gap-2">
                 Shop
                 {s.regions ? (
-                  <select className="min-h-9 rounded-lg border border-slate-700 bg-slate-950 px-2" value={s.region} disabled={busy} onChange={(e) => set(s.id, { region: e.target.value })}>
+                  <select className="min-h-9 rounded-control border border-edge bg-ground px-2" value={s.region} disabled={busy} onChange={(e) => set(s.id, { region: e.target.value })}>
                     {s.regions.map((r) => (
                       <option key={r} value={r}>
                         {s.name.toLowerCase()}.{r}
@@ -540,7 +540,7 @@ function Sources() {
             )}
             {s.on && s.takesContact && (
               <div className="space-y-1">
-                <p className="text-xs">Contact, optional: a web or e-mail address. {s.name} may refuse less often a program that gives one. It is sent with every word, so {s.name} can tell which words come from here. Empty, Browsy only gives its own name.</p>
+                <p className="text-side">Contact, optional: a web or e-mail address. {s.name} may refuse less often a program that gives one. It is sent with every word, so {s.name} can tell which words come from here. Empty, Browsy only gives its own name.</p>
                 <div className="flex gap-2">
                   <OneField key={s.contact ?? ''} label={`Contact for ${s.name}`} start={s.contact} placeholder="https://… or name@…" busy={busy} onSave={(contact) => set(s.id, { contact })} />
                   {s.contact && (

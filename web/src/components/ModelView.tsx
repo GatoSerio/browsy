@@ -280,14 +280,14 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 px-3 py-2 text-xs text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-lift px-3 py-2 text-side text-faint">
         {stats ? (
           <>
             <span title="Width × depth × height, in the model’s own units (millimetres for most 3D prints)">
-              <b className="font-medium text-slate-200">{dims!.map(fmt).join(' × ')}</b> units
+              <b className="font-medium text-soft">{dims!.map(fmt).join(' × ')}</b> units
             </span>
             <span>
-              <b className="font-medium text-slate-200">{stats.triangles.toLocaleString()}</b> triangles
+              <b className="font-medium text-soft">{stats.triangles.toLocaleString()}</b> triangles
             </span>
             <span>{stats.vertices.toLocaleString()} points</span>
             {stats.meshes > 1 && <span>{stats.meshes} parts</span>}
@@ -304,9 +304,9 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
         </div>
       </div>
       <div ref={host} className="relative min-h-0 flex-1" aria-label={`3D model ${name}`} role="img">
-        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-slate-300">{error}</p>}
+        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-soft">{error}</p>}
       </div>
-      <p className="px-3 py-1.5 text-center text-xs text-slate-500 max-sm:hidden">Drag to turn · scroll to zoom · right-drag to move</p>
+      <p className="px-3 py-1.5 text-center text-side text-faint max-sm:hidden">Drag to turn · scroll to zoom · right-drag to move</p>
     </div>
   )
 }
@@ -317,7 +317,7 @@ function Tool({ on, label, title, icon, onClick }: { on?: boolean; label: string
       onClick={onClick}
       aria-pressed={on}
       title={title ?? label}
-      className={cx('flex h-7 items-center gap-1.5 rounded-md px-2', on ? 'bg-slate-700 text-slate-50' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200')}
+      className={cx('flex h-7 items-center gap-1.5 rounded-mark px-2', on ? 'bg-edge text-ink' : 'text-faint hover:bg-lift hover:text-soft')}
     >
       {icon}
       <span className="max-sm:hidden">{label}</span>

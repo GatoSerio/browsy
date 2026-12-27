@@ -45,16 +45,16 @@ export default function Shell({ user, children }: { user: User; children: ReactN
   }
 
   const bad = disks.data?.filter((d) => d.health && (d.health.status === 'warning' || d.health.status === 'failing')).length ?? 0
-  const badNote = bad > 0 && <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-semibold text-black" aria-label={`${bad} disks need attention`}>{bad}</span>
-  const freshNote = fresh && <span className="ml-auto h-2 w-2 rounded-full bg-sky-400" aria-label="New version" />
+  const badNote = bad > 0 && <span className="ml-auto rounded-full bg-warn px-2 text-side font-semibold text-ground" aria-label={`${bad} disks need attention`}>{bad}</span>
+  const freshNote = fresh && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label="New version" />
 
   const side = ({ isActive }: { isActive: boolean }) =>
-    cx('flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm', isActive ? 'bg-slate-800 text-slate-50' : 'text-slate-300 hover:bg-slate-800/60')
+    cx('flex items-center gap-3 rounded-control px-3 py-1.5 text-read', isActive ? 'bg-lift text-ink' : 'text-soft hover:bg-lift/60')
 
   return (
     <div className="flex min-h-dvh">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 p-3 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-lift bg-ground p-3 md:flex">
         <NavLink to="/" className="mb-4 flex items-center gap-2 px-2 py-1">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
           <span className="text-lg font-semibold">Browsy</span>
@@ -62,7 +62,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
           <NavLink to="/search" className={side}>
             <Search className="h-4 w-4" /> Search
-            <kbd className="ml-auto rounded border border-slate-700 px-1.5 text-[10px] text-slate-500">/</kbd>
+            <kbd className="ml-auto rounded-mark border border-edge px-1.5 text-tiny text-faint">/</kbd>
           </NavLink>
           <NavLink to="/" end className={side}>
             <House className="h-4 w-4" /> All disks
@@ -83,12 +83,12 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           <SidebarPlaces user={user} linkClass={side} />
           {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
             <Fragment key={title}>
-              <div className="mt-3 mb-1 px-3 text-xs font-medium uppercase tracking-wide text-slate-500">{title}</div>
+              <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">{title}</div>
               {list.map((d) => (
                 <NavLink key={d.name} to={`/files/${encodeURIComponent(d.name)}`} className={side} title={TYPE_LABEL[diskType(d)] + (d.mounted ? '' : ' · not connected')}>
                   <DiskIcon disk={d} plain className={cx('h-4 w-4', !d.mounted && 'opacity-40')} />
                   <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                  {d.mounted && !isFolder(d) && <span className="text-xs text-slate-500">{formatBytes(d.freeBytes)}</span>}
+                  {d.mounted && !isFolder(d) && <span className="text-side text-faint">{formatBytes(d.freeBytes)}</span>}
                 </NavLink>
               ))}
             </Fragment>
@@ -130,16 +130,16 @@ export default function Shell({ user, children }: { user: User; children: ReactN
             </NavLink>
           </SidebarGroup>
         </nav>
-        <button onClick={() => setShowActivity(true)} className="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800/60">
-          <ActivityIcon className={cx('h-4 w-4', busy > 0 && 'animate-pulse text-sky-400')} />
+        <button onClick={() => setShowActivity(true)} className="flex items-center gap-3 rounded-control px-3 py-1.5 text-read text-soft hover:bg-lift/60">
+          <ActivityIcon className={cx('h-4 w-4', busy > 0 && 'animate-pulse text-accent')} />
           Activity
-          {busy > 0 && <span className="ml-auto rounded-full bg-sky-600 px-2 text-xs text-white">{busy}</span>}
+          {busy > 0 && <span className="ml-auto rounded-full bg-main px-2 text-side text-white">{busy}</span>}
         </button>
-        <div className="mt-2 flex items-center gap-1 border-t border-slate-800 pt-2">
+        <div className="mt-2 flex items-center gap-1 border-t border-lift pt-2">
           <NavLink to="/account" className={(p) => cx(side(p), 'flex-1')}>
             <Avatar id={user.id} name={user.username} version={user.avatar} size={22} /> <span className="truncate">{user.username}</span>
           </NavLink>
-          <button onClick={logout} title="Log out" aria-label="Log out" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800">
+          <button onClick={logout} title="Log out" aria-label="Log out" className="rounded-control p-2 text-faint hover:bg-lift">
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -150,13 +150,13 @@ export default function Shell({ user, children }: { user: User; children: ReactN
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Always && <m.Always key={m.id} />)}</Suspense>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-lift bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <Tab to="/" icon={<HardDrive className="h-5 w-5" />} label="Files" also={FILE_PAGES} />
         <Tab to="/search" icon={<Search className="h-5 w-5" />} label="Search" />
-        <button onClick={() => setShowActivity(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs text-slate-400">
-          <ActivityIcon className={cx('h-5 w-5', busy > 0 && 'animate-pulse text-sky-400')} />
+        <button onClick={() => setShowActivity(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side text-faint">
+          <ActivityIcon className={cx('h-5 w-5', busy > 0 && 'animate-pulse text-accent')} />
           Activity
-          {busy > 0 && <span className="absolute top-1 right-[calc(50%-1.25rem)] rounded-full bg-sky-600 px-1.5 text-[10px] text-white">{busy}</span>}
+          {busy > 0 && <span className="absolute top-1 right-[calc(50%-1.25rem)] rounded-full bg-main px-1.5 text-tiny text-white">{busy}</span>}
         </button>
         <Tab to="/trash" icon={<Trash2 className="h-5 w-5" />} label="Trash" />
         <Tab to="/account" icon={user.avatar ? <Avatar id={user.id} name={user.username} version={user.avatar} size={22} /> : <UserIcon className="h-5 w-5" />} label="Account" also={['/admin', '/shares', '/whats-new', '/about']} dot={fresh} />
@@ -177,11 +177,11 @@ function Tab({ to, icon, label, also = [], dot }: { to: string; icon: ReactNode;
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs', active ? 'text-sky-400' : 'text-slate-400')}
+      className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side', active ? 'text-accent' : 'text-faint')}
     >
       {icon}
       {label}
-      {dot && <span className="absolute top-1.5 right-[calc(50%-0.9rem)] h-2 w-2 rounded-full bg-sky-400" aria-label="New version" />}
+      {dot && <span className="absolute top-1.5 right-[calc(50%-0.9rem)] h-2 w-2 rounded-full bg-accent" aria-label="New version" />}
     </Link>
   )
 }

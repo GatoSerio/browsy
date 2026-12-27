@@ -39,14 +39,14 @@ export default function Admin({ me }: { me: User }) {
         )}
         {tab === 'groups' && <NewGroupButton />}
       </PageHeader>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-800 px-4 [scrollbar-width:none]">
+      <div className="flex gap-1 overflow-x-auto border-b border-lift px-4 [scrollbar-width:none]">
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
             key={t}
             ref={t === tab ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
             aria-current={t === tab ? 'page' : undefined}
             onClick={() => t !== tab && setSearch(t === 'users' ? {} : { tab: t })}
-            className={cx('shrink-0 border-b-2 px-3 py-2 text-sm', tab === t ? 'border-sky-500 text-slate-50' : 'border-transparent text-slate-400')}
+            className={cx('shrink-0 border-b-2 px-3 py-2 text-read', tab === t ? 'border-accent text-ink' : 'border-transparent text-faint')}
           >
             {TABS[t]}
           </button>
@@ -109,45 +109,45 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
   }
 
   return (
-    <section className={cx('@container rounded-xl border border-slate-800 bg-slate-900 p-4', user.disabled && 'opacity-60')}>
+    <section className={cx('@container rounded-card border border-lift bg-raised p-4', user.disabled && 'opacity-60')}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" className="rounded-full" onClick={() => setPicture(true)} aria-label={`Change ${user.username}’s picture`} title="Change picture">
           <Avatar id={user.id} name={user.username} version={user.avatar} size={36} />
         </button>
         <h2 className="font-semibold">{user.username}</h2>
-        <span className={cx('rounded px-2 py-0.5 text-xs', user.role === 'admin' ? 'bg-amber-900 text-amber-200' : 'bg-slate-800 text-slate-300')}>
+        <span className={cx('rounded-mark px-2 py-0.5 text-side', user.role === 'admin' ? 'bg-warn-wash text-warn' : 'bg-lift text-soft')}>
           {user.role}
         </span>
-        {user.totpEnabled && <span className="rounded bg-emerald-900 px-2 py-0.5 text-xs text-emerald-200">2-step on</span>}
-        {user.disabled && <span className="rounded bg-red-900 px-2 py-0.5 text-xs text-red-200">disabled</span>}
-        {user.pending && <span className="rounded bg-sky-900 px-2 py-0.5 text-xs text-sky-200">invited</span>}
-        {isMe && <span className="text-xs text-slate-500">(you)</span>}
+        {user.totpEnabled && <span className="rounded-mark bg-good-wash px-2 py-0.5 text-side text-good">2-step on</span>}
+        {user.disabled && <span className="rounded-mark bg-bad-wash px-2 py-0.5 text-side text-bad">disabled</span>}
+        {user.pending && <span className="rounded-mark bg-wash px-2 py-0.5 text-side text-accent">invited</span>}
+        {isMe && <span className="text-side text-faint">(you)</span>}
         <span className="flex-1" />
-        <span className="text-xs text-slate-500">since {formatDate(user.createdAt)}</span>
+        <span className="text-side text-faint">since {formatDate(user.createdAt)}</span>
       </div>
       {(user.groups.length > 0 || user.home) && (
-        <p className="-mt-1 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+        <p className="-mt-1 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-side text-faint">
           {user.groups.length > 0 && (
             <span className="flex items-center gap-1">
               <UsersIcon className="h-3.5 w-3.5" /> {user.groups.join(', ')}
             </span>
           )}
           {user.home && (
-            <Link to={filesUrl(user.home.split('/')[0], user.home.split('/').slice(1).join('/'))} className="text-sky-400 hover:underline">
+            <Link to={filesUrl(user.home.split('/')[0], user.home.split('/').slice(1).join('/'))} className="text-accent hover:underline">
               Home folder: {user.home}
             </Link>
           )}
         </p>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <span className="flex items-center gap-1.5 text-slate-300">
-          <Mail className="h-3.5 w-3.5 text-slate-500" />
-          {user.email || <span className="text-slate-500">No email</span>}
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-read">
+        <span className="flex items-center gap-1.5 text-soft">
+          <Mail className="h-3.5 w-3.5 text-faint" />
+          {user.email || <span className="text-faint">No email</span>}
         </span>
         <button
           type="button"
-          className="text-xs text-sky-400 hover:underline"
+          className="text-side text-accent hover:underline"
           onClick={async () => {
             const v = await dialogs.prompt({ title: `Email for ${user.username}`, label: 'Email address (empty for none)', value: user.email, confirm: 'Save', optional: true })
             if (v !== null) act(() => api.updateUser(user.id, { email: v.trim() }), v.trim() ? 'Email saved' : 'Email removed')
@@ -159,21 +159,21 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       <div className="mb-3 space-y-2">
         <div className="flex items-end gap-3">
           {user.home ? <SpaceBar className="flex-1" compact space={{ used: user.used ?? 0, limit: user.effective.quota }} /> : <span className="flex-1" />}
-          <button type="button" className="shrink-0 text-xs text-sky-400 hover:underline" onClick={() => setLimiting(true)}>
+          <button type="button" className="shrink-0 text-side text-accent hover:underline" onClick={() => setLimiting(true)}>
             Limits…
           </button>
         </div>
         <LimitsSummary eff={user.effective} skip={user.home ? ['quota'] : []} />
         {user.expiresAt > 0 && user.role !== 'admin' && (
-          <p className={cx('text-xs', user.expiresAt * 1000 < Date.now() ? 'text-red-300' : 'text-slate-400')}>
+          <p className={cx('text-side', user.expiresAt * 1000 < Date.now() ? 'text-bad' : 'text-faint')}>
             {user.expiresAt * 1000 < Date.now() ? 'Account ended' : 'Account ends'} {formatDate(new Date(user.expiresAt * 1000).toISOString())}
           </p>
         )}
       </div>
       {user.pending && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-sky-950/40 px-3 py-2 text-sm">
-          <Link2 className="h-4 w-4 text-sky-400" />
-          <span className="flex-1 text-slate-300">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-control bg-wash px-3 py-2 text-read">
+          <Link2 className="h-4 w-4 text-accent" />
+          <span className="flex-1 text-soft">
             {user.link
               ? `Invite link ${user.link.emailedTo ? `emailed to ${user.link.emailedTo}` : 'made'}, until ${formatDate(user.link.expiresAt)}. They haven’t chosen a password yet.`
               : 'Their invite link has expired or was revoked: they can’t log in until they get a new one.'}
@@ -187,9 +187,9 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
         </div>
       )}
       {!user.pending && user.link && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-side text-faint">
           Password reset link {user.link.emailedTo ? `emailed to ${user.link.emailedTo}` : 'made'}, until {formatDate(user.link.expiresAt)}.
-          <button type="button" className="text-sky-400 hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), 'Reset link revoked')}>
+          <button type="button" className="text-accent hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), 'Reset link revoked')}>
             Revoke
           </button>
         </p>
@@ -215,21 +215,21 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       {shown && <LinkDialog user={user} link={shown} onClose={() => setShown(null)} />}
 
       {user.role === 'admin' ? (
-        <p className="mb-3 text-sm text-slate-400">Admins can read and write every disk.</p>
+        <p className="mb-3 text-read text-faint">Admins can read and write every disk.</p>
       ) : (
         <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 xl:@xl:grid-cols-2">
           {diskNames.map((d) => {
             const cur = user.permissions[d] ?? 'none'
             return (
-              <div key={d} className="flex items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2">
-                <span className="truncate text-sm">{d}</span>
-                <div className="flex rounded-lg border border-slate-700 text-xs">
+              <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
+                <span className="truncate text-read">{d}</span>
+                <div className="flex rounded-control border border-edge text-side">
                   {(['none', 'read', 'write'] as const).map((a) => (
                     <button
                       key={a}
                       aria-pressed={cur === a}
                       onClick={() => cur !== a && setAccess(d, a)}
-                      className={cx('px-2.5 py-1.5 first:rounded-l-lg last:rounded-r-lg', cur === a ? 'bg-sky-700 text-white' : 'text-slate-400 hover:bg-slate-800')}
+                      className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', cur === a ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
                     >
                       {a === 'none' ? (user.groups.length ? 'Not set' : 'No access') : a === 'read' ? 'Read' : 'Read & write'}
                     </button>
@@ -238,14 +238,14 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
               </div>
             )
           })}
-          {diskNames.length === 0 && <p className="text-sm text-slate-500">No disks found.</p>}
+          {diskNames.length === 0 && <p className="text-read text-faint">No disks found.</p>}
         </div>
       )}
       {user.role !== 'admin' && user.folders.length > 0 && <GrantList grants={user.folders} who={{ userId: user.id }} title="Folders set for them" />}
       {user.role !== 'admin' && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-300">Can use</span>
-          <div className="flex rounded-lg border border-slate-700 text-xs" role="group" aria-label={`What ${user.username} can use`}>
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-read">
+          <span className="text-soft">Can use</span>
+          <div className="flex rounded-control border border-edge text-side" role="group" aria-label={`What ${user.username} can use`}>
             {(
               [
                 ['all', 'Web app and apps'],
@@ -257,19 +257,19 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
                 key={c}
                 aria-pressed={user.clients === c}
                 onClick={() => user.clients !== c && act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${label.toLowerCase()}`)}
-                className={cx('px-2.5 py-1.5 first:rounded-l-lg last:rounded-r-lg', user.clients === c ? 'bg-sky-700 text-white' : 'text-slate-400 hover:bg-slate-800')}
+                className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', user.clients === c ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
               >
                 {label}
               </button>
             ))}
           </div>
-          <span className="w-full text-xs text-slate-500">
+          <span className="w-full text-side text-faint">
             Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.
           </span>
         </div>
       )}
       {user.role !== 'admin' && (
-        <p className="mb-3 text-xs text-slate-500">
+        <p className="mb-3 text-side text-faint">
           Whole disks here; for single folders, open the folder in Files and use “Who can use this folder”.{user.groups.length > 0 && ' Their groups can give more access.'}
         </p>
       )}
@@ -345,17 +345,17 @@ const endOfDay = (v: string) => (v ? Math.floor(new Date(`${v}T23:59:59`).getTim
 
 function EndDate({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div className="rounded-lg bg-slate-950 p-3">
-      <label className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
+    <div className="rounded-control bg-ground p-3">
+      <label className="flex flex-wrap items-center gap-2 text-read text-soft">
         <span className="flex-1">Account ends after</span>
-        <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm" />
+        <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-control border border-edge bg-raised px-2 py-1 text-read" />
         {value && (
-          <button type="button" className="text-xs text-sky-400 hover:underline" onClick={() => onChange('')}>
+          <button type="button" className="text-side text-accent hover:underline" onClick={() => onChange('')}>
             Never
           </button>
         )}
       </label>
-      <p className="mt-1 text-xs text-slate-500">After this day they can’t log in, and their apps and share links stop. Their files stay. Change the date to let them back.</p>
+      <p className="mt-1 text-side text-faint">After this day they can’t log in, and their apps and share links stop. Their files stay. Change the date to let them back.</p>
     </div>
   )
 }
@@ -376,7 +376,7 @@ function UserLimits({ user, onClose }: { user: AdminUser; onClose: () => void })
       intro={
         <>
           {user.home && <SpaceBar space={{ used: user.used ?? 0, limit: user.effective.quota }} />}
-          <p className="text-xs text-slate-400">
+          <p className="text-side text-faint">
             {admin
               ? 'Limits set here apply to this admin only.'
               : user.groups.length
@@ -425,7 +425,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
       />
     )
   const willSend = how === 'invite' && canMail && send && email.trim() !== ''
-  const seg = (on: boolean) => cx('flex-1 rounded-lg border px-3 py-2 text-sm', on ? 'border-sky-500 bg-sky-950' : 'border-slate-700')
+  const seg = (on: boolean) => cx('flex-1 rounded-control border px-3 py-2 text-read', on ? 'border-accent bg-wash' : 'border-edge')
   return (
     <Modal title="Add user" onClose={onClose} dirty={!!(username || email || password)}>
       <form
@@ -466,7 +466,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
               <Input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="off" autoFocus required />
             </Field>
             <div>
-              <span className="mb-1 block text-sm text-slate-300">Their password</span>
+              <span className="mb-1 block text-read text-soft">Their password</span>
               <div className="flex gap-2" role="group" aria-label="How they get their password">
                 <button type="button" onClick={() => setHow('invite')} className={seg(how === 'invite')} aria-pressed={how === 'invite'}>
                   They choose it (invite link)
@@ -486,21 +486,21 @@ function AddUser({ onClose }: { onClose: () => void }) {
             </Field>
             {how === 'invite' &&
               (canMail ? (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-read">
                   <input type="checkbox" className="h-4 w-4" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
                   Email the invite {email.trim() ? `to ${email.trim()}` : '(add their address)'}
                 </label>
               ) : (
-                <p className="text-xs text-slate-400">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-sky-400 hover:underline">set up email under Alerts</Link>.</p>
+                <p className="text-side text-faint">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent hover:underline">set up email under Alerts</Link>.</p>
               ))}
           </div>
           <div className="space-y-3">
             <Field label="Space limit for their own files">
               <QuotaInput value={0} onChange={setQuota} />
             </Field>
-            <p className="-mt-1 text-xs text-slate-500">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
+            <p className="-mt-1 text-side text-faint">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
             <div>
-              <span className="mb-1 block text-sm text-slate-300">Role</span>
+              <span className="mb-1 block text-read text-soft">Role</span>
               <div className="flex gap-2">
                 {(['user', 'admin'] as const).map((r) => (
                   <button key={r} type="button" onClick={() => setRole(r)} className={seg(role === r)} aria-pressed={role === r}>
@@ -511,7 +511,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
             </div>
             {role === 'user' && (
               <div>
-                <span className="mb-1 block text-sm text-slate-300">Can use</span>
+                <span className="mb-1 block text-read text-soft">Can use</span>
                 <div className="flex gap-2">
                   {(
                     [
@@ -691,7 +691,7 @@ function Audit() {
   const last = results[results.length - 1]
   const actions = results[0]?.data?.actions ?? []
   const loading = results.some((r) => r.isLoading)
-  const select = 'rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm'
+  const select = 'rounded-control border border-edge bg-raised px-2 py-1.5 text-read'
 
   return (
     <div className="p-4 xl:px-6">
@@ -703,7 +703,7 @@ function Audit() {
           reset()
         }}
       >
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-side text-faint">
           Who
           <select className={select} value={user} onChange={(e) => (setUser(e.target.value), reset())}>
             <option value="">Everyone</option>
@@ -714,7 +714,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-side text-faint">
           Action
           <select className={select} value={action} onChange={(e) => (setAction(e.target.value), reset())}>
             <option value="">All actions</option>
@@ -725,7 +725,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-side text-faint">
           Disk
           <select className={select} value={disk} onChange={(e) => (setDisk(e.target.value), reset())}>
             <option value="">All disks</option>
@@ -736,7 +736,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-side text-faint">
           When
           <select className={select} value={days} onChange={(e) => (setDays(Number(e.target.value)), reset())}>
             {RANGES.map((r) => (
@@ -746,12 +746,12 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-slate-400">
+        <label className="flex min-w-48 flex-1 flex-col gap-1 text-side text-faint">
           Path or detail contains
           <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Photos/2024" />
         </label>
         <Button type="submit">Filter</Button>
-        <a href={api.auditCsvUrl(filter)} className="rounded-lg px-3 py-2 text-sm text-sky-400 hover:bg-slate-800" download>
+        <a href={api.auditCsvUrl(filter)} className="rounded-control px-3 py-2 text-read text-accent hover:bg-lift" download>
           Export CSV
         </a>
       </form>
@@ -761,11 +761,11 @@ function Audit() {
       ) : last?.isError && entries.length === 0 ? (
         <LoadError query={last} />
       ) : entries.length === 0 ? (
-        <p className="py-8 text-center text-slate-400">Nothing matches these filters.</p>
+        <p className="py-8 text-center text-faint">Nothing matches these filters.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
+          <table className="w-full text-left text-read">
+            <thead className="text-side text-faint">
               <tr>
                 <th className="py-2 pr-4 font-medium">When</th>
                 <th className="py-2 pr-4 font-medium">Who</th>
@@ -775,14 +775,14 @@ function Audit() {
             </thead>
             <tbody>
               {entries.map((a) => (
-                <tr key={a.id} className="border-t border-slate-900 align-top">
-                  <td className="py-2 pr-4 whitespace-nowrap text-slate-400">{formatDate(a.ts)}</td>
+                <tr key={a.id} className="border-t border-raised align-top">
+                  <td className="py-2 pr-4 whitespace-nowrap text-faint">{formatDate(a.ts)}</td>
                   <td className="py-2 pr-4">{a.user || '—'}</td>
-                  <td className={cx('py-2 pr-4', (a.action === 'login_failed' || a.action === 'login_refused_no_2fa') && 'text-amber-300')}>{actionLabel(a.action)}</td>
-                  <td className="py-2 break-all text-slate-300">
+                  <td className={cx('py-2 pr-4', (a.action === 'login_failed' || a.action === 'login_refused_no_2fa') && 'text-warn')}>{actionLabel(a.action)}</td>
+                  <td className="py-2 break-all text-soft">
                     {a.disk && `${a.disk}/`}
                     {a.path}
-                    {a.detail && a.detail !== 'null' && <span className="block text-xs break-normal wrap-anywhere text-slate-500">{detailText(a.detail)}</span>}
+                    {a.detail && a.detail !== 'null' && <span className="block text-side break-normal wrap-anywhere text-faint">{detailText(a.detail)}</span>}
                   </td>
                 </tr>
               ))}
@@ -815,57 +815,57 @@ function IndexPanel() {
   if (!d) return <LoadError query={info} />
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0 xl:px-6">
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <section className="rounded-card bg-raised p-4 text-read">
         <h2 className="mb-1 font-semibold">Live updates</h2>
         {d.watching ? (
-          <p className="text-slate-400">
+          <p className="text-faint">
             Watching {d.watchedFolders.toLocaleString()} folders, so changes made outside Browsy (Samba, rsync…) show up in search within seconds. Every disk
             is also fully rescanned once a day.
           </p>
         ) : (
-          <p className="text-amber-300">File watching is not available. Search updates after Browsy’s own changes and in the daily rescan.</p>
+          <p className="text-warn">File watching is not available. Search updates after Browsy’s own changes and in the daily rescan.</p>
         )}
         {d.watchLimitReached && (
-          <p className="mt-2 text-amber-300">
+          <p className="mt-2 text-warn">
             The system limit on watched folders was reached, so some folders only update in the daily rescan. Raise
-            <code className="mx-1 rounded bg-slate-950 px-1">fs.inotify.max_user_watches</code> on the server (see host setup guide).
+            <code className="mx-1 rounded-mark bg-ground px-1">fs.inotify.max_user_watches</code> on the server (see host setup guide).
           </p>
         )}
       </section>
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <section className="rounded-card bg-raised p-4 text-read">
         <h2 className="mb-1 font-semibold">Search inside files</h2>
         {!d.content.enabled ? (
-          <p className="text-slate-400">Turned off (BROWSY_CONTENT_SEARCH=false).</p>
+          <p className="text-faint">Turned off (BROWSY_CONTENT_SEARCH=false).</p>
         ) : d.content.pending > 0 ? (
-          <p className="text-slate-400">
+          <p className="text-faint">
             Reading text from {d.content.files.toLocaleString()} text files, PDFs and Office documents: {d.content.pending.toLocaleString()} to go. This
             runs slowly in the background so the disks stay responsive.
           </p>
         ) : (
-          <p className="text-slate-400">The text of {d.content.files.toLocaleString()} text files, PDFs and Office documents is searchable.</p>
+          <p className="text-faint">The text of {d.content.files.toLocaleString()} text files, PDFs and Office documents is searchable.</p>
         )}
       </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:col-span-full xl:grid-cols-3 2xl:grid-cols-4">
         {d.disks.map((s) => (
-          <section key={s.disk} className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+          <section key={s.disk} className="rounded-card bg-raised p-4 text-read">
             <div className="mb-2 flex items-center gap-2">
               <h3 className="flex-1 font-semibold">{s.disk}</h3>
               <span
                 className={cx(
-                  'rounded px-2 py-0.5 text-xs',
-                  s.status === 'scanning' ? 'bg-sky-900 text-sky-200' : s.status === 'failed' ? 'bg-red-900 text-red-200' : 'bg-emerald-900 text-emerald-200',
+                  'rounded-mark px-2 py-0.5 text-side',
+                  s.status === 'scanning' ? 'bg-wash text-accent' : s.status === 'failed' ? 'bg-bad-wash text-bad' : 'bg-good-wash text-good',
                 )}
               >
                 {s.status === 'scanning' ? 'indexing…' : s.status === 'failed' ? 'failed' : 'up to date'}
               </span>
             </div>
-            <p className="text-slate-400">
+            <p className="text-faint">
               {s.files.toLocaleString()} files · {s.dirs.toLocaleString()} folders · {formatBytes(s.bytes)}
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-side text-faint">
               {s.status === 'scanning' && s.startedAt ? `Started ${formatDate(s.startedAt)}` : s.finishedAt ? `Last full scan ${formatDate(s.finishedAt)}` : 'Never scanned'}
             </p>
-            {s.error && <p className="mt-1 text-xs text-red-400">{s.error}</p>}
+            {s.error && <p className="mt-1 text-side text-bad">{s.error}</p>}
             <Button
               className="mt-3"
               disabled={s.status === 'scanning'}
@@ -883,7 +883,7 @@ function IndexPanel() {
             </Button>
           </section>
         ))}
-        {d.disks.length === 0 && <p className="text-sm text-slate-500">No disk has been indexed yet.</p>}
+        {d.disks.length === 0 && <p className="text-read text-faint">No disk has been indexed yet.</p>}
       </div>
     </div>
   )
@@ -932,7 +932,7 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
         />
         {isSet && (
           // "-" tells the server to forget it.
-          <button type="button" className="mt-1 text-xs text-sky-400 hover:underline" onClick={() => set(k, s[k] === '-' ? '' : '-')}>
+          <button type="button" className="mt-1 text-side text-accent hover:underline" onClick={() => set(k, s[k] === '-' ? '' : '-')}>
             {s[k] === '-' ? 'Keep it' : 'Remove the saved one'}
           </button>
         )}
@@ -976,7 +976,7 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
     }
   }
   const upsideDown = s.usageCrit < s.usageWarn
-  const box = 'space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4'
+  const box = 'space-y-3 rounded-card border border-lift bg-raised p-4'
   return (
     <form
       className="mx-auto max-w-3xl space-y-4 p-4 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0 xl:px-6"
@@ -985,13 +985,13 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
         run('save')
       }}
     >
-      <p className="text-sm text-slate-400 xl:col-span-full">
+      <p className="text-read text-faint xl:col-span-full">
         Browsy checks the disks every hour and sends an alert when a disk starts failing, runs hot, fills up or disconnects, and again when it recovers. Set up
         at least one channel.
       </p>
       <section className={box}>
         <h2 className="font-semibold">ntfy (phone push)</h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-side text-faint">
           Install the ntfy app, subscribe to a hard-to-guess topic, and paste its URL. Works with ntfy.sh or your own server.
         </p>
         {text('ntfyUrl', 'Topic URL', 'https://ntfy.sh/browsy-…')}
@@ -999,7 +999,7 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
       </section>
       <section className={box}>
         <h2 className="font-semibold">Telegram</h2>
-        <p className="text-xs text-slate-400">Create a bot with @BotFather, send it a message, then use your chat ID.</p>
+        <p className="text-side text-faint">Create a bot with @BotFather, send it a message, then use your chat ID.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {secret('telegramToken', 'Bot token')}
           {text('telegramChat', 'Chat ID')}
@@ -1024,7 +1024,7 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
           {num('tempWarn', 'Too hot from (°C)', 120)}
         </div>
         {upsideDown && (
-          <p className="text-sm text-amber-300" role="alert">
+          <p className="text-read text-warn" role="alert">
             Critical must be at least as full as the warning.
           </p>
         )}
@@ -1036,8 +1036,8 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
         <Button type="button" busy={busy === 'test'} onClick={() => run('test')}>
           Send a test alert
         </Button>
-        {dirty && <span className="self-center text-xs text-amber-300">Not saved yet</span>}
-        {initial.channels && initial.channels.length > 0 && <span className="self-center text-xs text-slate-400">Active: {initial.channels.join(', ')}</span>}
+        {dirty && <span className="self-center text-side text-warn">Not saved yet</span>}
+        {initial.channels && initial.channels.length > 0 && <span className="self-center text-side text-faint">Active: {initial.channels.join(', ')}</span>}
       </div>
     </form>
   )
@@ -1071,18 +1071,18 @@ function GrantList({ grants, who, title }: { grants: Grant[]; who: { userId?: nu
     )
   return (
     <div className="mb-3">
-      <p className="mb-1 text-xs uppercase tracking-wide text-slate-500">{title}</p>
+      <p className="mb-1 text-side uppercase tracking-wide text-faint">{title}</p>
       <ul className="space-y-1">
         {grants.map((g) => (
-          <li key={g.id} className="flex items-center gap-2 rounded-lg bg-slate-950 py-1 pr-1 pl-3 text-sm">
+          <li key={g.id} className="flex items-center gap-2 rounded-control bg-ground py-1 pr-1 pl-3 text-read">
             <Link to={filesUrl(g.disk, g.path)} className="min-w-0 flex-1 truncate hover:underline">
               {g.disk}/{g.path}
             </Link>
-            {g.sharedBy && <span className="shrink-0 text-xs text-slate-500">shared by {g.sharedBy}</span>}
-            <span className={cx('shrink-0 rounded px-2 py-0.5 text-xs', g.access === 'none' ? 'bg-slate-800 text-slate-400' : g.access === 'read' ? 'bg-sky-950 text-sky-200' : 'bg-emerald-950 text-emerald-200')}>
+            {g.sharedBy && <span className="shrink-0 text-side text-faint">shared by {g.sharedBy}</span>}
+            <span className={cx('shrink-0 rounded-mark px-2 py-0.5 text-side', g.access === 'none' ? 'bg-lift text-faint' : g.access === 'read' ? 'bg-wash text-accent' : 'bg-good-wash text-good')}>
               {accessText[g.access]}
             </span>
-            <button onClick={() => remove(g)} aria-label={`Remove access setting on ${g.disk}/${g.path}`} className="rounded p-1.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200">
+            <button onClick={() => remove(g)} aria-label={`Remove access setting on ${g.disk}/${g.path}`} className="rounded-mark p-1.5 text-faint hover:bg-lift hover:text-soft">
               <X className="h-4 w-4" />
             </button>
           </li>
@@ -1124,10 +1124,10 @@ function Groups() {
   if (!groups.data) return <LoadError query={groups} />
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
-      <p className="text-sm text-slate-400 xl:[column-span:all]">
+      <p className="text-read text-faint xl:[column-span:all]">
         Groups give the same access to several people at once. A person’s own setting on a folder wins over their groups’; between groups, the most access wins.
       </p>
-      {groups.data?.length === 0 && <p className="rounded-xl border xl:[column-span:all] xl:col-span-full border-dashed border-slate-700 p-6 text-center text-slate-400">No groups yet.</p>}
+      {groups.data?.length === 0 && <p className="rounded-card border xl:[column-span:all] xl:col-span-full border-dashed border-edge p-6 text-center text-faint">No groups yet.</p>}
       {groups.data?.map((g) => (
         <GroupCard key={g.id} group={g} users={users.data ?? []} diskNames={(disks.data ?? []).map((d) => d.name)} />
       ))}
@@ -1160,11 +1160,11 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
   const [limiting, setLimiting] = useState(false)
 
   return (
-    <section className="@container rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="@container rounded-card bg-raised p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <UsersIcon className="h-5 w-5 text-sky-400" />
+        <UsersIcon className="h-5 w-5 text-accent" />
         <h2 className="font-semibold">{group.name}</h2>
-        <span className="text-xs text-slate-500">
+        <span className="text-side text-faint">
           {group.members.length} {group.members.length === 1 ? 'person' : 'people'}
         </span>
         <span className="flex-1" />
@@ -1192,28 +1192,28 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         </Button>
       </div>
 
-      <p className="mb-1 text-xs uppercase tracking-wide text-slate-500">Members</p>
+      <p className="mb-1 text-side uppercase tracking-wide text-faint">Members</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {regular.map((u) => (
           <button
             key={u.id}
             onClick={() => toggle(u)}
             aria-pressed={members.has(u.id)}
-            className={cx('rounded-full border px-3 py-1 text-sm', members.has(u.id) ? 'border-sky-500 bg-sky-950 text-slate-50' : 'border-slate-700 text-slate-400 hover:border-slate-500')}
+            className={cx('rounded-full border px-3 py-1 text-read', members.has(u.id) ? 'border-accent bg-wash text-ink' : 'border-edge text-faint hover:border-faint')}
           >
             {u.username}
           </button>
         ))}
-        {regular.length === 0 && <span className="text-sm text-slate-500">No regular users yet (admins don’t need groups).</span>}
+        {regular.length === 0 && <span className="text-read text-faint">No regular users yet (admins don’t need groups).</span>}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <p className="text-xs uppercase tracking-wide text-slate-500">Limits for members</p>
-        <button type="button" className="text-xs text-sky-400 hover:underline" onClick={() => setLimiting(true)}>
+        <p className="text-side uppercase tracking-wide text-faint">Limits for members</p>
+        <button type="button" className="text-side text-accent hover:underline" onClick={() => setLimiting(true)}>
           {Object.keys(group.limits).length ? 'Change' : 'Set'}
         </button>
         <LimitsSummary eff={withDefaults(group.limits)} className="w-full" />
-        {Object.keys(group.limits).length === 0 && <p className="w-full text-xs text-slate-500">None. Limits set here apply to members unless set on the person.</p>}
+        {Object.keys(group.limits).length === 0 && <p className="w-full text-side text-faint">None. Limits set here apply to members unless set on the person.</p>}
       </div>
       {limiting && (
         <LimitsDialog
@@ -1221,7 +1221,7 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
           group
           limits={group.limits}
           intro={
-            <p className="text-xs text-slate-400">
+            <p className="text-side text-faint">
               Defaults for everyone in {group.name}. A limit set on a person wins; someone in several groups gets the most generous value. Admins are not limited by groups.
             </p>
           }
@@ -1235,14 +1235,14 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         />
       )}
 
-      <p className="mb-1 text-xs uppercase tracking-wide text-slate-500">Whole disks</p>
+      <p className="mb-1 text-side uppercase tracking-wide text-faint">Whole disks</p>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 xl:@xl:grid-cols-2">
         {diskNames.map((d) => {
           const cur = diskAccess(d) ?? 'inherit'
           return (
-            <div key={d} className="flex items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2">
-              <span className="truncate text-sm">{d}</span>
-              <div className="flex rounded-lg border border-slate-700 text-xs">
+            <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
+              <span className="truncate text-read">{d}</span>
+              <div className="flex rounded-control border border-edge text-side">
                 {(['inherit', 'read', 'write'] as const).map((a) => (
                   <button
                     key={a}
@@ -1251,7 +1251,7 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
                       cur !== a &&
                       act(() => api.setGrant({ groupId: group.id }, d, '', a), `${group.name}: ${d} → ${a === 'inherit' ? 'not set' : accessText[a]}`)
                     }
-                    className={cx('px-2.5 py-1.5 first:rounded-l-lg last:rounded-r-lg', cur === a ? 'bg-sky-700 text-white' : 'text-slate-400 hover:bg-slate-800')}
+                    className={cx('px-2.5 py-1.5 first:rounded-l-control last:rounded-r-control', cur === a ? 'bg-main text-white' : 'text-faint hover:bg-lift')}
                   >
                     {a === 'inherit' ? 'Not set' : accessText[a]}
                   </button>
@@ -1262,7 +1262,7 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         })}
       </div>
       {folders.length > 0 && <GrantList grants={folders} who={{ groupId: group.id }} title="Folders" />}
-      <p className="text-xs text-slate-500">For single folders, open the folder in Files and use “Who can use this folder”.</p>
+      <p className="text-side text-faint">For single folders, open the folder in Files and use “Who can use this folder”.</p>
     </section>
   )
 }

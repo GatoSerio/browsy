@@ -102,18 +102,18 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
       />
     )
   const tab = (on: boolean, label: string, to: boolean) => (
-    <button aria-pressed={on} onClick={() => onIncoming(to)} disabled={!!progress} className={cx('min-h-10 rounded-md px-3 text-sm', on ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
+    <button aria-pressed={on} onClick={() => onIncoming(to)} disabled={!!progress} className={cx('min-h-10 rounded-mark px-3 text-read', on ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
       {label}
     </button>
   )
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Which files" className="flex rounded-lg border border-slate-700 p-0.5">
+        <div role="group" aria-label="Which files" className="flex rounded-control border border-edge p-0.5">
           {tab(incoming, 'New books', true)}
           {tab(!incoming, 'The whole library', false)}
         </div>
-        <p className="min-w-60 flex-1 text-sm text-slate-400">
+        <p className="min-w-60 flex-1 text-read text-faint">
           {incoming ? (drops.length ? `Books put in ${drops.map((d) => [d.disk, d.path].filter(Boolean).join('/')).join(' or ')} wait here. Check their details, then move them to the library.` : 'A folder to drop new books in, from any program. They wait here until you check them and move them to the library.') : 'Renames and moves the files so that they follow the pattern. If Calibre or another program manages these folders, don’t use this: it would lose track of them.'}
         </p>
         {incoming && folders.data && (
@@ -126,7 +126,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
         <>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <label className="min-w-64 flex-1">
-              <span className="mb-1 block text-sm text-slate-400">Where each file goes, and its name</span>
+              <span className="mb-1 block text-read text-faint">Where each file goes, and its name</span>
               <Input value={typed ?? p?.pattern ?? ''} disabled={!!progress} spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
             </label>
             {p && (typed ?? p.pattern) !== p.default && (
@@ -136,7 +136,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
             )}
             {incoming && homes.length > 1 && (
               <label>
-                <span className="mb-1 block text-sm text-slate-400">In</span>
+                <span className="mb-1 block text-read text-faint">In</span>
                 <select className={selectCls} disabled={!!progress} value={folder || p?.folder || ''} onChange={(e) => setFolder(Number(e.target.value))}>
                   {homes.map((h) => (
                     <option key={h.id} value={h.id}>
@@ -147,19 +147,19 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
               </label>
             )}
           </div>
-          <p className="-mt-2 mb-4 text-xs break-words text-slate-500">
+          <p className="-mt-2 mb-4 text-side break-words text-faint">
             {p?.fields.map((f) => `{${f}}`).join(' ')}. A / makes a folder. What is between &lt; &gt; is left out when the book doesn’t say it.
           </p>
           {plan.isLoading && <Waiting className="py-12" label="Working it out…" />}
-          {plan.isError && !waiting && (typed !== null ? <p role="alert" className="mb-4 text-sm text-red-400">{errorText(plan.error)}</p> : <LoadError query={plan} />)}
+          {plan.isError && !waiting && (typed !== null ? <p role="alert" className="mb-4 text-read text-bad">{errorText(plan.error)}</p> : <LoadError query={plan} />)}
           {p && !plan.isError && (
             <div className={cx((waiting || plan.isPlaceholderData) && 'opacity-60')}>
               <ActionBar>
                 {p.moves.some(movable) && (
-                  <label className="flex min-h-10 items-center gap-3 text-sm">
+                  <label className="flex min-h-10 items-center gap-3 text-read">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-sky-500"
+                      className="h-4 w-4 accent-accent"
                       disabled={!!progress}
                       checked={picked.length > 0}
                       onChange={() => setFlipped(new Set(picked.length ? p.moves.filter((m) => m.state === 'ready').map((m) => m.id) : []))}
@@ -167,7 +167,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
                     {picked.length} of {p.moves.filter(movable).length} chosen
                   </label>
                 )}
-                <span className="text-sm text-slate-400">
+                <span className="text-read text-faint">
                   {p.total === 0 ? (incoming ? 'No new books are waiting.' : 'Every file is in its place.') : `${p.total} to move${p.total > p.moves.length ? `, the first ${p.moves.length} shown` : ''}`}
                   {!incoming && p.total > 0 && `, ${p.inPlace} in place`}
                 </span>
@@ -178,7 +178,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
                   </Button>
                 )}
               </ActionBar>
-              <ul className="divide-y divide-slate-800">
+              <ul className="divide-y divide-lift">
                 {p.moves.map((m) => (
                   <Row key={m.id} m={m} on={chosen(m)} busy={!!progress} error={failed[m.id]} onBook={() => onBook(m.book)} onFlip={() => setFlipped((s) => (s.has(m.id) ? new Set([...s].filter((x) => x !== m.id)) : new Set(s).add(m.id)))} />
                 ))}
@@ -196,31 +196,31 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
   const cut = m.to.lastIndexOf('/') + 1
   const why = error ?? WHY[m.state]
   return (
-    <li className="flex gap-3 py-2 text-sm">
-      <input type="checkbox" aria-label={`Move ${m.title}`} className="mt-1 h-4 w-4 shrink-0 accent-sky-500 disabled:opacity-30" checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
+    <li className="flex gap-3 py-2 text-read">
+      <input type="checkbox" aria-label={`Move ${m.title}`} className="mt-1 h-4 w-4 shrink-0 accent-accent disabled:opacity-30" checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-6">
         <div className="min-w-0">
-          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-sky-300" title="See and change its details">
+          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">
             {m.title}
           </button>
-          <p className="text-xs break-words text-slate-500">
+          <p className="text-side break-words text-faint">
             {m.disk}/{m.from}
           </p>
         </div>
         <div className={cx('flex min-w-0 gap-2 max-lg:mt-1', !movable(m) && 'opacity-60')}>
-          <ArrowRight aria-label="goes to" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 max-lg:rotate-90" />
+          <ArrowRight aria-label="goes to" className="mt-0.5 h-4 w-4 shrink-0 text-faint max-lg:rotate-90" />
           <div className="min-w-0">
             <p className="break-words">
-              <span className="text-slate-400">
+              <span className="text-faint">
                 {m.toDisk}/{m.to.slice(0, cut)}
               </span>
               {m.to.slice(cut)}
             </p>
-            {m.tracks && <p className="text-xs text-slate-500">A folder with its {m.tracks} MP3s</p>}
-            {m.along > 0 && <p className="text-xs text-slate-500">{m.along === 1 ? 'With 1 file that goes with it' : `With ${m.along} files that go with it`}</p>}
+            {m.tracks && <p className="text-side text-faint">A folder with its {m.tracks} MP3s</p>}
+            {m.along > 0 && <p className="text-side text-faint">{m.along === 1 ? 'With 1 file that goes with it' : `With ${m.along} files that go with it`}</p>}
           </div>
         </div>
-        {why && <p className={cx('text-xs lg:col-start-2 lg:pl-6', error ? 'text-red-400' : 'text-amber-300')}>{why}</p>}
+        {why && <p className={cx('text-side lg:col-start-2 lg:pl-6', error ? 'text-bad' : 'text-warn')}>{why}</p>}
       </div>
     </li>
   )

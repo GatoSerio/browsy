@@ -83,7 +83,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   if (!songs.length)
     return (
       <Modal title="Edit details" onClose={onClose}>
-        <p className="text-sm text-slate-300">Only people who can change the files can change their details.</p>
+        <p className="text-read text-soft">Only people who can change the files can change their details.</p>
       </Modal>
     )
 
@@ -127,7 +127,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
         <div className="col-span-2 min-w-0 lg:col-span-1">{now}</div>
         <div className="lg:pt-6">
           {!what.has ? null : !what.same ? (
-            <IconButton type="button" label={`Use this ${label.toLowerCase()}`} onClick={what.take} className="text-sky-300!">
+            <IconButton type="button" label={`Use this ${label.toLowerCase()}`} onClick={what.take} className="text-accent!">
               <ArrowLeft className="h-5 w-5 max-lg:rotate-90" />
             </IconButton>
           ) : what.taken ? (
@@ -135,13 +135,13 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
               <Undo2 className="h-5 w-5" />
             </IconButton>
           ) : (
-            <Check aria-label="The same" className="m-2.5 h-5 w-5 text-slate-500" />
+            <Check aria-label="The same" className="m-2.5 h-5 w-5 text-faint" />
           )}
         </div>
         <div className="min-w-0 lg:pt-6">{what.offered}</div>
       </div>
     )
-  const said = (text: string, bright: boolean) => <p className={cx('min-h-11 rounded-lg border border-slate-800 px-3 py-2.5 text-sm break-words', bright ? 'text-slate-100' : 'text-slate-500')}>{text || 'Not given'}</p>
+  const said = (text: string, bright: boolean) => <p className={cx('min-h-11 rounded-control border border-lift px-3 py-2.5 text-read break-words', bright ? 'text-ink' : 'text-faint')}>{text || 'Not given'}</p>
 
   const kindName = (k: string) => KINDS.find(([x]) => x === k)?.[1] ?? k
   const field = (f: FieldName) => {
@@ -152,7 +152,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
       <div>
         <Field label={LABELS[f] + (f === 'artist' || f === 'genre' ? ' (put ; between several)' : '')}>
           {f === 'kind' ? (
-            <select {...props} className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-base sm:text-sm">
+            <select {...props} className="h-11 w-full rounded-control border border-edge bg-ground px-3 text-base sm:text-read">
               {now === null && <option value="">Several; as they are</option>}
               {[...KINDS.filter(([k]) => now !== null || k), ...(now && !KINDS.some(([k]) => k === now) ? [[now, now]] : [])].map(([k, l]) => (
                 <option key={k} value={k}>
@@ -165,9 +165,9 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
           )}
         </Field>
         {fixed.length > 0 && (
-          <p className="mt-1 text-xs break-words text-slate-400">
+          <p className="mt-1 text-side break-words text-faint">
             {one ? (one.fixed[f] ? `The file says ${f === 'kind' ? kindName(one.fixed[f]!) : one.fixed[f]}. ` : 'The file doesn’t say it. ') : 'Changed here. '}
-            <button type="button" className="text-sky-300 hover:underline" onClick={() => put((id) => ({ [f]: songs.find((s) => s.id === id)!.fixed[f] ?? v.rows[id][f] }))}>
+            <button type="button" className="text-accent hover:underline" onClick={() => put((id) => ({ [f]: songs.find((s) => s.id === id)!.fixed[f] ?? v.rows[id][f] }))}>
               Go by the {one ? 'file' : 'files'}
             </button>
           </p>
@@ -194,9 +194,9 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   const shownCover = v.cover.startsWith('own:') ? own : v.cover && v.cover !== 'file' ? offeredCover(v.cover, true) : v.cover === 'file' ? undefined : covers.length === 1 ? coverUrl(covers[0] || undefined) : undefined
   const cover = (
     <div className="flex items-end gap-3">
-      <Artwork src={shownCover} className="aspect-square w-28 shrink-0 rounded-lg lg:w-40" />
-      <div className="flex min-w-0 flex-col items-start gap-2 text-sm">
-        {v.cover === 'file' ? <p className="text-slate-400">The one in the file, or beside it.</p> : !v.cover && covers.length > 1 && <p className="text-slate-400">They have several covers.</p>}
+      <Artwork src={shownCover} className="aspect-square w-28 shrink-0 rounded-control lg:w-40" />
+      <div className="flex min-w-0 flex-col items-start gap-2 text-read">
+        {v.cover === 'file' ? <p className="text-faint">The one in the file, or beside it.</p> : !v.cover && covers.length > 1 && <p className="text-faint">They have several covers.</p>}
         <Button type="button" onClick={() => pick.current?.click()}>
           <ImageUp className="h-4 w-4" /> From this device
         </Button>
@@ -269,7 +269,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
         className="space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 basis-60 text-sm text-slate-400">
+          <p className="min-w-0 flex-1 basis-60 text-read text-faint">
             Everyone sees these details, here and in music apps. {!(admin && inside) && `The ${one ? 'file isn’t' : 'files aren’t'} changed.`}
             {locked > 0 && ` ${locked.toLocaleString()} more you may not change stay as they are.`}
           </p>
@@ -280,8 +280,8 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
           )}
         </div>
         {offer && (
-          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 p-3">
-            <p role="status" className="mr-auto text-sm">
+          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control border border-edge p-3">
+            <p role="status" className="mr-auto text-read">
               Beside what {offer.found.source} has. Take what you want, then save.
             </p>
             <Button type="button" onClick={() => takeAll(false)}>
@@ -310,7 +310,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
                   <img
                     src={offeredCover(got.cover)}
                     alt={`Cover from ${got.source}`}
-                    className="w-28 rounded-lg lg:w-40"
+                    className="w-28 rounded-control lg:w-40"
                     onError={() => {
                       // One that can't be had isn't on offer.
                       setOffer({ ...offer, found: { ...offer.found, cover: undefined } })
@@ -329,9 +329,9 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
             <div className={cx('grid gap-3', !offer && 'sm:grid-cols-2')}>{names.map(field)}</div>
             {!one && songs.length <= 200 && (
               <section aria-label="Songs">
-                <h3 className="mb-2 text-sm font-medium">Songs</h3>
+                <h3 className="mb-2 text-read font-medium">Songs</h3>
                 {offer && tracks && (
-                  <p className="mb-2 text-sm text-slate-400">
+                  <p className="mb-2 text-read text-faint">
                     {tracks.size} of {songs.length} found in what {offer.found.source} has.
                   </p>
                 )}
@@ -354,7 +354,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
                               {own('track', 'Number', 'w-14! shrink-0 px-1! text-center', true)}
                               {own('title', 'Title', 'min-w-0 flex-1')}
                             </div>
-                            {shared('artist') === null && <p className="mt-0.5 truncate text-xs text-slate-400">{r.artist}</p>}
+                            {shared('artist') === null && <p className="mt-0.5 truncate text-side text-faint">{r.artist}</p>}
                           </div>,
                           {
                             offered: said(t ? [[t.disc > 1 && t.disc, t.track].filter(Boolean).join('-') + '.', t.title, t.seconds && `(${clock(t.seconds)})`, t.artist && t.artist !== offered('albumArtist') && `· ${t.artist}`].filter(Boolean).join(' ') : 'Not found there', !!t && !same),
@@ -376,16 +376,16 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
         <datalist id="music-genres">{genres?.map((g) => <option key={g.value} value={g.value} />)}</datalist>
         <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ''))} aria-label="A picture for the cover" />
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-read text-bad">
             {error}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           {admin && (
-            <label className="mr-auto flex min-h-10 items-center gap-3 text-sm">
+            <label className="mr-auto flex min-h-10 items-center gap-3 text-read">
               <input
                 type="checkbox"
-                className="h-4 w-4 shrink-0 accent-sky-500"
+                className="h-4 w-4 shrink-0 accent-accent"
                 checked={inside}
                 onChange={(e) => {
                   setInside(e.target.checked)
@@ -393,7 +393,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
                 }}
               />
               <span>
-                Save inside the {one ? 'file' : 'files'} too <span className="text-slate-400">(the old one is kept among its versions)</span>
+                Save inside the {one ? 'file' : 'files'} too <span className="text-faint">(the old one is kept among its versions)</span>
               </span>
             </label>
           )}
@@ -445,47 +445,47 @@ function Find({ one, songs, start, onChoose }: { one: EditSong | null; songs: Ed
     </Field>
   )
   return (
-    <section aria-label="Find online" className="space-y-3 rounded-lg border border-slate-700 p-3">
+    <section aria-label="Find online" className="space-y-3 rounded-control border border-edge p-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         {one && input('title', 'Title to find')}
         {input('artist', 'Artist to find')}
         {!one && input('album', 'Album to find')}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 flex-1 basis-40 text-xs text-slate-400">{places && (places.length ? `Sends only this to ${new Intl.ListFormat('en').format(places.map((p) => p.name))}.` : 'An admin has turned off every place to look.')}</p>
+        <p className="min-w-0 flex-1 basis-40 text-side text-faint">{places && (places.length ? `Sends only this to ${new Intl.ListFormat('en').format(places.map((p) => p.name))}.` : 'An admin has turned off every place to look.')}</p>
         <Button type="button" onClick={() => find.mutate()} busy={find.isPending} disabled={!places?.length}>
           <Search className="h-4 w-4" /> Search
         </Button>
       </div>
       {find.isPending && <Waiting className="py-4" label="Searching…" hint="MusicBrainz is often busy, and is asked again" />}
       {find.isError && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-read text-bad">
           {errorText(find.error)}
         </p>
       )}
       {find.data?.failed.map((f) => (
-        <p key={f.source} role="status" className="text-sm text-amber-300">
+        <p key={f.source} role="status" className="text-read text-warn">
           {f.busy ? `${f.source} takes no more questions for now. Try again in a minute.` : `${f.source} didn’t answer. Try again in a moment.`}
         </p>
       ))}
-      {find.data && !find.data.results.length && <p className="text-sm text-slate-400">Nothing found. Try fewer words, or only {one ? 'the title' : 'the album'}.</p>}
+      {find.data && !find.data.results.length && <p className="text-read text-faint">Nothing found. Try fewer words, or only {one ? 'the title' : 'the album'}.</p>}
       {!!find.data?.results.length && (
-        <ul className="max-h-112 divide-y divide-slate-800 overflow-y-auto">
+        <ul className="max-h-112 divide-y divide-lift overflow-y-auto">
           {find.data.results.map((o, i) => (
-            <li key={i} className="flex gap-3 py-3 text-sm">
-              <Artwork src={o.cover && offeredCover(o.cover)} lazy className="h-16 w-16 shrink-0 rounded" />
+            <li key={i} className="flex gap-3 py-3 text-read">
+              <Artwork src={o.cover && offeredCover(o.cover)} lazy className="h-16 w-16 shrink-0 rounded-mark" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{one ? o.title : o.album}</p>
-                <p className="break-words text-slate-300">{(one ? o.artist : o.albumArtist)?.replace(/; /g, ', ')}</p>
-                <p className="text-xs break-words text-slate-400">
+                <p className="break-words text-soft">{(one ? o.artist : o.albumArtist)?.replace(/; /g, ', ')}</p>
+                <p className="text-side break-words text-faint">
                   {[one && o.album, o.year, o.kind && KINDS.find(([k]) => k === o.kind)?.[1], !one && o.songs && `${o.songs} ${o.songs === 1 ? 'song' : 'songs'}`, o.seconds && clock(o.seconds)].filter(Boolean).join(' · ')}
                 </p>
-                {o.edition && <p className="text-xs break-words text-slate-500">{o.edition}</p>}
+                {o.edition && <p className="text-side break-words text-faint">{o.edition}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Button type="button" className="min-h-9 py-1" busy={using === i} disabled={using >= 0} onClick={() => use(o, i)}>
                     Compare
                   </Button>
-                  <span className="text-xs text-slate-500">{o.source}</span>
+                  <span className="text-side text-faint">{o.source}</span>
                 </div>
               </div>
             </li>
@@ -517,9 +517,9 @@ export function WordsDialog({ id, onClose }: { id: string; onClose: () => void }
       ) : !q.data || !song ? (
         <Waiting className="py-8" label="Loading…" />
       ) : (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-read">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="min-w-0 flex-1 basis-60 text-slate-400">
+            <p className="min-w-0 flex-1 basis-60 text-faint">
               {song.now.title}, {song.now.artist.replace(/; /g, ', ')} ({clock(song.seconds)})
             </p>
             {on && (
@@ -529,29 +529,29 @@ export function WordsDialog({ id, onClose }: { id: string; onClose: () => void }
             )}
           </div>
           {find.isError && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-bad">
               {errorText(find.error)}
             </p>
           )}
-          {find.data && !find.data.results.length && <p className="text-slate-400">LRCLIB hasn’t got them.</p>}
+          {find.data && !find.data.results.length && <p className="text-faint">LRCLIB hasn’t got them.</p>}
           {!!find.data?.results.length && (
-            <ul aria-label="Found" className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-800 p-1">
+            <ul aria-label="Found" className="max-h-56 space-y-1 overflow-y-auto rounded-control border border-lift p-1">
               {find.data.results.map((w, i) => (
                 <li key={i}>
-                  <button aria-pressed={chosen === i} onClick={() => (setTyped(w.text), setChosen(i))} className={cx('w-full rounded-lg px-3 py-2 text-left', chosen === i ? 'bg-sky-600/20' : 'hover:bg-slate-800')}>
+                  <button aria-pressed={chosen === i} onClick={() => (setTyped(w.text), setChosen(i))} className={cx('w-full rounded-control px-3 py-2 text-left', chosen === i ? 'bg-wash' : 'hover:bg-lift')}>
                     <span className="block break-words">
                       {w.title}, {w.artist}
                     </span>
-                    <span className={cx('text-xs', Math.abs(w.seconds - song.seconds) <= 3 ? 'text-emerald-300' : 'text-slate-400')}>{[w.album, w.seconds && clock(w.seconds), w.timed ? 'follows the singing' : 'without times'].filter(Boolean).join(' · ')}</span>
+                    <span className={cx('text-side', Math.abs(w.seconds - song.seconds) <= 3 ? 'text-good' : 'text-faint')}>{[w.album, w.seconds && clock(w.seconds), w.timed ? 'follows the singing' : 'without times'].filter(Boolean).join(' · ')}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <textarea aria-label="Lyrics" rows={14} value={text} onChange={(e) => (setTyped(e.target.value), setChosen(-1))} placeholder="Write or paste them here" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm" />
-          <p className="text-xs text-slate-400">Saved in a file beside the song, as {q.data.beside ? q.data.file : song.file.replace(/\.[^.]*$/, '.lrc')}{q.data.beside && '. The one there now is kept among its versions'}. The song itself isn’t changed.</p>
+          <textarea aria-label="Lyrics" rows={14} value={text} onChange={(e) => (setTyped(e.target.value), setChosen(-1))} placeholder="Write or paste them here" className="w-full rounded-control border border-edge bg-ground px-3 py-2 text-base text-ink outline-none focus:border-accent sm:text-read" />
+          <p className="text-side text-faint">Saved in a file beside the song, as {q.data.beside ? q.data.file : song.file.replace(/\.[^.]*$/, '.lrc')}{q.data.beside && '. The one there now is kept among its versions'}. The song itself isn’t changed.</p>
           {error && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-bad">
               {error}
             </p>
           )}
@@ -596,12 +596,12 @@ export function PlacesSettings() {
       <h3 id="places" className="mb-1 font-medium">
         Find online
       </h3>
-      <p className="mb-2 text-sm text-slate-400">Asked only when someone who edits a song presses the button. Only the title, artist and album they look for are sent.</p>
+      <p className="mb-2 text-read text-faint">Asked only when someone who edits a song presses the button. Only the title, artist and album they look for are sent.</p>
       {q.data.map((p) => (
-        <label key={p.id} className="flex min-h-10 items-center gap-3 text-sm">
+        <label key={p.id} className="flex min-h-10 items-center gap-3 text-read">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-sky-500"
+            className="h-4 w-4 accent-accent"
             checked={p.on}
             onChange={async () => {
               try {
@@ -613,7 +613,7 @@ export function PlacesSettings() {
             }}
           />
           <span>
-            {p.name} <span className="text-slate-400">for {p.for}</span>
+            {p.name} <span className="text-faint">for {p.for}</span>
           </span>
         </label>
       ))}

@@ -149,7 +149,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
     }
   }, [url, size])
   const chars = useMemo(() => state.info?.chars ?? [], [state.info])
-  if (state.error) return <p className="p-6 text-center text-slate-300">{state.error}</p>
+  if (state.error) return <p className="p-6 text-center text-soft">{state.error}</p>
   if (!state.family) return <Spinner className="h-8 w-8" />
   const n = state.info?.names ?? {}
   const family = n[16] || n[1] || name.replace(/\.[^.]+$/, '')
@@ -163,29 +163,29 @@ export default function FontView({ url, name, size }: { url: string; name: strin
     ['Licence', n[13]],
   ]
   return (
-    <div className="h-full w-full overflow-y-auto bg-slate-950 p-4 text-slate-200 sm:p-8">
+    <div className="h-full w-full overflow-y-auto bg-ground p-4 text-soft sm:p-8">
       <div className="mx-auto max-w-5xl space-y-8">
         <header>
-          <h2 className="text-4xl leading-tight break-words text-slate-50 sm:text-6xl" style={font}>
+          <h2 className="text-4xl leading-tight break-words text-ink sm:text-6xl" style={font}>
             {family}
           </h2>
-          <p className="mt-1 text-slate-400">
+          <p className="mt-1 text-faint">
             {[style, chars.length > 0 && `${chars.length.toLocaleString()} characters`, state.info?.glyphs && `${state.info.glyphs.toLocaleString()} glyphs`].filter(Boolean).join(' · ')}
           </p>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-read">
             {details
               .filter(([, v]) => v)
               .map(([k, v]) => (
                 <div key={k} className="contents">
-                  <dt className="text-slate-500">{k}</dt>
-                  <dd className="line-clamp-3 break-words whitespace-pre-line text-slate-300">{v}</dd>
+                  <dt className="text-faint">{k}</dt>
+                  <dd className="line-clamp-3 break-words whitespace-pre-line text-soft">{v}</dd>
                 </div>
               ))}
             {(n[14] || n[11]) && (
               <>
-                <dt className="text-slate-500">Website</dt>
+                <dt className="text-faint">Website</dt>
                 <dd className="truncate">
-                  <a href={n[14] || n[11]} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+                  <a href={n[14] || n[11]} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
                     {n[14] || n[11]}
                   </a>
                 </dd>
@@ -194,18 +194,18 @@ export default function FontView({ url, name, size }: { url: string; name: strin
           </dl>
         </header>
         <section>
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Sample text" placeholder="Type to try the font" className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
+          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Sample text" placeholder="Type to try the font" className="w-full rounded-control border border-edge bg-raised px-3 py-2 text-read" />
           <div className="mt-4 space-y-3">
             {SIZES.map((s) => (
               <div key={s} className="flex items-baseline gap-3 overflow-hidden">
-                <span className="w-10 shrink-0 text-right text-xs text-slate-500">{s}</span>
-                <p className="truncate leading-tight text-slate-50" style={{ ...font, fontSize: s }}>
+                <span className="w-10 shrink-0 text-right text-side text-faint">{s}</span>
+                <p className="truncate leading-tight text-ink" style={{ ...font, fontSize: s }}>
                   {text || SAMPLE}
                 </p>
               </div>
             ))}
           </div>
-          <p className="mt-6 text-2xl leading-relaxed text-slate-50" style={font}>
+          <p className="mt-6 text-2xl leading-relaxed text-ink" style={font}>
             ABCDEFGHIJKLMNOPQRSTUVWXYZ
             <br />
             abcdefghijklmnopqrstuvwxyz
@@ -217,16 +217,16 @@ export default function FontView({ url, name, size }: { url: string; name: strin
         </section>
         {chars.length > 0 && (
           <section>
-            <h3 className="mb-2 text-sm font-medium text-slate-400">Characters</h3>
+            <h3 className="mb-2 text-read font-medium text-faint">Characters</h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1">
               {(showAll ? chars : chars.slice(0, 600)).map((c) => (
-                <div key={c} title={`U+${c.toString(16).toUpperCase().padStart(4, '0')}`} className="flex aspect-square items-center justify-center rounded border border-slate-800 text-2xl text-slate-50" style={font}>
+                <div key={c} title={`U+${c.toString(16).toUpperCase().padStart(4, '0')}`} className="flex aspect-square items-center justify-center rounded-mark border border-lift text-2xl text-ink" style={font}>
                   {String.fromCodePoint(c)}
                 </div>
               ))}
             </div>
             {chars.length > 600 && (
-              <button onClick={() => setShowAll((s) => !s)} className={cx('mt-3 text-sm text-sky-400 hover:underline')}>
+              <button onClick={() => setShowAll((s) => !s)} className={cx('mt-3 text-read text-accent hover:underline')}>
                 {showAll ? 'Show fewer' : `Show all ${chars.length.toLocaleString()}`}
               </button>
             )}

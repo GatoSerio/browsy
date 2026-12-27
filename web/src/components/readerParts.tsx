@@ -49,7 +49,7 @@ export function useReaderKeys(handler: (e: KeyboardEvent) => boolean) {
 }
 
 export function Failed({ error }: { error: string }) {
-  return <p className="p-6 text-center text-slate-300">{error}</p>
+  return <p className="p-6 text-center text-soft">{error}</p>
 }
 
-export const tool = 'flex items-center gap-1 rounded-md px-2 py-1 text-slate-300 hover:bg-slate-800 disabled:opacity-40'
+export const tool = 'flex items-center gap-1 rounded-mark px-2 py-1 text-soft hover:bg-lift disabled:opacity-40'

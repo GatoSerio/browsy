@@ -59,9 +59,9 @@ export function SectorTrends({
   const shown = charts.filter((c) => c.points.length > 0)
   if (shown.length === 0) return null
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="text-sm font-semibold">Bad sectors over time</h2>
-      <p className="text-xs text-slate-400">
+    <section className="rounded-card bg-raised p-4">
+      <h2 className="text-read font-semibold">Bad sectors over time</h2>
+      <p className="text-side text-faint">
         A few bad sectors that stay the same can be fine for years. Numbers that keep growing mean the disk is wearing out: keep your backups current.
       </p>
       <div className="mt-3 grid gap-4 lg:grid-cols-3">
@@ -70,8 +70,8 @@ export function SectorTrends({
           const max = Math.max(...c.points.map((p) => p.y))
           return (
             <div key={c.key} className="min-w-0">
-              <h3 className="text-sm">{c.title}</h3>
-              <p className={cx('text-xs', rising ? 'font-medium text-amber-300' : 'text-slate-400')} title={c.hint}>
+              <h3 className="text-read">{c.title}</h3>
+              <p className={cx('text-side', rising ? 'font-medium text-warn' : 'text-faint')} title={c.hint}>
                 {c.trend ? `${c.trend.last.toLocaleString()} now · ` : ''}
                 {text}
               </p>
@@ -120,17 +120,17 @@ export function StorageByType({ disk }: { disk: string }) {
   const shown = categories.filter((c) => c.size > 0)
   const hc = hover ? categories.find((c) => c.name === hover) : undefined
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4" aria-labelledby="by-type-title">
+    <section className="rounded-card bg-raised p-4" aria-labelledby="by-type-title">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="by-type-title" className="text-sm font-semibold">
+        <h2 id="by-type-title" className="text-read font-semibold">
           What’s on this disk
         </h2>
-        <span className="text-xs text-slate-400">
+        <span className="text-side text-faint">
           {formatBytes(size)} in {q.data.files.toLocaleString()} files{!indexed && ' · still counting (first index scan)'}
         </span>
       </div>
       {shown.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-400">No files indexed yet.</p>
+        <p className="mt-2 text-read text-faint">No files indexed yet.</p>
       ) : (
         <>
           <div className="relative mt-3">
@@ -145,28 +145,28 @@ export function StorageByType({ disk }: { disk: string }) {
                 />
               ))}
             </div>
-            <p className="mt-1 h-4 text-xs text-slate-300 tabular-nums" aria-live="polite">
+            <p className="mt-1 h-4 text-side text-soft tabular-nums" aria-live="polite">
               {hc && `${CATEGORY[hc.name].label}: ${formatBytes(hc.size)} · ${pct(hc.size, size)} · ${plural(hc.files, 'file', 'files')}`}
             </p>
           </div>
-          <ul className="mt-1 grid grid-cols-1 gap-x-6 gap-y-1 text-sm min-[420px]:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-1 grid grid-cols-1 gap-x-6 gap-y-1 text-read min-[420px]:grid-cols-2 lg:grid-cols-4">
             {shown.map((c) => (
               <li
                 key={c.name}
-                className={cx('flex items-center gap-2 rounded px-1 py-0.5', hover === c.name && 'bg-slate-800')}
+                className={cx('flex items-center gap-2 rounded-mark px-1 py-0.5', hover === c.name && 'bg-lift')}
                 onPointerEnter={() => setHover(c.name)}
                 onPointerLeave={() => setHover(null)}
                 title={`${plural(c.files, 'file', 'files')}${c.name === 'backups' ? ': scheduled copies, backup folders and backup files' : ''}`}
               >
-                <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: CATEGORY[c.name].color }} />
-                <span className="min-w-0 flex-1 truncate text-slate-200">{CATEGORY[c.name].label}</span>
-                <span className="shrink-0 text-slate-300 tabular-nums">{formatBytes(c.size)}</span>
-                <span className="w-10 shrink-0 text-right text-xs text-slate-400 tabular-nums">{pct(c.size, size)}</span>
+                <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-mark" style={{ background: CATEGORY[c.name].color }} />
+                <span className="min-w-0 flex-1 truncate text-soft">{CATEGORY[c.name].label}</span>
+                <span className="shrink-0 text-soft tabular-nums">{formatBytes(c.size)}</span>
+                <span className="w-10 shrink-0 text-right text-side text-faint tabular-nums">{pct(c.size, size)}</span>
               </li>
             ))}
           </ul>
           {categories.some((c) => c.name === 'backups' && c.size > 0) && (
-            <p className="mt-2 text-xs text-slate-500">Backups are scheduled copies, folders named Backup or Time Machine, and backup files (.bak and the like); they’re not counted again as videos or photos.</p>
+            <p className="mt-2 text-side text-faint">Backups are scheduled copies, folders named Backup or Time Machine, and backup files (.bak and the like); they’re not counted again as videos or photos.</p>
           )}
         </>
       )}

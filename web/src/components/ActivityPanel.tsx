@@ -13,10 +13,10 @@ export default function ActivityPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Activity" onClose={onClose} wide>
-      {empty && <p className="py-6 text-center text-sm text-slate-400">Nothing happening right now.</p>}
+      {empty && <p className="py-6 text-center text-read text-faint">Nothing happening right now.</p>}
       {jobs.length > 0 && (
         <section className="mb-4">
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Operations</h3>
+          <h3 className="mb-2 text-side font-medium uppercase tracking-wide text-faint">Operations</h3>
           <ul className="space-y-2">
             {jobs.map((j) => (
               <JobRow key={j.id} job={j} />
@@ -26,7 +26,7 @@ export default function ActivityPanel({ onClose }: { onClose: () => void }) {
       )}
       {uploads.length > 0 && (
         <section>
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <h3 className="mb-2 text-side font-medium uppercase tracking-wide text-faint">
             Uploads {active.length > 0 && `· ${active.length} remaining`}
           </h3>
           <ul className="space-y-2">
@@ -47,18 +47,18 @@ export default function ActivityPanel({ onClose }: { onClose: () => void }) {
 }
 
 function StatusIcon({ status }: { status: string }) {
-  if (status === 'done') return <CircleCheck className="h-5 w-5 shrink-0 text-emerald-400" />
-  if (status === 'failed') return <CircleAlert className="h-5 w-5 shrink-0 text-red-400" />
-  if (status === 'cancelled' || status === 'skipped') return <CircleX className="h-5 w-5 shrink-0 text-slate-500" />
-  if (status === 'queued') return <UploadIcon className="h-5 w-5 shrink-0 text-slate-500" />
-  return <Spinner className="shrink-0 text-sky-400" />
+  if (status === 'done') return <CircleCheck className="h-5 w-5 shrink-0 text-good" />
+  if (status === 'failed') return <CircleAlert className="h-5 w-5 shrink-0 text-bad" />
+  if (status === 'cancelled' || status === 'skipped') return <CircleX className="h-5 w-5 shrink-0 text-faint" />
+  if (status === 'queued') return <UploadIcon className="h-5 w-5 shrink-0 text-faint" />
+  return <Spinner className="shrink-0 text-accent" />
 }
 
 function Bar({ done, total }: { done: number; total: number }) {
   const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0
   return (
-    <div className="mt-1 h-1.5 overflow-hidden rounded bg-slate-800">
-      <div className="h-full bg-sky-500 transition-[width]" style={{ width: `${pct}%` }} />
+    <div className="mt-1 h-1.5 overflow-hidden rounded-mark bg-lift">
+      <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
     </div>
   )
 }
@@ -66,11 +66,11 @@ function Bar({ done, total }: { done: number; total: number }) {
 function JobRow({ job }: { job: Job }) {
   const live = job.status === 'queued' || job.status === 'running'
   return (
-    <li className="flex items-start gap-3 rounded-lg bg-slate-950 p-3">
+    <li className="flex items-start gap-3 rounded-control bg-ground p-3">
       <StatusIcon status={job.status} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">{job.title}</p>
-        <p className="text-xs text-slate-400">
+        <p className="truncate text-read">{job.title}</p>
+        <p className="text-side text-faint">
           {job.status === 'failed'
             ? job.error
             : job.bytesTotal > 0
@@ -91,11 +91,11 @@ function JobRow({ job }: { job: Job }) {
 function UploadRow({ task, onCancel, onRetry }: { task: UploadTask; onCancel: () => void; onRetry: () => void }) {
   const live = task.status === 'queued' || task.status === 'uploading'
   return (
-    <li className="flex items-start gap-3 rounded-lg bg-slate-950 p-3">
+    <li className="flex items-start gap-3 rounded-control bg-ground p-3">
       <StatusIcon status={task.status} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">{task.name}</p>
-        <p className="truncate text-xs text-slate-400">
+        <p className="truncate text-read">{task.name}</p>
+        <p className="truncate text-side text-faint">
           {task.status === 'failed'
             ? task.error
             : task.status === 'skipped'

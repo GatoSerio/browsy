@@ -47,7 +47,7 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
     <>
       {shown.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-xs font-medium uppercase tracking-wide text-slate-500">Shared with me</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Shared with me</div>
           {shown.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={placeUrl(f)} className={linkClass} title={sharedFrom(f)}>
               <Users className="h-4 w-4" />
@@ -58,10 +58,10 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
       )}
       {folders.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-xs font-medium uppercase tracking-wide text-slate-500">Favorites</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium uppercase tracking-wide text-faint">Favorites</div>
           {folders.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={filesUrl(f.disk, f.path)} className={linkClass} title={[f.disk, f.path].filter(Boolean).join('/')}>
-              <Star className="h-4 w-4 text-amber-400" />
+              <Star className="h-4 w-4 text-warn" />
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
             </NavLink>
           ))}
@@ -101,12 +101,12 @@ export function HomePlaces({ user }: { user: User }) {
         <Section
           title="Recent"
           action={
-            <button onClick={clear} className="text-xs text-slate-500 hover:text-slate-300">
+            <button onClick={clear} className="text-side text-faint hover:text-soft">
               Clear
             </button>
           }
         >
-          <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          <ul className="divide-y divide-lift rounded-card bg-raised">
             {recent.data!.slice(0, 8).map((f) => (
               <li key={f.disk + '/' + f.path}>
                 <PlaceRow item={f} flat sub={`${actionLabel[f.action ?? 'opened']} ${ago(f.at)} · ${where(f)}`} right={formatBytes(f.size)} />
@@ -153,7 +153,7 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
       title="Shared with me"
       action={
         hidden.length > 0 && (
-          <button onClick={() => setShowHidden(!showHidden)} className="text-xs text-slate-500 hover:text-slate-300">
+          <button onClick={() => setShowHidden(!showHidden)} className="text-side text-faint hover:text-soft">
             {showHidden ? 'Hide the hidden ones' : `${hidden.length} hidden`}
           </button>
         )
@@ -163,18 +163,18 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
         {list
           .filter((f) => !f.hidden || showHidden)
           .map((f) => (
-            <li key={f.disk + '/' + f.path} className={cx('flex items-center rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-600', f.hidden && 'opacity-60')}>
+            <li key={f.disk + '/' + f.path} className={cx('flex items-center rounded-card border border-lift bg-raised hover:border-faint', f.hidden && 'opacity-60')}>
               <Link to={placeUrl(f)} className="flex min-w-0 flex-1 items-center gap-3 p-3">
-                {f.isDir ? <Users className="h-5 w-5 shrink-0 text-sky-400" /> : <FileIcon kind={kindOf(f.name, false)} className="h-5 w-5 shrink-0" />}
+                {f.isDir ? <Users className="h-5 w-5 shrink-0 text-accent" /> : <FileIcon kind={kindOf(f.name, false)} className="h-5 w-5 shrink-0" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{f.name}</span>
-                  <span className="block truncate text-xs text-slate-400">
+                  <span className="block truncate text-side text-faint">
                     {sharedFrom(f)} · {f.access === 'write' ? 'can change' : 'can look'}
                   </span>
                 </span>
               </Link>
               {f.hidden ? (
-                <button onClick={() => change(f, { hidden: false })} className="mr-2 rounded px-2 py-1 text-xs text-sky-300 hover:bg-slate-800">
+                <button onClick={() => change(f, { hidden: false })} className="mr-2 rounded-mark px-2 py-1 text-side text-accent hover:bg-lift">
                   Show again
                 </button>
               ) : (
@@ -198,7 +198,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   return (
     <section className="mb-6">
       <div className="mb-3 flex items-center">
-        <h2 className="flex-1 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
+        <h2 className="flex-1 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
         {action}
       </div>
       {children}
@@ -210,14 +210,14 @@ function PlaceRow({ item, sub, right, flat }: { item: PlaceItem; sub: string; ri
   return (
     <Link
       to={placeUrl(item)}
-      className={cx('flex items-center gap-3 p-3', flat ? 'hover:bg-slate-800/60' : 'rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-600')}
+      className={cx('flex items-center gap-3 p-3', flat ? 'hover:bg-lift/60' : 'rounded-card border border-lift bg-raised hover:border-faint')}
     >
       <FileIcon kind={kindOf(item.name, item.isDir)} className="h-6 w-6" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{item.name}</span>
-        <span className="block truncate text-xs text-slate-400">{sub}</span>
+        <span className="block truncate text-read font-medium">{item.name}</span>
+        <span className="block truncate text-side text-faint">{sub}</span>
       </span>
-      {right && !item.isDir && <span className="shrink-0 text-xs text-slate-500">{right}</span>}
+      {right && !item.isDir && <span className="shrink-0 text-side text-faint">{right}</span>}
     </Link>
   )
 }

@@ -12,18 +12,18 @@ const date = (at: string | number | undefined) => (at ? new Date(typeof at === '
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mt-5">
-      <h3 className="mb-2 text-xs font-medium tracking-wide text-slate-400 uppercase">{title}</h3>
+      <h3 className="mb-2 text-side font-medium tracking-wide text-faint uppercase">{title}</h3>
       {children}
     </section>
   )
 }
 const Rows = ({ rows }: { rows: [ReactNode, ReactNode][] }) => (
-  <dl className="grid grid-cols-[minmax(5.5rem,auto)_1fr] gap-x-4 gap-y-2 text-sm">
+  <dl className="grid grid-cols-[minmax(5.5rem,auto)_1fr] gap-x-4 gap-y-2 text-read">
     {rows
       .filter(([, v]) => v)
       .map(([k, v], i) => (
         <div key={i} className="contents">
-          <dt className="max-w-40 break-words text-slate-400 sm:max-w-56">{k}</dt>
+          <dt className="max-w-40 break-words text-faint sm:max-w-56">{k}</dt>
           <dd className="min-w-0 break-words">{v}</dd>
         </div>
       ))}
@@ -43,10 +43,10 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
         <div className="two">
           <div>
             <div className="flex items-center gap-4">
-              <Artwork src={coverUrl(x.song.coverArt, 256)} className="h-20 w-20 shrink-0 rounded-md" />
+              <Artwork src={coverUrl(x.song.coverArt, 256)} className="h-20 w-20 shrink-0 rounded-mark" />
               <div className="min-w-0">
                 <p className="font-medium break-words">{x.song.title}</p>
-                <p className="text-sm break-words text-slate-400">{[x.song.artist, x.song.album].filter(Boolean).join(' · ')}</p>
+                <p className="text-read break-words text-faint">{[x.song.artist, x.song.album].filter(Boolean).join(' · ')}</p>
               </div>
             </div>
             <Part title="File">
@@ -54,7 +54,7 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
                 rows={[
                   [
                     'Place',
-                    <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title="Open its folder in Files" className="text-sky-300 hover:underline">
+                    <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title="Open its folder in Files" className="text-accent hover:underline">
                       {x.disk}/{x.path}
                     </Link>,
                   ],
@@ -87,12 +87,12 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
             )}
           </div>
           <Part title={`Tags (${x.tags.length})`}>
-            {!x.tags.length && <p className="text-sm text-slate-400">The file says nothing about itself. Title and artist come from its name.</p>}
+            {!x.tags.length && <p className="text-read text-faint">The file says nothing about itself. Title and artist come from its name.</p>}
             <Rows
               rows={x.tags.map((t) => [
                 <>
                   {t.label || t.name}
-                  {t.label && <span className="block text-xs text-slate-500">{t.name}</span>}
+                  {t.label && <span className="block text-side text-faint">{t.name}</span>}
                 </>,
                 <div key="v" className="max-h-48 overflow-y-auto whitespace-pre-wrap">
                   {t.value}

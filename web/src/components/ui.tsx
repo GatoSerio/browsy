@@ -11,15 +11,15 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'pri
 
 export function Button({ variant = 'default', busy, className, children, disabled, ...rest }: BtnProps) {
   const styles = {
-    primary: 'bg-sky-600 hover:bg-sky-500 text-white',
-    danger: 'bg-red-600 hover:bg-red-500 text-white',
-    ghost: 'hover:bg-slate-800 text-slate-200',
-    default: 'bg-slate-800 hover:bg-slate-700 text-slate-100',
+    primary: 'bg-main hover:bg-main/85 text-white',
+    danger: 'bg-bad-main hover:bg-bad-main/85 text-white',
+    ghost: 'hover:bg-lift text-soft',
+    default: 'bg-lift hover:bg-edge text-ink',
   }[variant]
   return (
     <button
       className={cx(
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 press text-sm font-medium disabled:opacity-50',
+        'inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-3 py-2 press text-read font-medium disabled:opacity-50',
         styles,
         className,
       )}
@@ -37,7 +37,7 @@ export function IconButton({ label, className, children, ...rest }: React.Button
     <button
       aria-label={label}
       title={label}
-      className={cx('press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40', className)}
+      className={cx('press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift disabled:opacity-40', className)}
       {...rest}
     >
       {children}
@@ -46,7 +46,7 @@ export function IconButton({ label, className, children, ...rest }: React.Button
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <LoaderCircle className={cx('h-5 w-5 animate-spin text-slate-400', className)} />
+  return <LoaderCircle className={cx('h-5 w-5 animate-spin text-faint', className)} />
 }
 
 // Waiting is a spinner that says what it waits for. After a few seconds it
@@ -66,12 +66,12 @@ export function Waiting({ label, hint, className }: { label: string; hint?: stri
   return (
     <div role="status" aria-live="polite" className={cx('flex flex-col items-center gap-3 text-center', className)}>
       <Spinner className="h-7 w-7" />
-      <p className="text-sm text-slate-300">{label}</p>
+      <p className="text-read text-soft">{label}</p>
       {!online ? (
-        <p className="max-w-xs text-xs text-amber-400">This device is offline. Browsy carries on when the connection is back.</p>
+        <p className="max-w-xs text-side text-warn">This device is offline. Browsy carries on when the connection is back.</p>
       ) : (
         secs >= 3 && (
-          <p className="max-w-xs text-xs text-slate-400">
+          <p className="max-w-xs text-side text-faint">
             Still waiting, {secs} s{hint ? `. ${hint}` : ''}
           </p>
         )
@@ -85,25 +85,25 @@ export function Input(props: React.ComponentProps<"input">) {
     <input
       {...props}
       className={cx(
-        'h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm',
+        'h-11 w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent sm:text-read',
         props.className,
       )}
     />
   )
 }
 
-export const selectCls = 'h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100'
+export const selectCls = 'h-11 rounded-control border border-edge bg-ground px-2 text-read text-ink'
 
 // A bar with the actions of a long list, which stays in sight below the
 // page's header.
 export function ActionBar({ children }: { children: ReactNode }) {
-  return <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">{children}</div>
+  return <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-lift bg-ground px-4 py-2 text-read">{children}</div>
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-slate-400">{label}</span>
+      <span className="mb-1 block text-read text-faint">{label}</span>
       {children}
     </label>
   )
@@ -112,8 +112,8 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 // A query that failed, with a way to try again.
 export function LoadError({ query, className }: { query: { error: unknown; refetch: () => unknown; isFetching: boolean }; className?: string }) {
   return (
-    <div className={cx('p-8 text-center text-sm', className)} role="alert">
-      <p className="text-red-300">{errorText(query.error)}</p>
+    <div className={cx('p-8 text-center text-read', className)} role="alert">
+      <p className="text-bad">{errorText(query.error)}</p>
       <Button className="mt-3" busy={query.isFetching} onClick={() => query.refetch()}>
         Try again
       </Button>
@@ -173,7 +173,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
         aria-label={title}
         tabIndex={-1}
         className={cx(
-          'window enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
+          'window enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-window border border-lift bg-raised p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-window',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           wide === 'full' && 'lg:max-w-5xl',
         )}
@@ -243,7 +243,7 @@ export function Menu({ onClose, label, at, className, children }: { onClose: () 
         ref={box}
         role="menu"
         aria-label={label}
-        className={cx('enter-menu z-50 overflow-y-auto overscroll-contain rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
+        className={cx('enter-menu z-50 overflow-y-auto overscroll-contain rounded-control border border-edge bg-raised p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
         style={at && (pos ?? { left: 0, top: 0, visibility: 'hidden' })}
       >
         {children}
@@ -257,7 +257,7 @@ export function MenuItem({ icon, danger, className, children, ...rest }: React.B
     <button
       role="menuitem"
       tabIndex={-1}
-      className={cx('flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800', danger && 'text-red-400', className)}
+      className={cx('flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-left text-read outline-none hover:bg-lift focus-visible:bg-lift', danger && 'text-bad', className)}
       {...rest}
     >
       {icon}
@@ -299,15 +299,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
             className={cx(
-              'enter-rise pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-lg px-4 py-2 text-sm shadow-lg',
-              t.kind === 'error' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-900',
+              'enter-rise pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-control px-4 py-2 text-read shadow-lg',
+              t.kind === 'error' ? 'bg-bad-main text-white' : 'bg-ink text-ground',
             )}
           >
             <span className="min-w-0">{t.text}</span>
             {t.action && (
               <button
                 onClick={() => (drop(t.id), t.action!.run())}
-                className="-my-1 -mr-2 shrink-0 rounded px-2 py-1.5 font-semibold underline underline-offset-2 hover:bg-black/10"
+                className="-my-1 -mr-2 shrink-0 rounded-mark px-2 py-1.5 font-semibold underline underline-offset-2 hover:bg-black/10"
               >
                 {t.action.label}
               </button>
@@ -357,7 +357,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       {state?.kind === 'confirm' && (
         <Modal title={state.title} onClose={() => close(false)}>
-          <div className="mb-5 text-sm text-slate-300">{state.message}</div>
+          <div className="mb-5 text-read text-soft">{state.message}</div>
           <div className="flex justify-end gap-2">
             <Button onClick={() => close(false)} autoFocus={state.danger && !state.undoable}>
               Cancel
@@ -394,7 +394,7 @@ function PromptDialog({ state, onDone }: { state: Extract<DialogState, { kind: '
           if (value.trim() || state.optional) onDone(state.password ? value : value.trim())
         }}
       >
-        {state.message && <div className="mb-3 text-sm text-slate-300">{state.message}</div>}
+        {state.message && <div className="mb-3 text-read text-soft">{state.message}</div>}
         <Field label={state.label}>
           <Input
             ref={ref}

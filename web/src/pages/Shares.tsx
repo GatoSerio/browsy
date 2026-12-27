@@ -27,42 +27,42 @@ export default function Shares({ user }: { user: User }) {
     <div>
       <PageHeader title="Shares">
         {user.role === 'admin' && (
-          <label className="flex min-h-10 items-center gap-2 text-sm text-slate-300">
+          <label className="flex min-h-10 items-center gap-2 text-read text-soft">
             <input type="checkbox" className="h-4 w-4" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s links
           </label>
         )}
       </PageHeader>
       <div className="mx-auto max-w-4xl p-4 xl:max-w-none xl:px-6 xl:flex xl:items-start xl:gap-6">
         <div className="min-w-0 xl:flex-[3]">
-          <h2 className="mb-3 hidden text-sm font-medium uppercase tracking-wide text-slate-400 xl:block">Links</h2>
+          <h2 className="mb-3 hidden text-read font-medium uppercase tracking-wide text-faint xl:block">Links</h2>
           {shares.isLoading ? (
             <Spinner className="m-8" />
           ) : shares.isError ? (
-            <p className="text-red-400">{errorText(shares.error)}</p>
+            <p className="text-bad">{errorText(shares.error)}</p>
           ) : shares.data!.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">
-              No share links yet. In a folder, open a file’s menu and choose <span className="text-slate-200">Share…</span>
+            <p className="py-10 text-center text-read text-faint">
+              No share links yet. In a folder, open a file’s menu and choose <span className="text-soft">Share…</span>
             </p>
           ) : (
-            <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+            <ul className="divide-y divide-lift rounded-card bg-raised">
               {shares.data!.map((s) => {
                 const st = shareStatus(s)
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-3 p-3">
-                    {s.isDir ? <Folder className="h-7 w-7 shrink-0 text-sky-400" /> : <FileIcon kind={kindOf(s.name)} />}
+                    {s.isDir ? <Folder className="h-7 w-7 shrink-0 text-accent" /> : <FileIcon kind={kindOf(s.name)} />}
                     <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
-                      {s.label && <p className="truncate text-sm font-medium">{s.label}</p>}
-                      <Link to={filesUrl(s.disk, s.isDir ? s.path : parentOf(s.path))} className="block truncate text-sm hover:underline">
+                      {s.label && <p className="truncate text-read font-medium">{s.label}</p>}
+                      <Link to={filesUrl(s.disk, s.isDir ? s.path : parentOf(s.path))} className="block truncate text-read hover:underline">
                         {s.disk}/{s.path}
                       </Link>
-                      <p className={cx('text-xs', st.tone === 'off' ? 'text-amber-300' : 'text-slate-500')}>
+                      <p className={cx('text-side', st.tone === 'off' ? 'text-warn' : 'text-faint')}>
                         {s.hasPassword && <Lock className="mr-1 inline h-3 w-3" aria-label="Password protected" />}
                         {s.notify && <Mail className="mr-1 inline h-3 w-3" aria-label="Emails you when opened" />}
                         {s.revoked ? 'Turned off · ' : ''}
                         {expiryText(s.expiresAt, s.expired)} · created {formatDate(s.createdAt)}
                         {(all || s.owner !== user.username) && s.owner && ` by ${s.owner}`}
                       </p>
-                      <p className="text-xs text-slate-500">{shareUseText(s)}</p>
+                      <p className="text-side text-faint">{shareUseText(s)}</p>
                     </div>
                     {st.tone === 'ok' && <CopyButton text={shareUrl(s)} label="Copy" />}
                     {!s.revoked && (
@@ -73,7 +73,7 @@ export default function Shares({ user }: { user: User }) {
                           await api.updateShare(s.id, { expiresDays: Number(e.target.value) }).catch((err) => toast(errorText(err), 'error'))
                           refresh()
                         }}
-                        className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm text-slate-300"
+                        className="h-10 rounded-control border border-edge bg-raised px-2 text-read text-soft"
                       >
                         <option value="" disabled>
                           {s.expired ? 'Extend…' : 'Ends…'}
@@ -115,7 +115,7 @@ export default function Shares({ user }: { user: User }) {
                         refresh()
                       }}
                     >
-                      <Trash2 className="h-4 w-4 text-red-400" />
+                      <Trash2 className="h-4 w-4 text-bad" />
                     </IconButton>
                   </li>
                 )
@@ -141,16 +141,16 @@ function PeopleShares({ me }: { me: string }) {
   if (shares.length === 0) return null
   return (
     <section className="mt-8 min-w-0 xl:mt-0 xl:flex-[2]">
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">Shared with people</h2>
-      <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">Shared with people</h2>
+      <ul className="divide-y divide-lift rounded-card bg-raised">
         {shares.map((s) => (
           <li key={s.id} className="flex items-center gap-3 p-3">
-            {s.groupId ? <Users className="h-6 w-6 shrink-0 text-sky-400" /> : <UserIcon className="h-6 w-6 shrink-0 text-sky-400" />}
+            {s.groupId ? <Users className="h-6 w-6 shrink-0 text-accent" /> : <UserIcon className="h-6 w-6 shrink-0 text-accent" />}
             <div className="min-w-0 flex-1">
-              <Link to={filesUrl(s.disk, parentOf(s.path))} className="block truncate text-sm hover:underline">
+              <Link to={filesUrl(s.disk, parentOf(s.path))} className="block truncate text-read hover:underline">
                 {s.path.slice(s.path.lastIndexOf('/') + 1)}
               </Link>
-              <p className="text-xs text-slate-500">
+              <p className="text-side text-faint">
                 {s.groupId ? `Group “${s.group}”` : s.username} · {s.access === 'write' ? 'can change' : 'can look'}
                 {s.via !== undefined
                   ? ` · set by an admin on ${s.via ? `${s.disk}/${s.via}` : `all of ${s.disk}`}, which holds My files`
@@ -160,7 +160,7 @@ function PeopleShares({ me }: { me: string }) {
               </p>
             </div>
             {s.byAdmin ? (
-              <span className="shrink-0 text-xs text-slate-500" title="An admin opened this to them. Ask an admin to change it.">
+              <span className="shrink-0 text-side text-faint" title="An admin opened this to them. Ask an admin to change it.">
                 Ask an admin to change
               </span>
             ) : (
@@ -189,22 +189,22 @@ function UploadRequests({ all, me }: { all: boolean; me: string }) {
   const list = useQuery({ queryKey: ['upload-requests', 'list', all], queryFn: () => sharingApi.uploadRequests({ all }), staleTime: 0 })
   return (
     <section className="mt-8">
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">Upload links</h2>
+      <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">Upload links</h2>
       {list.isLoading ? (
         <Spinner className="m-4" />
       ) : list.isError ? (
-        <p className="text-red-400">{errorText(list.error)}</p>
+        <p className="text-bad">{errorText(list.error)}</p>
       ) : list.data!.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-400">
-          No upload links yet. To let people send you files, open a folder’s menu and choose <span className="text-slate-200">Request files…</span>
+        <p className="py-6 text-center text-read text-faint">
+          No upload links yet. To let people send you files, open a folder’s menu and choose <span className="text-soft">Request files…</span>
         </p>
       ) : (
-        <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+        <ul className="divide-y divide-lift rounded-card bg-raised">
           {list.data!.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
-              <FolderInput className="h-7 w-7 shrink-0 text-emerald-400" />
+              <FolderInput className="h-7 w-7 shrink-0 text-good" />
               <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
-                <Link to={filesUrl(r.disk, r.path)} className="block truncate text-xs text-slate-400 hover:underline">
+                <Link to={filesUrl(r.disk, r.path)} className="block truncate text-side text-faint hover:underline">
                   {r.disk}/{r.path}
                   {(all || r.owner !== me) && r.owner && ` · ${r.owner}`}
                 </Link>

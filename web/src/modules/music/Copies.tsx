@@ -74,10 +74,10 @@ export default function Copies() {
     const stays = g.songs.find((s) => s.id === keepOf(g))
     const loses = !!stays && out.some((s) => s.audience !== stays.audience)
     return (
-      <li key={g.key} className="rounded-xl border border-slate-800 p-3 sm:p-4" aria-label={g.songs[0].title}>
+      <li key={g.key} className="rounded-card border border-lift p-3 sm:p-4" aria-label={g.songs[0].title}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h3 className="min-w-48 flex-1 text-sm font-medium break-words">
-            {g.songs[0].title} <span className="font-normal text-slate-400">{g.songs[0].artist.replace(/; /g, ', ')}</span>
+          <h3 className="min-w-48 flex-1 text-read font-medium break-words">
+            {g.songs[0].title} <span className="font-normal text-faint">{g.songs[0].artist.replace(/; /g, ', ')}</span>
           </h3>
           <Button variant="ghost" disabled={!!busy} onClick={() => run(g.key, () => musicApi.apart('copy', g.key), 'They won’t be shown together again')}>
             <Unlink className="h-4 w-4" /> Keep them all
@@ -86,24 +86,24 @@ export default function Copies() {
             <Trash2 className="h-4 w-4" /> {out.length ? `Move ${out.length} to the trash` : 'Choose which stays'}
           </Button>
         </div>
-        {loses && <p className="mb-3 text-sm text-amber-300">Not the same people can open the one that stays: someone may lose this song.</p>}
+        {loses && <p className="mb-3 text-read text-warn">Not the same people can open the one that stays: someone may lose this song.</p>}
         <ul className={cx('grid gap-3 md:grid-cols-2', g.songs.length > 2 && 'xl:grid-cols-3')}>
           {g.songs.map((s) => {
             const gone = out.includes(s)
             return (
-              <li key={s.id} className={cx('flex min-w-0 flex-col gap-3 rounded-lg border p-3 text-sm', gone ? 'border-red-900 bg-red-950/20' : 'border-slate-700')}>
+              <li key={s.id} className={cx('flex min-w-0 flex-col gap-3 rounded-control border p-3 text-read', gone ? 'border-bad/40 bg-bad-wash' : 'border-edge')}>
                 <div className="flex flex-1 gap-3">
-                  <Artwork src={coverUrl(s.cover)} lazy className={cx('h-16 w-16 shrink-0 rounded', gone && 'opacity-50')} />
+                  <Artwork src={coverUrl(s.cover)} lazy className={cx('h-16 w-16 shrink-0 rounded-mark', gone && 'opacity-50')} />
                   <div className="min-w-0 flex-1">
-                    <p className="break-words">{s.album || 'No album'}{!!s.year && <span className="text-slate-400"> ({s.year})</span>}</p>
-                    <p className="text-slate-300">{quality(s)}</p>
-                    <p className="text-xs text-slate-400">{[s.track && `Number ${s.disc ? `${s.disc}-` : ''}${s.track}`, clock(s.seconds), s.words && 'with lyrics'].filter(Boolean).join(' · ')}</p>
-                    <p className="mt-1 text-xs break-words text-slate-500">
+                    <p className="break-words">{s.album || 'No album'}{!!s.year && <span className="text-faint"> ({s.year})</span>}</p>
+                    <p className="text-soft">{quality(s)}</p>
+                    <p className="text-side text-faint">{[s.track && `Number ${s.disc ? `${s.disc}-` : ''}${s.track}`, clock(s.seconds), s.words && 'with lyrics'].filter(Boolean).join(' · ')}</p>
+                    <p className="mt-1 text-side break-words text-faint">
                       {s.disk}/{s.path}
                     </p>
                   </div>
                 </div>
-                <Button aria-pressed={keepOf(g) === s.id} disabled={!!busy} onClick={() => setPicks({ ...picks, [g.key]: keepOf(g) === s.id ? '' : s.id })} className={cx('w-full border', keepOf(g) === s.id ? 'border-sky-500 text-sky-200' : 'border-transparent')}>
+                <Button aria-pressed={keepOf(g) === s.id} disabled={!!busy} onClick={() => setPicks({ ...picks, [g.key]: keepOf(g) === s.id ? '' : s.id })} className={cx('w-full border', keepOf(g) === s.id ? 'border-accent text-accent' : 'border-transparent')}>
                   {keepOf(g) === s.id ? (
                     <>
                       <Check className="h-4 w-4" /> This one stays
@@ -121,11 +121,11 @@ export default function Copies() {
       </li>
     )
   }
-  const more = (shown: number, of = 0) => of > shown && <p className="mb-3 text-sm text-slate-400">The first {shown} of {of.toLocaleString()} are shown.</p>
+  const more = (shown: number, of = 0) => of > shown && <p className="mb-3 text-read text-faint">The first {shown} of {of.toLocaleString()} are shown.</p>
   return (
     <>
       <Heading back="/music?view=tidy">Songs you have twice</Heading>
-      <p className="mt-1 mb-4 max-w-2xl text-sm text-slate-400">The same artist, title and length. Choose the one that stays: the others go to the trash, and their hearts, ratings, plays and places in playlists pass to it.</p>
+      <p className="mt-1 mb-4 max-w-2xl text-read text-faint">The same artist, title and length. Choose the one that stays: the others go to the trash, and their hearts, ratings, plays and places in playlists pass to it.</p>
       {list.isLoading && <Waiting className="py-12" label="Comparing the songs…" />}
       {list.isError && !list.data && <LoadError query={list} />}
       {list.data && !groups.length && <Empty>No song is here twice.</Empty>}
@@ -142,7 +142,7 @@ export default function Copies() {
       )}
       {albums.length > 0 && (
         <Section title="On more than one album">
-          <p className="mb-3 max-w-2xl text-sm text-slate-400">Often both are wanted, for the albums to be whole. Nothing is chosen for you here.</p>
+          <p className="mb-3 max-w-2xl text-read text-faint">Often both are wanted, for the albums to be whole. Nothing is chosen for you here.</p>
           {more(albums.length, list.data?.albums)}
           <ul className="space-y-6">{albums.map(group)}</ul>
         </Section>

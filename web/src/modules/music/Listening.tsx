@@ -68,14 +68,14 @@ export default function Listening() {
             ))}
           </select>
         )}
-        <Button aria-pressed={!!year} className={year ? 'text-sky-300' : undefined} onClick={() => setParams(year ? { view: 'listening' } : { view: 'listening', year: 'last' })}>
+        <Button aria-pressed={!!year} className={year ? 'text-accent' : undefined} onClick={() => setParams(year ? { view: 'listening' } : { view: 'listening', year: 'last' })}>
           <CalendarHeart className="h-4 w-4" /> A year in music
         </Button>
         <Button onClick={() => setSetup(true)}>
           <Settings2 className="h-4 w-4" /> Sharing and ListenBrainz
         </Button>
         {s.listenbrainz.problem && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-read text-bad">
             {s.listenbrainz.problem}
           </p>
         )}
@@ -103,7 +103,7 @@ export default function Listening() {
               {plays.slice(0, few).map((p, i) => (
                 <Row
                   key={`${p.at} ${i}`}
-                  before={(i === 0 || day(p.at) !== day(plays[i - 1].at)) && <p className="px-2 pt-3 pb-1 text-sm text-slate-400">{day(p.at)}</p>}
+                  before={(i === 0 || day(p.at) !== day(plays[i - 1].at)) && <p className="px-2 pt-3 pb-1 text-read text-faint">{day(p.at)}</p>}
                   song={p.song}
                   title={p.title}
                   by={p.artist}
@@ -133,7 +133,7 @@ export default function Listening() {
                 ))}
               </select>
               {!!most.data?.plays && (
-                <span className="text-sm text-slate-400">
+                <span className="text-read text-faint">
                   {times(most.data.plays)} · {lasts(most.data.seconds)}
                 </span>
               )}
@@ -145,9 +145,9 @@ export default function Listening() {
                 <ul className="my-3 flex flex-wrap gap-2">
                   {most.data.artists.map((a) => (
                     <li key={a.id} className="max-w-full">
-                      <Link to={artistLink(a.id)} className="flex min-h-10 items-center gap-2 rounded-full border border-slate-700 px-3 text-sm hover:bg-slate-800">
+                      <Link to={artistLink(a.id)} className="flex min-h-10 items-center gap-2 rounded-full border border-edge px-3 text-read hover:bg-lift">
                         <span className="min-w-0 truncate">{a.name}</span>
-                        <span className="text-xs text-slate-400" title={times(a.plays)}>
+                        <span className="text-side text-faint" title={times(a.plays)}>
                           {a.plays.toLocaleString()}
                         </span>
                       </Link>
@@ -175,16 +175,16 @@ function Row({ song, title, by, end, before, onPlay }: { song?: Song; title: str
   return (
     <li>
       {before}
-      <div title={song ? undefined : 'No longer in the library'} className={cx('relative flex min-h-13 items-center gap-3 rounded-lg px-2 py-1', song ? 'hover:bg-slate-900' : 'opacity-60')}>
-        {song && <button aria-label={`Play ${title}`} onClick={() => onPlay(song)} className="absolute inset-0 rounded-lg" />}
-        <Artwork src={coverUrl(song?.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded" />
+      <div title={song ? undefined : 'No longer in the library'} className={cx('relative flex min-h-13 items-center gap-3 rounded-control px-2 py-1', song ? 'hover:bg-raised' : 'opacity-60')}>
+        {song && <button aria-label={`Play ${title}`} onClick={() => onPlay(song)} className="absolute inset-0 rounded-control" />}
+        <Artwork src={coverUrl(song?.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded-mark" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{title}</span>
-          <span className="block truncate text-xs text-slate-400">{song ? <ArtistNames t={trackOf(song)} className={overRow} /> : by}</span>
+          <span className="block truncate text-read font-medium">{title}</span>
+          <span className="block truncate text-side text-faint">{song ? <ArtistNames t={trackOf(song)} className={overRow} /> : by}</span>
         </span>
-        <span className="max-w-[40%] shrink-0 text-right text-xs text-slate-400">
+        <span className="max-w-[40%] shrink-0 text-right text-side text-faint">
           {end.filter(Boolean).map((x, i) => (
-            <span key={i} className={cx('block truncate', i > 0 && 'text-slate-500')}>
+            <span key={i} className={cx('block truncate', i > 0 && 'text-faint')}>
               {x}
             </span>
           ))}
@@ -214,25 +214,25 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
   }
   return (
     <Modal title="Sharing and ListenBrainz" onClose={onClose}>
-      <div className="two space-y-6 text-sm">
+      <div className="two space-y-6 text-read">
         <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500" checked={s.shown} onChange={(e) => {
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" checked={s.shown} onChange={(e) => {
               const shown = e.target.checked
               qc.setQueryData(key, { ...s, shown })
               run(() => musicApi.showListening(shown).catch((x) => (qc.setQueryData(key, s), Promise.reject(x))))
             }} />
           <span>
             Show the others what I listen to
-            <span className="mt-1 block text-slate-400">What plays now, and what you played before too. Each person sees only the songs they can open. Unticked, nobody sees it, not even admins.</span>
+            <span className="mt-1 block text-faint">What plays now, and what you played before too. Each person sees only the songs they can open. Unticked, nobody sees it, not even admins.</span>
           </span>
         </label>
-        <section aria-label="ListenBrainz" className="tall space-y-3 border-t border-slate-800 pt-5">
+        <section aria-label="ListenBrainz" className="tall space-y-3 border-t border-lift pt-5">
           <h3 className="font-medium">ListenBrainz</h3>
           {lb.name && !lb.problem ? (
             <>
               <p>
                 What you play goes to{' '}
-                <a className="text-sky-300 hover:underline" href={`https://listenbrainz.org/user/${encodeURIComponent(lb.name)}/`} target="_blank" rel="noreferrer">
+                <a className="text-accent hover:underline" href={`https://listenbrainz.org/user/${encodeURIComponent(lb.name)}/`} target="_blank" rel="noreferrer">
                   {lb.name}
                 </a>
                 {lb.waiting > 0 && `. ${times(lb.waiting)} waiting to go`}.
@@ -249,10 +249,10 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
                 run(() => musicApi.brainz(token))
               }}
             >
-              {lb.problem && <p className="text-red-400">{lb.problem}</p>}
-              <p className="text-slate-400">
+              {lb.problem && <p className="text-bad">{lb.problem}</p>}
+              <p className="text-faint">
                 A free diary of what you listen to, by the people of MusicBrainz. Anyone can see it there. Copy the token from{' '}
-                <a className="text-sky-300 hover:underline" href="https://listenbrainz.org/settings/" target="_blank" rel="noreferrer">
+                <a className="text-accent hover:underline" href="https://listenbrainz.org/settings/" target="_blank" rel="noreferrer">
                   your settings there
                 </a>
                 . What you play from now on goes. If Navidrome sends it too, turn that off, or it counts twice.
@@ -272,12 +272,12 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
           )}
           {busy && <Spinner className="h-4 w-4" />}
           {error && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-bad">
               {error}
             </p>
           )}
         </section>
-        <section className="border-t border-slate-800 pt-5">
+        <section className="border-t border-lift pt-5">
           <Button
             onClick={async () => {
               if (!(await dialogs.confirm({ title: 'Forget what you listened to?', message: 'The list of what you played goes, for good. The number of plays of each song stays, and so does what went to ListenBrainz.', confirm: 'Forget it', danger: true }))) return

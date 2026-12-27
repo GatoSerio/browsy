@@ -51,13 +51,13 @@ export default function Spaces() {
   if (!info) return <LoadError query={q} />
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 xl:max-w-none xl:px-6">
-      <p className="text-sm text-slate-400">
+      <p className="text-read text-faint">
         Spaces are folders at the top level, beside the disks, for a family or a project. Give people access from <Shield className="inline h-3.5 w-3.5" /> “Who can use this folder” in Files.
       </p>
       {!info.enabled || info.problem ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-300">
+        <div className="rounded-card bg-raised p-4 text-read text-soft">
           <p className="mb-2 font-medium">{info.enabled ? 'Spaces aren’t ready' : 'Spaces are off'}</p>
-          <p className="text-slate-400">
+          <p className="text-faint">
             {info.enabled ? info.problem : 'Mount a folder in the compose file under the disks folder, for example /srv/browsy-spaces:/mnt/disks/spaces, and set BROWSY_SPACES=spaces.'}
           </p>
         </div>
@@ -67,17 +67,17 @@ export default function Spaces() {
             <Plus className="h-4 w-4" /> New space
           </Button>
           {info.spaces.length === 0 ? (
-            <p className="text-sm text-slate-500">No spaces yet.</p>
+            <p className="text-read text-faint">No spaces yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900 xl:grid xl:grid-cols-2 xl:gap-3 xl:divide-y-0 xl:border-0 xl:bg-transparent 2xl:grid-cols-3">
+            <ul className="divide-y divide-lift rounded-card bg-raised xl:grid xl:grid-cols-2 xl:gap-3 xl:divide-y-0 xl:border-0 xl:bg-transparent 2xl:grid-cols-3">
               {info.spaces.map((s) => (
-                <li key={s.name} className="flex items-center gap-3 px-4 py-3 xl:rounded-xl xl:border xl:border-slate-800 xl:bg-slate-900">
-                  <Boxes className="h-5 w-5 shrink-0 text-emerald-300" />
+                <li key={s.name} className="flex items-center gap-3 px-4 py-3 xl:rounded-card xl:border xl:border-lift xl:bg-raised">
+                  <Boxes className="h-5 w-5 shrink-0 text-good" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate">{s.name}</p>
-                    {s.modified && <p className="text-xs text-slate-500">changed {formatDate(s.modified)}</p>}
+                    {s.modified && <p className="text-side text-faint">changed {formatDate(s.modified)}</p>}
                   </div>
-                  <Link to={filesUrl(s.name, '')} className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-50" aria-label="Open">
+                  <Link to={filesUrl(s.name, '')} className="flex min-h-10 min-w-10 items-center justify-center rounded-control text-faint hover:bg-lift hover:text-ink" aria-label="Open">
                     <FolderOpen className="h-4 w-4" />
                   </Link>
                   <IconButton label="Rename" onClick={() => rename(s)}>

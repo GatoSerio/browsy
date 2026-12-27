@@ -31,14 +31,14 @@ export default function PathPicker({
 
   return (
     <Modal title={title} onClose={onClose} wide>
-      <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-sm">
-        <button onClick={() => setDisk(null)} className="rounded px-2 py-1 hover:bg-slate-800">
+      <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-read">
+        <button onClick={() => setDisk(null)} className="rounded-mark px-2 py-1 hover:bg-lift">
           Disks
         </button>
         {disk && (
           <>
-            <ChevronRight className="h-4 w-4 text-slate-600" />
-            <button onClick={() => setPath('')} className="rounded px-2 py-1 hover:bg-slate-800">
+            <ChevronRight className="h-4 w-4 text-faint" />
+            <button onClick={() => setPath('')} className="rounded-mark px-2 py-1 hover:bg-lift">
               {disk}
             </button>
             {path
@@ -46,8 +46,8 @@ export default function PathPicker({
               .filter(Boolean)
               .map((c, i, arr) => (
                 <span key={i} className="flex items-center">
-                  <ChevronRight className="h-4 w-4 text-slate-600" />
-                  <button onClick={() => setPath(arr.slice(0, i + 1).join('/'))} className="rounded px-2 py-1 hover:bg-slate-800">
+                  <ChevronRight className="h-4 w-4 text-faint" />
+                  <button onClick={() => setPath(arr.slice(0, i + 1).join('/'))} className="rounded-mark px-2 py-1 hover:bg-lift">
                     {c}
                   </button>
                 </span>
@@ -55,7 +55,7 @@ export default function PathPicker({
           </>
         )}
       </div>
-      <div className="h-80 overflow-y-auto rounded-lg border border-slate-800">
+      <div className="h-80 overflow-y-auto rounded-control border border-lift">
         {!disk ? (
           (disks.data ?? [])
             .filter((d) => d.mounted)
@@ -66,7 +66,7 @@ export default function PathPicker({
                   setDisk(d.name)
                   setPath('')
                 }}
-                className="flex w-full items-center gap-3 border-b border-slate-900 px-3 py-2.5 text-left hover:bg-slate-800"
+                className="flex w-full items-center gap-3 border-b border-raised px-3 py-2.5 text-left hover:bg-lift"
               >
                 <DiskIcon disk={d} className="h-5 w-5" /> {d.name}
               </button>
@@ -74,17 +74,17 @@ export default function PathPicker({
         ) : list.isLoading ? (
           <Spinner className="m-4" />
         ) : list.isError ? (
-          <p className="p-4 text-sm text-red-400">{errorText(list.error)}</p>
+          <p className="p-4 text-read text-bad">{errorText(list.error)}</p>
         ) : entries.length === 0 ? (
-          <p className="p-4 text-sm text-slate-500">{mode === 'file' ? 'Empty folder' : 'No folders here'}</p>
+          <p className="p-4 text-read text-faint">{mode === 'file' ? 'Empty folder' : 'No folders here'}</p>
         ) : (
           entries.map((e) => (
             <button
               key={e.name}
               onClick={() => (e.isDir ? setPath(joinPath(path, e.name)) : onPick({ disk, path: joinPath(path, e.name) }))}
-              className={cx('flex w-full items-center gap-3 border-b border-slate-900 px-3 py-2.5 text-left hover:bg-slate-800')}
+              className={cx('flex w-full items-center gap-3 border-b border-raised px-3 py-2.5 text-left hover:bg-lift')}
             >
-              {e.isDir ? <Folder className="h-5 w-5 shrink-0 text-sky-400" /> : <File className="h-5 w-5 shrink-0 text-slate-400" />}
+              {e.isDir ? <Folder className="h-5 w-5 shrink-0 text-accent" /> : <File className="h-5 w-5 shrink-0 text-faint" />}
               <span className="truncate">{e.name}</span>
             </button>
           ))

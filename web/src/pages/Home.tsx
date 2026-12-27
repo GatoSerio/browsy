@@ -28,27 +28,27 @@ export default function Home({ user }: { user: User }) {
       {user.home && (
         <Link
           to={filesUrl(user.home.disk, user.home.path)}
-          className="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600"
+          className="mb-6 flex items-center gap-3 rounded-card bg-raised p-4 hover:border-faint"
         >
-          <House className="h-6 w-6 text-sky-400" />
+          <House className="h-6 w-6 text-accent" />
           <span className="min-w-0 flex-1">
             <span className="block font-medium">My files</span>
             {user.space && user.space.limit > 0 ? (
               <SpaceBar space={user.space} compact className="mt-1" />
             ) : (
-              <span className="block text-xs text-slate-400">Your own folder: only you, and the people you share with, can see it (and admins)</span>
+              <span className="block text-side text-faint">Your own folder: only you, and the people you share with, can see it (and admins)</span>
             )}
           </span>
-          <ChevronRight className="h-5 w-5 text-slate-500" />
+          <ChevronRight className="h-5 w-5 text-faint" />
         </Link>
       )}
       <HomePlaces user={user} />
       {disks.isLoading && <Waiting className="py-6" label="Loading your disks and folders…" hint="The server is slow to answer; a disk that was asleep can take up to half a minute to wake up." />}
-      {disks.isError && <p className="text-red-400">Could not load disks: {errorText(disks.error)}</p>}
-      {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-slate-400">You don’t have access to any disk yet. Ask an admin to give you access.</p>}
+      {disks.isError && <p className="text-bad">Could not load disks: {errorText(disks.error)}</p>}
+      {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-faint">You don’t have access to any disk yet. Ask an admin to give you access.</p>}
       {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
         <section key={title} className="mb-6">
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
+          <h2 className="mb-3 text-read font-medium uppercase tracking-wide text-faint">{title}</h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {list.map((d) => (
               <DiskCard key={d.name} disk={d} />
@@ -57,7 +57,7 @@ export default function Home({ user }: { user: User }) {
         </section>
       ))}
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Home && <m.Home key={m.id} />)}</Suspense>
-      <h2 className="mt-2 mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">Tools</h2>
+      <h2 className="mt-2 mb-3 text-read font-medium uppercase tracking-wide text-faint">Tools</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(
           [
@@ -70,8 +70,8 @@ export default function Home({ user }: { user: User }) {
             ['/speedtest', Gauge, 'Network test'],
           ] as const
         ).map(([to, Icon, label]) => (
-          <Link key={to} to={to} className="flex flex-col items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-center text-sm hover:border-slate-600">
-            <Icon className="h-6 w-6 text-sky-400" />
+          <Link key={to} to={to} className="flex flex-col items-center gap-2 rounded-card bg-raised p-3 text-center text-read hover:border-faint">
+            <Icon className="h-6 w-6 text-accent" />
             {label}
           </Link>
         ))}
@@ -88,31 +88,31 @@ function DiskCard({ disk }: { disk: Disk }) {
         <span className="min-w-0 flex-1 truncate font-medium">{disk.name}</span>
         <TypeLabel disk={disk} />
         {disk.partial && (
-          <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400" title="Only some folders on it are shared with you">
+          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title="Only some folders on it are shared with you">
             some folders
           </span>
         )}
         {disk.access === 'read' && (
-          <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400" title={disk.readOnly ? 'Mounted read-only: nobody can change files on it' : 'You can look but not change files'}>
+          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title={disk.readOnly ? 'Mounted read-only: nobody can change files on it' : 'You can look but not change files'}>
             read-only
           </span>
         )}
         {disk.mounted && disk.health && (disk.health.status === 'warning' || disk.health.status === 'failing') && <HealthBadge status={disk.health.status} />}
       </div>
       {!isFolder(disk) && <CapacityBar disk={disk} />}
-      <p className={cx('text-xs text-slate-400', !isFolder(disk) && 'mt-2')}>{spaceText(disk)}</p>
+      <p className={cx('text-side text-faint', !isFolder(disk) && 'mt-2')}>{spaceText(disk)}</p>
     </>
   )
-  const cls = 'block rounded-xl border border-slate-800 bg-slate-900 p-4'
+  const cls = 'block rounded-card border border-lift bg-raised p-4'
   return (
     <li>
       {disk.mounted ? (
-        <Link to={`/files/${encodeURIComponent(disk.name)}`} className={cx(cls, 'hover:border-slate-600')}>
+        <Link to={`/files/${encodeURIComponent(disk.name)}`} className={cx(cls, 'hover:border-faint')}>
           {body}
         </Link>
       ) : (
         // Its page says when it was last seen and, for admins with the mount helper, mounts it.
-        <Link to={`/disks/${encodeURIComponent(disk.name)}`} className={cx(cls, 'opacity-60 hover:border-slate-600 hover:opacity-80')}>
+        <Link to={`/disks/${encodeURIComponent(disk.name)}`} className={cx(cls, 'opacity-60 hover:border-faint hover:opacity-80')}>
           {body}
         </Link>
       )}
@@ -125,14 +125,14 @@ function UpdateBanner() {
   const fresh = useUnseen()
   if (!fresh.length) return null
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-xl border border-sky-800 bg-sky-950/60 p-3 text-sm">
+    <div className="mb-4 flex items-center gap-3 rounded-card border border-accent bg-wash p-3 text-read">
       <span className="min-w-0 flex-1">
         Browsy was updated to <b>{latest}</b>.{' '}
-        <Link to="/whats-new" className="text-sky-300 underline">
+        <Link to="/whats-new" className="text-accent underline">
           See what’s new
         </Link>
       </span>
-      <button onClick={markSeen} aria-label="Dismiss" className="rounded p-1.5 text-slate-400 hover:bg-slate-800">
+      <button onClick={markSeen} aria-label="Dismiss" className="rounded-mark p-1.5 text-faint hover:bg-lift">
         <X className="h-4 w-4" />
       </button>
     </div>

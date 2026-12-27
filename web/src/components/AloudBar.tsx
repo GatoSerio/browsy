@@ -3,8 +3,8 @@ import { base, useVoices, type Aloud } from '../lib/aloud'
 import { cx } from './ui'
 
 const RATES = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
-const btn = 'press rounded-full p-2 text-slate-200 hover:bg-slate-800'
-const pick = 'min-h-9 min-w-0 rounded-md border border-slate-700 bg-slate-950 px-1.5 text-xs text-slate-100'
+const btn = 'press rounded-full p-2 text-soft hover:bg-lift'
+const pick = 'min-h-9 min-w-0 rounded-mark border border-edge bg-ground px-1.5 text-side text-ink'
 
 // What reads the book aloud, at the bottom of the page.
 export default function AloudBar({ aloud, language }: { aloud: Aloud; language?: string }) {
@@ -18,12 +18,12 @@ export default function AloudBar({ aloud, language }: { aloud: Aloud; language?:
     </option>
   )
   return (
-    <section aria-label="Reading aloud" className="enter-rise border-t border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300">
+    <section aria-label="Reading aloud" className="enter-rise border-t border-edge bg-raised px-2 py-1 text-side text-soft">
       <div className="mx-auto flex max-w-3xl items-center gap-1">
         <button className={btn} aria-label="The sentence before" onClick={() => aloud.step(-1)}>
           <SkipBack className="h-4 w-4" />
         </button>
-        <button className={cx(btn, 'bg-sky-600 text-white hover:bg-sky-500')} aria-label={aloud.playing ? 'Pause' : 'Play'} onClick={aloud.toggle}>
+        <button className={cx(btn, 'bg-main text-white hover:bg-main/85')} aria-label={aloud.playing ? 'Pause' : 'Play'} onClick={aloud.toggle}>
           {aloud.playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
         </button>
         <button className={btn} aria-label="The next sentence" onClick={() => aloud.step(1)}>
@@ -55,7 +55,7 @@ export default function AloudBar({ aloud, language }: { aloud: Aloud; language?:
         </button>
       </div>
       {(aloud.problem || !aloud.voice || !aloud.voice.localService) && (
-        <p role="status" className="mx-auto max-w-3xl px-1 pb-1 text-amber-200">
+        <p role="status" className="mx-auto max-w-3xl px-1 pb-1 text-warn">
           {!voices.length
             ? 'This device has no voices for browsers. They are added in its settings, under speech or accessibility.'
             : !aloud.voice

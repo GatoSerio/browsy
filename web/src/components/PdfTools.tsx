@@ -207,19 +207,19 @@ export default function PdfTools({
       tabIndex={-1}
       role="dialog"
       aria-label="PDF tools"
-      className="enter-fade fixed inset-0 z-50 flex flex-col bg-slate-950 outline-none"
+      className="enter-fade fixed inset-0 z-50 flex flex-col bg-ground outline-none"
     >
-      <header className="flex items-center gap-1 border-b border-slate-800 px-2 pt-[env(safe-area-inset-top)]">
+      <header className="flex items-center gap-1 border-b border-lift px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close" onClick={leave}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1 py-2">
-          <p className="truncate text-sm font-medium">{merging ? `Merge ${sources.length} PDFs` : (first?.name ?? names[0])}</p>
-          <p className="text-xs text-slate-400">
+          <p className="truncate text-read font-medium">{merging ? `Merge ${sources.length} PDFs` : (first?.name ?? names[0])}</p>
+          <p className="text-side text-faint">
             PDF tools · {pages.length} {pages.length === 1 ? 'page' : 'pages'}
           </p>
         </div>
-        <div className="flex rounded-lg border border-slate-700 p-0.5 text-sm" role="tablist" aria-label="Tool">
+        <div className="flex rounded-control border border-edge p-0.5 text-read" role="tablist" aria-label="Tool">
           {(
             [
               ['pages', 'Pages', <Layers key="i" className="h-4 w-4" />],
@@ -227,7 +227,7 @@ export default function PdfTools({
               ...(merging ? [] : [['form', 'Fill form', <SquarePen key="i" className="h-4 w-4" />]]),
             ] as [Tab, string, React.ReactNode][]
           ).map(([t, label, icon]) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx('flex items-center gap-1.5 rounded-md px-2 py-1', tab === t ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx('flex items-center gap-1.5 rounded-mark px-2 py-1', tab === t ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
               {icon}
               <span className="max-sm:sr-only">{label}</span>
             </button>
@@ -237,7 +237,7 @@ export default function PdfTools({
 
       {error ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="text-red-400">{error}</p>
+          <p className="text-bad">{error}</p>
           <Button onClick={onClose}>Close</Button>
         </div>
       ) : !sources.length ? (
@@ -248,7 +248,7 @@ export default function PdfTools({
         <>
           {tab === 'pages' && (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2 border-b border-lift px-3 py-2 text-read">
                 <div className="relative">
                   <Button onClick={() => setAdding(adding === 'menu' ? null : 'menu')} aria-expanded={adding === 'menu'} busy={loading}>
                     <FilePlus2 className="h-4 w-4" /> Add a PDF
@@ -258,7 +258,7 @@ export default function PdfTools({
                       {pdfs.map((p) => (
                         <MenuItem
                           key={p.name}
-                          icon={<FileText className="h-4 w-4 shrink-0 text-red-400" />}
+                          icon={<FileText className="h-4 w-4 shrink-0 text-bad" />}
                           onClick={() => {
                             setAdding(null)
                             addSources([{ disk, path: joinPath(dir, p.name) }])
@@ -267,7 +267,7 @@ export default function PdfTools({
                           <span className="truncate">{p.name}</span>
                         </MenuItem>
                       ))}
-                      <MenuItem onClick={() => setAdding('picker')} className="text-sky-400">
+                      <MenuItem onClick={() => setAdding('picker')} className="text-accent">
                         From another folder…
                       </MenuItem>
                     </Menu>
@@ -279,7 +279,7 @@ export default function PdfTools({
                 <Button variant="ghost" onClick={() => change(pages.map((p) => ({ ...p, rotate: (p.rotate + 90) % 360 })))} disabled={!pages.length} title="Turn every page to the right">
                   <RotateCw className="h-4 w-4" /> Turn all
                 </Button>
-                <span className="text-xs text-slate-500 max-md:hidden">Drag pages to reorder them, or click a page’s number.</span>
+                <span className="text-side text-faint max-md:hidden">Drag pages to reorder them, or click a page’s number.</span>
                 <Button variant="primary" className="ml-auto" onClick={savePages} busy={busy} disabled={!pages.length}>
                   Save as new PDF
                 </Button>
@@ -333,7 +333,7 @@ function PageGrid({ pages, sources, showSource, onChange, srcOf }: { pages: Page
     if (v && n >= 1) move(i, Math.min(n, pages.length) - 1)
   }
   const set = (i: number, p: Partial<Page>) => onChange(pages.map((x, j) => (j === i ? { ...x, ...p } : x)))
-  if (!pages.length) return <p className="p-10 text-center text-slate-400">No pages left. Undo, or add a PDF.</p>
+  if (!pages.length) return <p className="p-10 text-center text-faint">No pages left. Undo, or add a PDF.</p>
   return (
     <ol className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 overflow-y-auto p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       {pages.map((p, i) => {
@@ -364,17 +364,17 @@ function PageGrid({ pages, sources, showSource, onChange, srcOf }: { pages: Page
             }}
             aria-label={`Page ${i + 1}`}
             className={cx(
-              'flex flex-col rounded-xl border bg-slate-900 p-2',
-              over === p.key && drag !== p.key ? 'border-sky-500' : 'border-slate-800',
+              'flex flex-col rounded-card border bg-raised p-2',
+              over === p.key && drag !== p.key ? 'border-accent' : 'border-lift',
               drag === p.key && 'opacity-40',
             )}
           >
             <Thumb doc={s.doc} index={p.index} rotate={p.rotate} />
-            <div className="mt-1 flex items-baseline justify-between gap-1 text-xs">
-              <button title="Move to another place" aria-label={`Page ${i + 1}: move to another place`} onClick={() => moveTo(i)} className="rounded px-1.5 font-medium text-slate-200 underline decoration-slate-600 underline-offset-2 hover:bg-slate-800">
+            <div className="mt-1 flex items-baseline justify-between gap-1 text-side">
+              <button title="Move to another place" aria-label={`Page ${i + 1}: move to another place`} onClick={() => moveTo(i)} className="rounded-mark px-1.5 font-medium text-soft underline decoration-edge underline-offset-2 hover:bg-lift">
                 {i + 1}
               </button>
-              <span className="truncate text-slate-500" title={s.name}>
+              <span className="truncate text-faint" title={s.name}>
                 {showSource || sources.length > 1 ? `${s.name.replace(/\.pdf$/i, '')} · ${p.index + 1}` : p.index !== i ? `was ${p.index + 1}` : ''}
               </span>
             </div>
@@ -392,7 +392,7 @@ function PageGrid({ pages, sources, showSource, onChange, srcOf }: { pages: Page
                 <ArrowRight className="h-4 w-4" />
               </PageBtn>
               <PageBtn label="Remove page" onClick={() => onChange(pages.filter((_, j) => j !== i))}>
-                <Trash2 className="h-4 w-4 text-red-400" />
+                <Trash2 className="h-4 w-4 text-bad" />
               </PageBtn>
             </div>
           </li>
@@ -404,7 +404,7 @@ function PageGrid({ pages, sources, showSource, onChange, srcOf }: { pages: Page
 
 function PageBtn({ label, children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-30" {...rest}>
+    <button aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-mark text-soft hover:bg-lift disabled:opacity-30" {...rest}>
       {children}
     </button>
   )
@@ -453,7 +453,7 @@ function Thumb({ doc, index, rotate }: { doc: pdfjs.PDFDocumentProxy; index: num
     }
   }, [visible, url, doc, index])
   return (
-    <div ref={ref} className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-slate-800/60">
+    <div ref={ref} className="flex aspect-square items-center justify-center overflow-hidden rounded-control bg-lift/60">
       {url ? (
         <img src={url} alt="" draggable={false} className="max-h-[92%] max-w-[92%] bg-white shadow transition-transform" style={{ transform: rotate ? `rotate(${rotate}deg)` : undefined }} />
       ) : (
@@ -510,8 +510,8 @@ function SplitPanel({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       <div className="mx-auto max-w-xl space-y-4">
-        <p className="text-sm text-slate-300">Make several PDFs from this one. Pages are counted as they are in Pages, with your changes there. The original stays as it is.</p>
-        <fieldset className="space-y-2 text-sm">
+        <p className="text-read text-soft">Make several PDFs from this one. Pages are counted as they are in Pages, with your changes there. The original stays as it is.</p>
+        <fieldset className="space-y-2 text-read">
           <label className="flex items-start gap-2">
             <input type="radio" name="split" checked={mode === 'ranges'} onChange={() => setMode('ranges')} className="mt-1" />
             <span className="flex-1">
@@ -522,7 +522,7 @@ function SplitPanel({
                   onChange={(e) => setText(e.target.value)}
                   aria-label="Page ranges"
                   placeholder="1-3, 4, 5-"
-                  className="mt-2 h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm"
+                  className="mt-2 h-11 w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent sm:text-read"
                 />
               )}
             </span>
@@ -532,10 +532,10 @@ function SplitPanel({
           </label>
         </fieldset>
         {bad ? (
-          <p className="text-sm text-amber-400">{bad}</p>
+          <p className="text-read text-warn">{bad}</p>
         ) : (
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">
-            <p className="mb-1 text-slate-400">
+          <div className="rounded-card bg-raised p-3 text-read">
+            <p className="mb-1 text-faint">
               {list.length} {list.length === 1 ? 'file' : 'files'} will be made in this folder:
             </p>
             <ul className="max-h-48 overflow-y-auto">
@@ -638,16 +638,16 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
     }
   }
 
-  if (error) return <p className="p-6 text-center text-red-400">{error}</p>
+  if (error) return <p className="p-6 text-center text-bad">{error}</p>
   if (!fields) return <Spinner className="mx-auto mt-10 h-8 w-8" />
   if (!fields.length)
     return (
-      <div className="p-10 text-center text-slate-400">
+      <div className="p-10 text-center text-faint">
         <p>This PDF has no form to fill in.</p>
-        <p className="mt-1 text-sm text-slate-500">Only forms made with fields (AcroForm) can be filled here.</p>
+        <p className="mt-1 text-read text-faint">Only forms made with fields (AcroForm) can be filled here.</p>
       </div>
     )
-  const input = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 outline-none focus:border-sky-500 disabled:opacity-50 sm:text-sm'
+  const input = 'w-full rounded-control border border-edge bg-ground px-3 text-base text-ink outline-none focus:border-accent disabled:opacity-50 sm:text-read'
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <form
@@ -657,7 +657,7 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
           run()
         }}
       >
-        <p className="text-sm text-slate-300">
+        <p className="text-read text-soft">
           {fields.length} {fields.length === 1 ? 'field' : 'fields'}. The filled form is saved as a new PDF; the original stays as it is.
         </p>
         {fields.map((f) => {
@@ -666,14 +666,14 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
           return (
             <div key={f.name}>
               {f.kind === 'check' ? (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-read">
                   <input type="checkbox" checked={!!v} disabled={f.readOnly} onChange={(e) => set(f.name, e.target.checked)} className="h-4 w-4" />
                   {f.label}
                 </label>
               ) : f.kind === 'radio' ? (
                 <fieldset>
-                  <legend className="mb-1 text-sm text-slate-400">{f.label}</legend>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <legend className="mb-1 text-read text-faint">{f.label}</legend>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-read">
                     {f.options.map((o) => (
                       <label key={o} className="flex items-center gap-1.5">
                         <input type="radio" name={id} checked={v === o} disabled={f.readOnly} onChange={() => set(f.name, o)} /> {o}
@@ -683,7 +683,7 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
                 </fieldset>
               ) : (
                 <label className="block">
-                  <span className="mb-1 block text-sm text-slate-400">{f.label}</span>
+                  <span className="mb-1 block text-read text-faint">{f.label}</span>
                   {f.kind === 'text' && f.multiline && <textarea value={v as string} disabled={f.readOnly} onChange={(e) => set(f.name, e.target.value)} rows={4} className={cx(input, 'py-2')} />}
                   {f.kind === 'text' && !f.multiline && <input value={v as string} disabled={f.readOnly} onChange={(e) => set(f.name, e.target.value)} className={cx(input, 'h-11')} />}
                   {f.kind === 'dropdown' && (
@@ -701,17 +701,17 @@ function FormPanel({ source, save, onSaved, onFilled }: { onFilled: (filled: boo
                       ))}
                     </select>
                   )}
-                  {f.kind === 'other' && <span className="text-xs text-slate-500">This kind of field (a signature or button) can’t be filled here.</span>}
+                  {f.kind === 'other' && <span className="text-side text-faint">This kind of field (a signature or button) can’t be filled here.</span>}
                 </label>
               )}
             </div>
           )
         })}
-        <label className="flex items-start gap-2 border-t border-slate-800 pt-4 text-sm">
+        <label className="flex items-start gap-2 border-t border-lift pt-4 text-read">
           <input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)} className="mt-0.5 h-4 w-4" />
           <span>
             Flatten
-            <span className="block text-xs text-slate-500">The answers become part of the page and can’t be changed afterwards.</span>
+            <span className="block text-side text-faint">The answers become part of the page and can’t be changed afterwards.</span>
           </span>
         </label>
         <Button type="submit" variant="primary" busy={busy}>

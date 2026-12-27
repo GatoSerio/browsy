@@ -48,6 +48,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ['/share-target.js'],
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         // Only app pages fall back to the cached app. API calls, file
         // downloads, WebDAV, calendar links and the Nextcloud endpoints (whose
         // login page the sync apps open in this browser) always go to the server.

@@ -5,7 +5,7 @@ import { Spinner, cx } from './ui'
 
 // What the pages of the libraries (Books, Music) are made of.
 
-export const Empty = ({ children }: { children: ReactNode }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>
+export const Empty = ({ children }: { children: ReactNode }) => <p className="py-12 text-center text-read text-faint">{children}</p>
 
 // The next page loads as its end comes near.
 export function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
@@ -27,7 +27,7 @@ export function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage
 export function Heading({ back, children }: { back: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <Link to={back} aria-label="Back to all" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800">
+      <Link to={back} aria-label="Back to all" className="rounded-control p-2 text-soft hover:bg-lift">
         <ArrowLeft className="h-5 w-5" />
       </Link>
       <h2 className="min-w-0 text-lg font-semibold break-words">{children}</h2>
@@ -37,22 +37,22 @@ export function Heading({ back, children }: { back: string; children: ReactNode 
 
 // Task is something to put right in a library, and how much there is of it.
 export function Task({ to, label, done, children }: { to: string; label: ReactNode; done?: boolean; children: ReactNode }) {
-  const cls = 'flex min-h-16 w-full items-center gap-3 rounded-lg border border-slate-800 px-4 py-3 text-left'
+  const cls = 'flex min-h-16 w-full items-center gap-3 rounded-control border border-lift px-4 py-3 text-left'
   const body = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="text-xs text-slate-400">{children}</span>
+        <span className="block text-read font-medium">{label}</span>
+        <span className="text-side text-faint">{children}</span>
       </span>
-      {done && <Check className="h-5 w-5 text-emerald-400" />}
+      {done && <Check className="h-5 w-5 text-good" />}
     </>
   )
   return (
     <li>
       {done ? (
-        <div className={cx(cls, 'text-slate-400')}>{body}</div>
+        <div className={cx(cls, 'text-faint')}>{body}</div>
       ) : (
-        <Link to={to} className={cx(cls, 'hover:bg-slate-900')}>
+        <Link to={to} className={cx(cls, 'hover:bg-raised')}>
           {body}
         </Link>
       )}

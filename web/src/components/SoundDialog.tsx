@@ -12,24 +12,24 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const own = Object.entries(s.own)
   const mine = !Object.values(PRESETS).some(same) && !own.some(([, p]) => same(p)) // set by hand
-  const chip = (on: boolean) => cx('min-h-9 rounded-full border px-3', on ? 'border-sky-500 bg-sky-600/20 text-sky-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')
+  const chip = (on: boolean) => cx('min-h-9 rounded-full border px-3', on ? 'border-accent bg-wash text-accent' : 'border-edge text-soft hover:bg-lift')
   return (
     <Modal title="Sound" onClose={onClose}>
-      <div className="two space-y-6 text-sm" data-sound>
+      <div className="two space-y-6 text-read" data-sound>
         <div className="space-y-6">
           <label className="flex items-start gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-sky-500" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-accent" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
             <span>
               <span className="font-medium">Same volume for all songs</span>
-              <span className="block text-slate-400">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
+              <span className="block text-faint">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
             </span>
           </label>
           <label className="flex items-center justify-between gap-3">
             <span>
               <span className="font-medium">Blend songs into each other</span>
-              <span className="block text-slate-400">The next starts as this one goes quiet.</span>
+              <span className="block text-faint">The next starts as this one goes quiet.</span>
             </span>
-            <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="min-h-11 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3">
+            <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="min-h-11 shrink-0 rounded-control border border-edge bg-raised px-3">
               {FADES.map((n) => (
                 <option key={n} value={n}>
                   {n ? `${n} seconds` : 'Off'}
@@ -51,7 +51,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
                 <button aria-pressed={same(p)} onClick={() => setSound({ eq: p })} className="min-h-9">
                   {k}
                 </button>
-                <button aria-label={`Remove ${k}`} title={`Remove ${k}`} onClick={() => setSound({ own: Object.fromEntries(own.filter(([x]) => x !== k)) })} className="p-2 text-slate-400 hover:text-slate-100">
+                <button aria-label={`Remove ${k}`} title={`Remove ${k}`} onClick={() => setSound({ own: Object.fromEntries(own.filter(([x]) => x !== k)) })} className="p-2 text-faint hover:text-ink">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
@@ -61,7 +61,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
             {BANDS.map((hz, i) => {
               const label = hz < 1000 ? `${hz} Hz` : `${hz / 1000} kHz`
               return (
-                <label key={hz} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-xs text-slate-400 tabular-nums">
+                <label key={hz} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-side text-faint tabular-nums">
                   <span aria-hidden>
                     {eq[i] > 0 && '+'}
                     {eq[i]}
@@ -77,7 +77,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
                     aria-valuetext={`${eq[i]} dB`}
                     onChange={(e) => setSound({ eq: eq.map((v, j) => (j === i ? +e.target.value : v)) })}
                     onDoubleClick={() => setSound({ eq: eq.map((v, j) => (j === i ? 0 : v)) })}
-                    className="h-40 w-full max-w-9 cursor-pointer touch-none accent-sky-500 [direction:rtl] [writing-mode:vertical-lr]"
+                    className="h-40 w-full max-w-9 cursor-pointer touch-none accent-accent [direction:rtl] [writing-mode:vertical-lr]"
                   />
                   <span aria-hidden>{hz < 1000 ? hz : `${hz / 1000}k`}</span>
                 </label>
@@ -102,7 +102,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
             </form>
           )}
         </div>
-        <p className="text-xs text-slate-500">Kept in this browser.</p>
+        <p className="text-side text-faint">Kept in this browser.</p>
       </div>
     </Modal>
   )
