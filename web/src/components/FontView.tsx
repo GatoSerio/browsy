@@ -206,7 +206,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
               </div>
             ))}
           </div>
-          <p className="mt-6 text-2xl leading-relaxed text-ink" style={font}>
+          <p className="mt-6 text-2xl leading-relaxed wrap-anywhere text-ink" style={font}>
             ABCDEFGHIJKLMNOPQRSTUVWXYZ
             <br />
             abcdefghijklmnopqrstuvwxyz

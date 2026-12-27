@@ -13,6 +13,7 @@ import { useBars, type Bars } from '../lib/bars'
 import { loadReaderPrefs } from '../lib/readerPrefs'
 import FileIcon from './FileIcon'
 import { Button, IconButton, Spinner, cx } from './ui'
+import { Zoom, usePinchedPicture } from './Zoom'
 import { openLayer } from '../lib/layers'
 import { useTitle } from '../lib/useTitle'
 import { NotesButton, NoteView, type DocsHost } from './Notes'
@@ -84,6 +85,7 @@ export default function Preview(props: {
   useTitle(name)
   const box = useRef<HTMLDivElement>(null)
   const layer = useRef<ReturnType<typeof openLayer>>(undefined)
+  const picture = usePinchedPicture(box, !!file)
   useEffect(() => {
     layer.current = openLayer()
     if (!box.current?.contains(document.activeElement)) box.current?.focus()
@@ -150,6 +152,7 @@ export default function Preview(props: {
         }
       }}
     >
+      {picture}
       {bars.hidden && (
         <button
           aria-label={tr('Show the buttons')}
@@ -166,7 +169,7 @@ export default function Preview(props: {
         </IconButton>
         <div className="min-w-0 flex-1 px-1">
           <p className="truncate text-read font-medium">{file.name}</p>
-          <p className="text-side text-faint">
+          <p className="truncate text-side text-faint">
             {tr('{idx} of {n} · {size}', { idx: idx + 1, n: files.length, size: formatBytes(file.size) })}
           </p>
         </div>
@@ -360,12 +363,14 @@ function Body({
   switch (kind) {
     case 'image':
       return (
-        <img
-          src={useBig ? big : url}
-          alt={file.name}
-          onError={() => (useBig ? setFailed(true) : setUseBig(true))}
-          className="max-h-full max-w-full object-contain"
-        />
+        <Zoom>
+          <img
+            src={useBig ? big : url}
+            alt={file.name}
+            onError={() => (useBig ? setFailed(true) : setUseBig(true))}
+            className="max-h-full max-w-full object-contain"
+          />
+        </Zoom>
       )
     case 'video':
       return (

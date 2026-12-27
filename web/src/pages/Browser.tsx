@@ -446,6 +446,9 @@ export default function Browser({ user }: { user: User }) {
   const crumbs = inner ? inner.split('/') : []
   const title = crumbs.length ? crumbs[crumbs.length - 1] : base.label
   useTitle(viewing || editing ? undefined : title)
+  // Buttons only some folders have. On a phone, more than one would leave no
+  // room for the folder's name; the menu beside them has them all.
+  const special = [hasNotes, recipeFolder, photoFolder].filter(Boolean).length > 1 ? 'max-sm:hidden' : 'max-[23rem]:hidden'
   const sortLabel = { name: tr('Name'), size: tr('Size'), mtime: tr('Date') }[sort.key]
 
   return (
@@ -488,17 +491,17 @@ export default function Browser({ user }: { user: User }) {
             </IconButton>
             <SortMenu sort={sort} setSort={setSort} label={sortLabel} />
             {hasNotes && (
-              <IconButton label={tr('Find a note (Ctrl+K)')} onClick={() => setSwitcher(true)} className="max-[23rem]:hidden">
+              <IconButton label={tr('Find a note (Ctrl+K)')} onClick={() => setSwitcher(true)} className={special}>
                 <NotebookText className="h-5 w-5" />
               </IconButton>
             )}
             {recipeFolder && (
-              <IconButton label={libraryOn ? tr('Show files') : tr('Show as a recipe library')} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))} className="max-[23rem]:hidden">
+              <IconButton label={libraryOn ? tr('Show files') : tr('Show as a recipe library')} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))} className={special}>
                 <ChefHat className={cx('h-5 w-5', libraryOn && 'text-accent')} />
               </IconButton>
             )}
             {photoFolder && (
-              <IconButton label={photosOn ? tr('Show files') : tr('Show photos by date and on a map')} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })} className="max-[23rem]:hidden">
+              <IconButton label={photosOn ? tr('Show files') : tr('Show photos by date and on a map')} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })} className={special}>
                 <Images className={cx('h-5 w-5', photosOn && 'text-accent')} />
               </IconButton>
             )}

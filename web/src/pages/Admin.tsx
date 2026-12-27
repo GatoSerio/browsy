@@ -661,7 +661,7 @@ function Audit() {
           reset()
         }}
       >
-        <label className="flex flex-col gap-1 text-side text-faint">
+        <label className="flex max-w-full flex-col gap-1 text-side text-faint">
           {tr('Who')}
           <select className={select} value={user} onChange={(e) => (setUser(e.target.value), reset())}>
             <option value="">{tr('Everyone')}</option>
@@ -672,7 +672,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-side text-faint">
+        <label className="flex max-w-full flex-col gap-1 text-side text-faint">
           {tr('Action')}
           <select className={select} value={action} onChange={(e) => (setAction(e.target.value), reset())}>
             <option value="">{tr('All actions')}</option>
@@ -683,7 +683,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-side text-faint">
+        <label className="flex max-w-full flex-col gap-1 text-side text-faint">
           {tr('Disk')}
           <select className={select} value={disk} onChange={(e) => (setDisk(e.target.value), reset())}>
             <option value="">{tr('All disks')}</option>
@@ -694,7 +694,7 @@ function Audit() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-side text-faint">
+        <label className="flex max-w-full flex-col gap-1 text-side text-faint">
           {tr('When')}
           <select className={select} value={days} onChange={(e) => (setDays(Number(e.target.value)), reset())}>
             {RANGES.map((r) => (

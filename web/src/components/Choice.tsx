@@ -63,7 +63,7 @@ export default function Choice<T extends Value>({ label, className, small, fill,
   )
 }
 
-export const chip = (on: boolean) => cx('inline-flex min-h-10 shrink-0 items-center gap-2 rounded-control px-3 text-read whitespace-nowrap disabled:opacity-50', on ? 'bg-wash text-accent' : 'bg-lift text-soft hover:text-ink')
+export const chip = (on: boolean) => cx('inline-flex min-h-10 max-w-full shrink-0 items-center gap-2 rounded-control px-3 text-read whitespace-nowrap disabled:opacity-50', on ? 'bg-wash text-accent' : 'bg-lift text-soft hover:text-ink')
 
 // A chip that is on or off by itself.
 export function Chip({ on, className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { on: boolean }) {
