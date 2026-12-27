@@ -60,7 +60,7 @@ export default function PlayerBar() {
             <Line />
             <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
               <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-control" />
-              <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded-mark" />
+              <Artwork src={t.cover} fly="playing" className="h-11 w-11 shrink-0 rounded-mark" />
               <span className="min-w-0 flex-1" aria-live="polite">
                 <span className="block truncate text-read font-medium">{t.title}</span>
                 {(t.artist || t.album) && (

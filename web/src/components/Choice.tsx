@@ -1,4 +1,5 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useSlide } from '../lib/move'
 import { cx } from './ui'
 
 // One of a few, all in sight. Choice is a bar, Chips are loose and may take
@@ -33,19 +34,27 @@ function each<T extends Value>({ value, options, onChange, disabled }: Pick<Prop
   })
 }
 
+// What is chosen lies on it; it slides there from the one before.
+export function Mark() {
+  const mark = useRef<HTMLSpanElement>(null)
+  useSlide(mark)
+  return <span ref={mark} aria-hidden className="absolute inset-0 -z-10 rounded-[9px] bg-edge" />
+}
+
 // With `tabs` it changes what is shown below it rather than a setting. With
 // `icons` a phone shows only those. `fill` gives each the same width.
 export default function Choice<T extends Value>({ label, className, small, fill, tabs, icons, ...rest }: Props<T> & { small?: boolean; fill?: boolean; tabs?: boolean; icons?: boolean }) {
   const props = each(rest, tabs)
   return (
-    <div role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKey} className={cx('flex max-w-full overflow-x-auto rounded-control bg-lift/60 [scrollbar-width:none]', small ? 'p-0.5 text-side' : 'p-1 text-read', !fill && 'w-fit', className)}>
+    <div role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKey} className={cx('relative isolate flex max-w-full overflow-x-auto rounded-control bg-lift/60 [scrollbar-width:none]', small ? 'p-0.5 text-side' : 'p-1 text-read', !fill && 'w-fit', className)}>
       {rest.options.map(([v, text, icon], i) => (
         <button
           key={String(v)}
           {...props(v, i)}
           title={icons && typeof text === 'string' ? text : undefined}
-          className={cx('flex shrink-0 items-center justify-center gap-2 rounded-[9px] whitespace-nowrap disabled:opacity-50', small ? 'min-h-8 px-2.5' : 'min-h-9 px-3', fill && 'flex-1', v === rest.value ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}
+          className={cx('relative flex shrink-0 items-center justify-center gap-2 rounded-[9px] whitespace-nowrap disabled:opacity-50', small ? 'min-h-8 px-2.5' : 'min-h-9 px-3', fill && 'flex-1', v === rest.value ? 'text-ink' : 'text-soft hover:text-ink')}
         >
+          {v === rest.value && <Mark />}
           {icon}
           {icons ? <span className="max-sm:sr-only">{text}</span> : text}
         </button>

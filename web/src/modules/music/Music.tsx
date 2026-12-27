@@ -267,6 +267,7 @@ function AlbumPage({ id }: { id: string }) {
     <>
       <Top
         cover={coverUrl(a.coverArt)}
+        fly={`album:${a.id}`}
         title={a.name}
         lines={[
           a.artist && (

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 import { CircleAlert, X } from 'lucide-react'
 import { claim, timeOf, unsay, useChoosing, useCovered, useMessage, type Message } from '../lib/dock'
+import { EASE } from '../lib/move'
 import { nowPlaying, usePlayer } from '../lib/player'
 import { still, useSoftLeave } from '../lib/soft'
 import { useTimers } from '../lib/timers'
@@ -43,12 +44,11 @@ export function Panel({ off, float, short, label, role, className, style, childr
     if (off) return
     const now = el.getBoundingClientRect()
     if (!still() && now.width) {
-      const ease = 'cubic-bezier(.2,.8,.2,1)'
       const from = !float && (here > 0 || Date.now() - leaving < 100) ? last : null
       if (from) {
-        el.animate([{ width: `${from.width}px`, minWidth: 0 }, { width: `${now.width}px`, minWidth: 0 }], { duration: 220, easing: ease })
-        for (const c of el.children) c.animate([{ opacity: 0 }, {}], { duration: 220, easing: ease })
-      } else el.animate([{ opacity: 0, transform: 'translateY(2rem)' }, {}], { duration: 220, easing: ease })
+        el.animate([{ width: `${from.width}px`, minWidth: 0 }, { width: `${now.width}px`, minWidth: 0 }], { duration: 220, easing: EASE })
+        for (const c of el.children) c.animate([{ opacity: 0 }, {}], { duration: 220, easing: EASE })
+      } else el.animate([{ opacity: 0, transform: 'translateY(2rem)' }, {}], { duration: 220, easing: EASE })
     }
     if (float) return
     here++

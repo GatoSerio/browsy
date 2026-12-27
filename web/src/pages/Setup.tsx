@@ -39,19 +39,19 @@ export default function Setup() {
         </div>
         <p className="text-read text-faint">Create the administrator account. You can add other people afterwards.</p>
         <Field label="Setup code">
-          <Input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
+          <Input name="setup-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
           <span className="mt-1 block text-side text-faint">
             Find the code in Browsy’s log: <code>docker logs browsy</code> (or the <code>BROWSY_SETUP_TOKEN</code> you set). It proves you run this server.
           </span>
         </Field>
         <Field label="Username">
-          <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="off" autoFocus required />
+          <Input id="username" name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="off" autoFocus required />
         </Field>
         <Field label="Password (at least 8 characters)">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
+          <Input id="new-password" name="new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
         <Field label="Repeat password">
-          <Input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />
+          <Input name="repeat-password" type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />
         </Field>
         {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">

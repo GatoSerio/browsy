@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Mark } from './Choice'
 import { cx } from './ui'
 
 // On a phone the bar is wider than the screen: the chosen view is scrolled
@@ -17,9 +18,10 @@ const inSight = (el: HTMLElement | null) => {
 // links, so that one can be opened in another tab.
 export default function ViewBar({ views }: { views: { to: string; label: ReactNode; on: boolean }[] }) {
   return (
-    <nav aria-label="Library" className="flex max-w-full w-fit overflow-x-auto rounded-control bg-lift/60 p-1 text-read [scrollbar-width:none]">
+    <nav aria-label="Library" className="relative isolate flex max-w-full w-fit overflow-x-auto rounded-control bg-lift/60 p-1 text-read [scrollbar-width:none]">
       {views.map(({ to, label, on }) => (
-        <Link key={to} to={to} ref={on ? inSight : undefined} aria-current={on ? 'page' : undefined} className={cx('flex min-h-9 shrink-0 items-center rounded-[9px] px-3', on ? 'bg-edge text-ink' : 'text-soft hover:text-ink')}>
+        <Link key={to} to={to} ref={on ? inSight : undefined} aria-current={on ? 'page' : undefined} className={cx('relative flex min-h-9 shrink-0 items-center rounded-[9px] px-3', on ? 'text-ink' : 'text-soft hover:text-ink')}>
+          {on && <Mark />}
           {label}
         </Link>
       ))}

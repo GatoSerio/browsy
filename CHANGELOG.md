@@ -9,6 +9,8 @@ To make a release, add a section at the top with the next number and today's dat
 A new look, the same on every screen.
 
 - **One bar at the bottom** for what goes on: what plays, uploads and copies with how far they are, kitchen timers, the files or songs you selected and what to do with them, and messages with **Undo**. One thing has it at a time, and the song stays beside it as a small cover. A message waits while the mouse or the keyboard is on it.
+- **You see where you go:** a cover grows into the page of its book or album and goes back to its shelf, and the small cover in the bar into the player. The mark on a view slides to the one you choose. Nothing moves by itself or keeps you waiting, and nothing moves if you ask your system for less movement.
+- **Password managers** such as Bitwarden recognise the fields for setting up two-step verification and choosing a password, as they do at login.
 - **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
 - **Text is a little larger**, and nothing is smaller than 13 pixels.
 - **Calmer screens:** cards and windows stand out by their tone instead of by lines around them, and corners are the same everywhere.

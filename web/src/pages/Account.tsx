@@ -268,10 +268,10 @@ function PasswordForm() {
         }}
       >
         <Field label="Current password">
-          <Input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
+          <Input name="current-password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
         </Field>
         <Field label="New password (at least 8 characters)">
-          <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
+          <Input name="new-password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
         {(keys.data?.length ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">
@@ -329,7 +329,7 @@ function TotpSection({ user }: { user: User }) {
       {!setup ? (
         <>
           <p className="mb-3 text-read text-faint">
-            Recommended. After your password, Browsy also asks for a 6-digit code from an app such as Google Authenticator, 1Password or
+            Recommended. After your password, Browsy also asks for a 6-digit code from an app such as Bitwarden, Google Authenticator or
             Aegis.
           </p>
           <Button variant="primary" onClick={async () => setSetup(await api.totpSetup())}>
@@ -357,7 +357,7 @@ function TotpSection({ user }: { user: User }) {
             Or enter this key by hand: <span className="font-mono text-soft">{setup.secret}</span>
           </p>
           <Field label="6-digit code">
-            <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required />
+            <Input id="totp" name="totp" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required />
           </Field>
           <div className="flex gap-2">
             <Button type="submit" variant="primary">

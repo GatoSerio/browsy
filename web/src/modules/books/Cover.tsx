@@ -15,7 +15,7 @@ export function Cover({ book, large }: { book: Book; large?: boolean }) {
   const finished = !now && book.files.some((x) => x.place?.finished)
   const want = book.want && !now && !finished
   return (
-    <span className="relative flex aspect-[2/3] w-full items-end justify-center overflow-hidden rounded-mark bg-raised">
+    <span data-fly={`book:${book.id}`} className="relative flex aspect-[2/3] w-full items-end justify-center overflow-hidden rounded-mark bg-raised">
       {src ? (
         <img
           key={src}

@@ -8,9 +8,11 @@ import { ApiError } from './api'
 import Dock from './components/Dock'
 import { DialogProvider } from './components/ui'
 import './index.css'
+import { startMoving } from './lib/move'
 import { applyTheme } from './lib/theme'
 
 applyTheme()
+startMoving()
 
 registerSW({ immediate: true })
 

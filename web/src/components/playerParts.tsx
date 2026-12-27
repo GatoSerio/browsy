@@ -51,7 +51,7 @@ export function CoverArt({ src, visual, className }: { src?: string; visual: Vis
   return (
     <div data-cover className={cx('relative aspect-square', className)}>
       {ring && <Visual kind="ring" hole={0.74} className="absolute inset-0 h-full w-full" />}
-      <Artwork src={src} className={ring ? 'absolute inset-[13%] rounded-full shadow-2xl' : 'h-full w-full rounded-card shadow-2xl'} />
+      <Artwork src={src} fly="playing" className={ring ? 'absolute inset-[13%] rounded-full shadow-2xl' : 'h-full w-full rounded-card shadow-2xl'} />
     </div>
   )
 }

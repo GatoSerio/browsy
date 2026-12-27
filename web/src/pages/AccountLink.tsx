@@ -105,10 +105,10 @@ export default function AccountLink() {
         {/* Tells password managers which account the new password is for. */}
         <input type="text" name="username" autoComplete="username" value={info.data.username} readOnly hidden />
         <Field label="Password (at least 8 characters)">
-          <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
+          <Input id="new-password" name="new-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
         </Field>
         <Field label="The same password again">
-          <Input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
+          <Input name="repeat-password" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
         {!invite && (info.data.passkeys ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">

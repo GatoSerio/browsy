@@ -52,7 +52,7 @@ Never test on the real install with family files. Use a separate test install.
 - [ ] **2.4 Forgot password.** With email and `BROWSY_SHARE_URL` set: **Forgot password?** on the login page emails a link that works for an hour.
   - An unknown username gets the same answer.
 - [ ] **2.5 Wrong passwords.** Several wrong passwords for ana slow her logins down. The right password from your own browser still works.
-- [ ] **2.6 Authenticator.** In **Account**, add an authenticator app.
+- [ ] **2.6 Authenticator.** In **Account**, add an authenticator app. With a password manager that keeps the codes (Bitwarden), its extension fills or pastes the code too.
   - Log out and log in: the code is asked.
   - The same code doesn't work twice.
 - [ ] **2.7 Passkey** (over https). Add a passkey and log in with it, with no password.
@@ -356,7 +356,7 @@ Do these from outside the home network as well as from home.
 
 - [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
 - [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
-- [ ] **16.3 Small movements.** Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
+- [ ] **16.3 Small movements.** Open a book, an album and the player, and go back: the cover travels there and back again. Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
 - [ ] **16.4 Two columns.** On a computer, open **New event**, **Add user**, and in Music **Music folders**: two columns, without anything cut. On a phone, one.
 
 ## 17. Books (optional module)

@@ -112,7 +112,7 @@ export function AlbumTile({ a, by = true }: { a: Album; by?: boolean }) {
   return (
     <div className="group relative">
       <Link to={albumLink(a.id)} className="block rounded-control outline-offset-4">
-        <Artwork src={coverUrl(a.coverArt)} lazy className="aspect-square w-full rounded-mark" />
+        <Artwork src={coverUrl(a.coverArt)} fly={`album:${a.id}`} lazy className="aspect-square w-full rounded-mark" />
         <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
         <span className="line-clamp-1 text-side text-faint">{[by && a.artist, a.year].filter(Boolean).join(' · ')}</span>
       </Link>
@@ -145,7 +145,7 @@ export function ArtistGrid({ artists }: { artists: Artist[] }) {
       {artists.map((a) => (
         <li key={a.id} className="[contain-intrinsic-size:auto_12rem] [content-visibility:auto]">
           <Link to={artistLink(a.id)} className="group block rounded-control p-1 text-center outline-offset-2">
-            <Artwork src={coverUrl(a.coverArt)} lazy className="aspect-square w-full rounded-full [&>img]:object-[50%_25%]" />
+            <Artwork src={coverUrl(a.coverArt)} fly={`artist:${a.id}`} lazy className="aspect-square w-full rounded-full [&>img]:object-[50%_25%]" />
             <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
             <span className="text-side text-faint">
               {a.albumCount} {a.albumCount === 1 ? 'album' : 'albums'}
