@@ -22,6 +22,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import { highlightTree, tags as t } from '@lezer/highlight'
 import { StyleModule } from 'style-mod'
 import { isProse, langOf } from '../lib/codeLangs'
+import { tr } from '../lib/i18n'
 
 async function language(name: string): Promise<Extension | null> {
   const legacy = async (m: Promise<Record<string, unknown>>, key: string) => StreamLanguage.define((await m)[key] as Parameters<typeof StreamLanguage.define>[0])
@@ -229,27 +230,27 @@ const cooklang = StreamLanguage.define<{ line: number; front: 0 | 1 | 2 }>({
 // Colours from the app's slate/sky palette.
 const theme = EditorView.theme(
   {
-    '&': { height: '100%', backgroundColor: 'var(--color-slate-950)', color: 'var(--color-slate-100)' },
+    '&': { height: '100%', backgroundColor: 'var(--color-ground)', color: 'var(--color-ink)' },
     '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', lineHeight: '1.6' },
-    '.cm-content': { padding: '16px 0 calc(16px + env(safe-area-inset-bottom))', caretColor: 'var(--color-sky-400)' },
+    '.cm-content': { padding: '16px 0 calc(16px + env(safe-area-inset-bottom))', caretColor: 'var(--color-accent)' },
     '.cm-line': { padding: '0 16px' },
-    '.cm-gutters': { backgroundColor: 'var(--color-slate-950)', color: 'var(--color-slate-600)', border: 'none' },
-    '.cm-activeLineGutter': { backgroundColor: 'var(--color-slate-900)', color: 'var(--color-slate-400)' },
-    '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--color-slate-900) 50%, transparent)' },
-    '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--color-sky-400)' },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--color-sky-900) !important' },
+    '.cm-gutters': { backgroundColor: 'var(--color-ground)', color: 'var(--color-edge)', border: 'none' },
+    '.cm-activeLineGutter': { backgroundColor: 'var(--color-raised)', color: 'var(--color-faint)' },
+    '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--color-raised) 50%, transparent)' },
+    '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--color-accent)' },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--color-wash) !important' },
     '.cm-selectionMatch': { backgroundColor: 'color-mix(in srgb, var(--color-blue-900) 40%, transparent)' },
-    '.cm-matchingBracket': { backgroundColor: 'var(--color-slate-700)', outline: 'none' },
+    '.cm-matchingBracket': { backgroundColor: 'var(--color-edge)', outline: 'none' },
     '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--color-yellow-700) 67%, transparent)' },
     '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'var(--color-yellow-600)' },
-    '.cm-panels': { backgroundColor: 'var(--color-slate-900)', color: 'var(--color-slate-200)', borderColor: 'var(--color-slate-800)' },
-    '.cm-panels-top': { borderBottom: '1px solid var(--color-slate-800)' },
+    '.cm-panels': { backgroundColor: 'var(--color-raised)', color: 'var(--color-soft)', borderColor: 'var(--color-lift)' },
+    '.cm-panels-top': { borderBottom: '1px solid var(--color-lift)' },
     '.cm-panel.cm-search': { padding: '8px 12px', fontSize: '14px' },
     '.cm-panel.cm-search input, .cm-panel.cm-search button': { fontSize: '14px' },
-    '.cm-textfield': { backgroundColor: 'var(--color-slate-950)', border: '1px solid var(--color-slate-700)', borderRadius: '6px', color: 'var(--color-slate-100)', padding: '4px 8px' },
-    '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--color-slate-800)', border: '1px solid var(--color-slate-700)', borderRadius: '6px', color: 'var(--color-slate-200)', padding: '4px 10px' },
-    '.cm-panel.cm-search label': { color: 'var(--color-slate-400)' },
-    '.cm-foldPlaceholder': { backgroundColor: 'var(--color-slate-800)', border: 'none', color: 'var(--color-slate-400)' },
+    '.cm-textfield': { backgroundColor: 'var(--color-ground)', border: '1px solid var(--color-edge)', borderRadius: '6px', color: 'var(--color-ink)', padding: '4px 8px' },
+    '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--color-lift)', border: '1px solid var(--color-edge)', borderRadius: '6px', color: 'var(--color-soft)', padding: '4px 10px' },
+    '.cm-panel.cm-search label': { color: 'var(--color-faint)' },
+    '.cm-foldPlaceholder': { backgroundColor: 'var(--color-lift)', border: 'none', color: 'var(--color-faint)' },
     // 16px on phones so iOS doesn't zoom into the editor.
     '@media (max-width: 639px)': { '.cm-scroller': { fontSize: '16px' } },
     '@media (min-width: 640px)': { '.cm-scroller': { fontSize: '14px' } },
@@ -259,25 +260,25 @@ const theme = EditorView.theme(
 
 const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier], color: 'var(--color-purple-400)' },
-  { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--color-green-300)' },
+  { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--color-good)' },
   { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--color-orange-300)' },
-  { tag: [t.comment, t.meta], color: 'var(--color-slate-500)', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-sky-300)' },
-  { tag: [t.typeName, t.className, t.namespace], color: 'var(--color-amber-300)' },
+  { tag: [t.comment, t.meta], color: 'var(--color-faint)', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-accent)' },
+  { tag: [t.typeName, t.className, t.namespace], color: 'var(--color-warn)' },
   { tag: [t.propertyName, t.attributeName], color: 'var(--color-blue-300)' },
   { tag: [t.tagName], color: 'var(--color-pink-400)' },
-  { tag: [t.definition(t.variableName)], color: 'var(--color-slate-200)' },
-  { tag: t.heading, color: 'var(--color-sky-300)', fontWeight: '700' },
+  { tag: [t.definition(t.variableName)], color: 'var(--color-soft)' },
+  { tag: t.heading, color: 'var(--color-accent)', fontWeight: '700' },
   { tag: t.strong, fontWeight: '700' },
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strikethrough, textDecoration: 'line-through' },
-  { tag: [t.link, t.url], color: 'var(--color-sky-400)', textDecoration: 'underline' },
+  { tag: [t.link, t.url], color: 'var(--color-accent)', textDecoration: 'underline' },
   { tag: [t.monospace], color: 'var(--color-rose-300)' },
-  { tag: [t.quote], color: 'var(--color-slate-400)' },
-  { tag: t.processingInstruction, color: 'var(--color-slate-500)' }, // Markdown marks (#, -, **)
-  { tag: t.invalid, color: 'var(--color-red-400)' },
-  { tag: t.inserted, color: 'var(--color-green-300)' }, // diffs: added lines
-  { tag: t.deleted, color: 'var(--color-red-300)' }, // removed lines
+  { tag: [t.quote], color: 'var(--color-faint)' },
+  { tag: t.processingInstruction, color: 'var(--color-faint)' }, // Markdown marks (#, -, **)
+  { tag: t.invalid, color: 'var(--color-bad)' },
+  { tag: t.inserted, color: 'var(--color-good)' }, // diffs: added lines
+  { tag: t.deleted, color: 'var(--color-bad)' }, // removed lines
   { tag: t.changed, color: 'var(--color-orange-300)' },
 ])
 
@@ -358,7 +359,7 @@ export default function CodeEditor({
       theme,
       lang.current.of([]),
       ro.current.of(EditorState.readOnly.of(readOnly)),
-      EditorView.contentAttributes.of({ 'aria-label': 'File contents', spellcheck: prose ? 'true' : 'false', autocapitalize: 'off' }),
+      EditorView.contentAttributes.of({ 'aria-label': tr('File contents'), spellcheck: prose ? 'true' : 'false', autocapitalize: 'off' }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) change.current(u.state.doc.toString())
       }),

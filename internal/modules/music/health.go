@@ -219,6 +219,9 @@ func (c *call) apart() (any, error) {
 	if req.Kind != "artist" && req.Kind != "genre" && req.Kind != copyApart || req.Names == "" || len(req.Names) > 1000 {
 		return nil, sayNo{http.StatusBadRequest, "not understood"}
 	}
+	if req.Kind == copyApart && !c.admin { // their list
+		return nil, sayNo{http.StatusForbidden, "only an admin can do this"}
+	}
 	if ok, err := c.editsAny(); err != nil || !ok {
 		return nil, cmp.Or(err, error(sayNo{http.StatusForbidden, "only people who can change the files can change their details"}))
 	}

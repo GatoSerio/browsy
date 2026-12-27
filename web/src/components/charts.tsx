@@ -2,15 +2,16 @@
 // the dark slate surface.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cx } from './ui'
+import { tr } from '../lib/i18n'
 
 export const COLORS = {
   series: '#338ced', // blue: the one series in line charts, folders in the treemap
   files: '#e76624', // orange: files in the treemap
-  rest: 'var(--color-slate-600)', // the "everything else" tile
-  grid: 'var(--color-slate-800)',
-  axis: 'var(--color-slate-700)',
-  ink2: 'var(--color-slate-400)',
-  surface: 'var(--color-slate-900)', // slate-900, the card the charts sit on
+  rest: 'var(--color-edge)', // the "everything else" tile
+  grid: 'var(--color-lift)',
+  axis: 'var(--color-edge)',
+  ink2: 'var(--color-faint)',
+  surface: 'var(--color-raised)', // the card the charts sit on
   good: '#0aac23',
   warning: '#fbb315',
   critical: '#dc3c3d',
@@ -92,7 +93,7 @@ export function LineChart({
     }
   }, [points, w, h, zeroBased, yMin, yMax])
 
-  if (points.length === 0) return <p className="py-6 text-center text-sm text-slate-500">No data yet.</p>
+  if (points.length === 0) return <p className="py-6 text-center text-read text-faint">{tr('No data yet.')}</p>
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')
   const area = `${line}L${sx(points[points.length - 1].x).toFixed(1)},${h}L${sx(points[0].x).toFixed(1)},${h}Z`
@@ -119,9 +120,9 @@ export function LineChart({
             width={width}
             height={height}
             role="img"
-            aria-label={`${label}: latest ${yFormat(last.y)}`}
+            aria-label={tr('{label}: latest {y}', { label, y: yFormat(last.y) })}
             tabIndex={0}
-            className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent"
             onPointerMove={(e) => setHover(nearest(e.clientX, e.currentTarget))}
             onPointerLeave={() => setHover(null)}
             onBlur={() => setHover(null)}
@@ -157,7 +158,7 @@ export function LineChart({
               <path d={area} fill={COLORS.series} opacity={0.1} />
               <path d={line} fill="none" stroke={COLORS.series} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               <circle cx={sx(last.x)} cy={sy(last.y)} r={4} fill={COLORS.series} stroke={COLORS.surface} strokeWidth={2} />
-              <text x={sx(last.x) + 8} y={sy(last.y)} dy="0.32em" fontSize={12} fill="#e2e8f0" className="tabular-nums">
+              <text x={sx(last.x) + 8} y={sy(last.y)} dy="0.32em" fontSize={12} fill="var(--color-soft)" className="tabular-nums">
                 {yFormat(last.y)}
               </text>
               {hp && (
@@ -171,26 +172,26 @@ export function LineChart({
         )}
         {hp && (
           <div
-            className="pointer-events-none absolute top-0 z-10 rounded-md border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-xs shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 rounded-mark border border-edge bg-ground/95 px-2.5 py-1.5 text-side shadow-lg"
             style={{ left: Math.min(Math.max(pad.left + sx(hp.x) - 60, 0), Math.max(0, width - 130)) }}
           >
             <div className="flex items-center gap-1.5">
-              <span className="inline-block h-0.5 w-3 rounded" style={{ background: COLORS.series }} />
-              <span className="font-semibold text-slate-100 tabular-nums">{yFormat(hp.y)}</span>
+              <span className="inline-block h-0.5 w-3 rounded-mark" style={{ background: COLORS.series }} />
+              <span className="font-semibold text-ink tabular-nums">{yFormat(hp.y)}</span>
             </div>
-            <div className="text-slate-400">{xFormat(hp.x)}</div>
+            <div className="text-faint">{xFormat(hp.x)}</div>
           </div>
         )}
       </div>
-      <details className="mt-1 text-xs text-slate-400">
-        <summary className="cursor-pointer select-none">Show as table</summary>
+      <details className="mt-1 text-side text-faint">
+        <summary className="cursor-pointer select-none">{tr('Show as table')}</summary>
         <div className="mt-2 max-h-48 overflow-y-auto">
           <table className="w-full tabular-nums">
             <tbody>
               {[...points].reverse().map((p) => (
-                <tr key={p.x} className="border-b border-slate-800">
+                <tr key={p.x} className="border-b border-lift">
                   <td className="py-1">{xFormat(p.x)}</td>
-                  <td className="py-1 text-right text-slate-200">{yFormat(p.y)}</td>
+                  <td className="py-1 text-right text-soft">{yFormat(p.y)}</td>
                 </tr>
               ))}
             </tbody>
@@ -265,7 +266,7 @@ export function Treemap({ tiles, height = 340, legend }: { tiles: Tile[]; height
   const gap = 2 // surface gap between tiles
   return (
     <figure className="m-0">
-      <div ref={ref} className="relative overflow-hidden rounded-lg" style={{ height }} onPointerLeave={() => setHover(null)}>
+      <div ref={ref} className="relative overflow-hidden rounded-control" style={{ height }} onPointerLeave={() => setHover(null)}>
         {width > 0 &&
           shown.map((t, i) => {
             const r = rects[i]
@@ -292,8 +293,8 @@ export function Treemap({ tiles, height = 340, legend }: { tiles: Tile[]; height
               >
                 {fits && (
                   <>
-                    <span className="block truncate text-xs font-medium">{t.label}</span>
-                    {h > 50 && <span className="block truncate text-[11px] opacity-85">{t.detail}</span>}
+                    <span className="block truncate text-side font-medium">{t.label}</span>
+                    {h > 50 && <span className="block truncate text-tiny opacity-85">{t.detail}</span>}
                   </>
                 )}
               </Tag>
@@ -301,15 +302,15 @@ export function Treemap({ tiles, height = 340, legend }: { tiles: Tile[]; height
           })}
         {hover && (
           <div
-            className="pointer-events-none absolute z-10 max-w-64 rounded-md border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-xs shadow-lg"
+            className="pointer-events-none absolute z-10 max-w-64 rounded-mark border border-edge bg-ground/95 px-2.5 py-1.5 text-side shadow-lg"
             style={{ left: Math.min(hover.x + 12, Math.max(0, width - 200)), top: Math.min(hover.y + 12, height - 50) }}
           >
-            <div className="font-semibold text-slate-100">{hover.t.detail}</div>
-            <div className="truncate text-slate-400">{hover.t.label}</div>
+            <div className="font-semibold text-ink">{hover.t.detail}</div>
+            <div className="truncate text-faint">{hover.t.label}</div>
           </div>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">{legend}</div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-side text-faint">{legend}</div>
     </figure>
   )
 }
@@ -317,7 +318,7 @@ export function Treemap({ tiles, height = 340, legend }: { tiles: Tile[]; height
 export function LegendKey({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
+      <span className="inline-block h-2.5 w-2.5 rounded-mark" style={{ background: color }} />
       {label}
     </span>
   )
@@ -334,9 +335,9 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
     <figure className="m-0">
       <div
         role="img"
-        aria-label={top < 0 ? label : `${label}. Most: ${rows[top].long}, ${format(max)}`}
+        aria-label={top < 0 ? label : tr('{label}. Most: {long}, {max}', { label, long: rows[top].long, max: format(max) })}
         tabIndex={0}
-        className="rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+        className="rounded-mark outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onPointerLeave={() => setOn(null)}
         onBlur={() => setOn(null)}
         onKeyDown={(e) => {
@@ -346,10 +347,10 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
           setOn((v) => Math.min(rows.length - 1, Math.max(0, (v ?? (by > 0 ? -1 : rows.length)) + by)))
         }}
       >
-        <p className="mb-2 h-4 text-xs text-slate-400 tabular-nums">
+        <p className="mb-2 h-4 text-side text-faint tabular-nums">
           {said !== null && (
             <>
-              <span className="font-semibold text-slate-100">{format(rows[said].value)}</span> {rows[said].long}
+              <span className="font-semibold text-ink">{format(rows[said].value)}</span> {rows[said].long}
             </>
           )}
         </p>
@@ -360,7 +361,7 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
             </span>
           ))}
         </div>
-        <div aria-hidden className="flex pt-1 text-[11px] text-slate-400">
+        <div aria-hidden className="flex pt-1 text-tiny text-faint">
           {rows.map((r, i) => (
             <span key={i} className="min-w-0 flex-1 text-center whitespace-nowrap">
               {i % every === 0 && r.label}
@@ -368,14 +369,14 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
           ))}
         </div>
       </div>
-      <details className="mt-1 text-xs text-slate-400">
-        <summary className="cursor-pointer select-none">Show as table</summary>
+      <details className="mt-1 text-side text-faint">
+        <summary className="cursor-pointer select-none">{tr('Show as table')}</summary>
         <table className="mt-2 w-full tabular-nums">
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="border-b border-slate-800">
+              <tr key={i} className="border-b border-lift">
                 <td className="py-1">{r.long}</td>
-                <td className="py-1 text-right text-slate-200">{format(r.value)}</td>
+                <td className="py-1 text-right text-soft">{format(r.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -391,15 +392,15 @@ export function BarList({ rows }: { rows: { key: string; label: string; value: n
   return (
     <ul className="space-y-1.5">
       {rows.map((r) => (
-        <li key={r.key} className="group flex items-center gap-3 text-sm" title={r.title}>
-          <span className="w-20 shrink-0 truncate text-slate-300">{r.label}</span>
+        <li key={r.key} className="group flex items-center gap-3 text-read" title={r.title}>
+          <span className="w-20 shrink-0 truncate text-soft">{r.label}</span>
           <span className="flex h-6 flex-1 items-center">
             <span
               className="block h-3.5 rounded-r-[4px] transition-[filter] group-hover:brightness-125"
               style={{ width: `${Math.max(0.5, (r.value / max) * 100)}%`, background: COLORS.series }}
             />
           </span>
-          <span className="w-16 shrink-0 text-right text-xs text-slate-300 tabular-nums">{r.display}</span>
+          <span className="w-16 shrink-0 text-right text-side text-soft tabular-nums">{r.display}</span>
         </li>
       ))}
     </ul>

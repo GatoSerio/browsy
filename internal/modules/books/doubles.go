@@ -297,7 +297,8 @@ func (l *library) doubles(ctx context.Context) ([]*doubles, error) {
 				return 1
 			}
 			return cmp.Or(cmp.Compare(slices.Index(formats, a.Format), slices.Index(formats, b.Format)), cmp.Compare(a.Same, b.Same),
-				first(!a.Incoming, !b.Incoming), first(a.Edited, b.Edited), cmp.Compare(a.Book, b.Book), cmp.Compare(a.ID, b.ID))
+				first(!a.Incoming, !b.Incoming), first(a.Edited, b.Edited),
+				first(!module.CopyNamed(a.Path), !module.CopyNamed(b.Path)), cmp.Compare(a.Book, b.Book), cmp.Compare(a.ID, b.ID))
 		})
 		out = append(out, g)
 	}

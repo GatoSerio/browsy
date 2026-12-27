@@ -166,6 +166,10 @@ func (c *call) setRating() (obj, error) {
 	})
 }
 
+// mostPlays is how many an app can tell at once: nobody else can change
+// anything while they are written.
+const mostPlays = 500
+
 // scrobble: a song was played (or, with submission=false, is playing now).
 func (c *call) scrobble() (obj, error) {
 	ids, err := c.songIDs("id")
@@ -174,6 +178,9 @@ func (c *call) scrobble() (obj, error) {
 	}
 	if len(ids) == 0 {
 		return nil, errMissing
+	}
+	if len(ids) > mostPlays {
+		return nil, apiError{0, "too many plays at once"}
 	}
 	if err := c.sees(ids); err != nil {
 		return nil, err

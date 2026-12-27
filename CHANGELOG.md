@@ -4,6 +4,38 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.37.0] - 2026-12-27
+
+A new look, the same on every screen.
+
+- **One bar at the bottom** for what goes on: what plays, uploads and copies with how far they are, kitchen timers, the files or songs you selected and what to do with them, and messages with **Undo**. One thing has it at a time, and the song stays beside it as a small cover. A message waits while the mouse or the keyboard is on it.
+- **The first page starts with what you were doing:** the books you are reading, with how far you are, and the albums you heard last. One press carries on.
+- **On a phone** the bar has **Home**, **Files**, **Books** and **Music**. Search is at the top of every page, and Trash, Activity, Shares, Calendar and Account are behind your picture.
+- **You see where you go:** a cover grows into the page of its book or album and goes back to its shelf, and the small cover in the bar into the player. The mark on a view slides to the one you choose. Nothing moves by itself or keeps you waiting, and nothing moves if you ask your system for less movement.
+- **Browsy is not a backup**, and now says so. Admins confirm it once, in setup or at the first visit after this update. Everyone else sees one line, once. **Admin** has a reminder for as long as no scheduled copy is on, or when one didn't work.
+- **In Portuguese too:** Browsy follows your browser's language, or the one you choose in **Account**. Portuguese (from Portugal) is the first one after English. What's new, emails and alerts stay in English for now.
+- **Lists slide into place** when you sort them, delete something or change the view, so you see where things went: files, trash, books, albums and songs.
+- **With a screen reader or the keyboard:** a file's row is read with its kind, size and date, and its buttons are no longer lost. In the calendar's month, the arrow keys go from day to day.
+- **Password managers** such as Bitwarden recognise the fields for setting up two-step verification and choosing a password, as they do at login.
+- **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
+- **Text is a little larger**, and nothing is smaller than 13 pixels.
+- **Calmer screens:** cards and windows stand out by their tone instead of by lines around them, and corners are the same everywhere.
+- **One way to choose:** views, tabs, settings and filters look and work the same everywhere, and the arrow keys move through them. Fields, lists to choose from and tick boxes are the same size on every screen, large enough for a finger.
+- **Colours are easier to read** in all six themes: text on every background, and white on the main buttons.
+
+## [1.36.0] - 2026-12-27
+
+Books and Music: a security review, and the two made more alike.
+
+- **Files made to do harm:** a crafted book, comic, cover, song or lyrics file can no longer fill the memory or the disk, or stop Browsy.
+- **Books of different people stay apart:** files become one book only if the same people can open them all, so nobody sees what someone else's file says. Books that were together already stay together.
+- **Places on the internet that an admin turned off** are no longer asked for covers and details either.
+- One person can't take all the room for conversions and searches, or keep the others waiting with thousands of plays at once. Wrong passwords for another music server are limited.
+- **Tidy up** in Books has what was in **Put in order**, **Duplicates** and **Details**. Put in order asks before it moves files, and **Forget my place** before it forgets.
+- Of two identical files, the one that isn't called a copy is the one to keep.
+- In Music, going back after a search leads to where you were. The buttons of long lists stay in sight.
+- Books, authors, series and shelves are links, which can be opened in another tab. Disks come before new books and music on the first page. Small grey text is easier to read.
+
 ## [1.35.0] - 2026-12-27
 
 Books: go on reading on the Kobo.

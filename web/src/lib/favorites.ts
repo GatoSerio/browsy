@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type PlaceItem } from '../api'
 import { errorText, useToast } from '../components/ui'
+import { tr } from './i18n'
 
 const key = (disk: string, path: string) => `${disk}/${path}`
 
@@ -23,7 +24,7 @@ export function useFavorites() {
       )
       try {
         await api.setFavorite(disk, path, on)
-        toast(on ? `Added ${name} to favorites` : `Removed ${name} from favorites`)
+        toast(on ? tr('Added {name} to favorites', { name }) : tr('Removed {name} from favorites', { name }))
       } catch (e) {
         toast(errorText(e), 'error')
       }

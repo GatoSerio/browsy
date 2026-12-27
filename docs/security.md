@@ -20,7 +20,7 @@ What protects your files in Browsy, what doesn't, and how to report a problem.
 
 ## How it was checked
 
-Browsy had five security reviews in December 2026. They were done with AI tools, by attacking a copy of the program and writing a test for each problem found. The serious and medium problems were fixed, and those tests run on every change. No outside security company has reviewed it.
+Browsy had six security reviews in December 2026, the last one of Books and Music. They were done with AI tools, by attacking a copy of the program and writing a test for each problem found. The serious and medium problems were fixed, and those tests run on every change. No outside security company has reviewed it.
 
 ## Before you put it on the internet
 

@@ -524,7 +524,7 @@ func (l *library) edit(w http.ResponseWriter, r *http.Request) {
 	var cover []byte
 	if req.Cover != "" && req.Cover != "file" {
 		var err error
-		if cover, err = coverFrom(r.Context(), req.Cover, true); err == nil {
+		if cover, err = l.coverFrom(r.Context(), req.Cover, true); err == nil {
 			cover, err = asCover(cover)
 		}
 		if err != nil {

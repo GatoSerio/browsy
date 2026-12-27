@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { unzipSync, strFromU8 } from 'fflate'
 
 // EPUB books: a zip of XHTML chapters, with a package file (OPF) listing
@@ -45,7 +46,7 @@ export function openEpub(data: Uint8Array): Book {
 
   const container = xml(text('META-INF/container.xml'))
   const opfPath = byLocal(container, 'rootfile')[0]?.getAttribute('full-path')
-  if (!opfPath) throw new Error('This isn’t an EPUB book (no package file).')
+  if (!opfPath) throw new Error(tr('This isn’t an EPUB book (no package file).'))
   const opf = xml(text(opfPath))
   const meta = (name: string) => byLocal(opf, name)[0]?.textContent?.trim() || undefined
 
@@ -104,7 +105,7 @@ export function openEpub(data: Uint8Array): Book {
   }
 
   return {
-    title: meta('title') ?? 'Untitled',
+    title: meta('title') ?? tr('Untitled'),
     author: meta('creator'),
     language: meta('language'),
     chapters,

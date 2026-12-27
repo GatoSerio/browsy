@@ -47,7 +47,7 @@ func (l *library) routes(r chi.Router) {
 	r.Post("/lookup/songs", l.asJSON((*call).lookupSongs))
 	r.Post("/lookup/lyrics", l.asJSON((*call).lookupLyrics))
 	r.Get("/lookup/more", l.asJSON((*call).lookupMore))
-	r.Get("/lookup/cover", l.lookupCover)
+	r.Get("/lookup/cover", l.asJSON((*call).lookupCover))
 	r.Get("/listening", l.listening)
 	r.Put("/listening", l.showListening)
 	r.Get("/smart", l.asJSON((*call).smartLists))

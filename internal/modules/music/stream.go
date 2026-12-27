@@ -113,12 +113,11 @@ func (c *call) stream() (obj, error) {
 	if most > 0 {
 		rate = max(most, 32)
 	}
-	select {
-	case c.making <- struct{}{}:
-		defer func() { <-c.making }()
-	default:
+	done, ok := c.making.Try(c.user.ID)
+	if !ok {
 		return c.whole(s) // busy: bigger, but it plays
 	}
+	defer done()
 	c.w.Header().Set("Content-Type", enc.kind)
 	c.w.Header().Set("Accept-Ranges", "none")
 	c.w.Header().Set("Cache-Control", "no-store")
@@ -301,10 +300,21 @@ var (
 	lrcWord = regexp.MustCompile(`<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>`)
 )
 
+// What a song's words can have. A line of an .lrc is shown at each of its
+// times, so a small file could make a very long answer.
+const (
+	mostLines    = 5000
+	longestLine  = 1000
+	longestWords = 1 << 20
+)
+
 // parseLyrics reads the lines, with the times of an .lrc if it has them.
 func parseLyrics(s string) (lines []lyricLine, synced bool) {
-	offset := 0
+	offset, size := 0, 0
 	for _, l := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
+		if len(lines) >= mostLines || size > longestWords {
+			break
+		}
 		if m := lrcNote.FindStringSubmatch(l); m != nil && lrcTime.FindString(l) == "" {
 			if strings.EqualFold(m[1], "offset") {
 				offset, _ = strconv.Atoi(strings.TrimSpace(m[2]))
@@ -323,14 +333,16 @@ func parseLyrics(s string) (lines []lyricLine, synced bool) {
 			times = append(times, (min*60+sec)*1000+ms)
 			l = l[len(m[0]):]
 		}
-		text := strings.TrimSpace(l)
-		if len(times) == 0 {
-			lines = append(lines, lyricLine{-1, text})
-			continue
+		if len(times) > 0 {
+			synced = true
+			l = lrcWord.ReplaceAllString(l, "")
+		} else {
+			times = append(times, -1)
 		}
-		synced = true
+		text := strings.ToValidUTF8(strings.TrimSpace(l[:min(len(l), longestLine)]), "")
 		for _, t := range times {
-			lines = append(lines, lyricLine{t, strings.TrimSpace(lrcWord.ReplaceAllString(text, ""))})
+			lines = append(lines, lyricLine{t, text})
+			size += len(text)
 		}
 	}
 	if synced {

@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Thin wrappers around the WebAuthn browser API. The server sends options in
 // the standard JSON form (binary fields as base64url); browsers that lack
 // the JSON helpers get a manual conversion.
@@ -72,7 +73,7 @@ export async function createPasskey(options: { publicKey: unknown }): Promise<Js
         excludeCredentials: decodeDescriptors(o.excludeCredentials),
       } as unknown as PublicKeyCredentialCreationOptions)
   const cred = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null
-  if (!cred) throw new Error('No passkey was created.')
+  if (!cred) throw new Error(tr('No passkey was created.'))
   return toJSON(cred)
 }
 
@@ -87,7 +88,7 @@ export async function getPasskey(options: { publicKey: unknown }, signal?: Abort
         allowCredentials: decodeDescriptors(o.allowCredentials),
       } as unknown as PublicKeyCredentialRequestOptions)
   const cred = (await navigator.credentials.get({ publicKey, signal })) as PublicKeyCredential | null
-  if (!cred) throw new Error('No passkey was chosen.')
+  if (!cred) throw new Error(tr('No passkey was chosen.'))
   return toJSON(cred)
 }
 

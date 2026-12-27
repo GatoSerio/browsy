@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChapterText } from './bookFind'
 import { pause as pauseMusic } from './player'
+import { tr } from './i18n'
 
 // Reading a book aloud, sentence by sentence, with the voices of the device.
 
@@ -137,7 +138,7 @@ export function useAloud({ chapters, sentencesOf, language }: { chapters: number
     u.onerror = (e) => {
       if (mine !== turn.current || e.error === 'interrupted' || e.error === 'canceled') return
       setPlaying(false)
-      setProblem(e.error === 'not-allowed' ? 'Press play to go on.' : 'This voice stopped. Try another.')
+      setProblem(e.error === 'not-allowed' ? tr('Press play to go on.') : tr('This voice stopped. Try another.'))
     }
     speaking.current = u
     setProblem('')

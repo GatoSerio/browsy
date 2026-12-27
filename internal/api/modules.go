@@ -142,6 +142,13 @@ func (h moduleHost) User(r *http.Request) module.User {
 	return module.User{ID: u.ID, Name: u.Username, Admin: u.IsAdmin()}
 }
 
+func (h moduleHost) Who(ctx context.Context) int64 {
+	if u, ok := ctx.Value(userKey).(*auth.User); ok && u != nil {
+		return u.ID
+	}
+	return 0
+}
+
 func (h moduleHost) Readable(r *http.Request) (string, []any, error) {
 	names, scopes, err := h.s.searchScopes(r)
 	if err != nil {

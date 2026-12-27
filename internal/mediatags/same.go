@@ -296,10 +296,16 @@ func sameMP4(old io.ReaderAt, oldSize int64, now io.ReaderAt, nowSize int64) err
 	return nil
 }
 
+// deepest is how far inside one another boxes may be: a real file has five.
+const deepest = 10
+
 // mp4Bones lists what is in moov but the tags and the places of the audio.
 func mp4Bones(moov []byte) (out []string, err error) {
 	var walk func(path string, b []byte) error
 	walk = func(path string, b []byte) error {
+		if strings.Count(path, "/") > deepest {
+			return ErrOdd
+		}
 		as, _, err := atoms(b)
 		if err != nil {
 			return err

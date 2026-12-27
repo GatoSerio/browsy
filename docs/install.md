@@ -124,6 +124,8 @@ Settings combine: Tailscale serve and Caddy on the same machine both come from t
 
 ## 6. First steps
 
+**Browsy is not a backup.** Keep a second copy of anything you can't lose, on another device. That includes Browsy's own data folder. **Admin**, **Scheduled copies** copies folders to a second disk; for a copy outside your home, use a backup program of your own.
+
 1. Under **Account**, add a passkey or turn on two-step verification.
 2. Under **Admin → Users & access**, add the other people and give them disks. Give single folders from **Who can use this folder** in Files, and several people at once with **Admin → Groups**.
 3. Under **Admin → Spaces**, make shared folders such as *Family* (needs `BROWSY_SPACES`, step 2).

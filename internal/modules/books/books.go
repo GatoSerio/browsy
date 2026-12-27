@@ -37,8 +37,9 @@ type library struct {
 	seen  map[string]int64 // disk → index version at the last sync
 
 	pairs      pairs         // e-readers waiting to be connected
-	converting chan struct{} // room for conversions at one time
-	asks       chan struct{} // and for questions to online sources
+	converting *module.Slots // room for conversions at one time
+	covering   *module.Slots // for covers
+	asks       *module.Slots // and for questions to online sources
 	refreshing chan struct{} // for one book at a time, of many
 
 	mail mailer
@@ -49,7 +50,7 @@ type library struct {
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), converting: make(chan struct{}, 2), asks: make(chan struct{}, 6), refreshing: make(chan struct{}, 1)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), converting: module.NewSlots(2, 1), covering: module.NewSlots(2, 1), asks: module.NewSlots(6, 3), refreshing: make(chan struct{}, 1)}
 	return &module.Running{
 		Routes:      l.routes,
 		AdminRoutes: l.adminRoutes,

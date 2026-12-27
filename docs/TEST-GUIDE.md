@@ -36,7 +36,8 @@ Never test on the real install with family files. Use a separate test install.
 - [ ] **1.1 Health.** `docker ps` shows Browsy as `healthy` within a minute.
 - [ ] **1.2 Setup code.** Open Browsy. Setup asks for a code. `docker logs browsy 2>&1 | grep "setup code"` shows it.
 - [ ] **1.3 Wrong code.** A wrong code is refused. Many wrong codes are slowed down, but the right code still works afterwards.
-- [ ] **1.4 Create the admin.** Enter the right code and create the admin. You land on the home page.
+- [ ] **1.4 Create the admin.** Enter the right code and create the admin. It asks you to tick that backups are up to you: without the tick it doesn't go on. You land on the home page, and are not asked again. The activity log has it.
+- [ ] **1.4b Not a backup, after an update.** An admin from before 1.37.0 is asked once, in a window. **Later** closes it until Browsy is opened again; after **Continue** it stays away, on every device. Someone who isn't an admin sees one line on the first page instead, until they close it.
 - [ ] **1.5 Setup closed.** Opening `/setup` again just says Browsy is set up.
 - [ ] **1.6 Install as an app.** Install Browsy as an app from the browser and from a phone's home screen. The icon looks right and the app opens without the browser bar.
 - [ ] **1.7 About.** **About** shows the version, commit and build date; as admin, also the machine and records. **What's new** shows the changelog.
@@ -52,7 +53,7 @@ Never test on the real install with family files. Use a separate test install.
 - [ ] **2.4 Forgot password.** With email and `BROWSY_SHARE_URL` set: **Forgot password?** on the login page emails a link that works for an hour.
   - An unknown username gets the same answer.
 - [ ] **2.5 Wrong passwords.** Several wrong passwords for ana slow her logins down. The right password from your own browser still works.
-- [ ] **2.6 Authenticator.** In **Account**, add an authenticator app.
+- [ ] **2.6 Authenticator.** In **Account**, add an authenticator app. With a password manager that keeps the codes (Bitwarden), its extension fills or pastes the code too.
   - Log out and log in: the code is asked.
   - The same code doesn't work twice.
 - [ ] **2.7 Passkey** (over https). Add a passkey and log in with it, with no password.
@@ -107,7 +108,7 @@ Never test on the real install with family files. Use a separate test install.
   - Sort by name, date and size, and use the filter box.
   - Switch between list and grid.
 - [ ] **4.2 Folder sizes.** Folders show their sizes after the first scan, and update within seconds of a change.
-- [ ] **4.3 Upload files.** Upload several files with the button and by drag and drop. **Activity** shows progress.
+- [ ] **4.3 Upload files.** Upload several files with the button and by drag and drop. The bar at the bottom shows how far they are; press it for **Activity**.
 - [ ] **4.4 Upload a folder.** Upload a whole folder; its structure is kept.
 - [ ] **4.5 Resume.** Upload a 1 GB file, turn wifi off for 30 seconds, and turn it back on. The upload carries on and the file is complete (compare SHA-256 in **Properties**).
 - [ ] **4.6 Same name.** Upload or copy a file whose name exists: **Keep both**, **Replace** and **Skip** each do what they say.
@@ -214,7 +215,7 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
   - Browsy won't remove the last copy.
 - [ ] **7.9 Recipes.** Open a `.cook` file.
   - Change the servings and units, tick the shopping list, start a timer, use cook mode, and print.
-  - With a timer running, go to another page: it floats there, and rings until dismissed. Back in the recipe, the ticks are still there.
+  - With a timer running, go to another page: it is in the bar at the bottom, over a window or a photo too, and rings until dismissed. Back in the recipe, the ticks are still there.
 - [ ] **7.10 Recipe library.**
   - **Import from a link** saves a recipe.
   - **Baker's** shows percentages.
@@ -291,6 +292,7 @@ These steps need a real USB disk and the mount helper ([host-setup.md](../deploy
 - [ ] **11.7 Scheduled copy.** In **Admin → Scheduled copies**, copy `media/Photos` to `backup`.
   - It runs at its time.
   - A changed file is copied again; a removed file (mirror) goes to backup's trash.
+- [ ] **11.7b Reminder.** Without a scheduled copy that is on, every tab of **Admin** says so. With one it is gone, and it is back when a copy fails (unplug the disk and run it).
 - [ ] **11.8 Backup check.** **Check now** reports no differences. Change a byte in a file on the copy: the next check reports it.
 - [ ] **11.9 Remove an old folder.** An old empty mount folder can be removed from the list.
 
@@ -355,9 +357,14 @@ Do these from outside the home network as well as from home.
 ## 16. Colours
 
 - [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
+- [ ] **16.1b Language.** With the browser in Portuguese, Browsy is in Portuguese from the login page on, with dates and numbers written that way. In **Account**, **Language**, choose English: it changes at once and stays after a reload, on this device only. Open Files, Books, Music, Calendar and Admin in Portuguese on a phone: nothing is cut.
 - [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
-- [ ] **16.3 Small movements.** Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
+- [ ] **16.3 Small movements.** Open a book, an album and the player, and go back: the cover travels there and back again. Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
+- [ ] **16.3b Lists slide.** Sort a folder, delete a file, and change between rows and cards: what stays slides to its new place. Opening another folder doesn't slide. The same in Trash, and when sorting books and albums.
+- [ ] **16.3c Keyboard in the month.** In **Calendar**, press Tab until a day is marked: the arrows go from day to day and on to the next month, Tab goes to that day's events, Enter opens one.
 - [ ] **16.4 Two columns.** On a computer, open **New event**, **Add user**, and in Music **Music folders**: two columns, without anything cut. On a phone, one.
+- [ ] **16.5 The bar at the bottom.** Play a song and upload some large files: the song stays, with a ring that shows how far the uploads are. Select files: what to do with them is in the bar, and the song is a small cover beside it. Move one to the trash: **Undo** is there, and waits while the mouse is on it.
+- [ ] **16.6 On a phone.** Home, Files, Books and Music are in the bar. From any page, search is at the top and Trash, Activity and Account are behind your picture. Someone without Books and Music sees only Home and Files.
 
 ## 17. Books (optional module)
 
@@ -376,11 +383,11 @@ Do these from outside the home network as well as from home.
 - [ ] **17.13 Find online.** **Edit details**, **Find online**: search by title, then by ISBN. **Compare** sets a result beside the book. Take only the cover with its arrow: nothing else changes. Pressing it again puts it back; **Use all** and **Put all back** do it for every field. **Other results** keeps what you took. Save: the grid shows the new cover. **Use the file's cover** brings the old one back.
 - [ ] **17.14 On the e-reader.** Download that book on the Kobo: it has the new title and cover. The file on the disk is unchanged.
 - [ ] **17.15 More sources.** **Library folders**, **What Browsy asks online**: turn on Goodreads, and Apple Books with your country. Search for a Portuguese book: results from both appear, and **Compare** on a Goodreads one brings its description. Turned off, they are no longer named under the search.
-- [ ] **17.16 Go on where you were.** From **Books**, read some pages of an EPUB and listen to a minute of an audiobook. The first page shows both under **Continue**, with how far you are; on another device each opens at the same place. **Mark as finished** takes it out. Another person sees nothing of this.
-- [ ] **17.17 New books.** **Books**, **Put in order**: choose a folder for new books and copy two into it from another computer. Within a minute or two they are listed, with where they would go. Correct one's title: its new name follows. **Move**: both are in the library, and the folder is empty but still there.
+- [ ] **17.16 Go on where you were.** From **Books**, read some pages of an EPUB and listen to a minute of an audiobook. The first page starts with both, under **Carry on**, with how far you are; on another device each opens at the same place. **Mark as finished** takes it out. Another person sees nothing of this.
+- [ ] **17.17 New books.** **Books**, **Tidy up**, **Put in order**: choose a folder for new books and copy two into it from another computer. Within a minute or two they are listed, with where they would go. Correct one's title: its new name follows. **Move**: both are in the library, and the folder is empty but still there.
 - [ ] **17.18 The whole library.** In a test folder, **The whole library** lists what would move. Change the pattern: the list follows; a wrong one says what is wrong. Untick one and press **Move**: that one stays. A second copy of a book says the name is taken. The place where you were reading is kept.
-- [ ] **17.19 Duplicates.** Copy a book you are reading to another folder of the library. **Books**, **Duplicates** shows both, one marked for the trash. Mark both: it says one has to stay. Move one to the trash: the other keeps your place and shelves. Restore it from the trash: it is on the list again.
-- [ ] **17.20 Many books' details.** **Books**, **Details**, **Look them up**: books are filled in one by one, with what they lack ticked. A book you corrected by hand is never offered a replacement. **Save** some.
+- [ ] **17.19 Duplicates.** Copy a book you are reading to another folder of the library. **Books**, **Tidy up**, **Books you have twice** shows both, one marked for the trash. Mark both: it says one has to stay. Move one to the trash: the other keeps your place and shelves. Restore it from the trash: it is on the list again.
+- [ ] **17.20 Many books' details.** **Books**, **Tidy up**, **Details**, **Look them up**: books are filled in one by one, with what they lack ticked. A book you corrected by hand is never offered a replacement. **Save** some.
 - [ ] **17.21 Details on the disk.** Correct a book, then **Save beside**: an `.opf` with its name appears in **Files**. Then **Save inside**, with the `.opf` going to the trash: the book opens as before, another program shows the new details, and **Versions** in **Files** has the old file.
 - [ ] **17.22 How a book looks.** Open an EPUB from **Books** and press **T**: change the size, letters, colours and spacing, and switch between **Scroll** and **Pages**. You stay at the same words each time. In **Pages**, turn with the arrow keys, the wheel, and on a phone with a swipe and a tap at each side. No line is cut at the bottom. A tap outside the settings closes them. **Full screen** leaves only the page; on a phone a tap in the middle hides the buttons and brings them back, and in a short chapter **Next** is still at the bottom.
 - [ ] **17.23 Bookmarks.** Mark a page, and a passage you select. Write a note on one. They are in the list by the contents, and open the right place, also on another device. Try them in a PDF and an audiobook. Another person doesn't see them.
@@ -389,7 +396,7 @@ Do these from outside the home network as well as from home.
 - [ ] **17.26 To a Kindle.** Set up e-mail in **Admin**, **Alerts**. In **Books**, **E-readers**, save your Kindle's address, and approve the sender on Amazon's site. Open a book and press the send button: it arrives on the Kindle in a few minutes.
 - [ ] **17.27 Comics.** Put a `.cbz` and a `.cbr` in the library: both show with their first page as cover. Open each from **Books**, turn some pages and bookmark one. On another device it opens at the same page. The Kobo lists them, and opens what it downloads.
 - [ ] **17.28 Audiobook in MP3.** Put a folder of MP3s in the library, better one with `CD1` and `CD2` inside: it is one book. **Listen**: at the end of a file the next starts by itself, and the chapters are in order. Jump 30 seconds over the end of one, bookmark a moment, and set the sleep timer to the end of the chapter. Close and **Continue**: the same place, also on another device. On a phone it goes on with the screen locked.
-- [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Duplicates** shows it as the same, and only one goes to the trash.
+- [ ] **17.29 That folder, put in order.** In **Put in order** it is one line, and moves whole with its cover. Your place stays. Copy the folder: **Books you have twice** shows it as the same, and only one goes to the trash.
 - [ ] **17.30 Kindle's formats.** Put an `.azw3` and a `.mobi` in the library: both show with their cover, title and author. **Read** each: the contents lead to the right chapters, pictures show, and it opens again where you were. Send one to your Kindle, and download one on the Kobo: both arrive as EPUBs. A book bought from Amazon says it is copy-protected, and has no **Read**.
 - [ ] **17.31 Kobo sync.** In **Books**, **E-readers**, tick a shelf, press **Set up a Kobo** and put the line in the Kobo's file as it says. Press **Sync** on the Kobo: the shelf's books arrive with their covers, and open. The shelf is a collection. Take a book off the shelf and sync: it goes. Add another: it comes. A book bought in the Kobo shop still opens, and the shop still works.
 - [ ] **17.32 Reading on a Kobo.** Read some pages of a synced book on the Kobo, close it and press **Sync**. In Browsy the book shows how much is read, and **Read** opens it near that page. **E-readers** lists the Kobo, with the time of that sync.
@@ -415,7 +422,7 @@ Do these from outside the home network as well as from home.
 - [ ] **18.8 Other programs.** Change a song's tags with a tagger, and add an album from another program: both show within seconds (on a network disk, within minutes, or after the app's **Scan**). A renamed song keeps its heart.
 - [ ] **18.9 From Navidrome.** **Music**, the button beside **Apps**: give its address, and your username and password there. The numbers look right, and the songs listed as missing really aren't in Browsy. **Bring them**: plays, hearts and playlists are here. Do it again: nothing doubles.
 - [ ] **18.10 Only the music.** The app's password is refused by the network drive. Revoke it in **Account**: the app is refused.
-- [ ] **18.11 What you listened to.** Hear half of a song in Browsy, and one in a music app: **Music**, **Listening** shows both, with the time and the app. Another person doesn't see it, an admin neither, until you tick it in **Sharing and ListenBrainz**; then they see only the songs they can open.
+- [ ] **18.11 What you listened to.** Hear half of a song in Browsy, and one in a music app: **Music**, **My listening** shows both, with the time and the app. Another person doesn't see it, an admin neither, until you tick it in **Sharing and ListenBrainz**; then they see only the songs they can open.
 - [ ] **18.12 ListenBrainz.** Give your token there. A song shows on your ListenBrainz page as playing, and as played after half of it. Take the server off the internet, play two songs, and connect it again: they arrive within some minutes.
 - [ ] **18.13 Names that lead somewhere.** Press the artist of a song in a list, in the bar and in the player: their page opens. On a phone, a press on a row plays it, and the names in the player lead to the pages.
 - [ ] **18.14 All about a file.** In a song's menu, **All about this file**: its tags are those a tagger shows, and its place opens the folder in Files.
@@ -432,7 +439,7 @@ Do these from outside the home network as well as from home.
 - [ ] **18.25 Smart playlist.** **Playlists**, **New smart playlist**, **Never heard**, **Create**. Hear one of its songs to the half: some minutes later it is gone from the list, also in a music app.
 - [ ] **18.26 From a filter.** In **Songs**, filter by genre, then **Keep as a smart playlist**. Add an album of that genre: its songs come to the playlist.
 - [ ] **18.27 Radio.** In a song's menu, **Start a radio**: it plays that song, then others that go with it, and doesn't stop at the end of the list.
-- [ ] **18.28 A year in music.** In **Listening**, **A year in music**: the numbers fit what you heard, and the songs can be kept as a playlist.
+- [ ] **18.28 A year in music.** In **My listening**, **A year in music**: the numbers fit what you heard, and the songs can be kept as a playlist.
 
 ## After testing
 

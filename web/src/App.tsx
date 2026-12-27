@@ -11,8 +11,10 @@ import Login from './pages/Login'
 import Setup from './pages/Setup'
 import Home from './pages/Home'
 import Browser from './pages/Browser'
+import Files from './pages/Files'
 import Trash from './pages/Trash'
 import Search from './pages/Search'
+import { rich, tr } from './lib/i18n'
 const CalendarPage = lazy(() => import('./pages/Calendar'))
 
 const Admin = lazy(() => import('./pages/Admin'))
@@ -66,17 +68,17 @@ function LoggedIn() {
     return (
       <FullScreen>
         <Waiting
-          label={setup.isLoading ? 'Connecting to Browsy…' : 'Loading your account…'}
+          label={setup.isLoading ? tr('Connecting to Browsy…') : tr('Loading your account…')}
           hint={setup.isLoading
-            ? (setup.failureCount > 0 ? 'The server didn’t answer; trying again.' : 'The server or the connection to it is slow to answer.')
-            : 'The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.'}
+            ? (setup.failureCount > 0 ? tr('The server didn’t answer; trying again.') : tr('The server or the connection to it is slow to answer.'))
+            : tr('The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.')}
         />
       </FullScreen>
     )
-  if (setup.isError) return <FullScreen><p className="text-red-400">Cannot reach the Browsy server.</p></FullScreen>
+  if (setup.isError) return <FullScreen><p className="text-bad">{tr('Cannot reach the Browsy server.')}</p></FullScreen>
   if (setup.data?.needed) return <Setup />
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />
-  if (!me.data) return <FullScreen><p className="text-red-400">{String(me.error)}</p></FullScreen>
+  if (!me.data) return <FullScreen><p className="text-bad">{String(me.error)}</p></FullScreen>
   if (me.data.clients === 'apps' && me.data.role !== 'admin') return <AppsOnly user={me.data} />
 
   return (
@@ -86,6 +88,7 @@ function LoggedIn() {
         <Suspense fallback={<Spinner className="m-8" />}>
           <Routes>
             <Route path="/" element={<Home user={me.data} />} />
+            <Route path="/files" element={<Files user={me.data} />} />
             <Route path="/files/:disk/*" element={<Browser user={me.data} />} />
             <Route path="/search" element={<Search />} />
             <Route path="/trash" element={<Trash me={me.data} />} />
@@ -117,13 +120,13 @@ function LoggedIn() {
 function AppsOnly({ user }: { user: User }) {
   return (
     <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-lift px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
-          <span className="text-lg font-semibold">Browsy</span>
+          <span className="text-lg font-semibold">{tr('Browsy')}</span>
         </Link>
         <span className="flex-1" />
-        <Link to="/account" className="text-sm text-slate-300 hover:text-slate-50">
+        <Link to="/account" className="text-read text-soft hover:text-ink">
           {user.username}
         </Link>
       </header>
@@ -136,18 +139,13 @@ function AppsOnly({ user }: { user: User }) {
           <Route
             path="*"
             element={
-              <div className="mx-auto max-w-xl space-y-4 p-6 text-sm text-slate-300">
-                <h1 className="text-xl font-semibold text-slate-100">Use the Nextcloud apps</h1>
+              <div className="mx-auto max-w-xl space-y-4 p-6 text-read text-soft">
+                <h1 className="text-xl font-semibold text-ink">{tr('Use the Nextcloud apps')}</h1>
                 <p>
-                  Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the
-                  app with this address, <span className="font-mono text-slate-100">{window.location.origin}</span>, and approve it here when asked.
+                  {rich('Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the app with this address, {origin}, and approve it here when asked.', { origin: <span className="font-mono text-ink">{window.location.origin}</span> })}
                 </p>
                 <p>
-                  Other apps (a network drive, WebDAV apps) log in with an app password, made in{' '}
-                  <Link to="/account" className="text-sky-300 underline">
-                    Account
-                  </Link>
-                  .
+                  {rich('Other apps (a network drive, WebDAV apps) log in with an app password, made in <a>Account</a>.', { a: (x) => <Link to="/account" className="text-accent underline">{x}</Link> })}
                 </p>
               </div>
             }

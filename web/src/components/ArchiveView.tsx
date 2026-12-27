@@ -6,6 +6,8 @@ import { api, archiveEntryUrl, type ArchiveEntry } from '../api'
 import { formatBytes, formatShortDate, kindOf } from '../lib/format'
 import FileIcon from './FileIcon'
 import { Button, IconButton, Spinner, cx, errorText, useToast } from './ui'
+import { count } from '../lib/counts'
+import { tr } from '../lib/i18n'
 
 // Looks inside an archive: browse its folders, preview or download a file,
 // and extract everything or a selection (to a new folder next to it).
@@ -32,7 +34,7 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
     setBusy(true)
     try {
       const r = await api.archiveExtract(disk, path, entries)
-      toast(`Extracting to “${r.folder}”… see Activity for progress`)
+      toast(tr('Extracting to “{folder}”… see Activity for progress', { folder: r.folder }))
       setSelected(new Set())
       onExtracted?.()
     } catch (e) {
@@ -44,46 +46,46 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
 
   if (q.isLoading)
     return (
-      <div className="flex flex-col items-center gap-3 text-slate-400">
+      <div className="flex flex-col items-center gap-3 text-faint">
         <Spinner className="h-8 w-8" />
-        <p className="text-sm">Reading the archive…</p>
+        <p className="text-read">{tr('Reading the archive…')}</p>
       </div>
     )
-  if (q.isError) return <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
   const name = (e: ArchiveEntry) => e.name.slice(e.name.lastIndexOf('/') + 1)
 
   return (
-    <div className="flex h-full w-full flex-col bg-slate-950">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2 text-sm">
+    <div className="flex h-full w-full flex-col bg-ground">
+      <div className="flex flex-wrap items-center gap-2 border-b border-lift px-3 py-2 text-read">
         {dir && (
-          <IconButton label="Up" onClick={() => setDir(dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '')}>
+          <IconButton label={tr('Up')} onClick={() => setDir(dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '')}>
             <ArrowLeft className="h-5 w-5" />
           </IconButton>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{dir || 'Archive contents'}</p>
-          <p className="text-xs text-slate-400">
-            {data.format.name.toUpperCase()} · {data.files.toLocaleString()} files
-            {data.totalSize > 0 && ` · ${formatBytes(data.totalSize)} unpacked`}
-            {data.truncated && ' · only the first entries are shown'}
+          <p className="truncate font-medium">{dir || tr('Archive contents')}</p>
+          <p className="text-side text-faint">
+            {`${data.format.name.toUpperCase()} · ${count(data.files, 'file')}`}
+            {data.totalSize > 0 && tr(' · {size} unpacked', { size: formatBytes(data.totalSize) })}
+            {data.truncated && tr(' · only the first entries are shown')}
           </p>
         </div>
         {canWrite && (
           <Button variant="primary" busy={busy} onClick={() => extract(selected.size ? [...selected] : [])}>
-            <FolderOutput className="h-4 w-4" /> {selected.size ? `Extract ${selected.size} selected` : 'Extract all'}
+            <FolderOutput className="h-4 w-4" /> {selected.size ? tr('Extract {size} selected', { size: selected.size }) : tr('Extract all')}
           </Button>
         )}
       </div>
-      <ul className="min-h-0 flex-1 divide-y divide-slate-900 overflow-auto pb-[env(safe-area-inset-bottom)]">
-        {children.length === 0 && <li className="p-6 text-center text-slate-400">Empty folder</li>}
+      <ul className="min-h-0 flex-1 divide-y divide-raised overflow-auto pb-[env(safe-area-inset-bottom)]">
+        {children.length === 0 && <li className="p-6 text-center text-faint">{tr('Empty folder')}</li>}
         {children.map((e) => (
-          <li key={e.name} className="flex items-center gap-2 px-2 hover:bg-slate-900">
+          <li key={e.name} className="flex items-center gap-2 px-2 hover:bg-raised">
             {canWrite && (
               <input
                 type="checkbox"
-                aria-label={`Select ${name(e)}`}
-                checked={selected.has(e.name)}
+                aria-label={tr('Select {x}', { x: name(e) })}
+               checked={selected.has(e.name)}
                 onChange={() =>
                   setSelected((s) => {
                     const n = new Set(s)
@@ -92,21 +94,21 @@ export default function ArchiveView({ disk, path, canWrite, onExtracted }: { dis
                     return n
                   })
                 }
-                className="h-5 w-5 shrink-0 accent-sky-500"
+                className="h-5 w-5 shrink-0 accent-accent"
               />
             )}
             <button onClick={() => (e.isDir ? setDir(e.name) : setViewing(e))} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
               <FileIcon kind={kindOf(e.name, e.isDir)} className="h-8 w-8 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{name(e)}</span>
-                <span className="block text-xs text-slate-500">
-                  {e.isDir ? 'Folder' : e.size >= 0 ? formatBytes(e.size) : 'Size unknown'}
+                <span className="block truncate text-read">{name(e)}</span>
+                <span className="block text-side text-faint">
+                  {e.isDir ? tr('Folder') : e.size >= 0 ? formatBytes(e.size) : tr('Size unknown')}
                   {e.mtime && !e.mtime.startsWith('0001') && ` · ${formatShortDate(e.mtime)}`}
                 </span>
               </span>
             </button>
             {!e.isDir && (
-              <a href={archiveEntryUrl(disk, path, e.name, true)} aria-label={`Download ${name(e)}`} className="rounded-lg p-2.5 text-slate-300 hover:bg-slate-800">
+              <a href={archiveEntryUrl(disk, path, e.name, true)} aria-label={tr('Download {x}', { x: name(e) })} className="rounded-control p-2.5 text-soft hover:bg-lift">
                 <Download className="h-5 w-5" />
               </a>
             )}
@@ -155,26 +157,26 @@ function EntryViewer({ disk, path, entry, onClose }: { disk: string; path: strin
   else if (kind === 'video') body = <video src={url} controls autoPlay className="max-h-full max-w-full" />
   else if (kind === 'audio') body = <audio src={url} controls autoPlay />
   else if (kind === 'text')
-    body = text === null ? <Spinner className="h-8 w-8" /> : <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs text-slate-200 sm:text-sm">{text}</pre>
+    body = text === null ? <Spinner className="h-8 w-8" /> : <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-side text-soft sm:text-read">{text}</pre>
   else
     body = (
       <div className="flex flex-col items-center gap-4 p-6 text-center">
         <FileIcon kind={kind} className="h-20 w-20" />
-        <p className="text-slate-300">No preview for this kind of file.</p>
-        <a href={archiveEntryUrl(disk, path, entry.name, true)} className="rounded-lg bg-sky-600 px-4 py-2 text-white">
-          Download {entry.size >= 0 && `(${formatBytes(entry.size)})`}
+        <p className="text-soft">{tr('No preview for this kind of file.')}</p>
+        <a href={archiveEntryUrl(disk, path, entry.name, true)} className="rounded-control bg-main px-4 py-2 text-white">
+          {tr('Download')} {entry.size >= 0 && `(${formatBytes(entry.size)})`}
         </a>
       </div>
     )
 
   return (
-    <div role="dialog" aria-label={`Preview of ${name}`} className="enter-fade keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-slate-100">
+    <div role="dialog" aria-label={tr('Preview of {name}', { name })} className="enter-fade keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-ink">
       <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
-        <IconButton label="Back to the archive" onClick={onClose}>
+        <IconButton label={tr('Back to the archive')} onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
-        <p className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{name}</p>
-        <a href={archiveEntryUrl(disk, path, entry.name, true)} aria-label="Download" className="rounded-lg p-2.5 hover:bg-slate-800">
+        <p className="min-w-0 flex-1 truncate px-1 text-read font-medium">{name}</p>
+        <a href={archiveEntryUrl(disk, path, entry.name, true)} aria-label={tr('Download')} className="rounded-control p-2.5 hover:bg-lift">
           <Download className="h-5 w-5" />
         </a>
       </header>

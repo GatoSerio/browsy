@@ -2,17 +2,17 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
-import { Button, LoadError, Waiting, cx } from '../../components/ui'
+import { Button, LoadError, Waiting, cx, selectCls } from '../../components/ui'
+import { Empty, End, Heading } from '../../components/Listing'
 import { ALBUMS, SONGS, form, musicApi, type Params } from './api'
-import { AlbumGrid, Empty, End, SongList, playFound, useRun } from './parts'
+import { AlbumGrid, SongList, playFound, useRun } from './parts'
 import SmartDialog from './Smart'
 import { ALBUM_SORTS, BPM, BPM_SORTS, PLAYED, QUALITY, SONG_SORTS, type Choice } from './choices'
-import { Heading } from './Top'
+import { tr } from '../../lib/i18n'
 
 // Albums and songs, in the order one likes and only those that match. What
 // is chosen is in the address, so going back finds it again.
 
-const selectCls = 'min-h-11 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm'
 const NAMES = ['decade', 'style', 'bpm', 'quality', 'played'] as const
 
 function useFind(sorts: Choice) {
@@ -46,7 +46,7 @@ function useFind(sorts: Choice) {
 
 function Pick({ label, any, all, value, onPick }: { label: string; any: string; all: Choice; value: string; onPick: (v: string) => void }) {
   return (
-    <select aria-label={label} className={cx(selectCls, 'max-w-full', value && 'border-sky-600 text-sky-200')} value={value} onChange={(e) => onPick(e.target.value)}>
+    <select aria-label={label} className={cx(selectCls, 'max-w-full', value && 'border-accent text-accent')} value={value} onChange={(e) => onPick(e.target.value)}>
       <option value="">{any}</option>
       {all.map(([v, l]) => (
         <option key={v} value={v}>
@@ -68,7 +68,7 @@ function Bar({ f, sorts, genre, songs }: { f: ReturnType<typeof useFind>; sorts:
     <div className="mb-4 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         {genre && <Heading back="/music?view=genres">{genre}</Heading>}
-        <select aria-label="Sort by" className={selectCls} value={f.sort} onChange={(e) => f.set('sort', e.target.value === sorts[0][0] ? '' : e.target.value)}>
+        <select aria-label={tr('Sort by')} className={selectCls} value={f.sort} onChange={(e) => f.set('sort', e.target.value === sorts[0][0] ? '' : e.target.value)}>
           {[...sorts, ...(songs && by?.bpm ? BPM_SORTS : [])].map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -76,30 +76,30 @@ function Bar({ f, sorts, genre, songs }: { f: ReturnType<typeof useFind>; sorts:
           ))}
         </select>
         <Button aria-expanded={open} onClick={() => setOpen(!open)}>
-          <SlidersHorizontal className="h-4 w-4" /> Filter{f.on > 0 && ` (${f.on})`}
+          <SlidersHorizontal className="h-4 w-4" /> {tr('Filter')}{f.on > 0 && ` (${f.on})`}
         </Button>
         {narrowed && (
-          <Button onClick={() => run(() => playFound({ ...f.by, genre: genre ?? f.by.genre }))} title="Play the songs that match, in no order">
-            <Shuffle className="h-4 w-4" /> Shuffle these
+          <Button onClick={() => run(() => playFound({ ...f.by, genre: genre ?? f.by.genre }))} title={tr('Play the songs that match, in no order')}>
+            <Shuffle className="h-4 w-4" /> {tr('Shuffle these')}
           </Button>
         )}
         {songs && f.on > 0 && (
-          <Button onClick={() => setKeeping(true)} title="A playlist with the songs that match, now and later">
-            <Sparkles className="h-4 w-4" /> Keep as a smart playlist
+          <Button onClick={() => setKeeping(true)} title={tr('A playlist with the songs that match, now and later')}>
+            <Sparkles className="h-4 w-4" /> {tr('Keep as a smart playlist')}
           </Button>
         )}
         {keeping && <SmartDialog rules={form({ ...f.by, sort: f.sort }).toString()} onClose={() => setKeeping(false)} onDone={songs} />}
       </div>
       {open && (
-        <div role="group" aria-label="Filter" className="flex flex-wrap items-center gap-2">
-          {!!by?.decades.length && <Pick label="Decade" any="Any year" all={by.decades.map((d) => [String(d), `${d}s`] as const)} value={f.p('decade')} onPick={(v) => f.set('decade', v)} />}
-          {!genre && !!genres?.length && <Pick label="Genre" any="Any genre" all={genres.map((g) => [g.value, g.value] as const)} value={f.p('style')} onPick={(v) => f.set('style', v)} />}
-          {by?.bpm && <Pick label="BPM" any="Any speed" all={BPM} value={f.p('bpm')} onPick={(v) => f.set('bpm', v)} />}
-          {by && (by.lossless || by.lossy) && <Pick label="Quality" any="Any quality" all={QUALITY.filter(([v]) => (v === 'lossless' || v === 'hires' ? by.lossless : by.lossy))} value={f.p('quality')} onPick={(v) => f.set('quality', v)} />}
-          <Pick label="Played" any="Played or not" all={PLAYED} value={f.p('played')} onPick={(v) => f.set('played', v)} />
+        <div role="group" aria-label={tr('Filter')} className="flex flex-wrap items-center gap-2">
+          {!!by?.decades.length && <Pick label={tr('Decade')} any={tr('Any year')} all={by.decades.map((d) => [String(d), `${d}s`] as const)} value={f.p('decade')} onPick={(v) => f.set('decade', v)} />}
+          {!genre && !!genres?.length && <Pick label={tr('Genre')} any={tr('Any genre')} all={genres.map((g) => [g.value, g.value] as const)} value={f.p('style')} onPick={(v) => f.set('style', v)} />}
+          {by?.bpm && <Pick label={tr('BPM')} any={tr('Any speed')} all={BPM} value={f.p('bpm')} onPick={(v) => f.set('bpm', v)} />}
+          {by && (by.lossless || by.lossy) && <Pick label={tr('Quality')} any={tr('Any quality')} all={QUALITY.filter(([v]) => (v === 'lossless' || v === 'hires' ? by.lossless : by.lossy))} value={f.p('quality')} onPick={(v) => f.set('quality', v)} />}
+          <Pick label={tr('Played')} any={tr('Played or not')} all={PLAYED} value={f.p('played')} onPick={(v) => f.set('played', v)} />
           {f.on > 0 && (
             <Button variant="ghost" onClick={f.clear}>
-              <X className="h-4 w-4" /> Clear
+              <X className="h-4 w-4" /> {tr('Clear')}
             </Button>
           )}
         </div>
@@ -122,9 +122,9 @@ export function Albums({ genre }: { genre?: string }) {
   return (
     <>
       <Bar f={f} sorts={ALBUM_SORTS} genre={genre} />
-      {list.isLoading && <Waiting className="py-12" label="Loading albums…" />}
+      {list.isLoading && <Waiting className="py-12" label={tr('Loading albums…')} />}
       {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !albums.length && <Empty>{f.on ? 'No album matches.' : f.sort === 'recent' || f.sort === 'frequent' ? 'Nothing played yet.' : 'No albums here.'}</Empty>}
+      {list.data && !albums.length && <Empty>{f.on ? tr('No album matches.') : f.sort === 'recent' || f.sort === 'frequent' ? tr('Nothing played yet.') : tr('No albums here.')}</Empty>}
       <AlbumGrid albums={albums} />
       <End list={list} />
     </>
@@ -146,9 +146,9 @@ export function Songs() {
   return (
     <>
       <Bar f={f} sorts={SONG_SORTS} songs={(id) => setParams({ playlist: id })} />
-      {list.isLoading && <Waiting className="py-12" label="Loading songs…" />}
+      {list.isLoading && <Waiting className="py-12" label={tr('Loading songs…')} />}
       {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !songs.length && <Empty>{f.on ? 'No song matches.' : 'No songs here.'}</Empty>}
+      {list.data && !songs.length && <Empty>{f.on ? tr('No song matches.') : tr('No songs here.')}</Empty>}
       <SongList songs={songs} id={`songs:${JSON.stringify(by)}`} />
       <End list={list} />
     </>

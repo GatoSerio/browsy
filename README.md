@@ -1,6 +1,8 @@
 # Browsy
 
-Your files, photos and backups on your own home server, in a web app that also works on your phone. One small container, no separate database.
+Your files and photos on your own home server, in a web app that also works on your phone. One small container, no separate database.
+
+**Browsy is not a backup.** Disks fail and people make mistakes: keep a second copy of anything you can't lose, on another device.
 
 - **Files:** browse, preview, edit, upload, share by link, and get back what was deleted or replaced.
 - **People:** accounts, groups, access per folder, private home folders, two-step login and passkeys.
@@ -21,6 +23,7 @@ Browsy runs in Docker on a Linux machine (x86-64). Follow [docs/install.md](docs
 - [Optional parts: Books and Music](docs/modules.md)
 - [Sync API](docs/sync-api.md)
 - [Steps to test each feature](docs/TEST-GUIDE.md)
+- [Languages: correct or add a translation](docs/languages.md)
 
 ## Development
 

@@ -121,7 +121,12 @@ func (s *Server) setupCodeOK(code string) bool {
 // Being at home is not enough: behind a proxy, "home" is only as good as
 // the proxy's headers.
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
-	var req struct{ Username, Password, Code string }
+	var req struct {
+		Username, Password, Code string
+		// The setup page asks for it. Without it (a script), the web app asks
+		// the admin at the first login.
+		BackupNotice bool `json:"backupNotice"`
+	}
 	if !readJSON(w, r, &req) {
 		return
 	}
@@ -192,6 +197,38 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, "setup", "", "", map[string]any{"admin": req.Username, "ip": clientIP(r), "outside": !fromHome(r)})
+	if req.BackupNotice {
+		// The account is made: not keeping this only means being asked again.
+		if err := s.acceptBackupNotice(r, id, req.Username); err != nil {
+			slog.Error("setup: the backup notice was not kept", "err", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// acceptBackupNotice keeps when someone read that Browsy is not a backup.
+// For admins, who accept it, it is in the activity log too. The first time counts.
+func (s *Server) acceptBackupNotice(r *http.Request, id int64, admin string) error {
+	res, err := s.DB.ExecContext(r.Context(), `UPDATE users SET backup_notice = ? WHERE id = ? AND backup_notice = 0`, time.Now().Unix(), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n > 0 && admin != "" {
+		s.audit(r, "backup_notice", "", "", map[string]any{"admin": admin})
+	}
+	return nil
+}
+
+func (s *Server) meBackupNotice(w http.ResponseWriter, r *http.Request) {
+	u := userFrom(r)
+	admin := ""
+	if u.IsAdmin() {
+		admin = u.Username
+	}
+	if err := s.acceptBackupNotice(r, u.ID, admin); err != nil {
+		failErr(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -323,7 +360,13 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		Limits Effective  `json:"limits"`          // what applies to them (limits.go)
 		// The optional parts that are on, for the menu (modules.go).
 		Modules []string `json:"modules"`
+		// Whether they have read that Browsy is not a backup.
+		BackupNotice bool `json:"backupNotice"`
 	}{User: u, Limits: s.limitsFor(r.Context(), u.ID), Modules: s.moduleIDs()}
+	if err := s.DB.QueryRowContext(r.Context(), `SELECT backup_notice > 0 FROM users WHERE id = ?`, u.ID).Scan(&out.BackupNotice); err != nil {
+		failErr(w, err)
+		return
+	}
 	if d, p, ok := s.home(u); ok {
 		s.ensureHome(u)
 		if s.permsFor(u).Visible(d) {

@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // GPS tracks and places: GPX (from watches, bikes, phone apps), KML (Google
 // Earth, My Maps) and GeoJSON, with the distance, climbing and time.
 
@@ -14,7 +15,7 @@ const child = (el: Element, n: string) => Array.from(el.children).find((c) => c.
 export function parseGeo(name: string, text: string): Geo {
   if (/\.(geo)?json$/i.test(name)) return parseGeoJSON(text)
   const doc = new DOMParser().parseFromString(text, 'application/xml')
-  if (doc.querySelector('parsererror')) throw new Error('This file couldn’t be read.')
+  if (doc.querySelector('parsererror')) throw new Error(tr('This file couldn’t be read.'))
   return /\.kml$/i.test(name) ? parseKML(doc) : parseGPX(doc)
 }
 
@@ -58,9 +59,9 @@ function parseKML(doc: Document): Geo {
       if (points.length) tracks.push({ name, points })
     }
     // Google's tracks with times: <when> and <gx:coord> in pairs.
-    for (const tr of local(pm, 'Track')) {
-      const whens = local(tr, 'when').map((w) => Date.parse(w.textContent ?? ''))
-      const points = local(tr, 'coord')
+    for (const track of local(pm, 'Track')) {
+      const whens = local(track, 'when').map((w) => Date.parse(w.textContent ?? ''))
+      const points = local(track, 'coord')
         .map((c, i) => {
           const [lon, lat, ele] = (c.textContent ?? '').trim().split(/\s+/).map(Number)
           return { lat, lon, ele: Number.isFinite(ele) ? ele : undefined, time: whens[i] || undefined }

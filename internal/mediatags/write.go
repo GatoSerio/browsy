@@ -799,8 +799,11 @@ func moovOf(r io.ReaderAt, size int64) (start, end int64, body []byte, err error
 // eachChunk goes through where every piece of audio is in the file, and
 // lets it be changed.
 func eachChunk(moov []byte, do func(at uint64) (uint64, error)) error {
-	var walk func(b []byte) error
-	walk = func(b []byte) error {
+	var walk func(b []byte, depth int) error
+	walk = func(b []byte, depth int) error {
+		if depth > deepest {
+			return ErrOdd
+		}
 		as, _, err := atoms(b)
 		if err != nil {
 			return err
@@ -810,7 +813,7 @@ func eachChunk(moov []byte, do func(at uint64) (uint64, error)) error {
 			case "mvex":
 				return ErrOdd
 			case "trak", "mdia", "minf", "stbl":
-				if err := walk(a.body); err != nil {
+				if err := walk(a.body, depth+1); err != nil {
 					return err
 				}
 			case "stco", "co64":
@@ -848,7 +851,7 @@ func eachChunk(moov []byte, do func(at uint64) (uint64, error)) error {
 		}
 		return nil
 	}
-	return walk(moov)
+	return walk(moov, 0)
 }
 
 // metaStart: meta has 4 bytes of version in MP4 files, but not in QuickTime ones.

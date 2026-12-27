@@ -352,9 +352,13 @@ func (l *library) take(ctx context.Context, f item, sidecar int64, old *known) e
 		more.Since = old.extra.Since
 	}
 	xj, _ := json.Marshal(more)
+	mates, err := l.mates(ctx, f, meta)
+	if err != nil {
+		return err
+	}
 	var id, book int64
 	if old == nil {
-		if id, book, err = l.movedFrom(ctx, print, f.format); err != nil {
+		if id, book, err = l.movedFrom(ctx, f, print); err != nil {
 			return err
 		}
 	}
@@ -375,7 +379,7 @@ func (l *library) take(ctx context.Context, f item, sidecar int64, old *known) e
 			}
 			return tx.Commit()
 		}
-		if book, err = bookFor(tx, meta, f.format); err != nil {
+		if book, err = bookFor(tx, meta, f.format, mates); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`INSERT INTO books_files(book_id, disk, path, format, size, mtime, sidecar, print, meta, own, extra) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
@@ -398,7 +402,7 @@ func (l *library) take(ctx context.Context, f item, sidecar int64, old *known) e
 			return err
 		}
 		if others > 0 {
-			if book, err = bookFor(tx, meta, f.format); err != nil {
+			if book, err = bookFor(tx, meta, f.format, mates); err != nil {
 				return err
 			}
 		}
@@ -416,17 +420,24 @@ func (l *library) take(ctx context.Context, f item, sidecar int64, old *known) e
 }
 
 // movedFrom finds the same file known at a place where it no longer is: it
-// moved, and keeps its book. The index can list a file at both places for a
+// moved, and keeps its book. Not if that shows the book to someone new, or takes
+// it from someone: it may be another person's copy. The index can list a file at both places for a
 // while (a scan adds what is new first and drops what is gone at its end),
 // so for one not known to be missing the disk has the last word.
-func (l *library) movedFrom(ctx context.Context, print, format string) (id, book int64, err error) {
+func (l *library) movedFrom(ctx context.Context, x item, print string) (id, book int64, err error) {
 	rows, err := l.DB().QueryContext(ctx, `SELECT id, book_id, disk, path, missing_since IS NOT NULL FROM books_files
-		WHERE print = ? AND format = ? ORDER BY missing_since IS NULL, missing_since DESC, id LIMIT 50`, print, format)
+		WHERE print = ? AND format = ? ORDER BY missing_since IS NULL, missing_since DESC, id LIMIT 50`, print, x.format)
 	if err != nil {
 		return 0, 0, err
 	}
 	defer rows.Close()
-	for rows.Next() {
+	var mine []int64
+	for first := true; rows.Next(); first = false {
+		if first {
+			if mine, err = l.Readers(ctx, x.Disk, x.Path); err != nil {
+				return 0, 0, err
+			}
+		}
 		var at place
 		var missing bool
 		if err := rows.Scan(&id, &book, &at.disk, &at.path, &missing); err != nil {
@@ -439,7 +450,21 @@ func (l *library) movedFrom(ctx context.Context, print, format string) (id, book
 			}
 			missing = errors.Is(err, fs.ErrNotExist)
 		}
-		if missing {
+		if !missing {
+			continue
+		}
+		had, err := l.Readers(ctx, at.disk, at.path)
+		if err != nil {
+			return 0, 0, err
+		}
+		if slices.ContainsFunc(had, func(who int64) bool { return !slices.Contains(mine, who) }) {
+			continue
+		}
+		sees, err := l.seeBook(ctx, book)
+		if err != nil {
+			return 0, 0, err
+		}
+		if !slices.ContainsFunc(mine, func(who int64) bool { return !slices.Contains(had, who) && !slices.Contains(sees, who) }) {
 			return id, book, nil
 		}
 	}
@@ -553,14 +578,84 @@ func fingerprint(r io.ReaderAt, size int64) (string, error) {
 	return fmt.Sprintf("%d-%016x", size, h.Sum64()), nil
 }
 
-// bookFor finds the book a new file belongs to, or makes one. A second file
-// of the same format is another edition (or a copy): a book of its own.
-func bookFor(tx *sql.Tx, m Meta, format string) (int64, error) {
+// seeBook are the people who can open one of a book's files, and so see its
+// details.
+func (l *library) seeBook(ctx context.Context, book int64) ([]int64, error) {
+	rows, err := l.DB().QueryContext(ctx, `SELECT disk, path FROM books_files WHERE book_id = ? AND missing_since IS NULL`, book)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var at place
+		if err := rows.Scan(&at.disk, &at.path); err != nil {
+			return nil, err
+		}
+		ids, err := l.Readers(ctx, at.disk, at.path)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ids...)
+	}
+	return out, rows.Err()
+}
+
+// mates are the books a file may be part of: those with its title and author,
+// if the same people can open it and all of their files. Everyone sees the
+// same details of a book, so files of different people don't share one.
+func (l *library) mates(ctx context.Context, x item, m Meta) ([]int64, error) {
 	k := matchKey(m)
-	if k != "" {
+	if k == "" {
+		return nil, nil
+	}
+	rows, err := l.DB().QueryContext(ctx, `SELECT f.book_id, f.disk, f.path FROM books_books b JOIN books_files f ON f.book_id = b.id
+		WHERE b.match = ? AND NOT (f.disk = ? AND f.path = ?)`, k, x.Disk, x.Path)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	at := map[int64][]place{}
+	for rows.Next() {
+		var id int64
+		var p place
+		if err := rows.Scan(&id, &p.disk, &p.path); err != nil {
+			return nil, err
+		}
+		at[id] = append(at[id], p)
+	}
+	if err := rows.Err(); err != nil || len(at) == 0 {
+		return nil, err
+	}
+	mine, err := l.Readers(ctx, x.Disk, x.Path)
+	if err != nil {
+		return nil, err
+	}
+	var out []int64
+books:
+	for id, files := range at {
+		for _, p := range files {
+			if theirs, err := l.Readers(ctx, p.disk, p.path); err != nil {
+				return nil, err
+			} else if !slices.Equal(theirs, mine) {
+				continue books
+			}
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// bookFor finds the book a new file belongs to, one of its mates, or makes
+// one. A second file of the same format is another edition (or a copy): a
+// book of its own.
+func bookFor(tx *sql.Tx, m Meta, format string, mates []int64) (int64, error) {
+	k := matchKey(m)
+	if k != "" && len(mates) > 0 {
+		in, _ := json.Marshal(mates)
 		var id int64
 		err := tx.QueryRow(`SELECT id FROM books_books b WHERE match = ? AND NOT EXISTS
-			(SELECT 1 FROM books_files f WHERE f.book_id = b.id AND f.format = ?) ORDER BY id LIMIT 1`, k, format).Scan(&id)
+			(SELECT 1 FROM books_files f WHERE f.book_id = b.id AND f.format = ?) AND id IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1`, k, format, string(in)).Scan(&id)
 		if err == nil || !errors.Is(err, sql.ErrNoRows) {
 			return id, err
 		}

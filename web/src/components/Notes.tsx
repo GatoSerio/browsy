@@ -6,6 +6,7 @@ import { joinPath, parentOf } from '../lib/format'
 import { fuzzy, resolve, scrollToHeading, setPendingHeading, stem, takePendingHeading } from '../lib/wikilinks'
 import type { WikiOptions } from './Markdown'
 import { Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { rich, tr, trn } from '../lib/i18n'
 
 const Markdown = lazy(() => import('./Markdown'))
 
@@ -36,7 +37,7 @@ const fileStem = (s: string) =>
 async function createNote(disk: string, dir: string, target: string): Promise<string> {
   const parts = target.replaceAll('\\', '/').split('/').map(fileStem).filter(Boolean)
   const name = parts.pop()
-  if (!name) throw new Error('That link has no name.')
+  if (!name) throw new Error(tr('That link has no name.'))
   let at = dir
   for (const p of parts) {
     try {
@@ -83,13 +84,13 @@ function useWiki(host: DocsHost, notePath: string, list: NotesList | undefined, 
         const dir = target.includes('/') ? list.root : parentOf(notePath)
         const label = target.split('/').pop()
         const ok = await dialogs.confirm({
-          title: 'Create this note?',
+          title: tr('Create this note?'),
           message: (
             <>
-              There’s no note called “{label}” yet. Make <b>{fileStem(label ?? '')}.md</b> in {target.includes('/') ? `“${joinPath(dir, parentOf(target)) || host.disk}”` : 'this folder'} and open it to write?
+              {rich('There’s no note called “{label}” yet. Make <b>{label2}.md</b> in {x} and open it to write?', { label, label2: fileStem(label ?? ''), x: target.includes('/') ? `“${joinPath(dir, parentOf(target)) || host.disk}”` : tr('this folder'), b: (x) => <b>{x}</b> })}
             </>
           ),
-          confirm: 'Create note',
+          confirm: tr('Create note'),
         })
         if (!ok) return
         try {
@@ -117,7 +118,7 @@ export function NoteView({ host, name, mtime, text, resolveHref }: { host: DocsH
     if (h) requestAnimationFrame(() => scrollToHeading(ref.current, h))
   }, [notePath])
   return (
-    <div ref={ref} className="min-h-0 flex-1 overflow-auto bg-slate-950 p-4 text-slate-200">
+    <div ref={ref} className="min-h-0 flex-1 overflow-auto bg-ground p-4 text-soft">
       <div className="mx-auto max-w-3xl">
         <Suspense fallback={<Spinner className="h-6 w-6" />}>
           <Markdown text={text} resolve={resolveHref} wiki={wiki} />
@@ -151,11 +152,11 @@ function BacklinksPanel({ host, notePath, mtime }: { host: DocsHost; notePath: s
   const q = useQuery({ queryKey: ['backlinks', host.disk, notePath, mtime], queryFn: () => api.backlinks(host.disk, notePath), staleTime: 30_000, retry: false })
   const list = q.data?.backlinks ?? []
   return (
-    <section aria-label="Backlinks" className="mt-10 border-t border-slate-800 pt-3 text-sm">
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 text-slate-400 hover:text-slate-200" aria-expanded={open}>
+    <section aria-label={tr('Backlinks')} className="mt-10 border-t border-lift pt-3 text-read">
+      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 text-faint hover:text-soft" aria-expanded={open}>
         {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         <Link2 className="h-4 w-4" />
-        {q.isLoading ? 'Looking for links here…' : q.isError ? 'Links here couldn’t be found' : list.length ? `Linked from ${list.length} ${list.length === 1 ? 'note' : 'notes'}` : 'No other notes link here'}
+        {q.isLoading ? tr('Looking for links here…') : q.isError ? tr('Links here couldn’t be found') : list.length ? trn(list.length, 'Linked from {n} note', 'Linked from {n} notes') : tr('No other notes link here')}
       </button>
       {open && list.length > 0 && q.data && (
         <ul className="mt-2 space-y-2">
@@ -164,11 +165,11 @@ function BacklinksPanel({ host, notePath, mtime }: { host: DocsHost; notePath: s
             const folder = parentOf(b.path)
             return (
               <li key={b.path}>
-                <button onClick={() => host.openPath(full)} className="w-full rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-left hover:border-sky-700">
-                  <span className="font-medium text-sky-400">{stem(b.name)}</span>
-                  {folder && <span className="ml-2 text-xs text-slate-500">{folder}</span>}
+                <button onClick={() => host.openPath(full)} className="w-full rounded-control border border-lift bg-raised/60 px-3 py-2 text-left hover:border-accent">
+                  <span className="font-medium text-accent">{stem(b.name)}</span>
+                  {folder && <span className="ml-2 text-side text-faint">{folder}</span>}
                   {b.lines.map((l) => (
-                    <span key={l.line} className="mt-1 block truncate text-xs text-slate-400" title={`Line ${l.line}`}>
+                    <span key={l.line} className="mt-1 block truncate text-side text-faint" title={tr('Line {line}', { line: l.line })}>
                       {l.text}
                     </span>
                   ))}
@@ -178,7 +179,7 @@ function BacklinksPanel({ host, notePath, mtime }: { host: DocsHost; notePath: s
           })}
         </ul>
       )}
-      {q.data?.truncated && <p className="mt-2 text-xs text-slate-500">There are a lot of notes here; some weren’t looked at.</p>}
+      {q.data?.truncated && <p className="mt-2 text-side text-faint">{tr('There are a lot of notes here; some weren’t looked at.')}</p>}
     </section>
   )
 }
@@ -207,8 +208,8 @@ export function NotesButton({ host, from, className, shortcut = true }: { host: 
   useNotesShortcut(shortcut && !open, () => setOpen(true))
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx('flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-200', className)} title="Find a note (Ctrl+K)">
-        <NotebookText className="h-3.5 w-3.5" /> Notes
+      <button onClick={() => setOpen(true)} className={cx('flex items-center gap-1 rounded-mark px-1.5 py-0.5 hover:bg-lift hover:text-soft', className)} title={tr('Find a note (Ctrl+K)')}>
+        <NotebookText className="h-3.5 w-3.5" /> {tr('Notes')}
       </button>
       {open && <QuickSwitcher host={host} from={from} onClose={() => setOpen(false)} />}
     </>
@@ -268,7 +269,7 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
 
   const rootLabel = list ? (list.root ? list.root.split('/').pop() : host.disk) : ''
   return (
-    <Modal title="Find a note" onClose={onClose}>
+    <Modal title={tr('Find a note')} onClose={onClose}>
       {/* Keys pressed in the switcher stay here (not the preview behind it). */}
       <div
         onKeyDown={(e) => {
@@ -277,15 +278,15 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
         }}
       >
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Type part of a note’s name"
-          aria-label="Note name"
+          placeholder={tr('Type part of a note’s name')}
+          aria-label={tr('Note name')}
           aria-controls="note-switcher-list"
-          className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 pr-3 pl-9 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm"
+          className="field w-full pr-3 pl-9"
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
@@ -304,10 +305,10 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
         />
       </div>
       {notes.isLoading && <Spinner className="mx-auto my-6 h-6 w-6" />}
-      {notes.isError && <p className="mt-4 text-sm text-red-400">{errorText(notes.error)}</p>}
+      {notes.isError && <p className="mt-4 text-read text-bad">{errorText(notes.error)}</p>}
       {list && (
         <>
-          <ul ref={listRef} id="note-switcher-list" role="listbox" aria-label="Notes" className="mt-3 max-h-[50dvh] overflow-y-auto">
+          <ul ref={listRef} id="note-switcher-list" role="listbox" aria-label={tr('Notes')} className="mt-3 max-h-[50dvh] overflow-y-auto">
             {items.map((n, i) => {
               const folder = parentOf(n.path)
               return (
@@ -315,10 +316,10 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
                   <button
                     onMouseEnter={() => setSel(i)}
                     onClick={() => choose(i)}
-                    className={cx('flex w-full items-baseline gap-2 rounded-lg px-3 py-2 text-left text-sm', i === sel ? 'bg-sky-600/25 text-white' : 'text-slate-200')}
+                    className={cx('flex w-full items-baseline gap-2 rounded-control px-3 py-2 text-left text-read', i === sel ? 'bg-wash text-ink' : 'text-soft')}
                   >
                     <span className="truncate font-medium">{stem(n.name)}</span>
-                    {folder && <span className="ml-auto shrink-0 truncate text-xs text-slate-500">{folder}</span>}
+                    {folder && <span className="ml-auto shrink-0 truncate text-side text-faint">{folder}</span>}
                   </button>
                 </li>
               )
@@ -328,19 +329,19 @@ export function QuickSwitcher({ host, from, onClose }: { host: DocsHost; from: s
                 <button
                   onMouseEnter={() => setSel(items.length)}
                   onClick={() => choose(items.length)}
-                  className={cx('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm', sel === items.length ? 'bg-sky-600/25 text-white' : 'text-slate-300')}
+                  className={cx('flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-read', sel === items.length ? 'bg-wash text-ink' : 'text-soft')}
                 >
-                  <FilePlus className="h-4 w-4" /> Create “{name}”
+                  <FilePlus className="h-4 w-4" /> {tr('Create “{name}”', { name })}
                 </button>
               </li>
             )}
           </ul>
-          {!items.length && !canCreate && <p className="py-6 text-center text-sm text-slate-400">{list.notes.length ? 'No note matches.' : 'No notes here yet.'}</p>}
-          <p className="mt-3 border-t border-slate-800 pt-2 text-xs text-slate-500">
+          {!items.length && !canCreate && <p className="py-6 text-center text-read text-faint">{list.notes.length ? tr('No note matches.') : tr('No notes here yet.')}</p>}
+          <p className="mt-3 border-t border-lift pt-2 text-side text-faint">
             {list.marker
-              ? `Notes in “${rootLabel}” and the folders inside it.`
-              : `Notes in “${rootLabel}” and the folders inside it. To link notes across a bigger folder, put an empty file named .notes in it.`}
-            {list.truncated && ' Not every note is listed: there are too many.'}
+              ? tr('Notes in “{rootLabel}” and the folders inside it.', { rootLabel })
+              : tr('Notes in “{rootLabel}” and the folders inside it. To link notes across a bigger folder, put an empty file named .notes in it.', { rootLabel })}
+            {list.truncated && tr(' Not every note is listed: there are too many.')}
           </p>
         </>
       )}

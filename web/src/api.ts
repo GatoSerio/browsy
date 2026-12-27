@@ -1,5 +1,7 @@
 // Typed client for the Browsy API.
 
+import { tr, trServer } from './lib/i18n'
+
 // clients: what the person may use: the web app and the apps (all), the web app only, or the apps only.
 export type Clients = 'all' | 'web' | 'apps'
 
@@ -17,6 +19,7 @@ export type User = {
   space?: SpaceUse // their home folder's use
   limits: Effective
   modules: string[] // the optional parts that are on (src/modules)
+  backupNotice: boolean // has read that Browsy is not a backup
 }
 
 export type SpaceUse = { used: number; limit: number }
@@ -614,7 +617,7 @@ export class ApiError extends Error {
   status: number
   data: Record<string, unknown>
   constructor(status: number, data: Record<string, unknown>) {
-    super(typeof data.error === 'string' ? data.error : `Request failed (${status})`)
+    super(typeof data.error === 'string' ? trServer(data.error) : tr('Request failed ({status})', { status }))
     this.status = status
     this.data = data
   }
@@ -668,7 +671,7 @@ export const api = {
   accountLink: (token: string) => get<{ kind: 'invite' | 'reset'; username: string; passkeys?: number }>(`/api/account-link/${encodeURIComponent(token)}`),
   useAccountLink: (token: string, password: string, removePasskeys = false) =>
     post<{ username: string; totp: boolean }>(`/api/account-link/${encodeURIComponent(token)}`, { password, removePasskeys }),
-  setup: (username: string, password: string, code = '') => post('/api/setup', { username, password, code }),
+  setup: (username: string, password: string, code: string, backupNotice: boolean) => post('/api/setup', { username, password, code, backupNotice }),
   login: (username: string, password: string, code?: string) => post('/api/auth/login', { username, password, code: code ?? '' }),
   logout: () => post('/api/auth/logout'),
   me: () => get<User>('/api/me'),
@@ -692,6 +695,7 @@ export const api = {
   clearRecent: () => request('DELETE', '/api/recent'),
   sharedWithMe: () => get<SharedFolder[]>('/api/shared-with-me'),
   updateShared: (b: { disk: string; path: string; name?: string; hidden?: boolean }) => request('PATCH', '/api/shared-with-me', b),
+  acceptBackupNotice: () => post('/api/me/backup-notice'),
   meSettings: (b: { showHomes?: boolean; email?: string }) => request('PATCH', '/api/me/settings', b),
   setMyAvatar: (img: Blob) => request('PUT', '/api/me/avatar', img, { 'Content-Type': img.type }),
   deleteMyAvatar: () => request('DELETE', '/api/me/avatar'),

@@ -12,6 +12,9 @@ import PathPicker from '../components/PathPicker'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import { compareUrl, fmtSide } from '../lib/urls'
+import Choice from '../components/Choice'
+import { count } from '../lib/counts'
+import { locale, tr, trServer, trn } from '../lib/i18n'
 
 // Sides travel in the URL as "disk:path" (see compareUrl).
 const parseSide = (v: string | null): Side | null => {
@@ -37,25 +40,15 @@ export default function Compare() {
 
   return (
     <div>
-      <PageHeader title="Compare" />
+      <PageHeader title={tr('Compare')} />
       <div className="mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6">
-        <div className="flex gap-2">
-          {(['dir', 'file'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setParams({ type: t }, { replace: true })}
-              className={cx('rounded-full border px-3 py-1.5 text-sm', type === t ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
-            >
-              {t === 'dir' ? 'Two folders' : 'Two files'}
-            </button>
-          ))}
-        </div>
+        <Choice tabs label={tr('What to compare')} value={type} onChange={(t) => setParams({ type: t }, { replace: true })} options={[['dir', tr('Two folders')], ['file', tr('Two files')]]} />
         <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <Slot name="A" side={a} type={type} onPick={() => setPicking('a')} />
           <button
-            className="justify-self-center rounded-full p-2 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
-            aria-label="Swap sides"
-            title="Swap sides"
+            className="justify-self-center rounded-full p-2 text-faint hover:bg-lift disabled:opacity-30"
+            aria-label={tr('Swap sides')}
+            title={tr('Swap sides')}
             disabled={!a || !b}
             onClick={() => a && b && setParams({ type, a: fmtSide(b), b: fmtSide(a) }, { replace: true })}
           >
@@ -67,7 +60,7 @@ export default function Compare() {
       </div>
       {picking && (
         <PathPicker
-          title={`Choose ${type === 'dir' ? 'folder' : 'file'} ${picking.toUpperCase()}`}
+          title={type === 'dir' ? tr('Choose folder {letter}', { letter: picking.toUpperCase() }) : tr('Choose file {letter}', { letter: picking.toUpperCase() })}
           mode={type === 'dir' ? 'folder' : 'file'}
           initial={(picking === 'a' ? a : b) ?? (picking === 'b' && a ? { disk: a.disk, path: parentOf(a.path) } : undefined)}
           onClose={() => setPicking(null)}
@@ -84,11 +77,11 @@ export default function Compare() {
 function Slot({ name, side, type, onPick }: { name: string; side: Side | null; type: 'dir' | 'file'; onPick: () => void }) {
   const Icon = type === 'dir' ? Folder : FileIcon
   return (
-    <button onClick={onPick} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-left hover:border-slate-600">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold">{name}</span>
-      <Icon className="h-5 w-5 shrink-0 text-slate-400" />
-      <span className={cx('min-w-0 flex-1 truncate', !side && 'text-slate-400')} title={side ? label(side) : undefined}>
-        {side ? label(side) : `Choose a ${type === 'dir' ? 'folder' : 'file'}…`}
+    <button onClick={onPick} className="flex min-w-0 items-center gap-3 rounded-card bg-raised p-3 text-left hover:bg-lift">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lift text-read font-semibold">{name}</span>
+      <Icon className="h-5 w-5 shrink-0 text-faint" />
+      <span className={cx('min-w-0 flex-1 truncate', !side && 'text-faint')} title={side ? label(side) : undefined}>
+        {side ? label(side) : type === 'dir' ? tr('Choose a folder…') : tr('Choose a file…')}
       </span>
     </button>
   )
@@ -120,11 +113,11 @@ function DirCompare({ a, b }: { a: Side; b: Side }) {
   // the other, one transfer per parent folder.
   const copy = async (items: CompareItem[], from: Side, to: Side, update: boolean) => {
     const ok = await dialogs.confirm({
-      title: update ? `Replace ${items.length} file${items.length === 1 ? '' : 's'} in ${label(to)}?` : `Copy ${items.length} item${items.length === 1 ? '' : 's'} to ${label(to)}?`,
+      title: update ? trn(items.length, 'Replace {n} file in {to}?', 'Replace {n} files in {to}?', { to: label(to) }) : trn(items.length, 'Copy {n} item to {to}?', 'Copy {n} items to {to}?', { to: label(to) }),
       message: update
-        ? 'The newer version is copied over the older one. The older one goes to the trash, so you can still restore it.'
-        : 'Items are copied with their folders. Nothing on the other side is changed.',
-      confirm: update ? 'Replace' : 'Copy',
+        ? tr('The newer version is copied over the older one. The older one goes to the trash, so you can still restore it.')
+        : tr('Items are copied with their folders. Nothing on the other side is changed.'),
+      confirm: update ? tr('Replace') : tr('Copy'),
     })
     if (!ok) return
     const byParent = new Map<string, string[]>()
@@ -136,14 +129,14 @@ function DirCompare({ a, b }: { a: Side; b: Side }) {
       for (const [p, names] of byParent) {
         await api.transfer({ op: 'copy', disk: from.disk, dir: join(from.path, p), names, destDisk: to.disk, destDir: join(to.path, p), conflict: update ? 'overwrite' : 'skip' })
       }
-      toast(`Started copying ${items.length} item${items.length === 1 ? '' : 's'}; see Activity`)
+      toast(trn(items.length, 'Started copying {n} item; see Activity', 'Started copying {n} items; see Activity'))
     } catch (e) {
       toast(errorText(e), 'error')
     }
   }
 
   if (q.isLoading) return <Spinner />
-  if (q.isError) return <p className="text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="text-bad">{errorText(q.error)}</p>
   const r = q.data!
   const newerA = r.changed.filter((c) => c.newer === 'a' && !c.isDir && c.reason !== 'file on one side, folder on the other')
   const newerB = r.changed.filter((c) => c.newer === 'b' && !c.isDir && c.reason !== 'file on one side, folder on the other')
@@ -152,73 +145,73 @@ function DirCompare({ a, b }: { a: Side; b: Side }) {
 
   return (
     <div className={cx('space-y-4', q.isPlaceholderData && 'opacity-60')}>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-800 bg-slate-800 sm:grid-cols-4">
-        <Stat label="Only in A" value={r.onlyA.length} />
-        <Stat label="Only in B" value={r.onlyB.length} />
-        <Stat label="Different" value={r.changed.length} />
-        <Stat label="Same" value={r.same} sub={`${formatBytes(r.sameBytes)}${r.verified ? ` · ${r.verified.toLocaleString()} checked` : ''}`} />
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-lift bg-lift sm:grid-cols-4">
+        <Stat label={tr('Only in A')} value={r.onlyA.length} />
+        <Stat label={tr('Only in B')} value={r.onlyB.length} />
+        <Stat label={tr('Different')} value={r.changed.length} />
+        <Stat label={tr('Same')} value={r.same} sub={`${formatBytes(r.sameBytes)}${r.verified ? tr(' · {n} checked', { n: r.verified }) : ''}`} />
       </div>
       {identical && (
-        <p className="flex items-center gap-2 text-sm text-slate-200">
-          <CircleCheck className="h-5 w-5" style={{ color: '#0aac23' }} /> Both folders hold the same files{r.unverified > 0 && ' (by size and date)'}.
+        <p className="flex items-center gap-2 text-read text-soft">
+          <CircleCheck className="h-5 w-5" style={{ color: '#0aac23' }} /> {tr('Both folders hold the same files')}{r.unverified > 0 && tr(' (by size and date)')}.
         </p>
       )}
-      {r.truncated && <p className="text-sm text-amber-300">Very many differences: only the first 5,000 of each kind are listed.</p>}
+      {r.truncated && <p className="text-read text-warn">{tr('Very many differences: only the first 5,000 of each kind are listed.')}</p>}
       {unchecked > 0 && (
-        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">
-          <ShieldCheck className="h-5 w-5 shrink-0 text-slate-400" />
-          <p className="min-w-0 flex-1 text-slate-300">
-            {unchecked.toLocaleString()} files match by size only. Check their contents to be sure they are identical.
+        <section className="flex flex-wrap items-center gap-3 rounded-card bg-raised p-3 text-read">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-faint" />
+          <p className="min-w-0 flex-1 text-soft">
+            {tr('{unchecked} files match by size only. Check their contents to be sure they are identical.', { unchecked: unchecked.toLocaleString(locale) })}
             {verifying && vj && vj.bytesTotal > 0 && (
-              <span className="block text-xs text-slate-400">
-                Reading… {formatBytes(vj.bytesDone)} of {formatBytes(vj.bytesTotal)}
+              <span className="block text-side text-faint">
+                {tr('Reading… {size} of {size2}', { size: formatBytes(vj.bytesDone), size2: formatBytes(vj.bytesTotal) })}
               </span>
             )}
           </p>
           <Button onClick={verify} busy={verifying}>
-            Check contents
+            {tr('Check contents')}
           </Button>
         </section>
       )}
 
       <ItemList
-        title={`Only in A · ${label(a)}`}
+        title={tr('Only in A · {x}', { x: label(a) })}
         items={r.onlyA}
-        action={r.onlyA.length > 0 && canWrite(b.disk) ? <Button onClick={() => copy(r.onlyA, a, b, false)}>Copy all to B</Button> : null}
+        action={r.onlyA.length > 0 && canWrite(b.disk) ? <Button onClick={() => copy(r.onlyA, a, b, false)}>{tr('Copy all to B')}</Button> : null}
         side={a}
       />
       <ItemList
-        title={`Only in B · ${label(b)}`}
+        title={tr('Only in B · {x}', { x: label(b) })}
         items={r.onlyB}
-        action={r.onlyB.length > 0 && canWrite(a.disk) ? <Button onClick={() => copy(r.onlyB, b, a, false)}>Copy all to A</Button> : null}
+        action={r.onlyB.length > 0 && canWrite(a.disk) ? <Button onClick={() => copy(r.onlyB, b, a, false)}>{tr('Copy all to A')}</Button> : null}
         side={b}
       />
       {r.changed.length > 0 && (
-        <section className="rounded-xl border border-slate-800 bg-slate-900">
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 p-3">
-            <h2 className="flex-1 text-sm font-semibold">Different in A and B</h2>
-            {newerA.length > 0 && canWrite(b.disk) && <Button onClick={() => copy(newerA, a, b, true)}>Update B ({newerA.length} newer in A)</Button>}
-            {newerB.length > 0 && canWrite(a.disk) && <Button onClick={() => copy(newerB, b, a, true)}>Update A ({newerB.length} newer in B)</Button>}
+        <section className="rounded-card bg-raised">
+          <div className="flex flex-wrap items-center gap-2 border-b border-lift p-3">
+            <h2 className="flex-1 text-read font-semibold">{tr('Different in A and B')}</h2>
+            {newerA.length > 0 && canWrite(b.disk) && <Button onClick={() => copy(newerA, a, b, true)}>{tr('Update B ({n} newer in A)', { n: newerA.length })}</Button>}
+            {newerB.length > 0 && canWrite(a.disk) && <Button onClick={() => copy(newerB, b, a, true)}>{tr('Update A ({n} newer in B)', { n: newerB.length })}</Button>}
           </div>
-          <ul className="max-h-[32rem] divide-y divide-slate-800 overflow-y-auto">
+          <ul className="max-h-[32rem] divide-y divide-lift overflow-y-auto">
             {r.changed.map((c) => (
-              <li key={c.path} className="flex items-center gap-3 px-3 py-2 text-sm">
+              <li key={c.path} className="flex items-center gap-3 px-3 py-2 text-read">
                 <div className="min-w-0 flex-1">
                   <p className="truncate" title={c.path}>
                     {c.path}
                   </p>
-                  <p className="text-xs text-slate-400">
-                    {c.reason}
-                    {c.newer && ` · newer in ${c.newer.toUpperCase()}`}
+                  <p className="text-side text-faint">
+                    {trServer(c.reason)}
+                    {c.newer && tr(' · newer in {newer}', { newer: c.newer.toUpperCase() })}
                   </p>
                 </div>
-                <div className="shrink-0 text-right text-xs text-slate-400 tabular-nums max-sm:hidden">
+                <div className="shrink-0 text-right text-side text-faint tabular-nums max-sm:hidden">
                   <p>A: {formatBytes(c.size)} · {formatDate(new Date(c.mtime * 1000).toISOString())}</p>
                   <p>B: {formatBytes(c.sizeB ?? 0)} · {formatDate(new Date((c.mtimeB ?? 0) * 1000).toISOString())}</p>
                 </div>
                 {!c.isDir && (
-                  <Link to={compareUrl('file', { disk: a.disk, path: join(a.path, c.path) }, { disk: b.disk, path: join(b.path, c.path) })} className="shrink-0 rounded-lg px-2 py-1 text-sky-400 hover:bg-slate-800">
-                    Compare
+                  <Link to={compareUrl('file', { disk: a.disk, path: join(a.path, c.path) }, { disk: b.disk, path: join(b.path, c.path) })} className="shrink-0 rounded-control px-2 py-1 text-accent hover:bg-lift">
+                    {tr('Compare')}
                   </Link>
                 )}
               </li>
@@ -232,10 +225,10 @@ function DirCompare({ a, b }: { a: Side; b: Side }) {
 
 function Stat({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return (
-    <div className="bg-slate-900 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-xl font-semibold tabular-nums">{value.toLocaleString()}</p>
-      {sub && <p className="truncate text-xs text-slate-500">{sub}</p>}
+    <div className="bg-raised p-3">
+      <p className="text-side text-faint">{label}</p>
+      <p className="text-xl font-semibold tabular-nums">{value.toLocaleString(locale)}</p>
+      {sub && <p className="truncate text-side text-faint">{sub}</p>}
     </div>
   )
 }
@@ -244,26 +237,26 @@ function ItemList({ title, items, action, side }: { title: string; items: Compar
   if (items.length === 0) return null
   const total = items.reduce((n, i) => n + i.size, 0)
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 p-3">
+    <section className="rounded-card bg-raised">
+      <div className="flex flex-wrap items-center gap-2 border-b border-lift p-3">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold">{title}</h2>
-          <p className="text-xs text-slate-400">
-            {items.length.toLocaleString()} items · {formatBytes(total)}
+          <h2 className="truncate text-read font-semibold">{title}</h2>
+          <p className="text-side text-faint">
+            {tr('{n} items · {size}', { n: items.length.toLocaleString(locale), size: formatBytes(total) })}
           </p>
         </div>
         {action}
       </div>
-      <ul className="max-h-80 divide-y divide-slate-800 overflow-y-auto">
+      <ul className="max-h-80 divide-y divide-lift overflow-y-auto">
         {items.map((it) => (
-          <li key={it.path} className="flex items-center gap-3 px-3 py-2 text-sm">
-            {it.isDir ? <Folder className="h-4 w-4 shrink-0 text-sky-400" /> : <FileIcon className="h-4 w-4 shrink-0 text-slate-500" />}
+          <li key={it.path} className="flex items-center gap-3 px-3 py-2 text-read">
+            {it.isDir ? <Folder className="h-4 w-4 shrink-0 text-accent" /> : <FileIcon className="h-4 w-4 shrink-0 text-faint" />}
             <Link to={it.isDir ? filesUrl(side.disk, join(side.path, it.path)) : `${filesUrl(side.disk, join(side.path, parentOf(it.path)))}?view=${encodeURIComponent(it.path.split('/').pop()!)}`} className="min-w-0 flex-1 truncate hover:underline" title={it.path}>
               {it.path}
             </Link>
-            <span className="shrink-0 text-xs text-slate-400 tabular-nums">
+            <span className="shrink-0 text-side text-faint tabular-nums">
               {formatBytes(it.size)}
-              {it.isDir && ` · ${it.files.toLocaleString()} files`}
+              {it.isDir && ` · ${count(it.files, 'file')}`}
             </span>
           </li>
         ))}
@@ -281,38 +274,36 @@ function FileCompare({ a, b }: { a: Side; b: Side }) {
   const nameA = a.path.split('/').pop() ?? ''
   const nameB = b.path.split('/').pop() ?? ''
   if (q.isLoading) return <Spinner />
-  if (q.isError) return <p className="text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="text-bad">{errorText(q.error)}</p>
   const r = q.data!
   const images = kindOf(nameA) === 'image' && kindOf(nameB) === 'image'
   const text = r.a.isText && r.b.isText && r.a.size <= TEXT_LIMIT && r.b.size <= TEXT_LIMIT
   return (
     <div className="space-y-4">
-      <div className="grid gap-px overflow-hidden rounded-xl border border-slate-800 bg-slate-800 sm:grid-cols-2">
+      <div className="grid gap-px overflow-hidden rounded-card border border-lift bg-lift sm:grid-cols-2">
         {([['A', r.a], ['B', r.b]] as const).map(([n, info]) => (
-          <div key={n} className="bg-slate-900 p-3 text-sm">
-            <p className="text-xs text-slate-400">{n}</p>
+          <div key={n} className="bg-raised p-3 text-read">
+            <p className="text-side text-faint">{n}</p>
             <p className="tabular-nums">
-              {formatBytes(info.size)} ({info.size.toLocaleString()} bytes)
+              {tr('{size} ({size2} bytes)', { size: formatBytes(info.size), size2: info.size.toLocaleString(locale) })}
             </p>
-            <p className="text-xs text-slate-400">Modified {formatDate(new Date(info.mtime * 1000).toISOString())}</p>
+            <p className="text-side text-faint">{tr('Modified {date}', { date: formatDate(new Date(info.mtime * 1000).toISOString()) })}</p>
           </div>
         ))}
       </div>
       {r.same ? (
-        <p className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+        <p className="flex items-center gap-2 rounded-card bg-raised p-4 text-read">
           <CircleCheck className="h-5 w-5 shrink-0" style={{ color: '#0aac23' }} />
-          The two files are identical, byte for byte.
+          {tr('The two files are identical, byte for byte.')}
         </p>
       ) : (
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
-          The files differ
-          {r.firstDiff >= 0 && r.firstDiff === Math.min(r.a.size, r.b.size) ? `: one is ${r.a.size < r.b.size ? 'A' : 'B'} with extra data at the end` : r.firstDiff >= 0 ? `, starting at byte ${r.firstDiff.toLocaleString()}` : ''}
-          .
+        <p className="rounded-card bg-raised p-4 text-read">
+          {tr('The files differ{x}.', { x: r.firstDiff >= 0 && r.firstDiff === Math.min(r.a.size, r.b.size) ? tr(': one is {x} with extra data at the end', { x: r.a.size < r.b.size ? 'A' : 'B' }) : r.firstDiff >= 0 ? tr(', starting at byte {firstDiff}', { firstDiff: r.firstDiff.toLocaleString(locale) }) : '' })}
         </p>
       )}
       {!r.same && images && <ImageCompare a={a} b={b} nameA={nameA} nameB={nameB} />}
       {!r.same && text && <TextDiff a={a} b={b} />}
-      {!r.same && !text && r.a.isText && r.b.isText && <p className="text-sm text-slate-400">The files are too large to show the differences line by line.</p>}
+      {!r.same && !text && r.a.isText && r.b.isText && <p className="text-read text-faint">{tr('The files are too large to show the differences line by line.')}</p>}
     </div>
   )
 }
@@ -323,7 +314,7 @@ function TextDiff({ a, b }: { a: Side; b: Side }) {
     queryFn: async () => {
       const get = async (s: Side) => {
         const res = await fetch(rawUrl(s.disk, s.path))
-        if (!res.ok) throw new Error(`Could not read ${s.path}`)
+        if (!res.ok) throw new Error(tr('Could not read {path}', { path: s.path }))
         return res.text()
       }
       const [ta, tb] = await Promise.all([get(a), get(b)])
@@ -333,11 +324,11 @@ function TextDiff({ a, b }: { a: Side; b: Side }) {
     staleTime: Infinity,
   })
   if (q.isLoading) return <Spinner />
-  if (q.isError) return <p className="text-red-400">{errorText(q.error)}</p>
-  if (!q.data) return <p className="text-sm text-slate-400">The files differ in too many lines to show side by side.</p>
+  if (q.isError) return <p className="text-bad">{errorText(q.error)}</p>
+  if (!q.data) return <p className="text-read text-faint">{tr('The files differ in too many lines to show side by side.')}</p>
   const added = q.data.filter((l) => l.op === '+').length
   const removed = q.data.filter((l) => l.op === '-').length
-  if (added + removed === 0) return <p className="text-sm text-slate-400">The text is the same; only line endings or encoding differ.</p>
+  if (added + removed === 0) return <p className="text-read text-faint">{tr('The text is the same; only line endings or encoding differ.')}</p>
   return <TextDiffView lines={q.data} />
 }
 
@@ -347,30 +338,24 @@ function ImageCompare({ a, b, nameA, nameB }: { a: Side; b: Side; nameA: string;
   const src = (s: Side, name: string) => (browserImage(name) ? rawUrl(s.disk, s.path) : thumbUrl(s.disk, s.path, 1600))
   return (
     <section className="space-y-2">
-      <div className="flex gap-2">
-        {(['side', 'slider'] as const).map((m) => (
-          <button key={m} onClick={() => setMode(m)} className={cx('rounded-full border px-3 py-1 text-sm', mode === m ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}>
-            {m === 'side' ? 'Side by side' : 'Slider'}
-          </button>
-        ))}
-      </div>
+      <Choice tabs label={tr('How to show them')} value={mode} onChange={setMode} options={[['side', tr('Side by side')], ['slider', tr('Slider')]]} />
       {mode === 'side' ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {([['A', a, nameA], ['B', b, nameB]] as const).map(([n, s, name]) => (
-            <figure key={n} className="m-0 rounded-xl border border-slate-800 bg-slate-950 p-2">
+            <figure key={n} className="m-0 rounded-card border border-lift bg-ground p-2">
               <img src={src(s, name)} alt={`${n}: ${name}`} className="mx-auto max-h-[60vh] object-contain" />
-              <figcaption className="mt-1 text-center text-xs text-slate-400">{n}</figcaption>
+              <figcaption className="mt-1 text-center text-side text-faint">{n}</figcaption>
             </figure>
           ))}
         </div>
       ) : (
-        <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+        <div className="relative overflow-hidden rounded-card border border-lift bg-ground">
           <img src={src(b, nameB)} alt={`B: ${nameB}`} className="block max-h-[70vh] w-full object-contain" />
           <img src={src(a, nameA)} alt={`A: ${nameA}`} className="absolute inset-0 block h-full w-full object-contain" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
           <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/80" style={{ left: `${pos}%` }} />
-          <span className="absolute top-2 left-2 rounded bg-black/60 px-2 text-xs">A</span>
-          <span className="absolute top-2 right-2 rounded bg-black/60 px-2 text-xs">B</span>
-          <input type="range" min={0} max={100} value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Slider position" className="absolute inset-x-4 bottom-3 accent-sky-500" />
+          <span className="absolute top-2 left-2 rounded-mark bg-black/60 px-2 text-side">A</span>
+          <span className="absolute top-2 right-2 rounded-mark bg-black/60 px-2 text-side">B</span>
+          <input type="range" min={0} max={100} value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label={tr('Slider position')} className="absolute inset-x-4 bottom-3 accent-accent" />
         </div>
       )}
     </section>

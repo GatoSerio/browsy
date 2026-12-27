@@ -2,17 +2,25 @@ package module
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
+	"image/color"
 	_ "image/gif" // what covers come as
 	"image/jpeg"
 	_ "image/png"
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
+	"golang.org/x/sync/semaphore"
 )
 
 const maxPixels = 40_000_000
+
+// decoding shares out the memory of open pictures: a picture of a few KB can
+// need hundreds of MB. Small ones are opened side by side, and the biggest
+// one by one.
+var decoding = semaphore.NewWeighted(maxPixels)
 
 // ErrPicture is why AsCover made nothing of a picture.
 var ErrPicture = errors.New("not a picture that can be a cover")
@@ -24,9 +32,21 @@ func AsCover(b []byte, wide, high int) ([]byte, error) {
 	if err != nil {
 		return nil, ErrPicture
 	}
-	if c.Width < 20 || c.Height < 20 || c.Width*c.Height > maxPixels { // 1×1 stands for "none"
+	if c.Width < 20 || c.Height < 20 || c.Width > maxPixels/c.Height { // 1×1 stands for "none"
 		return nil, ErrPicture
 	}
+	room := int64(c.Width) * int64(c.Height)
+	switch c.ColorModel {
+	case color.NRGBA64Model, color.RGBA64Model: // twice the memory
+		room *= 2
+	}
+	if room > maxPixels {
+		return nil, ErrPicture
+	}
+	if err := decoding.Acquire(context.Background(), room); err != nil {
+		return nil, err
+	}
+	defer decoding.Release(room)
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, ErrPicture

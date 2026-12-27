@@ -8,7 +8,9 @@ import { dayLabel, spanLabel, timeLabel } from '../lib/photos'
 import FileIcon from './FileIcon'
 import PhotoMap from './PhotoMap'
 import Preview from './Preview'
-import { Spinner, cx, errorText } from './ui'
+import { Spinner, errorText } from './ui'
+import Choice from './Choice'
+import { locale, rich, tr } from '../lib/i18n'
 
 // The photos in a folder and the folders inside it: by date taken, grouped
 // into events and days, or on a map.
@@ -47,42 +49,38 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
         <Spinner className="h-7 w-7" />
       </div>
     )
-  if (q.isError) return <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
 
-  const tab = (m: Mode, label: string, Icon: typeof MapIcon, n?: number) => (
-    <button
-      role="tab"
-      aria-selected={mode === m}
-      onClick={() => setMode(m)}
-      className={cx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm', mode === m ? 'bg-slate-800 text-slate-50' : 'text-slate-400 hover:text-slate-200')}
-    >
-      <Icon className="h-4 w-4" /> {label}
-      {n !== undefined && <span className="text-xs text-slate-500 tabular-nums">{n.toLocaleString()}</span>}
-    </button>
-  )
+  const n = (many: number) => <span className="text-side text-faint tabular-nums">{many.toLocaleString(locale)}</span>
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-2 pb-1">
-        <div className="flex gap-1" role="tablist" aria-label="Show photos">
-          {tab('timeline', 'Timeline', CalendarDays, photos.length)}
-          {tab('map', 'Map', MapIcon, placed.length)}
-        </div>
-        <p className="text-xs text-slate-500">
+        <Choice
+          tabs
+          label={tr('Show photos')}
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['timeline', <>{rich('Timeline {n}', { n: n(photos.length) })}</>, <CalendarDays className="h-4 w-4" />],
+            ['map', <>{rich('Map {n}', { n: n(placed.length) })}</>, <MapIcon className="h-4 w-4" />],
+          ]}
+        />
+        <p className="text-side text-faint">
           {data.pending > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <Spinner className="h-3 w-3" /> Reading when and where photos were taken… {data.pending.toLocaleString()} to go
+              <Spinner className="h-3 w-3" /> {tr('Reading when and where photos were taken… {pending} to go', { pending: data.pending.toLocaleString(locale) })}
             </span>
           ) : data.more ? (
-            `The newest ${photos.length.toLocaleString()} photos in this folder and the folders inside it.`
+            tr('The newest {n} photos in this folder and the folders inside it.', { n: photos.length.toLocaleString(locale) })
           ) : (
-            'Photos in this folder and the folders inside it.'
+            tr('Photos in this folder and the folders inside it.')
           )}
         </p>
       </div>
       {photos.length === 0 ? (
-        <p className="p-10 text-center text-slate-400">There are no photos in this folder or the folders inside it.</p>
+        <p className="p-10 text-center text-faint">{tr('There are no photos in this folder or the folders inside it.')}</p>
       ) : mode === 'timeline' ? (
         <TimelineGrid disk={disk} path={path} data={data} onOpen={setOpen} />
       ) : (
@@ -132,9 +130,9 @@ function TimelineGrid({ disk, path, data, onOpen }: { disk: string; path: string
   const rows = useMemo(() => {
     const out: Row[] = []
     for (const ev of data.events) {
-      const n = ev.count === 1 ? '1 photo' : `${ev.count.toLocaleString()} photos`
+      const n = ev.count === 1 ? tr('1 photo') : tr('{count} photos', { count: ev.count.toLocaleString(locale) })
       const oneDay = ev.days.length === 1
-      out.push({ kind: 'event', label: oneDay ? dayLabel(ev.days[0].date) : spanLabel(ev.from, ev.to), sub: oneDay ? n : `${n} · ${ev.days.length} days` })
+      out.push({ kind: 'event', label: oneDay ? dayLabel(ev.days[0].date) : spanLabel(ev.from, ev.to), sub: oneDay ? n : tr('{n} · {n2} days', { n, n2: ev.days.length }) })
       for (const d of ev.days) {
         if (!oneDay) out.push({ kind: 'day', label: dayLabel(d.date) })
         for (let i = d.start; i < d.start + d.count; i += cols) out.push({ kind: 'photos', from: i, to: Math.min(i + cols, d.start + d.count) })
@@ -156,13 +154,13 @@ function TimelineGrid({ disk, path, data, onOpen }: { disk: string; path: string
           if (r.kind === 'event')
             return (
               <div key={v.index} className="absolute inset-x-0 flex items-end gap-2 pb-2" style={style}>
-                <h2 className="truncate text-base font-semibold text-slate-50">{r.label}</h2>
-                <span className="shrink-0 pb-0.5 text-xs text-slate-500">{r.sub}</span>
+                <h2 className="truncate text-base font-semibold text-ink">{r.label}</h2>
+                <span className="shrink-0 pb-0.5 text-side text-faint">{r.sub}</span>
               </div>
             )
           if (r.kind === 'day')
             return (
-              <div key={v.index} className="absolute inset-x-0 flex items-end pb-1.5 text-sm text-slate-400" style={style}>
+              <div key={v.index} className="absolute inset-x-0 flex items-end pb-1.5 text-read text-faint" style={style}>
                 {r.label}
               </div>
             )
@@ -182,9 +180,9 @@ function Tile({ disk, path, photo, size, onOpen }: { disk: string; path: string;
   // Without a thumbnail (no image tools on the server), the photo itself
   // when the browser can show it.
   const [src, setSrc] = useState<'thumb' | 'raw' | 'none'>('thumb')
-  const title = `${photo.name}\n${photo.exact ? 'Taken' : 'Saved'} ${dayLabel(photo.taken.slice(0, 10))}, ${timeLabel(photo.taken)}`
+  const title = `${photo.name}\n${photo.exact ? tr('Taken') : tr('Saved')} ${dayLabel(photo.taken.slice(0, 10))}, ${timeLabel(photo.taken)}`
   return (
-    <button onClick={onOpen} title={title} aria-label={photo.name} className="overflow-hidden rounded bg-slate-900 outline-sky-400 hover:opacity-90 focus-visible:outline-2" style={{ width: size, height: size }}>
+    <button onClick={onOpen} title={title} aria-label={photo.name} className="overflow-hidden rounded-mark bg-raised outline-accent hover:opacity-90 focus-visible:outline-2" style={{ width: size, height: size }}>
       {src === 'none' ? (
         <span className="flex h-full w-full items-center justify-center">
           <FileIcon kind="image" className="h-10 w-10" />

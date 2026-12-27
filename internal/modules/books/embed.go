@@ -3,6 +3,7 @@ package books
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"io"
@@ -84,6 +85,15 @@ func rewriteEPUB(ctx context.Context, w io.Writer, r io.ReaderAt, size int64, m 
 	if opf, err = editOPF(opf, m, len(cover) > 0); err != nil {
 		return err
 	}
+	// Entries can lie on top of one another, so that a small file has far
+	// more to copy than it is big.
+	left := uint64(size)
+	for _, f := range z.File {
+		if f.CompressedSize64 > left {
+			return errors.New("the file has more in it than fits")
+		}
+		left -= f.CompressedSize64
+	}
 	coverPath := path.Join(path.Dir(z.File[at].Name), coverName)
 	out := zip.NewWriter(w)
 	for i, f := range z.File {
@@ -136,6 +146,9 @@ func editOPF(opf []byte, m Meta, cover bool) ([]byte, error) {
 	md, manifest := child(root, "metadata"), child(root, "manifest")
 	if md == nil || manifest == nil && cover {
 		return nil, errors.New("the package file has no metadata")
+	}
+	if len(md.Child) > maxDetails {
+		return nil, errors.New("the package file has too many details")
 	}
 	e := opfEdit{md: md, v3: strings.HasPrefix(root.SelectAttrValue("version", ""), "3")}
 	for _, c := range md.ChildElements() {
@@ -223,8 +236,12 @@ func editOPF(opf []byte, m Meta, cover bool) ([]byte, error) {
 		}
 	}
 	if cover {
+		had := 0
 		for _, it := range manifest.ChildElements() {
 			if it.SelectAttrValue("id", "") == "browsy-cover" {
+				if had++; had > 10 { // ours is there once
+					return nil, errors.New("the package file is odd")
+				}
 				manifest.RemoveChild(it)
 				continue
 			}
@@ -262,6 +279,8 @@ type opfEdit struct {
 	md *etree.Element
 	dc string // the prefix of title, creator…
 	v3 bool
+	// roles are what "meta" elements say about others: id → role.
+	roles map[string]string
 }
 
 func (e *opfEdit) first(tag string) *etree.Element { return child(e.md, tag) }
@@ -273,13 +292,16 @@ func (e *opfEdit) role(c *etree.Element) string {
 	if r := c.SelectAttrValue("opf:role", ""); r != "" {
 		return r
 	}
-	id := c.SelectAttrValue("id", "")
-	for _, m := range e.md.ChildElements() {
-		if id != "" && m.Tag == "meta" && m.SelectAttrValue("refines", "") == "#"+id && m.SelectAttrValue("property", "") == "role" {
-			return strings.TrimSpace(m.Text())
+	if e.roles == nil {
+		e.roles = map[string]string{}
+		for _, m := range e.md.ChildElements() {
+			id, ok := strings.CutPrefix(m.SelectAttrValue("refines", ""), "#")
+			if _, known := e.roles[id]; ok && !known && m.Tag == "meta" && m.SelectAttrValue("property", "") == "role" {
+				e.roles[id] = strings.TrimSpace(m.Text())
+			}
 		}
 	}
-	return ""
+	return e.roles[cmp.Or(c.SelectAttrValue("id", ""), "#")] // no id has a #
 }
 
 // drop removes elements, and what refines them.
@@ -321,8 +343,8 @@ func (e *opfEdit) set(tag, text string) {
 	case keep == nil:
 		e.add(tag, text)
 	default:
-		for _, t := range slices.Clone(keep.Child) {
-			keep.RemoveChild(t)
+		for i := len(keep.Child) - 1; i >= 0; i-- { // the first ones last: each moves those after it
+			keep.RemoveChildAt(i)
 		}
 		keep.SetText(text)
 	}

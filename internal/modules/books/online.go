@@ -473,7 +473,39 @@ var (
 )
 
 // coverFrom fetches a cover one of the sources offered.
-func coverFrom(ctx context.Context, id string, large bool) ([]byte, error) {
+func (l *library) coverFrom(ctx context.Context, id string, large bool) ([]byte, error) {
+	all, err := l.sources(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if of := coverSource(id); !slices.ContainsFunc(all, func(s chosen) bool { return s.ID == of && s.On }) {
+		return nil, errCover
+	}
+	return fetchCover(ctx, id, large)
+}
+
+// coverSource is whose cover it is.
+func coverSource(id string) string {
+	src, n, _ := strings.Cut(id, ":")
+	switch src {
+	case "ol":
+		return "openlibrary"
+	case "gb":
+		return "google"
+	}
+	u, err := url.Parse(n)
+	switch {
+	case err != nil:
+		return ""
+	case within(u, "mzstatic.com"):
+		return "apple"
+	case within(u, "gr-assets.com"):
+		return "goodreads"
+	}
+	return "audible"
+}
+
+func fetchCover(ctx context.Context, id string, large bool) ([]byte, error) {
 	src, n, _ := strings.Cut(id, ":")
 	switch {
 	case src == "ol" && numberRe.MatchString(n):
@@ -510,14 +542,13 @@ func (l *library) editable(w http.ResponseWriter, r *http.Request) (*bookDetail,
 
 // asking keeps a few questions going at a time, and answers if it can't.
 func (l *library) asking(w http.ResponseWriter, r *http.Request) (done func(), ok bool) {
-	select {
-	case l.asks <- struct{}{}:
-		return func() { <-l.asks }, true
-	case <-r.Context().Done():
-	case <-time.After(20 * time.Second):
+	ctx, stop := context.WithTimeout(r.Context(), 20*time.Second)
+	defer stop()
+	done, err := l.asks.Take(ctx, l.Who(ctx))
+	if err != nil && r.Context().Err() == nil {
 		l.Fail(w, http.StatusServiceUnavailable, "too many people are searching, try again in a moment")
 	}
-	return nil, false
+	return done, err == nil
 }
 
 func (l *library) lookup(w http.ResponseWriter, r *http.Request) {
@@ -562,7 +593,7 @@ func (l *library) lookupCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer done()
-	b, err := coverFrom(r.Context(), r.URL.Query().Get("id"), false)
+	b, err := l.coverFrom(r.Context(), r.URL.Query().Get("id"), false)
 	if err == nil {
 		b, err = asCover(b)
 	}

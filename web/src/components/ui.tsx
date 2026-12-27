@@ -1,25 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { LoaderCircle, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, LoaderCircle, X } from 'lucide-react'
+import { dropOffers, say } from '../lib/dock'
 import { lockScroll, openLayer } from '../lib/layers'
 import { useSoftLeave } from '../lib/soft'
+import { tr } from '../lib/i18n'
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
 }
 
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'default'; busy?: boolean }
+type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'default'; busy?: boolean; small?: boolean }
 
-export function Button({ variant = 'default', busy, className, children, disabled, ...rest }: BtnProps) {
+export function Button({ variant = 'default', small, busy, className, children, disabled, ...rest }: BtnProps) {
   const styles = {
-    primary: 'bg-sky-600 hover:bg-sky-500 text-white',
-    danger: 'bg-red-600 hover:bg-red-500 text-white',
-    ghost: 'hover:bg-slate-800 text-slate-200',
-    default: 'bg-slate-800 hover:bg-slate-700 text-slate-100',
+    primary: 'bg-main hover:bg-main/85 text-white',
+    danger: 'bg-bad-main hover:bg-bad-main/85 text-white',
+    ghost: 'hover:bg-lift text-soft',
+    default: 'bg-lift hover:bg-edge text-ink',
   }[variant]
   return (
     <button
       className={cx(
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 press text-sm font-medium disabled:opacity-50',
+        'press inline-flex items-center justify-center gap-2 rounded-control font-medium disabled:opacity-50',
+        small ? 'min-h-9 px-3 text-side' : 'min-h-11 px-4 py-2 text-read',
         styles,
         className,
       )}
@@ -37,7 +40,7 @@ export function IconButton({ label, className, children, ...rest }: React.Button
     <button
       aria-label={label}
       title={label}
-      className={cx('press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40', className)}
+      className={cx('press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift disabled:opacity-40', className)}
       {...rest}
     >
       {children}
@@ -45,8 +48,18 @@ export function IconButton({ label, className, children, ...rest }: React.Button
   )
 }
 
+// Whether something in a list is chosen, drawn as the tick boxes of forms are.
+// What it lies in says so to screen readers.
+export function Tick({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <span aria-hidden className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px]', on ? 'border-main bg-main text-white' : 'border-faint bg-ground/60', className)}>
+      {on && <Check className="h-3.5 w-3.5" strokeWidth={3.5} />}
+    </span>
+  )
+}
+
 export function Spinner({ className }: { className?: string }) {
-  return <LoaderCircle className={cx('h-5 w-5 animate-spin text-slate-400', className)} />
+  return <LoaderCircle className={cx('h-5 w-5 animate-spin text-faint', className)} />
 }
 
 // Waiting is a spinner that says what it waits for. After a few seconds it
@@ -66,13 +79,13 @@ export function Waiting({ label, hint, className }: { label: string; hint?: stri
   return (
     <div role="status" aria-live="polite" className={cx('flex flex-col items-center gap-3 text-center', className)}>
       <Spinner className="h-7 w-7" />
-      <p className="text-sm text-slate-300">{label}</p>
+      <p className="text-read text-soft">{label}</p>
       {!online ? (
-        <p className="max-w-xs text-xs text-amber-400">This device is offline. Browsy carries on when the connection is back.</p>
+        <p className="max-w-xs text-side text-warn">{tr('This device is offline. Browsy carries on when the connection is back.')}</p>
       ) : (
         secs >= 3 && (
-          <p className="max-w-xs text-xs text-slate-400">
-            Still waiting, {secs} s{hint ? `. ${hint}` : ''}
+          <p className="max-w-xs text-side text-faint">
+            {tr('Still waiting, {secs} s', { secs })}{hint ? `. ${hint}` : ''}
           </p>
         )
       )}
@@ -85,17 +98,25 @@ export function Input(props: React.ComponentProps<"input">) {
     <input
       {...props}
       className={cx(
-        'h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm',
+        'field w-full',
         props.className,
       )}
     />
   )
 }
 
+export const selectCls = 'field'
+
+// A bar with the actions of a long list, which stays in sight below the
+// page's header.
+export function ActionBar({ children }: { children: ReactNode }) {
+  return <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-lift bg-ground px-4 py-2 text-read">{children}</div>
+}
+
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-slate-400">{label}</span>
+      <span className="mb-1 block text-read text-faint">{label}</span>
       {children}
     </label>
   )
@@ -104,10 +125,10 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 // A query that failed, with a way to try again.
 export function LoadError({ query, className }: { query: { error: unknown; refetch: () => unknown; isFetching: boolean }; className?: string }) {
   return (
-    <div className={cx('p-8 text-center text-sm', className)} role="alert">
-      <p className="text-red-300">{errorText(query.error)}</p>
+    <div className={cx('p-8 text-center text-read', className)} role="alert">
+      <p className="text-bad">{errorText(query.error)}</p>
       <Button className="mt-3" busy={query.isFetching} onClick={() => query.refetch()}>
-        Try again
+        {tr('Try again')}
       </Button>
     </div>
   )
@@ -121,10 +142,10 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
   useSoftLeave(all)
   const dialogs = useContext(DialogCtx)
   const leave = async () => {
-    if (dirty && !(await dialogs.confirm({ title: 'Discard your changes?', message: 'What you entered here isn’t saved yet.', confirm: 'Discard', danger: true }))) return
+    if (dirty && !(await dialogs.confirm({ title: tr('Discard your changes?'), message: tr('What you entered here isn’t saved yet.'), confirm: tr('Discard'), danger: true }))) return
     onClose()
   }
-  useEffect(() => dialogOpened.forEach((f) => f()), [])
+  useEffect(() => dropOffers(), [])
   const close = useRef(leave)
   close.current = leave
   // Where the keyboard was: it goes back there when the dialog closes.
@@ -165,14 +186,14 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
         aria-label={title}
         tabIndex={-1}
         className={cx(
-          'window enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
+          'window enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-window border border-lift bg-raised p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-window',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           wide === 'full' && 'lg:max-w-5xl',
         )}
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <IconButton label="Close" onClick={leave}>
+          <IconButton label={tr('Close')} onClick={leave}>
             <X className="h-5 w-5" />
           </IconButton>
         </div>
@@ -202,7 +223,7 @@ export function Menu({ onClose, label, at, className, children }: { onClose: () 
     setPos({ left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) })
   }, [x, y])
   useEffect(() => {
-    const layer = openLayer()
+    const layer = openLayer(true)
     const el = box.current!
     const items = () => [...el.querySelectorAll<HTMLElement>('[role=menuitem]')]
     items()[0]?.focus({ preventScroll: true })
@@ -235,7 +256,7 @@ export function Menu({ onClose, label, at, className, children }: { onClose: () 
         ref={box}
         role="menu"
         aria-label={label}
-        className={cx('enter-menu z-50 overflow-y-auto overscroll-contain rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
+        className={cx('enter-menu z-50 overflow-y-auto overscroll-contain rounded-control border border-edge bg-raised p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
         style={at && (pos ?? { left: 0, top: 0, visibility: 'hidden' })}
       >
         {children}
@@ -249,7 +270,7 @@ export function MenuItem({ icon, danger, className, children, ...rest }: React.B
     <button
       role="menuitem"
       tabIndex={-1}
-      className={cx('flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm outline-none hover:bg-slate-800 focus-visible:bg-slate-800', danger && 'text-red-400', className)}
+      className={cx('flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-left text-read outline-none hover:bg-lift focus-visible:bg-lift', danger && 'text-bad', className)}
       {...rest}
     >
       {icon}
@@ -258,66 +279,11 @@ export function MenuItem({ icon, danger, className, children, ...rest }: React.B
   )
 }
 
-// ---- Toasts ----
+// ---- Messages ----
 
-type ToastAction = { label: string; run: () => void }
-type Toast = { id: number; text: string; kind: 'info' | 'error'; action?: ToastAction }
-// Offers such as Undo leave when a dialog opens: they would lie over its buttons.
-const dialogOpened = new Set<() => void>()
-const ToastCtx = createContext<(text: string, kind?: Toast['kind'], action?: ToastAction) => void>(() => {})
-const MAX_TOASTS = 3 // a hundred failed uploads are listed in Activity, not here
-
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([])
-  const next = useRef(1)
-  const drop = (id: number) => setToasts((t) => t.filter((x) => x.id !== id))
-  const push = useCallback((text: string, kind: Toast['kind'] = 'info', action?: ToastAction) => {
-    const id = next.current++
-    // One Undo at a time: the last thing done.
-    setToasts((t) => [...t.filter((x) => x.text !== text && !(action && x.action)), { id, text, kind, action }].slice(-MAX_TOASTS))
-    setTimeout(() => drop(id), action ? 10_000 : kind === 'error' ? 7000 : 3500)
-  }, [])
-  useEffect(() => {
-    const clear = () => setToasts((t) => (t.some((x) => x.action) ? t.filter((x) => !x.action) : t))
-    dialogOpened.add(clear)
-    return () => void dialogOpened.delete(clear)
-  }, [])
-  return (
-    <ToastCtx.Provider value={push}>
-      {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--player-h,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--player-h,0px))]">
-        {toasts.map((t) => (
-          <Soft
-            key={t.id}
-            role={t.kind === 'error' ? 'alert' : 'status'}
-            className={cx(
-              'enter-rise pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-lg px-4 py-2 text-sm shadow-lg',
-              t.kind === 'error' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-900',
-            )}
-          >
-            <span className="min-w-0">{t.text}</span>
-            {t.action && (
-              <button
-                onClick={() => (drop(t.id), t.action!.run())}
-                className="-my-1 -mr-2 shrink-0 rounded px-2 py-1.5 font-semibold underline underline-offset-2 hover:bg-black/10"
-              >
-                {t.action.label}
-              </button>
-            )}
-          </Soft>
-        ))}
-      </div>
-    </ToastCtx.Provider>
-  )
-}
-
-function Soft(props: React.HTMLAttributes<HTMLDivElement>) {
-  const box = useRef<HTMLDivElement>(null)
-  useSoftLeave(box)
-  return <div ref={box} {...props} />
-}
-
-export const useToast = () => useContext(ToastCtx)
+// Says something in the bar at the bottom: `toast('Saved')`, `toast(text, 'error')`,
+// or with something to do about it, such as Undo.
+export const useToast = () => say
 
 // ---- Promise-based dialogs: `await dialogs.confirm(...)`, `await dialogs.prompt(...)` ----
 
@@ -336,8 +302,8 @@ const DialogCtx = createContext<Dialogs>(null!)
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DialogState | null>(null)
   const dialogs: Dialogs = {
-    confirm: (o) => new Promise((resolve) => setState({ kind: 'confirm', confirm: 'OK', ...o, resolve })),
-    prompt: (o) => new Promise((resolve) => setState({ kind: 'prompt', confirm: 'OK', value: '', ...o, resolve })),
+    confirm: (o) => new Promise((resolve) => setState({ kind: 'confirm', confirm: tr('OK'), ...o, resolve })),
+    prompt: (o) => new Promise((resolve) => setState({ kind: 'prompt', confirm: tr('OK'), value: '', ...o, resolve })),
   }
   const close = (v: boolean | string | null) => {
     if (!state) return
@@ -349,10 +315,10 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       {state?.kind === 'confirm' && (
         <Modal title={state.title} onClose={() => close(false)}>
-          <div className="mb-5 text-sm text-slate-300">{state.message}</div>
+          <div className="mb-5 text-read text-soft">{state.message}</div>
           <div className="flex justify-end gap-2">
             <Button onClick={() => close(false)} autoFocus={state.danger && !state.undoable}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button variant={state.danger ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus={!state.danger || state.undoable}>
               {state.confirm}
@@ -386,7 +352,7 @@ function PromptDialog({ state, onDone }: { state: Extract<DialogState, { kind: '
           if (value.trim() || state.optional) onDone(state.password ? value : value.trim())
         }}
       >
-        {state.message && <div className="mb-3 text-sm text-slate-300">{state.message}</div>}
+        {state.message && <div className="mb-3 text-read text-soft">{state.message}</div>}
         <Field label={state.label}>
           <Input
             ref={ref}
@@ -402,7 +368,7 @@ function PromptDialog({ state, onDone }: { state: Extract<DialogState, { kind: '
         </Field>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" onClick={() => onDone(null)}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={!value.trim() && !state.optional}>
             {state.confirm}

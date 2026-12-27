@@ -27,12 +27,12 @@ export default function MiniPlayer({ win }: { win: Window }) {
   const at = words.synced ? currentLine(words.synced, time) : -1
   const line = words.synced?.[at]?.text
   return createPortal(
-    <div data-player style={glow} className="keep-dark glow flex h-dvh w-full gap-3 overflow-hidden p-3 text-slate-100 portrait:flex-col portrait:items-center">
-      <Artwork src={t.cover} className="aspect-square h-full max-w-[45%] shrink-0 rounded-lg shadow-xl portrait:h-auto portrait:min-h-0 portrait:w-full portrait:max-w-none portrait:shrink" />
+    <div data-player style={glow} className="keep-dark glow flex h-dvh w-full gap-3 overflow-hidden p-3 text-ink portrait:flex-col portrait:items-center">
+      <Artwork src={t.cover} className="aspect-square h-full max-w-[45%] shrink-0 rounded-control shadow-xl portrait:h-auto portrait:min-h-0 portrait:w-full portrait:max-w-none portrait:shrink" />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 portrait:w-full portrait:flex-none">
-        <p className="truncate text-sm font-semibold">{t.title}</p>
-        <p className="truncate text-xs text-slate-300">{t.artist}</p>
-        {words.synced && <p className="truncate text-xs text-[var(--glow-bright)]">{line || '♪'}</p>}
+        <p className="truncate text-read font-semibold">{t.title}</p>
+        <p className="truncate text-side text-soft">{t.artist}</p>
+        {words.synced && <p className="truncate text-side text-[var(--glow-bright)]">{line || '♪'}</p>}
         <SeekBar />
         <div className="flex items-center justify-center">
           <BackButton />

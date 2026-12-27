@@ -26,10 +26,10 @@ An admin opens **Books** and chooses the library's folders. The files stay where
 - **Kindle books** (AZW3, MOBI) are made into an EPUB as they are opened or sent, in a process of its own with limits; the file isn't changed and the EPUB isn't kept. Copy-protected ones, which is most of what Amazon sells, show with their details but can't be opened or converted. Newer or rarer kinds (KFX, `.azw`, `.prc`) aren't read.
 - **Comics** (CBZ, CBR) say their details in a `ComicInfo.xml` inside, which most comic programs write. Without one they are guessed from a name like `Saga 001 (2012).cbz`. A CBR is a RAR: Browsy unpacks it to read, in a process of its own with limits, and keeps only its cover. Ones with a password, in several parts, or made by RAR before version 2 don't open.
 - **Audiobooks in MP3.** All the MP3s in a folder are one book, and each is a chapter. Folders inside it called `CD1`, `Disc 2` or `Part 3` are part of it. The title is the album in their tags, or the folder's name. They play in the order of their track numbers, or of their names if some have none. An MP3 is a book by itself when it is directly in a folder of the library, alone in its folder, or in one where each names another album. As albums of music would be books too, don't choose a folder with music.
-- **One book, several files:** an EPUB, a PDF and an audiobook with the same title and first author are one book. A second file of the same format is a book of its own.
+- **One book, several files:** an EPUB, a PDF and an audiobook with the same title and first author are one book. Only if the same people can open them all: everyone sees the same details of a book, so files of different people are books of their own. (Books that were together before 1.36 stay together.) A second file of the same format is a book of its own.
 - **Access** is that of the files: people see the books they can open a file of, and only those files. Changing a book's details takes write access to all its files. The details are the same for everyone, so when files of one book are in folders of different people, each sees what the others typed.
 - **Shelves** are each person's own.
-- **Files that go away** (deleted, or moved out) take the book off the library, but its shelves and typed details are kept for 90 days in case it comes back. A file moved or renamed, in Browsy or outside it, stays the same book.
+- **Files that go away** (deleted, or moved out) take the book off the library, but its shelves and typed details are kept for 90 days in case it comes back. A file moved or renamed, in Browsy or outside it, stays the same book. Moved outside Browsy to where it would show to someone new, or be taken from someone, it is a new book.
 
 ### Going on where you were
 
@@ -75,7 +75,7 @@ Only the title, author or ISBN you search for is sent, and only when you press *
 
 ### Putting files in order
 
-**Books**, **Put in order** is for admins. It lists where each file would go, and moves only the ones you leave ticked.
+**Books**, **Tidy up**, **Put in order** is for admins. It lists where each file would go, and moves only the ones you leave ticked.
 
 - **New books.** Choose a folder to drop them in, such as `Books/_New`: it can be inside the library. Whatever you put there, from Browsy, a network share or another program, shows up here (within a minute on a network disk). The books can be read already; check their details, correct them if needed, and press **Move**. Nothing leaves the folder by itself.
 - **The whole library.** The same for the books already in it. If Calibre or another program manages these folders, don't use it: it would lose track of its files.
@@ -98,7 +98,7 @@ which gives `Arthur Conan Doyle/Sherlock Holmes/05. The Hound of the Baskerville
 
 ### Duplicates
 
-**Books**, **Duplicates** is for admins. It shows, side by side, books that are there more than once:
+**Books**, **Tidy up**, **Books you have twice** is for admins. It shows, side by side, books that are there more than once:
 
 - **The same file** more than once. All but one are marked for the trash; **Keep one of each identical** does it for all of them.
 - **The same ISBN**, or the same title and author: other copies or editions. What they don't agree on is in blue, and nothing is marked until you choose.
@@ -111,7 +111,7 @@ What goes, goes to the trash with its cover and details file, and can be restore
 
 ### Details of many books
 
-**Books**, **Details** is for admins, and has three parts. Each lists what it would do first.
+**Books**, **Tidy up**, **Details** is for admins, and has three parts. Each lists what it would do first.
 
 - **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
 - **Save beside** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
@@ -215,7 +215,7 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
 - An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
 
-**Tidy up** counts what is missing. **Albums in pieces** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
+**Tidy up** counts what is missing. **Split albums** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
 
 ### Saving inside the files
 
@@ -277,7 +277,7 @@ A **smart playlist** chooses its own songs. In **Music**, **Playlists**, **New s
 
 ### What you listened to
 
-**Music**, **Listening** shows what plays now, what you played and when, and what you played most. A song counts when half of it was heard, or 4 minutes, in Browsy; a music app decides for itself.
+**Music**, **My listening** shows what plays now, what you played and when, and what you played most. A song counts when half of it was heard, or 4 minutes, in Browsy; a music app decides for itself.
 
 - **A year in music** adds up a year: how long you listened, by month and by hour, the songs, artists, albums and genres you played most, and the artists you heard for the first time. The songs of the year can be kept as a playlist. It counts what is still in the library.
 - It is yours alone. **Sharing and ListenBrainz** there has a choice to show it to the others, what you played before included. They see only the songs they can open. Admins see no more than anyone else in Browsy, but whoever runs the server can read its database.
@@ -313,7 +313,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 
 1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`).
 2. **One import** in `cmd/browsy/modules.go`.
-3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `Home` it also adds something to Browsy’s first page, and with `Always` it does something on every page.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page.
 
 Rules:
 

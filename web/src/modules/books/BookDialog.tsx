@@ -8,33 +8,37 @@ import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorT
 import { formatBytes, hours, parentOf } from '../../lib/format'
 import { dropPlace } from '../../lib/place'
 import { filesUrl } from '../../pages/Browser'
-import { booksApi, coverOnline, currentFile, downloadUrl, isAudio, leftOf, openUrl, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
+import { authorLink, booksApi, coverOnline, currentFile, downloadUrl, isAudio, leftOf, openUrl, seriesLink, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
 import { Cover } from './Cover'
 import FindOnline from './FindOnline'
 import { StarPicker } from './Stars'
 import Listen from './Listen'
 import { KindleHelp } from './ReadersDialog'
 import { usePlace } from './usePlace'
+import { Chip, chip } from '../../components/Choice'
+import { count } from '../../lib/counts'
+import { locale, tr } from '../../lib/i18n'
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-const FORMAT_LABEL = { epub: 'E-book (EPUB)', azw3: 'E-book (AZW3)', mobi: 'E-book (MOBI)', cbz: 'Comic (CBZ)', cbr: 'Comic (CBR)', pdf: 'PDF', m4b: 'Audiobook', mp3: 'Audiobook (MP3)' }
+const FORMAT_LABEL = { epub: tr('E-book (EPUB)'), azw3: tr('E-book (AZW3)'), mobi: tr('E-book (MOBI)'), cbz: tr('Comic (CBZ)'), cbr: tr('Comic (CBR)'), pdf: 'PDF', m4b: tr('Audiobook'), mp3: tr('Audiobook (MP3)') }
 
 function languageName(code: string) {
   try {
-    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
   } catch {
     return code
   }
 }
 
 // go: straight on from where the person was.
-export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id: number; go?: boolean; onClose: () => void; onAuthor: (a: { id: number; name: string }) => void; onSeries: (s: string) => void }) {
+export default function BookDialog({ id, go, onClose }: { id: number; go?: boolean; onClose: () => void }) {
   const book = useQuery({ queryKey: ['books', 'book', id], queryFn: () => booksApi.book(id) })
   const [open, setOpen] = useState<BookFile | null>(null)
   const [editing, setEditing] = useState(false)
   const b = book.data
   const qc = useQueryClient()
   const toast = useToast()
+  const dialogs = useDialogs()
   const place = usePlace(open)
   // With the place as it is now: another device may have gone on since.
   const read = async (f: BookFile) => {
@@ -82,7 +86,7 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
     )
   if (b && editing) return <EditDialog book={b} onClose={() => setEditing(false)} />
   return (
-    <Modal title={b?.title ?? 'Book'} onClose={onClose} wide="full">
+    <Modal title={b?.title ?? tr('Book')} onClose={onClose} wide="full">
       {book.isLoading && <Spinner className="m-6" />}
       {book.isError && !b && <LoadError query={book} />}
       {b && (
@@ -90,50 +94,50 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
           <div className="w-32 shrink-0 self-start sm:w-44 lg:w-72">
             <Cover book={b} large />
           </div>
-          <div className="min-w-0 flex-1 space-y-4 text-sm">
+          <div className="min-w-0 flex-1 space-y-4 text-read">
             <div className="space-y-1">
               {b.authors.length > 0 && (
                 <p className="flex flex-wrap gap-x-3 text-base">
                   {b.authors.map((a) => (
-                    <button key={a.id} onClick={() => onAuthor(a)} className="text-sky-300 hover:underline">
+                    <Link key={a.id} to={authorLink(a.id, a.name)} className="text-accent hover:underline">
                       {a.name}
-                    </button>
+                    </Link>
                   ))}
                 </p>
               )}
               {b.series && (
                 <p>
-                  <button onClick={() => onSeries(b.series!)} className="text-sky-300 hover:underline">
+                  <Link to={seriesLink(b.series)} className="text-accent hover:underline">
                     {b.series}
-                  </button>
-                  {b.seriesIndex ? <span className="text-slate-400">, book {b.seriesIndex}</span> : null}
+                  </Link>
+                  {b.seriesIndex ? <span className="text-faint">{tr(', book {seriesIndex}', { seriesIndex: b.seriesIndex })}</span> : null}
                 </p>
               )}
-              <p className="text-slate-400">{[b.year, b.publisher, b.language && languageName(b.language), b.isbn && `ISBN ${b.isbn}`].filter(Boolean).join(' · ')}</p>
+              <p className="text-faint">{[b.year, b.publisher, b.language && languageName(b.language), b.isbn && `ISBN ${b.isbn}`].filter(Boolean).join(' · ')}</p>
             </div>
             <ul className="space-y-2">
               {b.files.map((f) => (
-                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-lg border border-slate-800 py-1.5 pr-1.5 pl-3">
+                <li key={f.disk + '/' + f.path} className="flex items-center gap-2 rounded-control bg-lift/50 py-1.5 pr-1.5 pl-3">
                   <div className="min-w-0 flex-1">
                     <p>
-                      {FORMAT_LABEL[f.format]} <span className="text-slate-400">{[formatBytes(f.size), f.tracks && `${f.tracks.length} files`, f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
+                      {FORMAT_LABEL[f.format]} <span className="text-faint">{[formatBytes(f.size), f.tracks && count(f.tracks.length, 'file'), f.duration && hours(f.duration)].filter(Boolean).join(' · ')}</span>
                     </p>
-                    {started(f) && <p className="text-xs text-sky-300">{leftOf(f)}</p>}
-                    {f.protected && <p className="text-xs text-amber-200">Copy-protected: it opens only in the Kindle it was bought for</p>}
-                    {f.place?.finished && <p className="text-xs text-slate-400">Finished</p>}
-                    {f.narrator && <p className="truncate text-xs text-slate-400">Read by {f.narrator}</p>}
-                    <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-xs text-slate-500 hover:text-sky-300" title={`Show in Files: ${f.disk}/${f.path}`}>
+                    {started(f) && <p className="text-side text-accent">{leftOf(f)}</p>}
+                    {f.protected && <p className="text-side text-warn">{tr('Copy-protected: it opens only in the Kindle it was bought for')}</p>}
+                    {f.place?.finished && <p className="text-side text-faint">{tr('Finished')}</p>}
+                    {f.narrator && <p className="truncate text-side text-faint">{tr('Read by {narrator}', { narrator: f.narrator })}</p>}
+                    <Link to={filesUrl(f.disk, f.folder ? f.path : parentOf(f.path))} className="block truncate text-side text-faint hover:text-accent" title={tr('Show in Files: {disk}/{path}', { disk: f.disk, path: f.path })}>
                       {f.disk}/{f.path}
                     </Link>
                   </div>
                   <SendButton file={f} />
-                  <a href={downloadUrl(f)} aria-label={`Download ${FORMAT_LABEL[f.format]}`} title={f.folder ? 'Download as a zip' : 'Download'} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
+                  <a href={downloadUrl(f)} aria-label={tr('Download {FORMAT_LABEL}', { FORMAT_LABEL: FORMAT_LABEL[f.format] })} title={f.folder ? tr('Download as a zip') : tr('Download')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift">
                     <Download className="h-4 w-4" />
                   </a>
                   {!f.protected && (
                     <Button variant="primary" onClick={() => read(f)}>
                       {isAudio(f) ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
-                      {started(f) ? 'Continue' : isAudio(f) ? 'Listen' : 'Read'}
+                      {started(f) ? tr('Continue') : isAudio(f) ? tr('Listen') : tr('Read')}
                     </Button>
                   )}
                 </li>
@@ -142,34 +146,32 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
             <div className="flex flex-wrap items-center gap-2">
               <StarPicker value={b.stars ?? 0} onChange={(stars) => mark(() => booksApi.setMine(b.id, { stars }))} />
               {!b.files.some((f) => started(f) || f.place?.finished) && (
-                <button
-                  aria-pressed={!!b.want}
-                  onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}
-                  className={cx('inline-flex min-h-10 items-center gap-2 rounded-lg border px-3', b.want ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
-                >
-                  <Bookmark className={cx('h-4 w-4', b.want && 'fill-current')} /> To read
-                </button>
+                <Chip on={!!b.want} onClick={() => mark(() => booksApi.setMine(b.id, { want: !b.want }))}>
+                  <Bookmark className={cx('h-4 w-4', b.want && 'fill-current')} /> {tr('To read')}
+                </Chip>
               )}
-              {!b.files.every((f) => f.place?.finished) && <Button onClick={() => mark(() => booksApi.finish(b.id))}>Mark as finished</Button>}
+              {!b.files.every((f) => f.place?.finished) && <Button onClick={() => mark(() => booksApi.finish(b.id))}>{tr('Mark as finished')}</Button>}
               {b.files.some((f) => f.place && (f.place.finished || f.place.progress > 0)) && (
                 <Button
                   variant="ghost"
-                  onClick={() =>
+                  onClick={async () => {
+                    const read = b.files.some((f) => f.place?.finished)
+                    if (!(await dialogs.confirm({ title: tr('Forget your place in this book?'), message: read ? tr('It is no longer marked as finished, and the last time you finished it goes from My reading.') : tr('You start again from the first page.'), confirm: tr('Forget it'), danger: true }))) return
                     mark(() => {
                       b.files.forEach((f) => dropPlace(openUrl(f)))
                       return booksApi.forget(b.id)
                     })
-                  }
+                  }}
                 >
-                  Forget my place
+                  {tr('Forget my place')}
                 </Button>
               )}
             </div>
             <OnShelves book={b} />
-            {b.description && <p className="max-w-prose leading-relaxed whitespace-pre-line text-slate-300">{b.description}</p>}
+            {b.description && <p className="max-w-prose leading-relaxed whitespace-pre-line text-soft">{b.description}</p>}
             {b.canEdit && (
               <Button onClick={() => setEditing(true)}>
-                <Pencil className="h-4 w-4" /> Edit details
+                <Pencil className="h-4 w-4" /> {tr('Edit details')}
               </Button>
             )}
           </div>
@@ -198,29 +200,28 @@ function OnShelves({ book }: { book: BookDetail }) {
   const admin = useQuery<User>({ queryKey: ['me'], queryFn: api.me }).data?.role === 'admin'
   // Others see where it is; only admins put it there.
   const shared = shelves.data?.filter((s) => s.shared && (admin || book.shelves.includes(s.id))) ?? []
-  const chip = (s: Counted) => {
+  const shelf = (s: Counted) => {
     const on = book.shelves.includes(s.id)
-    const look = cx('min-h-9 rounded-lg border px-3', on ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')
     return s.shared && !admin ? (
-      <span key={s.id} className={cx(look, 'inline-flex items-center')}>
+      <span key={s.id} className={chip(on)}>
         {s.name}
       </span>
     ) : (
-      <button key={s.id} aria-pressed={on} disabled={busy} onClick={() => run(() => booksApi.shelve(s.id, book.id, !on))} className={look}>
+      <Chip key={s.id} on={on} disabled={busy} onClick={() => run(() => booksApi.shelve(s.id, book.id, !on))}>
         {s.name}
-      </button>
+      </Chip>
     )
   }
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="My shelves" className="flex flex-wrap items-center gap-2">
-        <span className="text-slate-400">My shelves</span>
-        {shelves.data?.filter((s) => !s.shared).map(chip)}
+      <div role="group" aria-label={tr('My shelves')} className="flex flex-wrap items-center gap-2">
+        <span className="text-faint">{tr('My shelves')}</span>
+        {shelves.data?.filter((s) => !s.shared).map(shelf)}
         <IconButton
-          label="New shelf with this book"
+          label={tr('New shelf with this book')}
           disabled={busy}
           onClick={async () => {
-            const name = await dialogs.prompt({ title: 'New shelf with this book', label: 'Name', confirm: 'Create' })
+            const name = await dialogs.prompt({ title: tr('New shelf with this book'), label: tr('Name'), confirm: tr('Create') })
             if (name) run(async () => booksApi.shelve((await booksApi.addShelf(name)).id, book.id, true))
           }}
         >
@@ -228,9 +229,9 @@ function OnShelves({ book }: { book: BookDetail }) {
         </IconButton>
       </div>
       {shared.length > 0 && (
-        <div role="group" aria-label="Shelves for everyone" className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-400">For everyone</span>
-          {shared.map(chip)}
+        <div role="group" aria-label={tr('Shelves for everyone')} className="flex flex-wrap items-center gap-2">
+          <span className="text-faint">{tr('For everyone')}</span>
+          {shared.map(shelf)}
         </div>
       )}
     </div>
@@ -249,21 +250,21 @@ function SendButton({ file }: { file: BookFile }) {
   const { address, from } = mail.data
   return (
     <IconButton
-      label={`Send ${FORMAT_LABEL[file.format]} to my Kindle`}
+      label={tr('Send {FORMAT_LABEL} to my Kindle', { FORMAT_LABEL: FORMAT_LABEL[file.format] })}
       disabled={busy}
       onClick={async () => {
         let to = address
         if (!to) {
-          const typed = await dialogs.prompt({ title: 'Send to my Kindle', label: 'Your Kindle’s e-mail address', confirm: 'Save and send', message: <KindleHelp from={from} /> })
+          const typed = await dialogs.prompt({ title: tr('Send to my Kindle'), label: tr('Your Kindle’s e-mail address'), confirm: tr('Save and send'), message: <KindleHelp from={from} /> })
           if (!typed) return
           to = typed
         }
         setBusy(true)
         try {
           if (to !== address) qc.setQueryData(['books', 'mail'], await booksApi.setMail(to))
-          toast(`Sending to ${to}…`)
+          toast(tr('Sending to {to}…', { to }))
           await booksApi.sendMail(file)
-          toast(`Sent to ${to}. It may take a few minutes to show there.`)
+          toast(tr('Sent to {to}. It may take a few minutes to show there.', { to }))
         } catch (e) {
           toast(errorText(e), 'error')
         }
@@ -335,23 +336,23 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
         <div className="col-span-2 min-w-0 lg:col-span-1">{now}</div>
         <div className="lg:pt-6">
           {!p ? null : !same ? (
-            <IconButton type="button" label={`Use this ${label}`} onClick={() => take([k])} className="text-sky-300!">
+            <IconButton type="button" label={tr('Use this {label}', { label })} onClick={() => take([k])} className="text-accent!">
               <ArrowLeft className="h-5 w-5 max-lg:rotate-90" />
             </IconButton>
           ) : taken ? (
-            <IconButton type="button" label={`Put back the ${label}`} onClick={() => setV(Object.assign({ ...v }, ...keys.map((x) => ({ [x]: offer.before[x] }))))}>
+            <IconButton type="button" label={tr('Put back the {label}', { label })} onClick={() => setV(Object.assign({ ...v }, ...keys.map((x) => ({ [x]: offer.before[x] }))))}>
               <Undo2 className="h-5 w-5" />
             </IconButton>
           ) : (
-            <Check aria-label="The same" className="m-2.5 h-5 w-5 text-slate-500" />
+            <Check aria-label={tr('The same')} className="m-2.5 h-5 w-5 text-faint" />
           )}
         </div>
         <div className="min-w-0 lg:pt-6">
           {k === 'cover' && p ? (
             <img
               src={coverOnline(got.cover)}
-              alt={`Cover from ${offer.found.source}`}
-              className="w-28 rounded lg:w-40"
+              alt={tr('Cover from {source}', { source: offer.found.source })}
+              className="w-28 rounded-mark lg:w-40"
               // One that can't be had isn't on offer.
               onError={() => {
                 setOffer({ ...offer, found: { ...offer.found, cover: undefined } })
@@ -359,7 +360,7 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
               }}
             />
           ) : (
-            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-lg border border-slate-800 px-3 py-2.5 text-sm break-words whitespace-pre-line', p && !same ? 'text-slate-100' : 'text-slate-500')}>{text || 'Not given'}</p>
+            <p className={cx('max-h-60 min-h-11 overflow-y-auto rounded-control bg-lift/50 px-3 py-2.5 text-read break-words whitespace-pre-line', p && !same ? 'text-ink' : 'text-faint')}>{text || tr('Not given')}</p>
           )}
         </div>
       </div>
@@ -384,27 +385,27 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
       <Input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} {...props} />
     </Field>
   )
-  const area = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm'
+  const area = 'field w-full'
   const cover = (
     <div className="flex items-end gap-3">
       <div className="w-28 shrink-0 lg:w-40">
-        {v.cover && v.cover !== 'file' ? <img src={coverOnline(v.cover)} alt="New cover" className="w-full rounded" /> : <Cover key={v.cover} book={v.cover === 'file' ? { ...book, cover: 0 } : book} />}
+        {v.cover && v.cover !== 'file' ? <img src={coverOnline(v.cover)} alt={tr('New cover')} className="w-full rounded-mark" /> : <Cover key={v.cover} book={v.cover === 'file' ? { ...book, cover: 0 } : book} />}
       </div>
       {v.cover ? (
         <Button type="button" onClick={() => setV({ ...v, cover: '' })}>
-          Keep the old cover
+          {tr('Keep the old cover')}
         </Button>
       ) : (
         !!book.cover && (
           <Button type="button" onClick={() => setV({ ...v, cover: 'file' })}>
-            Use the file’s cover
+            {tr('Use the file’s cover')}
           </Button>
         )
       )}
     </div>
   )
   return (
-    <Modal title="Edit details" onClose={onClose} wide="full" dirty={JSON.stringify(v) !== JSON.stringify(first)}>
+    <Modal title={tr('Edit details')} onClose={onClose} wide="full" dirty={JSON.stringify(v) !== JSON.stringify(first)}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -420,29 +421,29 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-400">Everyone sees these details. The files change only when an admin writes them there.</p>
+          <p className="text-read text-faint">{tr('Everyone sees these details. The files change only when an admin writes them there.')}</p>
           {!offer && (
             <Button type="button" aria-expanded={finding} onClick={() => setFinding(!finding)}>
-              <Globe className="h-4 w-4" /> Find online
+              <Globe className="h-4 w-4" /> {tr('Find online')}
             </Button>
           )}
         </div>
         {offer && (
-          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 p-3">
-            <p role="status" className="mr-auto text-sm">
-              Beside what {offer.found.source} has. Take what you want, then save.
+          <div ref={bar} className="flex flex-wrap items-center gap-2 rounded-control bg-lift/50 p-3">
+            <p role="status" className="mr-auto text-read">
+              {tr('Beside what {source} has. Take what you want, then save.', { source: offer.found.source })}
             </p>
             <Button type="button" onClick={() => take(OFFERED)}>
-              Use all
+              {tr('Use all')}
             </Button>
             <Button type="button" onClick={() => take(OFFERED.filter((k) => k !== 'cover' && !v[k].trim()))}>
-              Only what’s missing
+              {tr('Only what’s missing')}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setV(offer.before)}>
-              Put all back
+              {tr('Put all back')}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOffer(null)}>
-              Other results
+              {tr('Other results')}
             </Button>
           </div>
         )}
@@ -453,11 +454,11 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
           </div>
           <div className="space-y-3">
             {offer && beside('cover', 'cover', <div className="lg:pt-6">{cover}</div>)}
-            {beside('title', 'title', input('title', 'Title', { required: true }))}
+            {beside('title', 'title', input('title', tr('Title'), { required: true }))}
             {beside(
               'authors',
               'authors',
-              <Field label="Authors, one per line">
+              <Field label={tr('Authors, one per line')}>
                 <textarea rows={2} value={v.authors} onChange={(e) => setV({ ...v, authors: e.target.value })} className={area} />
               </Field>,
             )}
@@ -465,41 +466,41 @@ function EditDialog({ book, onClose }: { book: BookDetail; onClose: () => void }
               'series',
               'series',
               <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
-                {input('series', 'Series')}
-                {input('seriesIndex', 'Number in it', { inputMode: 'decimal' })}
+                {input('series', tr('Series'))}
+                {input('seriesIndex', tr('Number in it'), { inputMode: 'decimal' })}
               </div>,
             )}
             <div className={cx('grid gap-3', !offer && 'sm:grid-cols-2')}>
-              {beside('publisher', 'publisher', input('publisher', 'Publisher'))}
+              {beside('publisher', 'publisher', input('publisher', tr('Publisher')))}
               {beside('isbn', 'ISBN', input('isbn', 'ISBN'))}
-              {beside('year', 'year', input('year', 'Year', { inputMode: 'numeric' }))}
-              {beside('language', 'language', input('language', 'Language code, such as pt or en'))}
+              {beside('year', 'year', input('year', tr('Year'), { inputMode: 'numeric' }))}
+              {beside('language', 'language', input('language', tr('Language code, such as pt or en')))}
             </div>
             {beside(
               'description',
               'description',
-              <Field label="Description">
+              <Field label={tr('Description')}>
                 <textarea rows={6} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} className={cx(area, 'lg:h-60')} />
               </Field>,
             )}
           </div>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-read text-bad">
             {error}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
           {book.edited && (
             <Button type="button" className="mr-auto" disabled={busy} onClick={() => run(() => booksApi.unedit(book.id))}>
-              Use the files’ details
+              {tr('Use the files’ details')}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy}>
-            Save
+            {tr('Save')}
           </Button>
         </div>
       </form>

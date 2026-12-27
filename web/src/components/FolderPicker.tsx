@@ -4,8 +4,11 @@ import { ChevronRight, Folder, FolderPlus, User as UserIcon, Users } from 'lucid
 import { api, type Conflict, type User } from '../api'
 import { shownDisks } from '../lib/disks'
 import { joinPath, parentOf } from '../lib/format'
-import { Button, IconButton, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { Button, IconButton, Modal, Spinner, errorText, useDialogs, useToast } from './ui'
 import DiskIcon from './DiskIcon'
+import { Chips } from './Choice'
+import { tr } from '../lib/i18n'
+import { count } from '../lib/counts'
 
 // Lets the user choose a destination folder on any disk they can write to, or
 // (op 'choose') any folder they can read.
@@ -38,7 +41,7 @@ export default function FolderPicker(props: {
   const folders = (list.data?.entries ?? []).filter((e) => e.isDir).sort((a, b) => a.name.localeCompare(b.name))
 
   const mkdir = async () => {
-    const name = await dialogs.prompt({ title: 'New folder', label: 'Folder name', confirm: 'Create' })
+    const name = await dialogs.prompt({ title: tr('New folder'), label: tr('Folder name'), confirm: tr('Create') })
     if (!name || !disk) return
     try {
       await api.mkdir(disk, path, name)
@@ -49,26 +52,26 @@ export default function FolderPicker(props: {
     }
   }
 
-  const verb = props.op === 'copy' ? 'Copy' : props.op === 'save' ? 'Save' : choose ? 'Choose' : 'Move'
+  const verb = props.op === 'copy' ? tr('Copy') : props.op === 'save' ? tr('Save') : choose ? tr('Choose') : tr('Move')
   const sameFolder = props.op === 'move' && disk === props.initialDisk && path === props.initialPath
   const canWrite = choose ? !!list.data : !!list.data?.canWrite && !list.data.readOnly
 
   return (
-    <Modal title={props.title ?? `${verb} ${props.count} item${props.count > 1 ? 's' : ''} to…`} onClose={props.onClose} wide>
-      <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-sm">
-        <button onClick={() => setDisk(null)} className="rounded px-2 py-1 hover:bg-slate-800">
-          Disks
+    <Modal title={props.title ?? tr('{verb} {items} to…', { verb, items: count(props.count, 'item') })} onClose={props.onClose} wide>
+      <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-read">
+        <button onClick={() => setDisk(null)} className="rounded-mark px-2 py-1 hover:bg-lift">
+          {tr('Disks')}
         </button>
         {disk && (
           <>
-            <ChevronRight className="h-4 w-4 text-slate-600" />
-            <button onClick={() => setPath('')} className="rounded px-2 py-1 hover:bg-slate-800">
+            <ChevronRight className="h-4 w-4 text-faint" />
+            <button onClick={() => setPath('')} className="rounded-mark px-2 py-1 hover:bg-lift">
               {disk}
             </button>
             {path.split('/').filter(Boolean).map((c, i, arr) => (
               <span key={i} className="flex items-center">
-                <ChevronRight className="h-4 w-4 text-slate-600" />
-                <button onClick={() => setPath(arr.slice(0, i + 1).join('/'))} className="rounded px-2 py-1 hover:bg-slate-800">
+                <ChevronRight className="h-4 w-4 text-faint" />
+                <button onClick={() => setPath(arr.slice(0, i + 1).join('/'))} className="rounded-mark px-2 py-1 hover:bg-lift">
                   {c}
                 </button>
               </span>
@@ -77,22 +80,22 @@ export default function FolderPicker(props: {
         )}
         <span className="flex-1" />
         {disk && canWrite && (
-          <IconButton label="New folder" onClick={mkdir}>
+          <IconButton label={tr('New folder')} onClick={mkdir}>
             <FolderPlus className="h-5 w-5" />
           </IconButton>
         )}
       </div>
 
-      <div className="h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950">
+      <div className="h-72 overflow-y-auto rounded-control border border-lift bg-ground">
         {!disk && home && (
           <button
             onClick={() => {
               setDisk(home.disk)
               setPath(home.path)
             }}
-            className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm hover:bg-slate-900"
+            className="flex w-full items-center gap-3 px-3 py-3 text-left text-read hover:bg-raised"
           >
-            <UserIcon className="h-5 w-5 text-sky-400" /> My files
+            <UserIcon className="h-5 w-5 text-accent" /> {tr('My files')}
           </button>
         )}
         {!disk &&
@@ -103,7 +106,7 @@ export default function FolderPicker(props: {
                 setDisk(d.name)
                 setPath('')
               }}
-              className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm hover:bg-slate-900"
+              className="flex w-full items-center gap-3 px-3 py-3 text-left text-read hover:bg-raised"
             >
               <DiskIcon disk={d} className="h-5 w-5" /> {d.name}
             </button>
@@ -116,14 +119,14 @@ export default function FolderPicker(props: {
                 setDisk(f.disk)
                 setPath(f.path)
               }}
-              className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm hover:bg-slate-900"
+              className="flex w-full items-center gap-3 px-3 py-3 text-left text-read hover:bg-raised"
             >
-              <Users className="h-5 w-5 text-sky-400" /> <span className="truncate">{f.name}</span>
+              <Users className="h-5 w-5 text-accent" /> <span className="truncate">{f.name}</span>
             </button>
           ))}
         {disk && list.isLoading && <Spinner className="m-4" />}
         {disk && path && (
-          <button onClick={() => setPath(parentOf(path))} className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm text-slate-400 hover:bg-slate-900">
+          <button onClick={() => setPath(parentOf(path))} className="flex w-full items-center gap-3 px-3 py-3 text-left text-read text-faint hover:bg-raised">
             <Folder className="h-5 w-5" /> ..
           </button>
         )}
@@ -132,42 +135,33 @@ export default function FolderPicker(props: {
             <button
               key={f.name}
               onClick={() => setPath(joinPath(path, f.name))}
-              className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm hover:bg-slate-900"
+              className="flex w-full items-center gap-3 px-3 py-3 text-left text-read hover:bg-raised"
             >
-              <Folder className="h-5 w-5 text-sky-400" /> <span className="truncate">{f.name}</span>
+              <Folder className="h-5 w-5 text-accent" /> <span className="truncate">{f.name}</span>
             </button>
           ))}
-        {disk && list.data && folders.length === 0 && <p className="p-4 text-sm text-slate-500">No sub-folders.</p>}
-        {disk && list.isError && <p className="p-4 text-sm text-red-400">{errorText(list.error)}</p>}
+        {disk && list.data && folders.length === 0 && <p className="p-4 text-read text-faint">{tr('No sub-folders.')}</p>}
+        {disk && list.isError && <p className="p-4 text-read text-bad">{errorText(list.error)}</p>}
       </div>
 
-      {!choose && <fieldset className="mt-4">
-        <legend className="mb-2 text-sm text-slate-400">If an item already exists there</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['rename', 'Keep both'],
-              ['overwrite', 'Replace (old one to trash)'],
-              ['skip', 'Skip'],
-            ] as [Conflict, string][]
-          ).map(([c, label]) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setConflict(c)}
-              className={cx('rounded-lg border px-3 py-2 text-sm', conflict === c ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>}
+      {!choose && <Chips
+        className="mt-4"
+        title={tr('If an item already exists there')}
+        label={tr('If an item already exists there')}
+        value={conflict}
+        onChange={setConflict}
+        options={[
+          ['rename', tr('Keep both')],
+          ['overwrite', tr('Replace (old one to trash)')],
+          ['skip', tr('Skip')],
+        ]}
+      />}
 
       <div className="mt-5 flex items-center justify-end gap-2">
-        {disk && list.data && !canWrite && <span className="mr-auto text-xs text-slate-500">You can’t add files to this folder. Open one you can.</span>}
-        <Button onClick={props.onClose}>Cancel</Button>
+        {disk && list.data && !canWrite && <span className="mr-auto text-side text-faint">{tr('You can’t add files to this folder. Open one you can.')}</span>}
+        <Button onClick={props.onClose}>{tr('Cancel')}</Button>
         <Button variant="primary" disabled={!disk || sameFolder || !canWrite} onClick={() => disk && props.onPick(disk, path, conflict)}>
-          {choose ? 'Choose this folder' : `${verb} here`}
+          {choose ? tr('Choose this folder') : tr('{verb} here', { verb })}
         </Button>
       </div>
     </Modal>

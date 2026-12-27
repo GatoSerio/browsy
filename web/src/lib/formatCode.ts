@@ -3,6 +3,7 @@
 // needs. The file's own style is kept where it shows one: tabs or spaces and
 // their width, semicolons, and single or double quotes.
 import { formatParser } from './codeLangs'
+import { tr } from './i18n'
 
 type Plugin = Promise<{ default?: unknown } & Record<string, unknown>>
 
@@ -53,7 +54,7 @@ export class FormatError extends Error {}
 // can't be read as its kind (a syntax error, with its line).
 export async function formatCode(name: string, text: string): Promise<string> {
   const parser = formatParser(name)
-  if (!parser) throw new FormatError('Browsy can’t format this kind of file.')
+  if (!parser) throw new FormatError(tr('Browsy can’t format this kind of file.'))
   if (parser === 'json' && !/^\s*\/[/*]/m.test(text)) return prettyJson(text, styleOf(text, parser))
   const [prettier, ...plugins] = await Promise.all([import('prettier/standalone'), ...pluginsFor[parser]()])
   try {
@@ -66,7 +67,7 @@ export async function formatCode(name: string, text: string): Promise<string> {
     const err = e as { message?: string; loc?: { start?: { line?: number; column?: number } } }
     const first = (err.message ?? String(e)).split('\n')[0].replace(/\s*\(\d+:\d+\)\s*$/, '')
     const line = err.loc?.start?.line
-    throw new FormatError(line ? `Can’t format: line ${line}: ${first}` : `Can’t format: ${first}`)
+    throw new FormatError(line ? tr('Can’t format: line {line}: {first}', { line, first }) : tr('Can’t format: {first}', { first }))
   }
 }
 
@@ -95,7 +96,7 @@ function prettyJson(text: string, style: Record<string, unknown>): string {
     const m = String((e as Error).message)
     const pos = m.match(/position (\d+)/)
     const line = pos ? text.slice(0, +pos[1]).split('\n').length : 0
-    throw new FormatError(`Can’t format: ${line ? `line ${line}: ` : ''}${m.replace(/\s*\(line \d+ column \d+\)|\s*at position \d+.*$/, '')}`)
+    throw new FormatError(tr('Can’t format: {x}{x2}', { x: line ? tr('line {line}: ', { line }) : '', x2: m.replace(/\s*\(line \d+ column \d+\)|\s*at position \d+.*$/, '') }))
   }
   const unit = style.useTabs ? '\t' : ' '.repeat(style.tabWidth as number)
   let out = ''

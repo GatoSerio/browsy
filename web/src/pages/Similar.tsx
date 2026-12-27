@@ -9,12 +9,15 @@ import { formatBytes, formatShortDate, parentOf } from '../lib/format'
 import { compareUrl } from '../lib/urls'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
+import { Chips } from '../components/Choice'
+import { Chosen } from '../components/Dock'
+import { locale, tr, trn } from '../lib/i18n'
 
 const PAGE = 30
 const LEVELS: [number, string, string][] = [
-  [2, 'Nearly identical', 'Re-saved or resized copies of the same photo'],
-  [5, 'Very similar', 'Also light edits, crops at the edges, filters'],
-  [7, 'Similar', 'Also burst shots and near-repeats; check before deleting'],
+  [2, tr('Nearly identical'), tr('Re-saved or resized copies of the same photo')],
+  [5, tr('Very similar'), tr('Also light edits, crops at the edges, filters')],
+  [7, tr('Similar'), tr('Also burst shots and near-repeats; check before deleting')],
 ]
 const key = (im: { disk: string; path: string }) => `${im.disk}\u0000${im.path}`
 const baseName = (p: string) => p.slice(p.lastIndexOf('/') + 1)
@@ -51,7 +54,7 @@ export default function Similar() {
     const next = new Set(selected)
     if (next.has(k)) next.delete(k)
     else {
-      if (images.every((x) => x === im || next.has(key(x)))) return toast('Keep at least one image of each group', 'error')
+      if (images.every((x) => x === im || next.has(key(x)))) return toast(tr('Keep at least one image of each group'), 'error')
       next.add(k)
     }
     setSelected(next)
@@ -72,9 +75,9 @@ export default function Similar() {
       return { disk, path }
     })
     const ok = await dialogs.confirm({
-      title: `Move ${items.length} image${items.length === 1 ? '' : 's'} to the trash?`,
-      message: `Similar is not identical: check the selection first. This frees ${formatBytes(selBytes)} once the trash is emptied.`,
-      confirm: 'Move to trash',
+      title: trn(items.length, 'Move {n} image to the trash?', 'Move {n} images to the trash?'),
+      message: tr('Similar is not identical: check the selection first. This frees {size} once the trash is emptied.', { size: formatBytes(selBytes) }),
+      confirm: tr('Move to trash'),
       danger: true,
     })
     if (!ok) return
@@ -88,7 +91,7 @@ export default function Similar() {
     }
     let failed = 0
     for (const g of byDir.values()) await api.remove(g.disk, g.dir, g.names).catch(() => (failed += g.names.length))
-    toast(failed ? `${failed} could not be moved to the trash` : `Moved ${items.length} to the trash`, failed ? 'error' : undefined)
+    toast(failed ? tr('{failed} could not be moved to the trash', { failed }) : tr('Moved {n} to the trash', { n: items.length }), failed ? 'error' : undefined)
     setSelected(new Set())
     setTimeout(() => qc.invalidateQueries({ queryKey: ['similar'] }), 500) // after the index refresh
   }
@@ -96,25 +99,25 @@ export default function Similar() {
   const pending = first ? first.images - first.hashed - first.unreadable : 0
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 xl:max-w-none xl:px-6">
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <section className="rounded-card bg-raised p-4 text-read">
         <div className="flex flex-wrap items-center gap-3">
-          <Images className="h-5 w-5 text-sky-400" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Find photos that look the same</p>
-            <p className="text-slate-400">
-              Finds resized, re-saved and lightly edited copies that are not byte-for-byte identical.
-              {first && ` ${first.hashed.toLocaleString()} of ${first.images.toLocaleString()} images checked`}
-              {first && first.unreadable > 0 && `, ${first.unreadable.toLocaleString()} unreadable`}
+          <Images className="h-5 w-5 text-accent" />
+          <div className="min-w-60 flex-1">
+            <p className="font-medium">{tr('Find photos that look the same')}</p>
+            <p className="text-faint">
+              {tr('Finds resized, re-saved and lightly edited copies that are not byte-for-byte identical.')}
+              {first && tr(' {hashed} of {images} images checked', { hashed: first.hashed.toLocaleString(locale), images: first.images.toLocaleString(locale) })}
+              {first && first.unreadable > 0 && tr(', {unreadable} unreadable', { unreadable: first.unreadable.toLocaleString(locale) })}
               {first && '.'}
             </p>
           </div>
           <select
-            aria-label="Disk"
+            aria-label={tr('Disk')}
             value={onDisk}
             onChange={(e) => (setOnDisk(e.target.value), setSelected(new Set()))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5"
+            className="field"
           >
-            <option value="">All disks</option>
+            <option value="">{tr('All disks')}</option>
             {(disks.data ?? []).map((d) => (
               <option key={d.name} value={d.name}>
                 {d.name}
@@ -122,7 +125,7 @@ export default function Similar() {
             ))}
           </select>
           <Button variant="primary" onClick={scan} disabled={!!job}>
-            {job ? 'Checking…' : pending > 0 ? `Check ${pending.toLocaleString()} new images` : 'Check images'}
+            {job ? tr('Checking…') : pending > 0 ? tr('Check {pending} new images', { pending: pending.toLocaleString(locale) }) : tr('Check images')}
           </Button>
         </div>
         <div className="mt-2">
@@ -130,58 +133,46 @@ export default function Similar() {
         </div>
         {job && job.filesTotal > 0 && (
           <div className="mt-3">
-            <div className="h-1.5 overflow-hidden rounded bg-slate-800">
-              <div className="h-full bg-sky-500" style={{ width: `${(job.filesDone / job.filesTotal) * 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-mark bg-lift">
+              <div className="h-full bg-accent" style={{ width: `${(job.filesDone / job.filesTotal) * 100}%` }} />
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              {job.filesDone.toLocaleString()} of {job.filesTotal.toLocaleString()} images. Each image needs a thumbnail, so the first check of a big photo library
-              takes a while. You can leave this page.
+            <p className="mt-1 text-side text-faint">
+              {tr('{filesDone} of {filesTotal} images. Each image needs a thumbnail, so the first check of a big photo library takes a while. You can leave this page.', { filesDone: job.filesDone.toLocaleString(locale), filesTotal: job.filesTotal.toLocaleString(locale) })}
             </p>
           </div>
         )}
       </section>
 
-      <fieldset className="flex flex-wrap items-center gap-2 text-sm">
-        <legend className="sr-only">How similar</legend>
-        {LEVELS.map(([t, label, hint]) => (
-          <button
-            key={t}
-            aria-pressed={threshold === t}
-            title={hint}
-            onClick={() => (setThreshold(t), setSelected(new Set()))}
-            className={cx('rounded-full border px-3 py-1.5', threshold === t ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="text-xs text-slate-500">{LEVELS.find((l) => l[0] === threshold)?.[2]}</span>
-      </fieldset>
+      <div className="flex flex-wrap items-center gap-2">
+        <Chips label={tr('How similar')} value={threshold} onChange={(t) => (setThreshold(t), setSelected(new Set()))} options={LEVELS.map(([t, label]) => [t, label] as const)} />
+        <span className="text-side text-faint">{LEVELS.find((l) => l[0] === threshold)?.[2]}</span>
+      </div>
 
       {q.isLoading && <Spinner />}
-      {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
       {first && groups.length === 0 && (
-        <p className="py-8 text-center text-slate-400">{first.hashed === 0 ? 'No images checked yet. Start a check above.' : 'No similar images found at this level.'}</p>
+        <p className="py-8 text-center text-faint">{first.hashed === 0 ? tr('No images checked yet. Start a check above.') : tr('No similar images found at this level.')}</p>
       )}
       {first && first.total > 0 && (
-        <p className="text-xs text-slate-500">
-          {first.total.toLocaleString()} group{first.total === 1 ? '' : 's'} of similar images, largest first. The first image of each group is the biggest file.
+        <p className="text-side text-faint">
+          {trn(first.total, '{n} group of similar images, largest first. The first image of each group is the biggest file.', '{n} groups of similar images, largest first. The first image of each group is the biggest file.')}
         </p>
       )}
 
       {groups.map((g) => {
         const picked = g.images.filter((im) => selected.has(key(im)))
         return (
-          <section key={key(g.images[0])} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-            <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
+          <section key={key(g.images[0])} className="rounded-card bg-raised p-3">
+            <div className="mb-2 flex items-center gap-2 text-side text-faint">
               <span className="flex-1">
-                {g.images.length} images · {formatBytes(g.bytes)}
+                {tr('{n} images · {size}', { n: g.images.length, size: formatBytes(g.bytes) })}
               </span>
               {g.images.length >= 2 && (
                 <Link
                   to={compareUrl('file', picked.length === 2 ? picked[0] : g.images[0], picked.length === 2 ? picked[1] : g.images[1])}
-                  className="flex items-center gap-1 rounded px-2 py-1 text-sky-400 hover:bg-slate-800"
+                  className="flex items-center gap-1 rounded-mark px-2 py-1 text-accent hover:bg-lift"
                 >
-                  <ArrowLeftRight className="h-3.5 w-3.5" /> {picked.length === 2 ? 'Compare selected' : 'Compare first two'}
+                  <ArrowLeftRight className="h-3.5 w-3.5" /> {picked.length === 2 ? tr('Compare selected') : tr('Compare first two')}
                 </Link>
               )}
             </div>
@@ -191,42 +182,42 @@ export default function Similar() {
                 const on = selected.has(k)
                 const canTrash = writable.has(im.disk)
                 return (
-                  <li key={k} className={cx('overflow-hidden rounded-lg border bg-slate-950', on ? 'border-red-500' : 'border-slate-800')}>
+                  <li key={k} className={cx('overflow-hidden rounded-control border bg-ground', on ? 'border-bad' : 'border-lift')}>
                     <button
                       onClick={() => canTrash && toggle(g.images, im)}
                       disabled={!canTrash}
                       aria-pressed={on}
-                      aria-label={`${on ? 'Keep' : 'Select for trash'}: ${im.path}`}
-                      className="relative block aspect-square w-full bg-slate-900"
+                      aria-label={`${on ? tr('Keep') : tr('Select for trash')}: ${im.path}`}
+                      className="relative block aspect-square w-full bg-raised"
                     >
                       <img src={thumbUrl(im.disk, im.path)} alt="" loading="lazy" className={cx('h-full w-full object-cover', on && 'opacity-50')} />
                       {on && (
-                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-xs text-white">
-                          <Trash2 className="h-3 w-3" /> Trash
+                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-mark bg-bad-main px-1.5 py-0.5 text-side text-white">
+                          <Trash2 className="h-3 w-3" /> {tr('Trash')}
                         </span>
                       )}
                       {i === 0 && !on && (
-                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 text-xs text-emerald-300">
-                          <Check className="h-3 w-3" /> Largest
+                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-mark bg-raised/90 px-1.5 py-0.5 text-side text-good">
+                          <Check className="h-3 w-3" /> {tr('Largest')}
                         </span>
                       )}
                     </button>
-                    <div className="p-2 text-xs">
-                      <p className="truncate text-slate-200" title={im.path}>
+                    <div className="p-2 text-side">
+                      <p className="truncate text-soft" title={im.path}>
                         {baseName(im.path)}
                       </p>
-                      <p className="truncate text-slate-500" title={[im.disk, parentOf(im.path)].filter(Boolean).join('/')}>
+                      <p className="truncate text-faint" title={[im.disk, parentOf(im.path)].filter(Boolean).join('/')}>
                         {[im.disk, parentOf(im.path)].filter(Boolean).join('/')}
                       </p>
-                      <p className="flex items-center justify-between text-slate-500">
+                      <p className="flex items-center justify-between text-faint">
                         <span>
                           {formatBytes(im.size)} · {formatShortDate(new Date(im.mtime * 1000).toISOString())}
                         </span>
-                        <Link to={`${filesUrl(im.disk, parentOf(im.path))}?view=${encodeURIComponent(baseName(im.path))}`} aria-label="Open in folder" className="p-1 hover:text-slate-200">
+                        <Link to={`${filesUrl(im.disk, parentOf(im.path))}?view=${encodeURIComponent(baseName(im.path))}`} aria-label={tr('Open in folder')} className="p-1 hover:text-soft">
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
                       </p>
-                      {i > 0 && <p className="text-slate-500">{im.distance === 0 ? 'Looks identical' : `${im.distance} of 64 details differ`}</p>}
+                      {i > 0 && <p className="text-faint">{im.distance === 0 ? tr('Looks identical') : tr('{distance} of 64 details differ', { distance: im.distance })}</p>}
                     </div>
                   </li>
                 )
@@ -238,25 +229,17 @@ export default function Similar() {
       {q.hasNextPage && (
         <div className="flex justify-center">
           <Button busy={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-            Show more groups
+            {tr('Show more groups')}
           </Button>
         </div>
       )}
 
       {selected.size > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex justify-center px-4 md:bottom-[calc(1rem+var(--player-h,0px))] md:pl-60">
-          <div className="enter-rise flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 shadow-xl">
-            <span className="text-sm">
-              {selected.size} selected · {formatBytes(selBytes)}
-            </span>
-            <Button variant="ghost" onClick={() => setSelected(new Set())}>
-              Clear
-            </Button>
-            <Button variant="danger" onClick={trash}>
-              <Trash2 className="h-4 w-4" /> Move to trash
-            </Button>
-          </div>
-        </div>
+        <Chosen count={selected.size} what={formatBytes(selBytes)} onClear={() => setSelected(new Set())}>
+          <Button variant="danger" onClick={trash}>
+            <Trash2 className="h-4 w-4" /> {tr('Move to trash')}
+          </Button>
+        </Chosen>
       )}
     </div>
   )

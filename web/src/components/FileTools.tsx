@@ -5,8 +5,11 @@ import { api, rawUrl, versionUrl, type FileVersion } from '../api'
 import { diffLines } from '../lib/diff'
 import TextDiffView from './TextDiffView'
 import { formatBytes, formatDate, joinPath, kindLabel, kindOf } from '../lib/format'
-import { Button, Field, IconButton, Input, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
+import { Button, Field, IconButton, Input, Modal, Spinner, errorText, useDialogs, useToast } from './ui'
 import { CopyButton } from './ShareDialog'
+import { Cards } from './Choice'
+import { count } from '../lib/counts'
+import { locale, tr } from '../lib/i18n'
 
 // Compress a selection into a zip or tar.gz in the same folder.
 export function CompressDialog({ disk, dir, names, onClose, onStarted }: { disk: string; dir: string; names: string[]; onClose: () => void; onStarted: () => void }) {
@@ -19,7 +22,7 @@ export function CompressDialog({ disk, dir, names, onClose, onStarted }: { disk:
     setBusy(true)
     try {
       const r = await api.archiveCreate(disk, dir, names, format, name.trim())
-      toast(`Compressing to “${r.name}”… see Activity for progress`)
+      toast(tr('Compressing to “{name}”… see Activity for progress', { name: r.name }))
       onStarted()
       onClose()
     } catch (err) {
@@ -29,40 +32,29 @@ export function CompressDialog({ disk, dir, names, onClose, onStarted }: { disk:
     }
   }
   return (
-    <Modal title={names.length === 1 ? `Compress “${names[0]}”` : `Compress ${names.length} items`} onClose={onClose}>
+    <Modal title={names.length === 1 ? tr('Compress “{names}”', { names: names[0] }) : tr('Compress {n} items', { n: names.length })} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Archive name">
+        <Field label={tr('Archive name')}>
           <div className="flex items-center gap-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
-            <span className="shrink-0 text-sm text-slate-400">.{format}</span>
+            <span className="shrink-0 text-read text-faint">.{format}</span>
           </div>
         </Field>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Format">
-          {(
-            [
-              ['zip', 'Zip', 'Opens anywhere (Windows, Mac, phones)'],
-              ['tar.gz', 'tar.gz', 'Keeps Linux file details; usual on servers'],
-            ] as const
-          ).map(([f, label, hint]) => (
-            <button
-              type="button"
-              key={f}
-              role="radio"
-              aria-checked={format === f}
-              onClick={() => setFormat(f)}
-              className={cx('rounded-lg border p-3 text-left', format === f ? 'border-sky-500 bg-sky-500/10' : 'border-slate-700 hover:border-slate-500')}
-            >
-              <div className="font-medium">{label}</div>
-              <div className="text-xs text-slate-400">{hint}</div>
-            </button>
-          ))}
-        </div>
+        <Cards
+          label={tr('Format')}
+          value={format}
+          onChange={setFormat}
+          options={[
+            ['zip', 'Zip', tr('Opens anywhere (Windows, Mac, phones)')],
+            ['tar.gz', 'tar.gz', tr('Keeps Linux file details; usual on servers')],
+          ]}
+        />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>
-            Compress
+            {tr('Compress')}
           </Button>
         </div>
       </form>
@@ -91,62 +83,62 @@ export function PropertiesDialog({ disk, dir, name, onClose }: { disk: string; d
   }
 
   return (
-    <Modal title="Properties" onClose={onClose}>
+    <Modal title={tr('Properties')} onClose={onClose}>
       {q.isLoading && <Spinner className="mx-auto h-6 w-6" />}
-      {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
       {s && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-slate-400">Name</dt>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-read">
+          <dt className="text-faint">{tr('Name')}</dt>
           <dd className="break-all">{s.name}</dd>
-          <dt className="text-slate-400">Type</dt>
+          <dt className="text-faint">{tr('Type')}</dt>
           <dd>
-            {s.archive ? `${s.archive.name.toUpperCase()} archive` : kindLabel[kindOf(s.name, s.isDir)]}
-            {s.isLink && ' (link)'}
+            {s.archive ? tr('{name} archive', { name: s.archive.name.toUpperCase() }) : kindLabel[kindOf(s.name, s.isDir)]}
+            {s.isLink && tr(' (link)')}
           </dd>
-          <dt className="text-slate-400">Size</dt>
+          <dt className="text-faint">{tr('Size')}</dt>
           <dd>
             {s.counted === false ? (
-              <span className="text-slate-400">Not counted: some folders inside are closed to you.</span>
+              <span className="text-faint">{tr('Not counted: some folders inside are closed to you.')}</span>
             ) : (
               <>
-                {formatBytes(s.size)} <span className="text-slate-500">({s.size.toLocaleString()} bytes)</span>
+                {formatBytes(s.size)} <span className="text-faint">{tr('({size} bytes)', { size: s.size.toLocaleString(locale) })}</span>
               </>
             )}
-            {s.isDir && s.complete === false && <span className="block text-xs text-amber-300">At least: the folder is too big to count in time.</span>}
+            {s.isDir && s.complete === false && <span className="block text-side text-warn">{tr('At least: the folder is too big to count in time.')}</span>}
           </dd>
           {s.isDir && s.counted !== false && (
             <>
-              <dt className="text-slate-400">Contains</dt>
+              <dt className="text-faint">{tr('Contains')}</dt>
               <dd>
-                {(s.files ?? 0).toLocaleString()} files, {(s.dirs ?? 0).toLocaleString()} folders
+                {`${count(s.files ?? 0, 'file')}, ${count(s.dirs ?? 0, 'folder')}`}
               </dd>
             </>
           )}
-          <dt className="text-slate-400">Modified</dt>
+          <dt className="text-faint">{tr('Modified')}</dt>
           <dd>{formatDate(s.mtime)}</dd>
-          <dt className="text-slate-400">Location</dt>
+          <dt className="text-faint">{tr('Location')}</dt>
           <dd className="break-all">{joinPath(disk, dir) || disk}</dd>
           {!s.isDir && (
             <>
-              <dt className="text-slate-400">SHA-256</dt>
+              <dt className="text-faint">{tr('SHA-256')}</dt>
               <dd className="min-w-0">
                 {sum.state === 'idle' && (
                   <Button onClick={checksum}>
-                    <Fingerprint className="h-4 w-4" /> Calculate
+                    <Fingerprint className="h-4 w-4" /> {tr('Calculate')}
                   </Button>
                 )}
                 {sum.state === 'busy' && (
-                  <span className="flex items-center gap-2 text-slate-400">
-                    <Spinner className="h-4 w-4" /> Reading {formatBytes(s.size)}…
+                  <span className="flex items-center gap-2 text-faint">
+                    <Spinner className="h-4 w-4" /> {tr('Reading {size}…', { size: formatBytes(s.size) })}
                   </span>
                 )}
                 {sum.state === 'done' && (
                   <span className="flex items-center gap-2">
-                    <code className="min-w-0 flex-1 break-all font-mono text-xs">{sum.value}</code>
-                    <CopyButton text={sum.value!} label="Copy" />
+                    <code className="min-w-0 flex-1 break-all font-mono text-side">{sum.value}</code>
+                    <CopyButton text={sum.value!} label={tr('Copy')} />
                   </span>
                 )}
-                {sum.state === 'error' && <span className="text-red-400">{sum.value}</span>}
+                {sum.state === 'error' && <span className="text-bad">{sum.value}</span>}
               </dd>
             </>
           )}
@@ -165,14 +157,14 @@ export function VersionsDialog({ disk, dir, name, canWrite, onClose }: { disk: s
   const dialogs = useDialogs()
   const restore = async (id: string, when: string) => {
     const ok = await dialogs.confirm({
-      title: 'Restore this version?',
-      message: `“${name}” goes back to how it was before ${when}. The current file is kept as a version, so you can undo this.`,
-      confirm: 'Restore',
+      title: tr('Restore this version?'),
+      message: tr('“{name}” goes back to how it was before {when}. The current file is kept as a version, so you can undo this.', { name, when }),
+      confirm: tr('Restore'),
     })
     if (!ok) return
     try {
       await api.restoreVersion(disk, path, id)
-      toast(`Restored ${name}`)
+      toast(tr('Restored {name}', { name }))
       qc.invalidateQueries({ queryKey: ['versions', disk, path] })
       qc.invalidateQueries({ queryKey: ['list', disk, dir] })
     } catch (e) {
@@ -180,39 +172,39 @@ export function VersionsDialog({ disk, dir, name, canWrite, onClose }: { disk: s
     }
   }
   return (
-    <Modal title={`Versions of ${name}`} onClose={onClose} wide>
-      <p className="-mt-2 mb-4 text-xs text-slate-500">
-        Kept when a save replaces the file (the editor, the network drive, the sync apps), for 30 days, the last 20. Files over 1 GB aren’t kept.
+    <Modal title={tr('Versions of {name}', { name })} onClose={onClose} wide>
+      <p className="-mt-2 mb-4 text-side text-faint">
+        {tr('Kept when a save replaces the file (the editor, the network drive, the sync apps), for 30 days, the last 20. Files over 1 GB aren’t kept.')}
       </p>
       {q.isLoading && <Spinner className="mx-auto h-6 w-6" />}
-      {q.isError && <p className="text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="text-bad">{errorText(q.error)}</p>}
       {q.data && q.data.length === 0 && (
-        <p className="flex items-center gap-2 py-6 text-sm text-slate-400">
-          <History className="h-5 w-5" /> No older versions yet.
+        <p className="flex items-center gap-2 py-6 text-read text-faint">
+          <History className="h-5 w-5" /> {tr('No older versions yet.')}
         </p>
       )}
       {q.data && q.data.length > 0 && kindOf(name) === 'text' && <CompareVersions disk={disk} path={path} versions={q.data} />}
       {q.data && q.data.length > 0 && (
-        <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800">
+        <ul className="divide-y divide-lift rounded-control bg-lift/50">
           {q.data.map((v) => {
             const when = formatDate(v.created)
             return (
               <li key={v.id} className="flex items-center gap-2 px-3 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm">Replaced {when}</span>
-                  <span className="block truncate text-xs text-slate-500">
-                    {v.by ? `by ${v.by} · ` : ''}
-                    {formatBytes(v.size)} · last changed {formatDate(v.mtime)}
+                  <span className="block text-read">{tr('Replaced {when}', { when })}</span>
+                  <span className="block truncate text-side text-faint">
+                    {v.by ? tr('by {by} · ', { by: v.by }) : ''}
+                    {tr('{size} · last changed {date}', { size: formatBytes(v.size), date: formatDate(v.mtime) })}
                   </span>
                 </span>
-                <a href={versionUrl(disk, path, v.id)} target="_blank" rel="noreferrer" aria-label="Open" title="Open" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800">
+                <a href={versionUrl(disk, path, v.id)} target="_blank" rel="noreferrer" aria-label={tr('Open')} title={tr('Open')} className="rounded-control p-2 text-soft hover:bg-lift">
                   <ExternalLink className="h-4 w-4" />
                 </a>
-                <a href={versionUrl(disk, path, v.id, true)} aria-label="Download" title="Download" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800">
+                <a href={versionUrl(disk, path, v.id, true)} aria-label={tr('Download')} title={tr('Download')} className="rounded-control p-2 text-soft hover:bg-lift">
                   <Download className="h-4 w-4" />
                 </a>
                 {canWrite && (
-                  <IconButton label="Restore" onClick={() => restore(v.id, when)}>
+                  <IconButton label={tr('Restore')} onClick={() => restore(v.id, when)}>
                     <RotateCcw className="h-4 w-4" />
                   </IconButton>
                 )}
@@ -234,9 +226,9 @@ function CompareVersions({ disk, path, versions }: { disk: string; path: string;
   const [b, setB] = useState('current')
   const [shown, setShown] = useState<{ a: string; b: string } | null>(null)
   const label = (id: string) => {
-    if (id === 'current') return 'Now'
+    if (id === 'current') return tr('Now')
     const v = versions.find((x) => x.id === id)
-    return v ? `Before ${formatDate(v.created)}` : id
+    return v ? tr('Before {date}', { date: formatDate(v.created) }) : id
   }
   const sizeOf = (id: string) => versions.find((x) => x.id === id)?.size ?? 0
   const diff = useQuery({
@@ -246,17 +238,17 @@ function CompareVersions({ disk, path, versions }: { disk: string; path: string;
     queryFn: async () => {
       const get = async (id: string) => {
         const res = await fetch(id === 'current' ? rawUrl(disk, path) : versionUrl(disk, path, id))
-        if (!res.ok) throw new Error('Could not read the file')
+        if (!res.ok) throw new Error(tr('Could not read the file'))
         return (await res.text()).replace(/\r\n/g, '\n').split('\n')
       }
       const [ta, tb] = await Promise.all([get(shown!.a), get(shown!.b)])
       return diffLines(ta, tb)
     },
   })
-  const options = [{ id: 'current', text: 'Now (the current file)' }, ...versions.map((v) => ({ id: v.id, text: `Before ${formatDate(v.created)}${v.by ? ` (${v.by})` : ''}` }))]
+  const options = [{ id: 'current', text: tr('Now (the current file)') }, ...versions.map((v) => ({ id: v.id, text: tr('Before {date}{x}', { date: formatDate(v.created), x: v.by ? ` (${v.by})` : '' }) }))]
   const tooBig = (shown && (sizeOf(shown.a) > DIFF_LIMIT || sizeOf(shown.b) > DIFF_LIMIT)) || false
   const select = (value: string, set: (v: string) => void, aria: string) => (
-    <select aria-label={aria} value={value} onChange={(e) => set(e.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm">
+    <select aria-label={aria} value={value} onChange={(e) => set(e.target.value)} className="field min-w-0 flex-1">
       {options.map((o) => (
         <option key={o.id} value={o.id}>
           {o.text}
@@ -267,24 +259,24 @@ function CompareVersions({ disk, path, versions }: { disk: string; path: string;
   return (
     <section className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {select(a, setA, 'Compare this version')}
-        <ArrowLeftRight className="h-4 w-4 shrink-0 text-slate-500" />
-        {select(b, setB, 'with this one')}
+        {select(a, setA, tr('Compare this version'))}
+        <ArrowLeftRight className="h-4 w-4 shrink-0 text-faint" />
+        {select(b, setB, tr('with this one'))}
         <Button onClick={() => setShown({ a, b })} disabled={a === b}>
-          Compare
+          {tr('Compare')}
         </Button>
       </div>
       {shown &&
         (tooBig ? (
-          <p className="text-sm text-slate-400">These versions are too large to compare line by line.</p>
+          <p className="text-read text-faint">{tr('These versions are too large to compare line by line.')}</p>
         ) : diff.isLoading ? (
           <Spinner />
         ) : diff.isError ? (
-          <p className="text-sm text-red-400">{errorText(diff.error)}</p>
+          <p className="text-read text-bad">{errorText(diff.error)}</p>
         ) : !diff.data ? (
-          <p className="text-sm text-slate-400">They differ in too many lines to show.</p>
+          <p className="text-read text-faint">{tr('They differ in too many lines to show.')}</p>
         ) : diff.data.every((l) => l.op === ' ') ? (
-          <p className="text-sm text-slate-400">These two are the same.</p>
+          <p className="text-read text-faint">{tr('These two are the same.')}</p>
         ) : (
           <TextDiffView lines={diff.data} before={label(shown.a)} after={label(shown.b)} />
         ))}

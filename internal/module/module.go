@@ -110,6 +110,9 @@ type Attachment = notify.Attachment
 type Host interface {
 	DB() *sql.DB
 	User(r *http.Request) User
+	// Who is the id of the person a request's context belongs to; 0 for work
+	// in the background.
+	Who(ctx context.Context) int64
 
 	// Readable is an SQL condition for the rows of a table with columns disk
 	// and path, under the alias f, that the person may read.
@@ -151,6 +154,9 @@ type Host interface {
 	// not exist yet: for two places where it differs, a file moved from one
 	// to the other is seen by other people.
 	Audience(ctx context.Context, disk, dir string) (string, error)
+	// Readers are the ids of who can open a file, in order, without admins,
+	// who can open all.
+	Readers(ctx context.Context, disk, path string) ([]int64, error)
 
 	// Thumb answers with a file's small picture, if the person may read it.
 	Thumb(w http.ResponseWriter, r *http.Request, disk, path string)

@@ -25,8 +25,12 @@ import (
 
 const (
 	maxRecord = 64 << 20
-	maxPages  = 128 << 20
-	none      = 1<<32 - 1
+	// Of the record with the header: real ones have a few KB, and some tens
+	// of details.
+	maxHeader  = 4 << 20
+	maxDetails = 10000
+	maxPages   = 128 << 20
+	none       = 1<<32 - 1
 )
 
 var errMobi = errors.New("damaged, or not a Kindle book")
@@ -94,6 +98,9 @@ func openMobi(r io.ReaderAt, size int64) (*mobi, error) {
 
 // use reads the header in a record.
 func (m *mobi) use(start int) error {
+	if start >= 0 && start+1 < len(m.offs) && m.offs[start+1]-m.offs[start] > maxHeader {
+		return errMobi
+	}
 	b, err := m.absolute(start)
 	if err != nil {
 		return err
@@ -108,7 +115,7 @@ func (m *mobi) use(start int) error {
 	m.start, m.head, m.kf8, m.exth = start, b[:end], be32(b, 36) >= 8, map[uint32][][]byte{}
 	if x := b[end:]; be32(b, 128)&0x40 != 0 && len(x) >= 12 && string(x[:4]) == "EXTH" {
 		at := 12
-		for range be32(x, 8) {
+		for range min(be32(x, 8), maxDetails) {
 			n := be32(x, at+4)
 			if n < 8 || at+n > len(x) {
 				break

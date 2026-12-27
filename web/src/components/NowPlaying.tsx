@@ -15,6 +15,7 @@ import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, CoverArt, useWords } from './playerParts'
 import { SoundButtons, Visual } from './Visual'
 import { IconButton, Modal, Spinner, cx, useToast } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 const Stage = lazy(() => import('./Stage'))
 
@@ -61,7 +62,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
   const strip = visual !== 'off' && visual !== 'ring'
   const size = strip ? 'w-[min(100%,24rem,38dvh)] lg:w-[min(100%,40rem,44dvh)]' : 'w-[min(100%,24rem,45dvh)] lg:w-[min(100%,40rem,54dvh)]'
   const pick = (v: 'queue' | 'lyrics', Icon: typeof ListMusic, label: string) => (
-    <button aria-pressed={shown === v} onClick={() => setTab(shown === v && !wide ? null : v)} className={cx('flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm', shown === v ? 'bg-white/15 text-slate-50' : 'text-slate-300 hover:text-slate-100')}>
+    <button aria-pressed={shown === v} onClick={() => setTab(shown === v && !wide ? null : v)} className={cx('flex min-h-10 items-center gap-2 rounded-control px-3 text-read', shown === v ? 'bg-white/15 text-ink' : 'text-soft hover:text-ink')}>
       <Icon className="h-4 w-4" /> {label}
     </button>
   )
@@ -71,31 +72,31 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
       data-player
       role="dialog"
       aria-modal="true"
-      aria-label="What plays"
+      aria-label={tr('What plays')}
       tabIndex={-1}
       style={glow}
-      className="enter-rise keep-dark glow fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-slate-100 outline-none"
+      className="enter-rise keep-dark glow fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-ink outline-none"
     >
       <header className="flex items-center gap-1 px-2 py-1">
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label={tr('Close')} onClick={onClose}>
           <ChevronDown className="h-6 w-6" />
         </IconButton>
         <span className="flex-1" />
         {canMini && (
           <>
-            <IconButton label="Keys" onClick={() => setHelp(true)}>
+            <IconButton label={tr('Keys')} onClick={() => setHelp(true)}>
               <Keyboard className="h-5 w-5" />
             </IconButton>
-            <IconButton label="Small player" onClick={async () => !(await openMini()) && toast('The browser didn’t allow another window.', 'error')}>
+            <IconButton label={tr('Small player')} onClick={async () => !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error')}>
               <PictureInPicture2 className="h-5 w-5" />
             </IconButton>
           </>
         )}
-        <IconButton label="Full screen" onClick={() => setStage(true)}>
+        <IconButton label={tr('Full screen')} onClick={() => setStage(true)}>
           <Maximize className="h-5 w-5" />
         </IconButton>
-        {pick('queue', ListMusic, 'Next up')}
-        {t.lyrics && pick('lyrics', MicVocal, 'Lyrics')}
+        {pick('queue', ListMusic, tr('Next up'))}
+        {t.lyrics && pick('lyrics', MicVocal, tr('Lyrics'))}
       </header>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 px-4 lg:flex-row lg:items-stretch lg:gap-12 lg:px-10">
         {/* On a wide window the picture starts where the box beside it does. */}
@@ -103,16 +104,16 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
           {(!shown || wide) && <CoverArt src={t.cover} visual={visual} className={cx('shrink-0', size)} />}
           {strip && <Visual kind={visual} className={cx('h-16 shrink-0', wide ? size : 'w-full max-w-xl')} />}
           <div className={cx('flex items-center gap-2', wide ? size : 'w-full max-w-xl')}>
-            {!!shown && !wide && <Artwork src={t.cover} className="h-14 w-14 shrink-0 rounded" />}
+            {!!shown && !wide && <Artwork src={t.cover} className="h-14 w-14 shrink-0 rounded-mark" />}
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-xl font-semibold">{t.title}</p>
               {t.artist && (
-                <p className="truncate text-slate-300">
+                <p className="truncate text-soft">
                   <ArtistNames t={t} onGo={onClose} />
                 </p>
               )}
               {t.album && (
-                <p className="truncate text-sm text-slate-300">
+                <p className="truncate text-read text-soft">
                   <AlbumName t={t} onGo={onClose} />
                 </p>
               )}
@@ -122,19 +123,19 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         {shown && (
-          <div data-side className="flex min-h-0 flex-1 flex-col rounded-xl bg-black/30 lg:my-6">
-            {shown === 'queue' ? <Queue /> : words.loading ? <Spinner className="m-6" /> : words.any ? <Lyrics synced={words.synced} plain={words.plain} time={time} onSeek={seek} /> : <p className="p-6 text-center text-sm text-slate-300">No lyrics in this song.</p>}
+          <div data-side className="flex min-h-0 flex-1 flex-col rounded-card bg-black/30 lg:my-6">
+            {shown === 'queue' ? <Queue /> : words.loading ? <Spinner className="m-6" /> : words.any ? <Lyrics synced={words.synced} plain={words.plain} time={time} onSeek={seek} /> : <p className="p-6 text-center text-read text-soft">{tr('No lyrics in this song.')}</p>}
           </div>
         )}
       </div>
       <div className="mx-auto w-full max-w-xl space-y-2 px-4 pt-3">
         <SeekBar />
         <div className="flex items-center justify-center gap-2 sm:gap-4">
-          <PlayButtons again="all of it" />
+          <PlayButtons again={tr('all of it')} />
         </div>
         <div className="flex items-center justify-center gap-2">
           <VolumeControl />
-          <SleepMenu chapters={false} trackLabel="the song" left={left} />
+          <SleepMenu chapters={false} trackLabel={tr('the song')} left={left} />
           <SoundButtons visual={visual} onVisual={setVisual} />
         </div>
       </div>
@@ -144,18 +145,18 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
         </Suspense>
       )}
       {help && (
-        <Modal title="Keys" onClose={() => setHelp(false)}>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        <Modal title={tr('Keys')} onClose={() => setHelp(false)}>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-read">
             {KEYS.map(([k, what]) => (
               <div key={k} className="contents">
                 <dt>
-                  <kbd className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5">{k}</kbd>
+                  <kbd className="rounded-mark border border-edge bg-lift px-2 py-0.5">{k}</kbd>
                 </dt>
-                <dd className="text-slate-300">{what}</dd>
+                <dd className="text-soft">{what}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-xs text-slate-400">Space, M and Shift with the arrows also work on the pages of Music.</p>
+          <p className="mt-4 text-side text-faint">{tr('Space, M and Shift with the arrows also work on the pages of Music.')}</p>
         </Modal>
       )}
     </div>
@@ -221,15 +222,15 @@ function Queue() {
   }
   return (
     <>
-      <div className="flex min-h-11 items-center gap-1 border-b border-white/10 px-3 text-sm text-slate-300">
-        <span className="flex-1">{(tracks.length - at - 1).toLocaleString()} to come</span>
+      <div className="flex min-h-11 items-center gap-1 border-b border-white/10 px-3 text-read text-soft">
+        <span className="flex-1">{tr('{n} to come', { n: (tracks.length - at - 1).toLocaleString(locale) })}</span>
         {source.save?.(tracks.slice(Math.max(0, at - 50), at + 950))}
         <IconButton
-          label="Empty the list"
+          label={tr('Empty the list')}
           disabled={tracks.length < 2}
           onClick={() => {
             const undo = clear()
-            if (undo) toast('Only this song is left', 'info', { label: 'Undo', run: undo })
+            if (undo) toast(tr('Only this song is left'), 'info', { label: tr('Undo'), run: undo })
           }}
         >
           <ListX className="h-5 w-5" />
@@ -242,12 +243,12 @@ function Queue() {
             <li
               key={`${i} ${t.key}`}
               style={{ transform: shift(i) }}
-              className={cx('flex items-center rounded-md', i === at ? 'bg-white/15' : drag?.i === i ? 'relative z-10 bg-slate-800 shadow-xl' : 'hover:bg-white/10', drag && i !== drag.i && 'transition-transform')}
+              className={cx('flex items-center rounded-mark', i === at ? 'bg-white/15' : drag?.i === i ? 'relative z-10 bg-lift shadow-xl' : 'hover:bg-white/10', drag && i !== drag.i && 'transition-transform')}
             >
               {i > at ? (
                 <button
-                  aria-label={`Move ${t.title}`}
-                  title="Drag, or use the up and down arrows"
+                  aria-label={tr('Move {title}', { title: t.title })}
+                  title={tr('Drag, or use the up and down arrows')}
                   data-grip={i}
                   onPointerDown={(e) => lift(e, i)}
                   onPointerMove={(e) => {
@@ -265,30 +266,30 @@ function Queue() {
                     move(i, to)
                     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-grip="${to}"]`)?.focus())
                   }}
-                  className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center text-slate-400 hover:text-slate-100 active:cursor-grabbing"
+                  className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-ink active:cursor-grabbing"
                 >
                   <GripVertical className="h-4 w-4" />
                 </button>
               ) : (
                 <span className="w-8 shrink-0" />
               )}
-              <button onClick={() => jump(i)} aria-current={i === at || undefined} className={cx('flex min-w-0 flex-1 items-center gap-3 py-1.5 pr-2 text-left text-sm', i === at ? 'font-medium text-[var(--glow-bright)]' : i < at ? 'text-slate-400' : 'text-slate-100')}>
-                <Artwork src={t.cover} lazy className="h-9 w-9 shrink-0 rounded" />
+              <button onClick={() => jump(i)} aria-current={i === at || undefined} className={cx('flex min-w-0 flex-1 items-center gap-3 py-1.5 pr-2 text-left text-read', i === at ? 'font-medium text-[var(--glow-bright)]' : i < at ? 'text-faint' : 'text-ink')}>
+                <Artwork src={t.cover} lazy className="h-9 w-9 shrink-0 rounded-mark" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{t.title}</span>
-                  {t.artist && <span className="block truncate text-xs font-normal text-slate-400">{t.artist}</span>}
+                  {t.artist && <span className="block truncate text-side font-normal text-faint">{t.artist}</span>}
                 </span>
-                {!!t.length && <span className="text-xs font-normal text-slate-400 tabular-nums">{clock(t.length)}</span>}
+                {!!t.length && <span className="text-side font-normal text-faint tabular-nums">{clock(t.length)}</span>}
               </button>
               {i > at && (
-                <button aria-label={`Take ${t.title} out`} onClick={() => dequeue(i)} className="rounded-full p-2 text-slate-400 hover:text-slate-100">
+                <button aria-label={tr('Take {title} out', { title: t.title })} onClick={() => dequeue(i)} className="rounded-full p-2 text-faint hover:text-ink">
                   <X className="h-4 w-4" />
                 </button>
               )}
             </li>
           )
         })}
-        {tracks.length > end && <li className="p-3 text-center text-xs text-slate-400">and {(tracks.length - end).toLocaleString()} more</li>}
+        {tracks.length > end && <li className="p-3 text-center text-side text-faint">{tr('and {n} more', { n: (tracks.length - end).toLocaleString(locale) })}</li>}
       </ol>
     </>
   )

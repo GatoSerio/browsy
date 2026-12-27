@@ -5,6 +5,7 @@ import { CircleCheck, CircleX, FileUp, Lock, RotateCw, Upload, X } from 'lucide-
 import { ApiError, sharingApi, type PublicUploadRequest } from '../api'
 import { formatBytes, formatDate } from '../lib/format'
 import { Button, Field, Input, Spinner, cx, errorText } from '../components/ui'
+import { tr, trn } from '../lib/i18n'
 
 // What someone with an upload link sees: no login, no files, just a place
 // to drop theirs. They may give their name.
@@ -24,21 +25,21 @@ export default function PublicUpload() {
   if (info.isLoading) body = <Spinner className="mx-auto mt-16 h-8 w-8" />
   else if (info.isError)
     body = (
-      <Message title={info.error instanceof ApiError && info.error.status === 404 ? 'Link not available' : 'Something went wrong'}>{errorText(info.error)}</Message>
+      <Message title={info.error instanceof ApiError && info.error.status === 404 ? tr('Link not available') : tr('Something went wrong')}>{errorText(info.error)}</Message>
     )
   else if (info.data && !info.data.unlocked) body = <Unlock token={token} />
   else if (info.data) body = <Uploader token={token} info={info.data} />
 
   return (
     <div className="min-h-dvh">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <header className="flex items-center gap-3 border-b border-lift px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <img src="/icon.svg" alt="" className="h-7 w-7" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{info.data?.title ?? 'Browsy'}</h1>
           {info.data?.owner && (
-            <p className="truncate text-xs text-slate-400">
-              {info.data.owner} asks you for files
-              {info.data.expiresAt && ` · link works until ${formatDate(info.data.expiresAt)}`}
+            <p className="truncate text-side text-faint">
+              {tr('{owner} asks you for files', { owner: info.data.owner })}
+              {info.data.expiresAt && tr(' · link works until {date}', { date: formatDate(info.data.expiresAt) })}
             </p>
           )}
         </div>
@@ -52,7 +53,7 @@ function Message({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="mx-auto mt-16 max-w-sm p-6 text-center">
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
-      <p className="text-sm text-slate-400">{children}</p>
+      <p className="text-read text-faint">{children}</p>
     </div>
   )
 }
@@ -64,7 +65,7 @@ function Unlock({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   return (
     <form
-      className="mx-auto mt-12 w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+      className="mx-auto mt-12 w-full max-w-sm space-y-4 rounded-window bg-raised p-6"
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
@@ -79,15 +80,15 @@ function Unlock({ token }: { token: string }) {
         }
       }}
     >
-      <div className="flex items-center gap-2 text-slate-300">
-        <Lock className="h-5 w-5" /> This link is protected with a password.
+      <div className="flex items-center gap-2 text-soft">
+        <Lock className="h-5 w-5" /> {tr('This link is protected with a password.')}
       </div>
-      <Field label="Password">
+      <Field label={tr('Password')}>
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required autoComplete="off" />
       </Field>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-read text-bad">{error}</p>}
       <Button type="submit" variant="primary" busy={busy} className="w-full">
-        Open
+        {tr('Open')}
       </Button>
     </form>
   )
@@ -164,7 +165,7 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
           const st = await sharingApi.publicUploadStatus(token, it.id!).catch(() => null)
           if (st) offset = st.offset
         }
-        if (failures > 8) throw new Error('the upload keeps failing')
+        if (failures > 8) throw new Error(tr('the upload keeps failing'))
         it.sent = offset
         sync()
       }
@@ -240,7 +241,7 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
         continue
       }
       const it: Item = { key: nextKey.current++, file, sent: 0, status: 'waiting' }
-      if (info.maxFile && file.size > info.maxFile) Object.assign(it, { status: 'failed', error: `files can be at most ${formatBytes(info.maxFile)} here` })
+      if (info.maxFile && file.size > info.maxFile) Object.assign(it, { status: 'failed', error: tr('files can be at most {size} here', { size: formatBytes(info.maxFile) }) })
       list.current.push(it)
     }
     sync()
@@ -271,28 +272,28 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
   const sending = items.some((i) => i.status === 'uploading' || i.status === 'waiting')
   const done = items.filter((i) => i.status === 'done')
   const limits = [
-    info.maxFile ? `files up to ${formatBytes(info.maxFile)}` : '',
-    info.left !== undefined ? `${formatBytes(info.left)} left for this link` : '',
+    info.maxFile ? tr('files up to {size}', { size: formatBytes(info.maxFile) }) : '',
+    info.left !== undefined ? tr('{size} left for this link', { size: formatBytes(info.left) }) : '',
   ].filter(Boolean)
 
   return (
     <div className="space-y-4">
-      <Field label="Your name (optional)">
+      <Field label={tr('Your name (optional)')}>
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           autoComplete="name"
-          placeholder="So they know who sent the files"
+          placeholder={tr('So they know who sent the files')}
           disabled={sending}
         />
       </Field>
-      <p className="-mt-2 text-xs text-slate-500">
+      <p className="-mt-2 text-side text-faint">
         {name.trim()
           ? info.nameMode === 'prefix'
-            ? `Your files are named like “${name.trim()} - photo.jpg”.`
-            : `Your files go into a new folder with your name, “${name.trim()}” (with a number if that name is taken).`
-          : 'Without a name, your files are added as they are.'}
+            ? tr('Your files are named like “{name} - photo.jpg”.', { name: name.trim() })
+            : tr('Your files go into a new folder with your name, “{name}” (with a number if that name is taken).', { name: name.trim() })
+          : tr('Without a name, your files are added as they are.')}
       </p>
 
       <div
@@ -309,66 +310,66 @@ function Uploader({ token, info }: { token: string; info: PublicUploadRequest })
           add([...e.dataTransfer.files].filter((f) => f.size > 0 || f.type !== ''))
         }}
         className={cx(
-          'flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors',
-          dragging ? 'border-sky-400 bg-sky-500/10' : 'border-slate-700 bg-slate-900/50',
+          'flex flex-col items-center justify-center gap-3 rounded-window border-2 border-dashed px-4 py-10 text-center transition-colors',
+          dragging ? 'border-accent bg-wash' : 'border-edge bg-raised/50',
         )}
       >
-        <FileUp className="h-10 w-10 text-sky-400" />
-        <p className="text-sm text-slate-300">
-          <span className="max-sm:hidden">Drop files here, or </span>
-          <span className="sm:hidden">Choose the files to send.</span>
+        <FileUp className="h-10 w-10 text-accent" />
+        <p className="text-read text-soft">
+          <span className="max-sm:hidden">{tr('Drop files here, or')} </span>
+          <span className="sm:hidden">{tr('Choose the files to send.')}</span>
         </p>
         <Button variant="primary" onClick={() => input.current?.click()}>
-          <Upload className="h-4 w-4" /> Choose files
+          <Upload className="h-4 w-4" /> {tr('Choose files')}
         </Button>
-        {limits.length > 0 && <p className="text-xs text-slate-500">{limits.join(' · ')}</p>}
-        <p className="text-xs text-slate-500">You can’t see what others sent, and nothing you send replaces anything.</p>
+        {limits.length > 0 && <p className="text-side text-faint">{limits.join(' · ')}</p>}
+        <p className="text-side text-faint">{tr('You can’t see what others sent, and nothing you send replaces anything.')}</p>
         <input ref={input} type="file" multiple hidden onChange={(e) => (add([...(e.target.files ?? [])]), (e.target.value = ''))} />
       </div>
 
       {items.length > 0 && (
-        <section aria-label="Your files">
-          <p className="mb-2 text-sm text-slate-300">
-            {sending ? 'Sending… keep this page open.' : done.length ? `Sent ${done.length} file${done.length === 1 ? '' : 's'}. Thank you!` : 'Nothing sent.'}
+        <section aria-label={tr('Your files')}>
+          <p className="mb-2 text-read text-soft">
+            {sending ? tr('Sending… keep this page open.') : done.length ? trn(done.length, 'Sent {n} file. Thank you!', 'Sent {n} files. Thank you!') : tr('Nothing sent.')}
           </p>
-          <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          <ul className="divide-y divide-lift rounded-card bg-raised">
             {items.map((i) => (
               <li key={i.key} className="flex items-center gap-3 px-3 py-2">
                 {i.status === 'done' ? (
-                  <CircleCheck className="h-5 w-5 shrink-0 text-emerald-400" aria-label="Sent" />
+                  <CircleCheck className="h-5 w-5 shrink-0 text-good" aria-label={tr('Sent')} />
                 ) : i.status === 'failed' || i.status === 'cancelled' ? (
-                  <CircleX className="h-5 w-5 shrink-0 text-red-400" aria-label="Not sent" />
+                  <CircleX className="h-5 w-5 shrink-0 text-bad" aria-label={tr('Not sent')} />
                 ) : (
                   <Spinner className={cx('h-5 w-5 shrink-0', i.status === 'waiting' && 'opacity-40')} />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{i.file.name}</p>
+                  <p className="truncate text-read">{i.file.name}</p>
                   {i.status === 'uploading' || i.status === 'waiting' ? (
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.file.size))}>
-                      <div className="h-full bg-sky-500 transition-[width]" style={{ width: `${(100 * i.sent) / Math.max(1, i.file.size)}%` }} />
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-lift" role="progressbar" aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.file.size))}>
+                      <div className="h-full bg-accent transition-[width]" style={{ width: `${(100 * i.sent) / Math.max(1, i.file.size)}%` }} />
                     </div>
                   ) : (
-                    <p className={cx('text-xs', i.status === 'done' ? 'text-slate-500' : 'text-red-300')}>
-                      {i.status === 'done' ? formatBytes(i.file.size) : i.status === 'cancelled' ? 'Cancelled' : i.error}
+                    <p className={cx('text-side', i.status === 'done' ? 'text-faint' : 'text-bad')}>
+                      {i.status === 'done' ? formatBytes(i.file.size) : i.status === 'cancelled' ? tr('Cancelled') : i.error}
                     </p>
                   )}
                 </div>
                 {i.status === 'failed' && (
                   <>
                     {!(info.maxFile && i.file.size > info.maxFile) && (
-                      <button aria-label={`Try ${i.file.name} again`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" onClick={() => retry(i.key)}>
+                      <button aria-label={tr('Try {name} again', { name: i.file.name })} className="rounded-control p-2 text-faint hover:bg-lift" onClick={() => retry(i.key)}>
                         <RotateCw className="h-4 w-4" />
                       </button>
                     )}
-                    <button aria-label={`Remove ${i.file.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" onClick={() => dismiss(i.key)}>
+                    <button aria-label={tr('Remove {name}', { name: i.file.name })} className="rounded-control p-2 text-faint hover:bg-lift" onClick={() => dismiss(i.key)}>
                       <X className="h-4 w-4" />
                     </button>
                   </>
                 )}
                 {(i.status === 'uploading' || i.status === 'waiting') && (
                   <button
-                    aria-label={`Cancel ${i.file.name}`}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"
+                    aria-label={tr('Cancel {name}', { name: i.file.name })}
+                    className="rounded-control p-2 text-faint hover:bg-lift"
                     onClick={() => {
                       const it = list.current.find((x) => x.key === i.key)
                       if (!it) return

@@ -4,6 +4,8 @@ import { Ban, Check, Plus, Tag, X } from 'lucide-react'
 import { sharingApi, type ItemTags, type LabelColor } from '../api'
 import { LABELS, labelDot, parseTags } from '../lib/tags'
 import { Button, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { chip } from './Choice'
+import { tr } from '../lib/i18n'
 
 // A file's colour label as a dot, and its tags as chips (file list, search).
 // With narrow, phones show only the dot.
@@ -14,39 +16,39 @@ export function TagChips({ tags, label, max = 3, className, narrow }: { tags?: s
   const more = (tags?.length ?? 0) - shown.length
   return (
     <span className={cx('inline-flex min-w-0 items-center gap-1 align-middle', className)}>
-      {dot && <span className={cx('inline-block h-2.5 w-2.5 shrink-0 rounded-full', dot)} aria-label={`${label} label`} title={`${label} label`} />}
+      {dot && <span className={cx('inline-block h-2.5 w-2.5 shrink-0 rounded-full', dot)} aria-label={tr('{label} label', { label })} title={tr('{label} label', { label })} />}
       {shown.map((t) => (
-        <span key={t} className={cx('max-w-[8rem] truncate rounded-full bg-slate-800 px-1.5 py-px text-[11px] leading-4 text-slate-300', narrow && 'max-sm:hidden')}>
+        <span key={t} className={cx('max-w-[8rem] truncate rounded-full bg-lift px-1.5 py-px text-tiny leading-4 text-soft', narrow && 'max-sm:hidden')}>
           {t}
         </span>
       ))}
-      {more > 0 && <span className={cx('text-[11px] text-slate-500', narrow && 'max-sm:hidden')}>+{more}</span>}
+      {more > 0 && <span className={cx('text-tiny text-faint', narrow && 'max-sm:hidden')}>+{more}</span>}
     </span>
   )
 }
 
 function ColorPicker({ value, onChange, keep }: { value: LabelColor | '' | null; onChange: (c: LabelColor | '' | null) => void; keep?: boolean }) {
   return (
-    <div role="radiogroup" aria-label="Colour label" className="flex flex-wrap items-center gap-1.5">
+    <div role="radiogroup" aria-label={tr('Colour label')} className="flex flex-wrap items-center gap-1.5">
       {keep && (
         <button
           type="button"
           role="radio"
           aria-checked={value === null}
           onClick={() => onChange(null)}
-          className={cx('rounded-full border px-2.5 py-1 text-xs', value === null ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+          className={chip(value === null)}
         >
-          Leave as is
+          {tr('Leave as is')}
         </button>
       )}
       <button
         type="button"
         role="radio"
         aria-checked={value === ''}
-        aria-label="No label"
-        title="No label"
+        aria-label={tr('No label')}
+        title={tr('No label')}
         onClick={() => onChange('')}
-        className={cx('flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 text-slate-400', value === '' && 'ring-2 ring-sky-400')}
+        className={cx('flex h-8 w-8 items-center justify-center rounded-full bg-lift text-faint', value === '' && 'ring-2 ring-accent')}
       >
         <Ban className="h-4 w-4" />
       </button>
@@ -59,7 +61,7 @@ function ColorPicker({ value, onChange, keep }: { value: LabelColor | '' | null;
           aria-label={l.name}
           title={l.name}
           onClick={() => onChange(l.color)}
-          className={cx('flex h-8 w-8 items-center justify-center rounded-full', value === l.color && `ring-2 ring-offset-2 ring-offset-slate-900 ${l.ring}`)}
+          className={cx('flex h-8 w-8 items-center justify-center rounded-full', value === l.color && `ring-2 ring-offset-2 ring-offset-raised ${l.ring}`)}
         >
           <span className={cx('flex h-6 w-6 items-center justify-center rounded-full', l.dot)}>{value === l.color && <Check className="h-4 w-4 text-black" />}</span>
         </button>
@@ -92,19 +94,19 @@ function TagInput({ onAdd, exclude }: { onAdd: (tags: string[]) => void; exclude
               add(text)
             }
           }}
-          placeholder="Add a tag…"
-          aria-label="Add a tag"
+          placeholder={tr('Add a tag…')}
+          aria-label={tr('Add a tag')}
           maxLength={60}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-base outline-none focus:border-sky-500 sm:text-sm"
+          className="h-10 min-w-0 flex-1 rounded-control border border-edge bg-ground px-3 text-base outline-none focus:border-accent sm:text-read"
         />
-        <Button type="button" onClick={() => add(text)} disabled={!text.trim()} aria-label="Add tag">
+        <Button type="button" onClick={() => add(text)} disabled={!text.trim()} aria-label={tr('Add tag')}>
           <Plus className="h-4 w-4" />
         </Button>
       </div>
       {suggestions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {suggestions.map((s) => (
-            <button key={s.tag} type="button" onClick={() => add(s.tag)} className="rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-sky-500">
+            <button key={s.tag} type="button" onClick={() => add(s.tag)} className="rounded-mark bg-lift px-2 py-1 text-side text-soft hover:text-ink">
               + {s.tag}
             </button>
           ))}
@@ -116,9 +118,9 @@ function TagInput({ onAdd, exclude }: { onAdd: (tags: string[]) => void; exclude
 
 function Chip({ text, onRemove, struck }: { text: string; onRemove: () => void; struck?: boolean }) {
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-full bg-slate-800 py-0.5 pr-1 pl-2.5 text-sm', struck && 'text-slate-500 line-through')}>
+    <span className={cx('inline-flex items-center gap-1 rounded-full bg-lift py-0.5 pr-1 pl-2.5 text-read', struck && 'text-faint line-through')}>
       {text}
-      <button type="button" aria-label={struck ? `Keep ${text}` : `Remove ${text}`} onClick={onRemove} className="rounded-full p-0.5 text-slate-400 hover:bg-slate-700 hover:text-slate-50">
+      <button type="button" aria-label={struck ? tr('Keep {text}', { text }) : tr('Remove {text}', { text })} onClick={onRemove} className="rounded-full p-0.5 text-faint hover:bg-edge hover:text-ink">
         <X className="h-3.5 w-3.5" />
       </button>
     </span>
@@ -144,16 +146,16 @@ export function TagEditor({ disk, path, compact }: { disk: string; path: string;
     qc.invalidateQueries({ queryKey: ['tags', 'all'] })
   }
   if (q.isLoading) return <Spinner className="h-4 w-4" />
-  if (q.isError) return <p className="text-sm text-red-400">{errorText(q.error)}</p>
+  if (q.isError) return <p className="text-read text-bad">{errorText(q.error)}</p>
   const cur = q.data!
   return (
     <div className={cx('space-y-3', compact && 'space-y-2')}>
       <div>
-        {!compact && <h3 className="mb-1.5 text-sm text-slate-400">Colour</h3>}
+        {!compact && <h3 className="mb-1.5 text-read text-faint">{tr('Colour')}</h3>}
         <ColorPicker value={cur.label} onChange={(c) => c !== null && save({ label: c })} />
       </div>
       <div>
-        {!compact && <h3 className="mb-1.5 text-sm text-slate-400">Tags</h3>}
+        {!compact && <h3 className="mb-1.5 text-read text-faint">{tr('Tags')}</h3>}
         {cur.tags.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {cur.tags.map((t) => (
@@ -197,12 +199,12 @@ export default function TagsDialog({
 
   if (one)
     return (
-      <Modal title={`Tags for “${names[0]}”`} onClose={onClose}>
+      <Modal title={tr('Tags for “{names}”', { names: names[0] })} onClose={onClose}>
         <TagEditor disk={disk} path={dir ? `${dir}/${names[0]}` : names[0]} />
-        <p className="mt-4 text-xs text-slate-500">Only you see your tags and colours. Search for them with tag:name.</p>
+        <p className="mt-4 text-side text-faint">{tr('Only you see your tags and colours. Search for them with tag:name.')}</p>
         <div className="mt-4 flex justify-end">
           <Button variant="primary" onClick={onClose}>
-            Done
+            {tr('Done')}
           </Button>
         </div>
       </Modal>
@@ -212,7 +214,7 @@ export default function TagsDialog({
     setBusy(true)
     try {
       const r = await sharingApi.batchTags({ disk, dir, names, add, remove: [...remove], label: label ?? undefined })
-      toast(`Tags changed on ${r.changed} items`)
+      toast(tr('Tags changed on {changed} items', { changed: r.changed }))
       qc.invalidateQueries({ queryKey: ['tags'] })
       onClose()
     } catch (e) {
@@ -222,15 +224,15 @@ export default function TagsDialog({
     }
   }
   return (
-    <Modal title={`Tags for ${names.length} items`} onClose={onClose}>
+    <Modal title={tr('Tags for {n} items', { n: names.length })} onClose={onClose}>
       <div className="space-y-4">
         <div>
-          <h3 className="mb-1.5 text-sm text-slate-400">Colour</h3>
+          <h3 className="mb-1.5 text-read text-faint">{tr('Colour')}</h3>
           <ColorPicker value={label} onChange={setLabel} keep />
         </div>
         <div>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-400">
-            <Tag className="h-4 w-4" /> Add tags
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-read text-faint">
+            <Tag className="h-4 w-4" /> {tr('Add tags')}
           </h3>
           {add.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
@@ -243,7 +245,7 @@ export default function TagsDialog({
         </div>
         {existing.length > 0 && (
           <div>
-            <h3 className="mb-1.5 text-sm text-slate-400">Take off</h3>
+            <h3 className="mb-1.5 text-read text-faint">{tr('Take off')}</h3>
             <div className="flex flex-wrap gap-1.5">
               {existing.map((t) => (
                 <Chip
@@ -265,10 +267,10 @@ export default function TagsDialog({
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button variant="primary" busy={busy} disabled={!add.length && !remove.size && label === null} onClick={apply}>
-            Apply to {names.length} items
+            {tr('Apply to {n} items', { n: names.length })}
           </Button>
         </div>
       </div>

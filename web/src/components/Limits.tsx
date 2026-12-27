@@ -3,6 +3,9 @@ import type { Effective, LimitKey, Limits, LimitsUpdate } from '../api'
 import { formatBytes } from '../lib/format'
 import { QuotaInput } from './Space'
 import { Button, Modal, cx, errorText, useToast } from './ui'
+import Choice from './Choice'
+import { tr, trn } from '../lib/i18n'
+import { count } from '../lib/counts'
 
 // Limits on a person or, as defaults for its members, on a group.
 // A person's own value wins; otherwise the most generous of their groups'
@@ -12,51 +15,51 @@ type Kind = 'bytes' | 'speed' | 'allow' | 'require' | 'days'
 const FIELDS: { key: LimitKey; label: string; kind: Kind; hint: string }[] = [
   {
     key: 'quota',
-    label: 'Space for their own files',
+    label: tr('Space for their own files'),
     kind: 'bytes',
-    hint: 'My files, their trash and old versions, and what others add to folders they share.',
+    hint: tr('My files, their trash and old versions, and what others add to folders they share.'),
   },
   {
     key: 'maxFile',
-    label: 'Largest file',
+    label: tr('Largest file'),
     kind: 'bytes',
-    hint: 'Uploads and new files bigger than this are refused.',
+    hint: tr('Uploads and new files bigger than this are refused.'),
   },
   {
     key: 'rateDown',
-    label: 'Download speed',
+    label: tr('Download speed'),
     kind: 'speed',
-    hint: 'All their downloads together, in the web app and the apps.',
+    hint: tr('All their downloads together, in the web app and the apps.'),
   },
   {
     key: 'rateUp',
-    label: 'Upload speed',
+    label: tr('Upload speed'),
     kind: 'speed',
-    hint: 'All their uploads together.',
+    hint: tr('All their uploads together.'),
   },
   {
     key: 'sharePeople',
-    label: 'Share with people and groups',
+    label: tr('Share with people and groups'),
     kind: 'allow',
-    hint: 'What they shared already stays shared.',
+    hint: tr('What they shared already stays shared.'),
   },
   {
     key: 'shareLinks',
-    label: 'Make share links',
+    label: tr('Make share links'),
     kind: 'allow',
-    hint: 'When off, their links stop working too.',
+    hint: tr('When off, their links stop working too.'),
   },
   {
     key: 'linkPassword',
-    label: 'Share links need a password',
+    label: tr('Share links need a password'),
     kind: 'require',
-    hint: 'For new links.',
+    hint: tr('For new links.'),
   },
   {
     key: 'linkMaxDays',
-    label: 'Share links last at most',
+    label: tr('Share links last at most'),
     kind: 'days',
-    hint: 'New links get this expiry when none is chosen.',
+    hint: tr('New links get this expiry when none is chosen.'),
   },
 ]
 
@@ -88,15 +91,15 @@ export function limitText(key: LimitKey, v: number | boolean | undefined): strin
   if (v === undefined) return '—'
   switch (f.kind) {
     case 'bytes':
-      return v ? formatBytes(v as number) : 'No limit'
+      return v ? formatBytes(v as number) : tr('No limit')
     case 'speed':
-      return v ? formatSpeed(v as number) : 'No limit'
+      return v ? formatSpeed(v as number) : tr('No limit')
     case 'days':
-      return v ? `${v} ${v === 1 ? 'day' : 'days'}` : 'No limit'
+      return v ? count(v as number, 'day') : tr('No limit')
     case 'allow':
-      return v ? 'Allowed' : 'Not allowed'
+      return v ? tr('Allowed') : tr('Not allowed')
     case 'require':
-      return v ? 'Required' : 'Not required'
+      return v ? tr('Required') : tr('Not required')
   }
 }
 
@@ -106,19 +109,19 @@ export const hasLimits = (eff: Effective) => (Object.keys(DEFAULTS) as LimitKey[
 export function LimitsSummary({ eff, skip = [], className }: { eff: Effective; skip?: LimitKey[]; className?: string }) {
   const chips: string[] = []
   const on = (k: LimitKey) => !skip.includes(k) && eff[k] !== DEFAULTS[k]
-  if (on('quota')) chips.push(`Space ${formatBytes(eff.quota)}`)
-  if (on('maxFile')) chips.push(`Files up to ${formatBytes(eff.maxFile)}`)
+  if (on('quota')) chips.push(tr('Space {size}', { size: formatBytes(eff.quota) }))
+  if (on('maxFile')) chips.push(tr('Files up to {size}', { size: formatBytes(eff.maxFile) }))
   if (on('rateDown')) chips.push(`↓ ${formatSpeed(eff.rateDown)}`)
   if (on('rateUp')) chips.push(`↑ ${formatSpeed(eff.rateUp)}`)
-  if (on('sharePeople')) chips.push('No sharing with people')
-  if (on('shareLinks')) chips.push('No share links')
-  if (on('linkPassword') && eff.shareLinks) chips.push('Links need a password')
-  if (on('linkMaxDays') && eff.shareLinks) chips.push(`Links up to ${eff.linkMaxDays} days`)
+  if (on('sharePeople')) chips.push(tr('No sharing with people'))
+  if (on('shareLinks')) chips.push(tr('No share links'))
+  if (on('linkPassword') && eff.shareLinks) chips.push(tr('Links need a password'))
+  if (on('linkMaxDays') && eff.shareLinks) chips.push(trn(eff.linkMaxDays, 'Links up to {n} day', 'Links up to {n} days'))
   if (!chips.length) return null
   return (
     <div className={cx('flex flex-wrap gap-1.5', className)}>
       {chips.map((c) => (
-        <span key={c} className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+        <span key={c} className="rounded-full bg-lift px-2 py-0.5 text-side text-soft">
           {c}
         </span>
       ))}
@@ -144,20 +147,20 @@ function SpeedInput({ value, onChange }: { value: number; onChange: (v: number) 
     <div className="flex items-center gap-2">
       <input
         inputMode="decimal"
-        placeholder="No limit"
+        placeholder={tr('No limit')}
         value={text}
         onChange={(e) => update(e.target.value, unit)}
-        className="w-28 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500"
-        aria-label="Speed"
+        className="field w-28"
+        aria-label={tr('Speed')}
       />
-      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm" aria-label="Unit">
+      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="field" aria-label={tr('Unit')}>
         {SPEEDS.map(([l, u]) => (
           <option key={l} value={u}>
             {l}
           </option>
         ))}
       </select>
-      {value > 0 && <span className="text-xs text-slate-500">≈ {Math.round((value * 8) / 1e6)} Mbit/s</span>}
+      {value > 0 && <span className="text-side text-faint">{tr('≈ {value} Mbit/s', { value: Math.round((value * 8) / 1e6) })}</span>}
     </div>
   )
 }
@@ -173,36 +176,19 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
         <div className="flex items-center gap-2">
           <input
             inputMode="numeric"
-            placeholder="No limit"
+            placeholder={tr('No limit')}
             value={(value as number) || ''}
             onChange={(e) => onChange(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))}
-            className="w-24 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500"
-            aria-label="Days"
+            className="field w-24"
+            aria-label={tr('Days')}
           />
-          <span className="text-sm text-slate-400">days</span>
+          <span className="text-read text-faint">{tr('days')}</span>
         </div>
       )
     case 'allow':
     case 'require': {
-      const opts = kind === 'allow' ? (['Allowed', 'Not allowed'] as const) : (['Required', 'Not required'] as const)
-      return (
-        <div className="flex rounded-lg border border-slate-700 text-xs">
-          {opts.map((o, i) => {
-            const v = i === 0
-            return (
-              <button
-                key={o}
-                type="button"
-                aria-pressed={value === v}
-                onClick={() => onChange(v)}
-                className={cx('px-2.5 py-1.5 first:rounded-l-lg last:rounded-r-lg', value === v ? 'bg-sky-700 text-white' : 'text-slate-400 hover:bg-slate-800')}
-              >
-                {o}
-              </button>
-            )
-          })}
-        </div>
-      )
+      const [yes, no] = kind === 'allow' ? [tr('Allowed'), tr('Not allowed')] : [tr('Required'), tr('Not required')]
+      return <Choice small label={tr('Allowed or not')} value={value as boolean | undefined} onChange={onChange} options={[[true, yes], [false, no]]} />
     }
   }
 }
@@ -216,24 +202,24 @@ export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { 
       {fields.map((f) => {
         const set = value[f.key] !== undefined
         const from = eff?.from[f.key]
-        const inherited = eff && from !== undefined && from !== '' ? `${limitText(f.key, eff[f.key])} (from ${from})` : limitText(f.key, DEFAULTS[f.key])
+        const inherited = eff && from !== undefined && from !== '' ? tr('{limit} (from {from})', { limit: limitText(f.key, eff[f.key]), from }) : limitText(f.key, DEFAULTS[f.key])
         return (
-          <div key={f.key} className="rounded-lg bg-slate-950 p-3">
+          <div key={f.key} className="rounded-control bg-ground p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex-1 text-sm text-slate-200">{f.label}</span>
+              <span className="flex-1 text-read text-soft">{f.label}</span>
               <select
                 value={set ? 'set' : 'unset'}
-                aria-label={`${f.label}: set here or not`}
+                aria-label={tr('{label}: set here or not', { label: f.label })}
                 onChange={(e) => {
                   const next = { ...value }
                   if (e.target.value === 'set') (next as Record<string, unknown>)[f.key] = eff && !admin ? eff[f.key] : DEFAULTS[f.key]
                   else delete next[f.key]
                   onChange(next)
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs"
+                className="rounded-control border border-edge bg-raised px-2 py-1 text-side"
               >
-                <option value="unset">{group || admin || !grouped ? 'Not set' : 'From their groups'}</option>
-                <option value="set">{group ? 'Set for members' : 'Set for them'}</option>
+                <option value="unset">{group || admin || !grouped ? tr('Not set') : tr('From their groups')}</option>
+                <option value="set">{group ? tr('Set for members') : tr('Set for them')}</option>
               </select>
             </div>
             {set ? (
@@ -241,13 +227,13 @@ export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { 
                 <ValueInput kind={f.kind} value={value[f.key]!} onChange={(v) => onChange({ ...value, [f.key]: v })} />
               </div>
             ) : (
-              !group && <p className="mt-1 text-xs text-slate-400">Now: {inherited}</p>
+              !group && <p className="mt-1 text-side text-faint">{tr('Now: {inherited}', { inherited })}</p>
             )}
-            <p className="mt-1 text-xs text-slate-500">{f.hint}</p>
+            <p className="mt-1 text-side text-faint">{f.hint}</p>
           </div>
         )
       })}
-      {admin && <p className="text-xs text-slate-500">Admins can always share, and group defaults don’t apply to them.</p>}
+      {admin && <p className="text-side text-faint">{tr('Admins can always share, and group defaults don’t apply to them.')}</p>}
     </div>
   )
 }
@@ -315,10 +301,10 @@ export function LimitsDialog({
         {extra}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy}>
-            Save
+            {tr('Save')}
           </Button>
         </div>
       </form>

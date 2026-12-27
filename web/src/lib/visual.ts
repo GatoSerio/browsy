@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { FIXED } from './sound'
+import { tr } from './i18n'
 
 // The sound drawn as it plays. Each kind draws in whatever room it gets.
 
-export const VISUALS = { off: 'None', bars: 'Bars', mirror: 'Mirror', wave: 'Wave', ring: 'Ring', dust: 'Particles' }
+export const VISUALS = { off: tr('None'), bars: tr('Bars'), mirror: tr('Mirror'), wave: tr('Wave'), ring: tr('Ring'), dust: tr('Particles') }
 export type VisualKind = keyof typeof VISUALS
 
 const KEY = 'browsy.player.visual'

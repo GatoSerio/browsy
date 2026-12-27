@@ -1,27 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FileInput, Globe, Square } from 'lucide-react'
-import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { ActionBar, Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { booksApi, coverOnline, currentCover, type Lacking, type Suggestion, type Written } from './api'
+import Choice from '../../components/Choice'
+import { listed, tr, trServer, trn } from '../../lib/i18n'
 
-const FIELD: Record<string, string> = { title: 'Title', authors: 'Authors', series: 'Series', year: 'Year', language: 'Language', publisher: 'Publisher', isbn: 'ISBN', description: 'Description', cover: 'Cover' }
+const FIELD: Record<string, string> = { title: tr('Title'), authors: tr('Authors'), series: tr('Series'), year: tr('Year'), language: tr('Language'), publisher: tr('Publisher'), isbn: 'ISBN', description: tr('Description'), cover: tr('Cover') }
 const AT_ONCE = 10
 
 // The library's details for many books (admins): what is missing found
 // online, and what was corrected written to the disk.
 export default function Details({ reading, mode, onMode, onBook }: { reading: boolean; mode: string; onMode: (m: string) => void; onBook: (id: number) => void }) {
-  const tab = (m: string, label: string) => (
-    <button aria-pressed={mode === m} onClick={() => onMode(m)} className={cx('min-h-10 flex-1 rounded-md px-3 text-sm whitespace-nowrap', mode === m ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
-      {label}
-    </button>
-  )
   return (
     <div>
-      <div role="group" aria-label="What to do" className="mb-4 flex max-w-md overflow-x-auto rounded-lg border border-slate-700 p-0.5">
-        {tab('', 'Find online')}
-        {tab('beside', 'Save beside')}
-        {tab('inside', 'Save inside')}
-      </div>
+      <Choice label={tr('What to do')} className="mb-4" value={mode} onChange={onMode} options={[['', tr('Find online')], ['beside', tr('Save beside')], ['inside', tr('Save inside')]]} />
       {mode === 'beside' || mode === 'inside' ? <Write key={mode} inside={mode === 'inside'} reading={reading} onBook={onBook} /> : <Many onBook={onBook} />}
     </div>
   )
@@ -35,7 +28,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
   const [trash, setTrash] = useState(false)
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null)
   const [failed, setFailed] = useState<Record<number, string>>({})
-  if (plan.isLoading) return <Waiting className="py-12" label="Comparing with the files…" />
+  if (plan.isLoading) return <Waiting className="py-12" label={tr('Comparing with the files…')} />
   if (!plan.data) return <LoadError query={plan} />
   const { files, total, others } = plan.data
   const ready = files.filter((f) => f.state === 'ready')
@@ -50,7 +43,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
       for (let i = 0; i < list.length; i += AT_ONCE) {
         const r = await booksApi.writeDetails(inside, trash, list.slice(i, i + AT_ONCE))
         done += r.done
-        r.failed.forEach((f) => (errors[f.id] = f.error))
+        r.failed.forEach((f) => (errors[f.id] = trServer(f.error)))
         setProgress({ done: Math.min(i + AT_ONCE, list.length), of: list.length })
       }
     } catch (e) {
@@ -62,44 +55,43 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
     setProgress(null)
     setFailed(errors)
     const bad = Object.keys(errors).length
-    toast(`${done} ${done === 1 ? 'book' : 'books'} written${bad ? `, ${bad} not` : ''}`, bad ? 'error' : undefined)
+    toast(trn(done, '{n} book written{x}', '{n} books written{x}', { x: bad ? tr(', {bad} not', { bad }) : '' }), bad ? 'error' : undefined)
   }
   return (
     <>
-      <p className="mb-4 max-w-prose text-sm text-slate-400">
-        {inside
-          ? 'Puts the details, and the cover you chose, inside each EPUB, so that they go with it anywhere. The file as it was is kept for 30 days among its versions (in Files).'
-          : 'Writes the details in a small .opf file with the book’s name, next to it. The book itself isn’t touched, and other programs, such as Calibre, can read it.'}{' '}
-        Only books whose files say something else than the library are listed.
+      <p className="mb-4 max-w-prose text-read text-faint">
+        {tr('{x} Only books whose files say something else than the library are listed.', { x: inside
+          ? tr('Puts the details, and the cover you chose, inside each EPUB, so that they go with it anywhere. The file as it was is kept for 30 days among its versions (in Files).')
+          : tr('Writes the details in a small .opf file with the book’s name, next to it. The book itself isn’t touched, and other programs, such as Calibre, can read it.') })}
       </p>
       {inside && others > 0 && (
-        <p className="mb-4 text-sm text-slate-400">
-          {others} {others === 1 ? 'PDF or audiobook differs' : 'PDFs and audiobooks differ'} too: for those, use Save beside.
+        <p className="mb-4 text-read text-faint">
+          {trn(others, '{n} PDF or audiobook differs too: for those, use Save beside.', '{n} PDFs and audiobooks differ too: for those, use Save beside.')}
         </p>
       )}
-      <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
+      <ActionBar>
         {ready.length > 0 && (
           <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
-            {picked.length} of {ready.length} chosen
+            <input type="checkbox"  disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
+            {tr('{n} of {n2} chosen', { n: picked.length, n2: ready.length })}
           </label>
         )}
-        <span className="text-slate-400">{total === 0 ? 'The files say all that the library does.' : total > files.length && `The first ${files.length} of ${total} are shown`}</span>
+        <span className="text-faint">{total === 0 ? tr('The files say all that the library does.') : total > files.length && tr('The first {n} of {total} are shown', { n: files.length, total })}</span>
         {total > 0 && (
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {inside && (
-              <label className="flex min-h-10 items-center gap-2 text-slate-300">
-                <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
-                Then move their .opf to the trash
+              <label className="flex min-h-10 items-center gap-2 text-soft">
+                <input type="checkbox"  disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
+                {tr('Then move their .opf to the trash')}
               </label>
             )}
             <Button variant="primary" busy={!!progress} disabled={!picked.length || reading || plan.isFetching} onClick={go}>
-              <FileInput className="h-4 w-4" /> {progress ? `${progress.done} of ${progress.of}` : `Write ${picked.length} ${picked.length === 1 ? 'book' : 'books'}`}
+              <FileInput className="h-4 w-4" /> {progress ? tr('{done} of {of}', { done: progress.done, of: progress.of }) : trn(picked.length, 'Write {n} book', 'Write {n} books')}
             </Button>
           </div>
         )}
-      </div>
-      <ul className="divide-y divide-slate-800">
+      </ActionBar>
+      <ul className="divide-y divide-lift">
         {files.map((f) => (
           <WriteRow
             key={f.id}
@@ -117,21 +109,21 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
 }
 
 function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: boolean; busy: boolean; error?: string; onFlip: () => void; onBook: () => void }) {
-  const why = error ?? (f.state === 'denied' ? 'You can’t change this file' : f.state === 'arriving' ? 'It changed just now: wait a minute' : '')
+  const why = error ?? (f.state === 'denied' ? tr('You can’t change this file') : f.state === 'arriving' ? tr('It changed just now: wait a minute') : '')
   return (
-    <li className="flex gap-3 py-3 text-sm">
-      <input type="checkbox" aria-label={`Write ${f.title}`} className="mt-1 h-4 w-4 shrink-0 accent-sky-500 disabled:opacity-30" checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
+    <li className="flex gap-3 py-3 text-read">
+      <input type="checkbox" aria-label={tr('Write {title}', { title: f.title })} checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0">
           <BookName title={f.title} onBook={onBook} />
-          <p className="text-xs break-words text-slate-500">
+          <p className="text-side break-words text-faint">
             {f.disk}/{f.to}
           </p>
-          {why && <p className={cx('text-xs', error ? 'text-red-400' : 'text-amber-300')}>{why}</p>}
+          {why && <p className={cx('text-side', error ? 'text-bad' : 'text-warn')}>{why}</p>}
         </div>
-        <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs max-lg:mt-2">
+        <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-side max-lg:mt-2">
           {f.changes.map((c) => (
-            <Said key={c.field} field={c.field} from={c.from} to={c.field === 'cover' ? 'The one you chose' : c.to} />
+            <Said key={c.field} field={c.field} from={c.from} to={c.field === 'cover' ? tr('The one you chose') : c.to} />
           ))}
         </dl>
       </div>
@@ -140,7 +132,7 @@ function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: bool
 }
 
 const BookName = ({ title, onBook }: { title: string; onBook: () => void }) => (
-  <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-sky-300" title="See and change its details">
+  <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title={tr('See and change its details')}>
     {title}
   </button>
 )
@@ -150,9 +142,9 @@ const oneLine = (s?: string) => s?.split('\n').filter(Boolean).join(', ')
 function Said({ field, from, to }: { field: string; from?: string; to?: string }) {
   return (
     <div className="contents">
-      <dt className="text-slate-500">{FIELD[field] ?? field}</dt>
+      <dt className="text-faint">{FIELD[field] ?? field}</dt>
       <dd className="line-clamp-3 break-words">
-        {from && <span className="text-slate-500 line-through">{oneLine(from)}</span>} {to ? <span className="text-slate-200">{oneLine(to)}</span> : <span className="text-slate-400">nothing</span>}
+        {from && <span className="text-faint line-through">{oneLine(from)}</span>} {to ? <span className="text-soft">{oneLine(to)}</span> : <span className="text-faint">{tr('nothing')}</span>}
       </dd>
     </div>
   )
@@ -181,7 +173,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
     },
     [],
   )
-  if (list.isLoading) return <Waiting className="py-12" label="Looking at the library…" />
+  if (list.isLoading) return <Waiting className="py-12" label={tr('Looking at the library…')} />
   if (!list.data) return <LoadError query={list} />
   const todo = list.data.filter((b) => (every || b.missing.length > 0) && !answers[b.id])
   const on = (b: number, c: Suggestion) => c.missing !== flipped.has(`${b} ${c.field}`)
@@ -199,13 +191,13 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
         if (r.silent) {
           // Nobody answers: asking on would only make it worse.
           if (++silent >= 3) {
-            toast(r.failed.some((f) => f.busy) ? 'The catalogues take no more questions for now. Go on later.' : 'None of the catalogues answers. Try again later.', 'error')
+            toast(r.failed.some((f) => f.busy) ? tr('The catalogues take no more questions for now. Go on later.') : tr('None of the catalogues answers. Try again later.'), 'error')
             break
           }
           continue
         }
         silent = 0
-        a = { changes: r.changes, note: !r.found ? 'Not found with certainty: open it to search yourself' : !r.changes.length ? 'Nothing to add' : undefined }
+        a = { changes: r.changes, note: !r.found ? tr('Not found with certainty: open it to search yourself') : !r.changes.length ? tr('Nothing to add') : undefined }
       } catch (e) {
         a = { note: errorText(e) }
       }
@@ -217,7 +209,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
   }
   const save = async () => {
     const replaced = chosen.flatMap((b) => answers[b.id].changes!.filter((c) => !c.missing && c.from && on(b.id, c))).length
-    if (replaced && !(await confirm({ title: 'Replace details?', message: `${replaced} ${replaced === 1 ? 'detail that a book has is' : 'details that books have are'} replaced by what you ticked.`, confirm: 'Save' }))) return
+    if (replaced && !(await confirm({ title: tr('Replace details?'), message: trn(replaced, '{n} detail that a book has is replaced by what you ticked.', '{n} details that books have are replaced by what you ticked.'), confirm: tr('Save') }))) return
     setSaving(true)
     let saved = 0
     for (const b of chosen) {
@@ -234,80 +226,80 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
     }
     await qc.invalidateQueries({ queryKey: ['books'] })
     setSaving(false)
-    toast(`${saved} ${saved === 1 ? 'book' : 'books'} saved`)
+    toast(trn(saved, '{n} book saved', '{n} books saved'))
   }
   const done = asked.length
   return (
     <>
-      <p className="mb-4 max-w-prose text-sm text-slate-400">
-        Asks {names?.length ? new Intl.ListFormat('en').format(names) : 'the catalogues'} about one book after the other, sending only its title, author or ISBN. What a book hasn’t got is ticked; what it says differently isn’t. What someone typed is never replaced. Nothing changes until you save.
+      <p className="mb-4 max-w-prose text-read text-faint">
+        {tr('Asks {x} about one book after the other, sending only its title, author or ISBN. What a book hasn’t got is ticked; what it says differently isn’t. What someone typed is never replaced. Nothing changes until you save.', { x: names?.length ? listed(names) : tr('the catalogues') })}
       </p>
-      <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
+      <ActionBar>
         <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
-          Also books with nothing missing
+          <input type="checkbox"  disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
+          {tr('Also books with nothing missing')}
         </label>
-        <span role="status" className="text-slate-400">
-          {running ? `${done} looked up, ${todo.length} to go. Keep this page open.` : `${todo.length} to look up${done ? `, ${done} done` : ''}`}
+        <span role="status" className="text-faint">
+          {running ? tr('{done} looked up, {n} to go. Keep this page open.', { done, n: todo.length }) : tr('{n} to look up{x}', { n: todo.length, x: done ? tr(', {done} done', { done }) : '' })}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           {running ? (
             <Button onClick={() => (stop.current = true)}>
-              <Square className="h-4 w-4" /> Stop
+              <Square className="h-4 w-4" /> {tr('Stop')}
             </Button>
           ) : (
             <Button variant={chosen.length ? undefined : 'primary'} disabled={!todo.length || saving || names?.length === 0} onClick={start}>
-              <Globe className="h-4 w-4" /> {done ? 'Go on' : 'Look them up'}
+              <Globe className="h-4 w-4" /> {done ? tr('Go on') : tr('Look them up')}
             </Button>
           )}
           {chosen.length > 0 && (
             <Button variant="primary" busy={saving} disabled={!!running} onClick={save}>
-              <Check className="h-4 w-4" /> Save {chosen.length} {chosen.length === 1 ? 'book' : 'books'}
+              <Check className="h-4 w-4" /> {trn(chosen.length, 'Save {n} book', 'Save {n} books')}
             </Button>
           )}
         </div>
-      </div>
-      <ul className="divide-y divide-slate-800">
+      </ActionBar>
+      <ul className="divide-y divide-lift">
         {asked.map((b) => {
           const a = answers[b.id]
           return (
-            <li key={b.id} className={cx('py-3 text-sm lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', a.saved && 'opacity-60')}>
+            <li key={b.id} className={cx('py-3 text-read lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', a.saved && 'opacity-60')}>
               <div className="min-w-0">
                 <BookName title={b.title} onBook={() => onBook(b.id)} />
-                <p className="text-xs text-slate-400">{b.authors.join(', ')}</p>
-                {a.saved ? <p className="text-xs text-emerald-400">Saved</p> : a.note && <p className="text-xs text-slate-400">{a.note}</p>}
+                <p className="text-side text-faint">{b.authors.join(', ')}</p>
+                {a.saved ? <p className="text-side text-good">{tr('Saved')}</p> : a.note && <p className="text-side text-faint">{trServer(a.note)}</p>}
               </div>
               <ul className="space-y-1 max-lg:mt-2">
                 {a.changes?.map((c) => (
                   <li key={c.field}>
-                    <label className="flex gap-3 rounded-md py-1 hover:bg-slate-900">
+                    <label className="flex gap-3 rounded-mark py-1 hover:bg-raised">
                       <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500"
+                        
                         disabled={a.saved || saving}
                         checked={!!a.saved || on(b.id, c)}
                         onChange={() => setFlipped((s) => (s.has(`${b.id} ${c.field}`) ? new Set([...s].filter((x) => x !== `${b.id} ${c.field}`)) : new Set(s).add(`${b.id} ${c.field}`)))}
                       />
-                      <span className="w-20 shrink-0 text-xs leading-5 text-slate-500">{FIELD[c.field] ?? c.field}</span>
+                      <span className="w-20 shrink-0 text-side leading-5 text-faint">{FIELD[c.field] ?? c.field}</span>
                       <span className="min-w-0 flex-1 break-words">
                         {c.field === 'cover' ? (
                           <span className="flex items-end gap-3">
-                            <img src={currentCover(b.id)} alt="The cover it has" loading="lazy" className="h-20 rounded opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                            <img src={currentCover(b.id)} alt={tr('The cover it has')} loading="lazy" className="h-20 rounded-mark opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
                             <img
                               src={coverOnline(c.to)}
-                              alt="The cover found"
-                              className="h-28 rounded"
+                              alt={tr('The cover found')}
+                              className="h-28 rounded-mark"
                               // One that can't be had isn't on offer.
                               onError={() => setAnswers((x) => ({ ...x, [b.id]: { ...x[b.id], changes: x[b.id].changes?.filter((y) => y !== c) } }))}
                             />
                           </span>
                         ) : (
                           <span className="line-clamp-3">
-                            {c.from && <span className="text-slate-500 line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
+                            {c.from && <span className="text-faint line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs leading-5 text-slate-500 max-sm:hidden">{c.source}</span>
+                      <span className="shrink-0 text-side leading-5 text-faint max-sm:hidden">{c.source}</span>
                     </label>
                   </li>
                 ))}
@@ -316,7 +308,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
           )
         })}
       </ul>
-      {!!running && <Waiting className="my-4" label="Looking books up…" />}
+      {!!running && <Waiting className="my-4" label={tr('Looking books up…')} />}
     </>
   )
 }

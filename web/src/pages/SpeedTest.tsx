@@ -5,6 +5,7 @@ import { api, type SpeedInfo, type SpeedResult, type SpeedRoute, type User } fro
 import { formatDate } from '../lib/format'
 import PageHeader from '../components/PageHeader'
 import { Button, Input, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { digits, locale, tr, trc, trServer } from '../lib/i18n'
 
 // The network test: how fast this browser reaches Browsy, the way it is
 // used right now (home network, Tailscale, Cloudflare tunnel), and what both
@@ -18,11 +19,11 @@ const WARMUP_MS = 1000
 const PHASE_BYTES = 2 * 1024 ** 3 // enough for a steady figure, even on a very fast network
 
 export const ROUTE_LABEL: Record<SpeedRoute, string> = {
-  cloudflare: 'Cloudflare tunnel',
+  cloudflare: tr('Cloudflare tunnel'),
   tailscale: 'Tailscale',
-  home: 'Home network',
-  local: 'This computer',
-  internet: 'Internet',
+  home: tr('Home network'),
+  local: tr('This computer'),
+  internet: tr('Internet'),
 }
 
 type Phase = 'idle' | 'ping' | 'down' | 'up' | 'done' | 'error'
@@ -30,16 +31,16 @@ type Result = { pingMs: number; jitterMs: number; downMbps: number; upMbps: numb
 type Place = { text: string; lat?: number; lon?: number; accuracy?: number; source: 'browser' | 'cloudflare' | 'none' }
 
 const mbps = (bytes: number, ms: number) => (ms > 0 ? (bytes * 8) / ms / 1000 : 0)
-const fmtMbps = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2))
+const fmtMbps = (n: number) => digits(n, n >= 100 ? 0 : n >= 10 ? 1 : 2)
 const median = (a: number[]) => {
   const s = [...a].sort((x, y) => x - y)
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0
 }
 
 function countryName(code?: string) {
-  if (!code || code === 'XX' || code === 'T1') return code === 'T1' ? 'Tor network' : ''
+  if (!code || code === 'XX' || code === 'T1') return code === 'T1' ? tr('Tor network') : ''
   try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
   } catch {
     return code
   }
@@ -103,10 +104,10 @@ class Busy extends Error {}
 
 async function check(res: Response) {
   if (res.ok) return
-  let msg = `Request failed (${res.status})`
+  let msg = tr('Request failed ({status})', { status: res.status })
   try {
     const j = await res.json()
-    if (typeof j.error === 'string') msg = j.error
+    if (typeof j.error === 'string') msg = trServer(j.error)
   } catch {
     /* not JSON */
   }
@@ -293,7 +294,7 @@ export default function SpeedTest({ user }: { user: User }) {
       })
       setSaved(true)
       qc.invalidateQueries({ queryKey: ['speed-results'] })
-      toast('Result saved')
+      toast(tr('Result saved'))
     } catch (e) {
       toast(errorText(e), 'error')
     } finally {
@@ -304,80 +305,80 @@ export default function SpeedTest({ user }: { user: User }) {
   const i = info.data
   return (
     <div className="pb-24">
-      <PageHeader title="Network test" />
+      <PageHeader title={tr('Network test')} />
       <div className="mx-auto max-w-5xl space-y-6 p-4 xl:max-w-none xl:px-6 2xl:grid 2xl:grid-cols-3 2xl:items-start 2xl:gap-4 2xl:space-y-0">
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <section className="rounded-card bg-raised p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-2">
-            <Meter icon={<Timer className="h-4 w-4" />} label="Ping" value={res.pingMs} unit="ms" active={phase === 'ping'} fmt={(n) => n.toFixed(n < 10 ? 1 : 0)} />
-            <Meter icon={<Timer className="h-4 w-4" />} label="Jitter" value={res.jitterMs} unit="ms" active={phase === 'ping'} fmt={(n) => n.toFixed(n < 10 ? 1 : 0)} />
-            <Meter icon={<ArrowDown className="h-4 w-4" />} label="Download" value={phase === 'down' ? live : res.downMbps} unit="Mbps" active={phase === 'down'} fmt={fmtMbps} />
-            <Meter icon={<ArrowUp className="h-4 w-4" />} label="Upload" value={phase === 'up' ? live : res.upMbps} unit="Mbps" active={phase === 'up'} fmt={fmtMbps} />
+            <Meter icon={<Timer className="h-4 w-4" />} label={tr('Ping')} value={res.pingMs} unit="ms" active={phase === 'ping'} fmt={(n) => digits(n, n < 10 ? 1 : 0)} />
+            <Meter icon={<Timer className="h-4 w-4" />} label={tr('Jitter')} value={res.jitterMs} unit="ms" active={phase === 'ping'} fmt={(n) => digits(n, n < 10 ? 1 : 0)} />
+            <Meter icon={<ArrowDown className="h-4 w-4" />} label={trc('speed', 'Download')} value={phase === 'down' ? live : res.downMbps} unit={tr('Mbps')} active={phase === 'down'} fmt={fmtMbps} />
+            <Meter icon={<ArrowUp className="h-4 w-4" />} label={trc('speed', 'Upload')} value={phase === 'up' ? live : res.upMbps} unit={tr('Mbps')} active={phase === 'up'} fmt={fmtMbps} />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button variant="primary" onClick={start} busy={running} disabled={running}>
-              <Gauge className="h-4 w-4" /> {phase === 'idle' ? 'Start test' : running ? 'Testing…' : 'Test again'}
+              <Gauge className="h-4 w-4" /> {phase === 'idle' ? tr('Start test') : running ? tr('Testing…') : tr('Test again')}
             </Button>
-            <span className="text-sm text-slate-400">
-              {phase === 'ping' && 'Measuring latency…'}
-              {phase === 'down' && 'Measuring download…'}
-              {phase === 'up' && 'Measuring upload…'}
-              {phase === 'idle' && 'Takes about 20 seconds and moves a few hundred MB on a fast connection. Your browser may ask for your location.'}
-              {phase === 'done' && 'Done. Save it to compare places later.'}
+            <span className="text-read text-faint">
+              {phase === 'ping' && tr('Measuring latency…')}
+              {phase === 'down' && tr('Measuring download…')}
+              {phase === 'up' && tr('Measuring upload…')}
+              {phase === 'idle' && tr('Takes about 20 seconds and moves a few hundred MB on a fast connection. Your browser may ask for your location.')}
+              {phase === 'done' && tr('Done. Save it to compare places later.')}
             </span>
           </div>
-          {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+          {err && <p className="mt-3 text-read text-bad">{err}</p>}
           {phase === 'done' && (
-            <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-800 pt-4">
+            <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-lift pt-4">
               <label className="min-w-0 flex-1">
-                <span className="mb-1 block text-xs text-slate-400">Label (where you are, e.g. “Office wifi”)</span>
+                <span className="mb-1 block text-side text-faint">{tr('Label (where you are, e.g. “Office wifi”)')}</span>
                 <Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !saved && save()} disabled={saved} />
               </label>
               <Button onClick={save} busy={saving} disabled={saved}>
-                <Save className="h-4 w-4" /> {saved ? 'Saved' : 'Save result'}
+                <Save className="h-4 w-4" /> {saved ? tr('Saved') : tr('Save result')}
               </Button>
             </div>
           )}
         </section>
 
         <div className="grid gap-4 md:grid-cols-2 2xl:contents">
-          <Panel title="Connection, as Browsy sees it">
+          <Panel title={tr('Connection, as Browsy sees it')}>
             {info.isLoading && <Spinner />}
-            {info.isError && <p className="text-red-400">{errorText(info.error)}</p>}
+            {info.isError && <p className="text-bad">{errorText(info.error)}</p>}
             {i && (
               <Rows
                 rows={[
-                  ['Your address', i.clientIp],
-                  ['Route', ROUTE_LABEL[i.route] ?? i.route],
-                  ['Address used', i.host],
-                  ['Encrypted', i.secure ? 'Yes (HTTPS)' : 'No'],
-                  ['Protocol at Browsy', i.proto],
-                  ['Through a proxy', i.proxied ? 'Yes' : 'No'],
-                  ['Cloudflare data centre', i.cloudflare?.colo],
-                  ['Country (Cloudflare)', i.cloudflare && countryName(i.cloudflare.country)],
-                  ['Cloudflare ray', i.cloudflare?.ray],
-                  ['Tailscale user', i.tailscale && `${i.tailscale.name || i.tailscale.login} (${i.tailscale.login})`],
-                  ['Browsy version', i.server.version],
-                  ['Server name', i.server.hostname],
-                  ['Server time', formatDate(i.server.time)],
+                  [tr('Your address'), i.clientIp],
+                  [tr('Route'), ROUTE_LABEL[i.route] ?? i.route],
+                  [tr('Address used'), i.host],
+                  [tr('Encrypted'), i.secure ? tr('Yes (HTTPS)') : tr('No')],
+                  [tr('Protocol at Browsy'), i.proto],
+                  [tr('Through a proxy'), i.proxied ? tr('Yes') : tr('No')],
+                  [tr('Cloudflare data centre'), i.cloudflare?.colo],
+                  [tr('Country (Cloudflare)'), i.cloudflare && countryName(i.cloudflare.country)],
+                  [tr('Cloudflare ray'), i.cloudflare?.ray],
+                  [tr('Tailscale user'), i.tailscale && `${i.tailscale.name || i.tailscale.login} (${i.tailscale.login})`],
+                  [tr('Browsy version'), i.server.version],
+                  [tr('Server name'), i.server.hostname],
+                  [tr('Server time'), formatDate(i.server.time)],
                 ]}
               />
             )}
           </Panel>
-          <Panel title="This device">
+          <Panel title={tr('This device')}>
             <Rows
               rows={Object.entries(phase === 'done' ? details : browserDetails())
                 .filter(([k]) => k !== 'pageUrl')
                 .map(([k, v]) => [DETAIL_LABEL[k] ?? k, fmtDetail(k, v)])}
             />
             {place && (
-              <p className="mt-3 flex items-center gap-2 text-sm">
-                <MapPin className="h-4 w-4 text-sky-400" />
+              <p className="mt-3 flex items-center gap-2 text-read">
+                <MapPin className="h-4 w-4 text-accent" />
                 {place.source === 'none' ? (
-                  <span className="text-slate-400">Location not available (not allowed, or not over HTTPS)</span>
+                  <span className="text-faint">{tr('Location not available (not allowed, or not over HTTPS)')}</span>
                 ) : (
                   <>
                     <PlaceText place={place} />
-                    <span className="text-xs text-slate-500">{place.source === 'browser' ? 'from your browser' : 'from Cloudflare'}</span>
+                    <span className="text-side text-faint">{place.source === 'browser' ? tr('from your browser') : tr('from Cloudflare')}</span>
                   </>
                 )}
               </p>
@@ -392,40 +393,40 @@ export default function SpeedTest({ user }: { user: User }) {
 }
 
 const DETAIL_LABEL: Record<string, string> = {
-  userAgent: 'Browser (user agent)',
-  platform: 'System',
-  mobile: 'Mobile',
-  browser: 'Browser',
-  language: 'Language',
-  timeZone: 'Time zone',
-  screen: 'Screen',
-  cpuThreads: 'CPU threads',
-  memoryGB: 'Memory',
-  httpVersion: 'HTTP version',
-  connectionType: 'Connection type',
-  effectiveType: 'Network quality (browser)',
-  browserDownlinkMbps: 'Downlink estimate (browser)',
-  browserRttMs: 'Latency estimate (browser)',
-  saveData: 'Data saver',
-  locationSource: 'Location from',
-  latitude: 'Latitude',
-  longitude: 'Longitude',
-  accuracyM: 'Accuracy',
-  secure: 'Encrypted',
-  host: 'Address used',
-  serverProto: 'Protocol at Browsy',
-  proxied: 'Through a proxy',
-  cloudflareColo: 'Cloudflare data centre',
-  cloudflareCountry: 'Country (Cloudflare)',
-  cloudflareRay: 'Cloudflare ray',
-  tailscaleLogin: 'Tailscale user',
-  serverVersion: 'Browsy version',
-  pageUrl: 'Page',
+  userAgent: tr('Browser (user agent)'),
+  platform: tr('System'),
+  mobile: tr('Mobile'),
+  browser: tr('Browser'),
+  language: tr('Language'),
+  timeZone: tr('Time zone'),
+  screen: tr('Screen'),
+  cpuThreads: tr('CPU threads'),
+  memoryGB: tr('Memory'),
+  httpVersion: tr('HTTP version'),
+  connectionType: tr('Connection type'),
+  effectiveType: tr('Network quality (browser)'),
+  browserDownlinkMbps: tr('Downlink estimate (browser)'),
+  browserRttMs: tr('Latency estimate (browser)'),
+  saveData: tr('Data saver'),
+  locationSource: tr('Location from'),
+  latitude: tr('Latitude'),
+  longitude: tr('Longitude'),
+  accuracyM: tr('Accuracy'),
+  secure: tr('Encrypted'),
+  host: tr('Address used'),
+  serverProto: tr('Protocol at Browsy'),
+  proxied: tr('Through a proxy'),
+  cloudflareColo: tr('Cloudflare data centre'),
+  cloudflareCountry: tr('Country (Cloudflare)'),
+  cloudflareRay: tr('Cloudflare ray'),
+  tailscaleLogin: tr('Tailscale user'),
+  serverVersion: tr('Browsy version'),
+  pageUrl: tr('Page'),
 }
 
 function fmtDetail(k: string, v: unknown): string {
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  if (k === 'memoryGB') return `${v} GB or more`
+  if (typeof v === 'boolean') return v ? tr('Yes') : tr('No')
+  if (k === 'memoryGB') return tr('{x} GB or more', { x: String(v) })
   if (k === 'browserDownlinkMbps') return `${v} Mbps`
   if (k === 'browserRttMs') return `${v} ms`
   if (k === 'accuracyM') return `±${Math.round(Number(v))} m`
@@ -437,7 +438,7 @@ function fmtDetail(k: string, v: unknown): string {
 function PlaceText({ place }: { place: Pick<Place, 'text' | 'lat' | 'lon'> }) {
   if (place.lat === undefined || place.lon === undefined) return <span>{place.text}</span>
   return (
-    <a className="text-sky-400 hover:underline" target="_blank" rel="noreferrer noopener" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=15/${place.lat}/${place.lon}`}>
+    <a className="text-accent hover:underline" target="_blank" rel="noreferrer noopener" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=15/${place.lat}/${place.lon}`}>
       {place.text}
     </a>
   )
@@ -445,13 +446,13 @@ function PlaceText({ place }: { place: Pick<Place, 'text' | 'lat' | 'lon'> }) {
 
 function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; label: string; value?: number; unit: string; active: boolean; fmt: (n: number) => string }) {
   return (
-    <div className={cx('rounded-lg border bg-slate-950/40 p-3', active ? 'border-sky-500' : 'border-slate-800')}>
-      <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-slate-400">
+    <div className={cx('rounded-control border bg-ground/40 p-3', active ? 'border-accent' : 'border-lift')}>
+      <div className="flex items-center gap-1.5 text-side text-faint font-medium">
         {icon} {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
         <span className="text-2xl font-semibold tabular-nums">{value === undefined ? '–' : fmt(value)}</span>
-        <span className="text-sm text-slate-400">{unit}</span>
+        <span className="text-read text-faint">{unit}</span>
       </div>
     </div>
   )
@@ -459,8 +460,8 @@ function Meter({ icon, label, value, unit, active, fmt }: { icon: ReactNode; lab
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
+    <section className="rounded-card bg-raised p-4">
+      <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
       {children}
     </section>
   )
@@ -468,12 +469,12 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function Rows({ rows }: { rows: [string, string | undefined | null | false | 0][] }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-read">
       {rows
         .filter(([, v]) => v)
         .map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-slate-400">{k}</dt>
+            <dt className="text-faint">{k}</dt>
             <dd className="min-w-0 break-words">{v}</dd>
           </div>
         ))}
@@ -490,7 +491,7 @@ function SavedResults({ admin }: { admin: boolean }) {
   const { confirm } = useDialogs()
 
   async function remove(r: SpeedResult) {
-    if (!(await confirm({ title: 'Delete this result?', message: r.label || formatDate(r.createdAt), confirm: 'Delete', danger: true }))) return
+    if (!(await confirm({ title: tr('Delete this result?'), message: r.label || formatDate(r.createdAt), confirm: tr('Delete'), danger: true }))) return
     try {
       await api.deleteSpeed(r.id)
       qc.invalidateQueries({ queryKey: ['speed-results'] })
@@ -502,30 +503,30 @@ function SavedResults({ admin }: { admin: boolean }) {
   return (
     <section className="2xl:col-span-full">
       <div className="mb-3 flex items-center gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-slate-400">Saved results</h2>
+        <h2 className="text-base font-semibold text-ink">{tr('Saved results')}</h2>
         {admin && (
-          <label className="ml-auto flex items-center gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Everyone’s
+          <label className="ml-auto flex items-center gap-2 text-read text-soft">
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {tr('Everyone’s')}
           </label>
         )}
       </div>
       {list.isLoading && <Spinner />}
-      {list.isError && <p className="text-red-400">{errorText(list.error)}</p>}
-      {list.data?.length === 0 && <p className="text-sm text-slate-400">No saved results yet. Run a test and save it, in each place you use Browsy from.</p>}
+      {list.isError && <p className="text-bad">{errorText(list.error)}</p>}
+      {list.data?.length === 0 && <p className="text-read text-faint">{tr('No saved results yet. Run a test and save it, in each place you use Browsy from.')}</p>}
       {!!list.data?.length && (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-900 text-left text-xs uppercase tracking-wide text-slate-400">
+        <div className="overflow-x-auto rounded-card border border-lift">
+          <table className="w-full text-read">
+            <thead className="bg-raised text-left text-side text-faint">
               <tr>
                 <th className="w-6 p-2" />
-                <th className="p-2">When</th>
-                {all && <th className="p-2">Who</th>}
-                <th className="p-2">Label</th>
-                <th className="p-2 text-right">Down</th>
-                <th className="p-2 text-right">Up</th>
-                <th className="p-2 text-right">Ping</th>
-                <th className="p-2">Route</th>
-                <th className="p-2">Address</th>
+                <th className="p-2">{tr('When')}</th>
+                {all && <th className="p-2">{tr('Who')}</th>}
+                <th className="p-2">{tr('Label')}</th>
+                <th className="p-2 text-right">{trc('speed', 'Down')}</th>
+                <th className="p-2 text-right">{trc('speed', 'Up')}</th>
+                <th className="p-2 text-right">{tr('Ping')}</th>
+                <th className="p-2">{tr('Route')}</th>
+                <th className="p-2">{tr('Address')}</th>
                 <th className="w-8 p-2" />
               </tr>
             </thead>
@@ -547,21 +548,21 @@ function ResultRow({ r, all, open, toggle, remove }: { r: SpeedResult; all: bool
   const lon = typeof d.longitude === 'number' ? d.longitude : undefined
   return (
     <>
-      <tr className="cursor-pointer border-t border-slate-800 hover:bg-slate-900/60" onClick={toggle}>
-        <td className="p-2 text-slate-500">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
+      <tr className="cursor-pointer border-t border-lift hover:bg-raised/60" onClick={toggle}>
+        <td className="p-2 text-faint">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
         <td className="whitespace-nowrap p-2">{formatDate(r.createdAt)}</td>
         {all && <td className="p-2">{r.user}</td>}
-        <td className="p-2">{r.label || <span className="text-slate-500">—</span>}</td>
-        <td className="whitespace-nowrap p-2 text-right tabular-nums">{fmtMbps(r.downMbps)} Mbps</td>
-        <td className="whitespace-nowrap p-2 text-right tabular-nums">{fmtMbps(r.upMbps)} Mbps</td>
-        <td className="whitespace-nowrap p-2 text-right tabular-nums">{r.pingMs.toFixed(r.pingMs < 10 ? 1 : 0)} ms</td>
+        <td className="p-2">{r.label || <span className="text-faint">—</span>}</td>
+        <td className="whitespace-nowrap p-2 text-right tabular-nums">{tr('{downMbps} Mbps', { downMbps: fmtMbps(r.downMbps) })}</td>
+        <td className="whitespace-nowrap p-2 text-right tabular-nums">{tr('{upMbps} Mbps', { upMbps: fmtMbps(r.upMbps) })}</td>
+        <td className="whitespace-nowrap p-2 text-right tabular-nums">{tr('{pingMs} ms', { pingMs: digits(r.pingMs, r.pingMs < 10 ? 1 : 0) })}</td>
         <td className="whitespace-nowrap p-2">{ROUTE_LABEL[r.route] ?? r.route}</td>
-        <td className="p-2 font-mono text-xs">{r.clientIp}</td>
+        <td className="p-2 font-mono text-side">{r.clientIp}</td>
         <td className="p-2">
           <button
             type="button"
-            aria-label="Delete result"
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-red-400"
+            aria-label={tr('Delete result')}
+            className="rounded-mark p-1 text-faint hover:bg-lift hover:text-bad"
             onClick={(e) => {
               e.stopPropagation()
               remove()
@@ -572,21 +573,21 @@ function ResultRow({ r, all, open, toggle, remove }: { r: SpeedResult; all: bool
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-slate-800 bg-slate-950/40">
+        <tr className="border-t border-lift bg-ground/40">
           <td />
           <td colSpan={all ? 9 : 8} className="p-3">
             <Rows
               rows={[
-                ['Jitter', `${r.jitterMs.toFixed(1)} ms`],
-                ['Location', r.location],
+                [tr('Jitter'), `${digits(r.jitterMs, 1)} ms`],
+                [tr('Location'), r.location],
                 ...Object.entries(d)
                   .filter(([k]) => !['latitude', 'longitude', 'pageUrl'].includes(k))
                   .map(([k, v]) => [DETAIL_LABEL[k] ?? k, fmtDetail(k, v)] as [string, string]),
               ]}
             />
             {lat !== undefined && lon !== undefined && (
-              <p className="mt-2 text-sm">
-                <PlaceText place={{ text: 'Show on a map', lat, lon }} />
+              <p className="mt-2 text-read">
+                <PlaceText place={{ text: tr('Show on a map'), lat, lon }} />
               </p>
             )}
           </td>

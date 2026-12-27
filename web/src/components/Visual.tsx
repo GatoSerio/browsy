@@ -5,6 +5,7 @@ import { FIXED } from '../lib/sound'
 import { VISUALS, drawer, type VisualKind } from '../lib/visual'
 import SoundDialog from './SoundDialog'
 import { IconButton, Menu, MenuItem, cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // What the sound looks like, and the buttons for that and for how it sounds.
 export function SoundButtons({ visual, onVisual }: { visual: VisualKind; onVisual: (v: VisualKind) => void }) {
@@ -14,9 +15,9 @@ export function SoundButtons({ visual, onVisual }: { visual: VisualKind; onVisua
   return (
     <>
       <IconButton
-        label="Moving picture of the sound"
+        label={tr('Moving picture of the sound')}
         aria-haspopup="menu"
-        className={visual !== 'off' ? 'text-sky-400' : undefined}
+        className={visual !== 'off' ? 'text-accent' : undefined}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           setAt({ x: r.right, y: r.top })
@@ -24,11 +25,11 @@ export function SoundButtons({ visual, onVisual }: { visual: VisualKind; onVisua
       >
         <AudioLines className="h-5 w-5" />
       </IconButton>
-      <IconButton label="Sound" onClick={() => setSound(true)}>
+      <IconButton label={tr('Sound')} onClick={() => setSound(true)}>
         <SlidersHorizontal className="h-5 w-5" />
       </IconButton>
       {at && (
-        <Menu label="Moving picture of the sound" at={at} onClose={() => setAt(null)} className="w-44">
+        <Menu label={tr('Moving picture of the sound')} at={at} onClose={() => setAt(null)} className="w-44">
           {(Object.keys(VISUALS) as VisualKind[]).map((k) => (
             <MenuItem key={k} icon={<Check className={cx('h-4 w-4', k !== visual && 'invisible')} />} onClick={() => (onVisual(k), setAt(null))}>
               {VISUALS[k]}

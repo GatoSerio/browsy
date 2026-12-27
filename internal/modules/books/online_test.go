@@ -159,11 +159,11 @@ func TestOnlineHosts(t *testing.T) {
 	}
 	// A source that sends us somewhere else is not followed.
 	fakeSources(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "http://127.0.0.1:1/secret", 302) })
-	if _, err := coverFrom(context.Background(), "ol:1", true); err == nil || !strings.Contains(err.Error(), "refused a redirect") {
+	if _, err := fetchCover(context.Background(), "ol:1", true); err == nil || !strings.Contains(err.Error(), "refused a redirect") {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"", "ol:", "ol:../x", "gb:a/b", "http://x", "gb:a&b", "at:http://127.0.0.1/", "at:https://evil.com/m.media-amazon.com", "at:https://openlibrary.org/x"} {
-		if _, err := coverFrom(context.Background(), id, true); err != errCover {
+		if _, err := fetchCover(context.Background(), id, true); err != errCover {
 			t.Error(id, err)
 		}
 	}

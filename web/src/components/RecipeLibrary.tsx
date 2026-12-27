@@ -7,7 +7,9 @@ import { api, rawUrl, thumbUrl, type Entry } from '../api'
 import { allTokens, formatMinutes, isCook, metaList, metaString, parseRecipe, servingsOf, times, titleFrom } from '../lib/cooklang'
 import { fold } from '../lib/fold'
 import { joinRelative } from '../lib/format'
-import { Button, Field, Input, Modal, Spinner, cx, errorText, useToast } from './ui'
+import { Button, Field, Input, Modal, Spinner, errorText, useToast } from './ui'
+import { Chip } from './Choice'
+import { tr, trn } from '../lib/i18n'
 
 // The recipes in a folder and the folders inside it, as cards with their
 // photo, time and tags, found by name, tag or ingredient.
@@ -168,42 +170,37 @@ export default function RecipeLibrary(props: {
     <div className="p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Find by name, tag or ingredient…"
-            aria-label="Find recipes"
-            className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 pr-3 pl-9 text-base outline-none focus:border-sky-500 sm:text-sm"
+            placeholder={tr('Find by name, tag or ingredient…')}
+            aria-label={tr('Find recipes')}
+            className="field w-full pr-3 pl-9"
           />
         </label>
         {(planFile || props.canWrite) && (
-          <Button onClick={() => openOrMake(planFile, MEAL_PLAN_FILE, newMealPlan())} title="Choose recipes for the days of the week, with one shopping list">
-            <CalendarDays className="h-4 w-4" /> Meal plan
+          <Button onClick={() => openOrMake(planFile, MEAL_PLAN_FILE, newMealPlan())} title={tr('Choose recipes for the days of the week, with one shopping list')}>
+            <CalendarDays className="h-4 w-4" /> {tr('Meal plan')}
           </Button>
         )}
         {(pantryFile || props.canWrite) && (
-          <Button onClick={() => openOrMake(pantryFile, 'pantry.conf', PANTRY_TEMPLATE)} title="What you have at home, ticked off on shopping lists">
-            <Package className="h-4 w-4" /> Pantry
+          <Button onClick={() => openOrMake(pantryFile, 'pantry.conf', PANTRY_TEMPLATE)} title={tr('What you have at home, ticked off on shopping lists')}>
+            <Package className="h-4 w-4" /> {tr('Pantry')}
           </Button>
         )}
         {props.canWrite && (
           <Button onClick={() => setImporting(true)}>
-            <Link2 className="h-4 w-4" /> Import from a link
+            <Link2 className="h-4 w-4" /> {tr('Import from a link')}
           </Button>
         )}
       </div>
       {tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Tags">
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={tr('Tags')}>
           {tags.map(([k, v]) => (
-            <button
-              key={k}
-              aria-pressed={tag === k}
-              onClick={() => setTag(tag === k ? null : k)}
-              className={cx('rounded-full px-2.5 py-0.5 text-xs', tag === k ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')}
-            >
-              {v.label} <span className="opacity-60">{v.count}</span>
-            </button>
+            <Chip key={k} on={tag === k} onClick={() => setTag(tag === k ? null : k)}>
+              {v.label} <span className="text-side text-faint">{v.count}</span>
+            </Chip>
           ))}
         </div>
       )}
@@ -213,30 +210,30 @@ export default function RecipeLibrary(props: {
           <Spinner className="h-7 w-7" />
         </div>
       )}
-      {q.isError && <p className="p-6 text-center text-red-400">{errorText(q.error)}</p>}
+      {q.isError && <p className="p-6 text-center text-bad">{errorText(q.error)}</p>}
       {q.data && (
-        <p className="mt-3 text-xs text-slate-500">
-          {shown.length === cards.length ? `${cards.length} ${cards.length === 1 ? 'recipe' : 'recipes'}` : `${shown.length} of ${cards.length} recipes`}
-          {cards.length > 0 && ', here and in the folders inside'}
+        <p className="mt-3 text-side text-faint">
+          {shown.length === cards.length ? `${cards.length} ${trn(cards.length, 'recipe', 'recipes')}` : tr('{n} of {n2} recipes', { n: shown.length, n2: cards.length })}
+          {cards.length > 0 && tr(', here and in the folders inside')}
           {(cards.length >= MAX_RECIPES || entries.filter((e) => e.isDir && !e.name.startsWith('.')).length > MAX_FOLDERS) &&
-            `. Only the first ${MAX_RECIPES} recipes and ${MAX_FOLDERS} folders are read; open a folder to see the rest`}
+            tr('. Only the first {MAX_RECIPES} recipes and {MAX_FOLDERS} folders are read; open a folder to see the rest', { MAX_RECIPES, MAX_FOLDERS })}
         </p>
       )}
-      {q.data && cards.length === 0 && <p className="p-10 text-center text-slate-400">No recipes (.cook files) here yet.</p>}
+      {q.data && cards.length === 0 && <p className="p-10 text-center text-faint">{tr('No recipes (.cook files) here yet.')}</p>}
       <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
         {shown.map((c) => (
           <li key={`${c.dir}/${c.name}`}>
-            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-left hover:border-slate-600">
-              <div className="flex aspect-[4/3] items-center justify-center bg-slate-800">
+            <button onClick={() => props.onOpen(c.dir, c.name)} className="group block w-full overflow-hidden rounded-card bg-raised text-left hover:bg-lift">
+              <div className="flex aspect-[4/3] items-center justify-center bg-lift">
                 {c.photo ? (
                   <img src={thumbUrl(disk, join(path, c.photo))} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : (
-                  <ChefHat className="h-10 w-10 text-slate-600" />
+                  <ChefHat className="h-10 w-10 text-faint" />
                 )}
               </div>
               <div className="p-2.5">
-                <p className="line-clamp-2 font-medium text-slate-100 group-hover:text-slate-50">{c.title}</p>
-                <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-400">
+                <p className="line-clamp-2 font-medium text-ink group-hover:text-ink">{c.title}</p>
+                <p className="mt-1 flex flex-wrap gap-x-3 text-side text-faint">
                   {c.minutes !== null && (
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
@@ -250,8 +247,8 @@ export default function RecipeLibrary(props: {
                     </span>
                   )}
                 </p>
-                {c.dir && <p className="mt-1 truncate text-xs text-slate-500">{c.dir}</p>}
-                {c.tags.length > 0 && <p className="mt-1 truncate text-xs text-sky-300/80">{c.tags.slice(0, 4).join(' · ')}</p>}
+                {c.dir && <p className="mt-1 truncate text-side text-faint">{c.dir}</p>}
+                {c.tags.length > 0 && <p className="mt-1 truncate text-side text-accent">{c.tags.slice(0, 4).join(' · ')}</p>}
               </div>
             </button>
           </li>
@@ -284,7 +281,7 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
     setError('')
     try {
       const r = await api.importRecipe(disk, dir, url.trim(), photo)
-      toast(`Saved as ${r.name}${r.photo ? ', with its photo' : ''}`)
+      toast(tr('Saved as {name}{x}', { name: r.name, x: r.photo ? tr(', with its photo') : '' }))
       onDone(r.name)
     } catch (err) {
       setError(errorText(err))
@@ -293,28 +290,28 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
     }
   }
   return (
-    <Modal title="Import a recipe" onClose={onClose}>
+    <Modal title={tr('Import a recipe')} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
-        <p className="text-sm text-slate-400">Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.</p>
-        <Field label="Link">
+        <p className="text-read text-faint">{tr('Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.')}</p>
+        <Field label={tr('Link')}>
           <Input autoFocus type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} className="accent-sky-500" />
-          Save its photo too
+        <label className="flex items-center gap-2 text-read">
+          <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)}  />
+          {tr('Save its photo too')}
         </label>
         {error && (
-          <p className="flex items-start gap-2 text-sm text-red-400" role="alert">
+          <p className="flex items-start gap-2 text-read text-bad" role="alert">
             <X className="mt-0.5 h-4 w-4 shrink-0" />
             {error}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!url.trim()}>
-            Import
+            {tr('Import')}
           </Button>
         </div>
       </form>

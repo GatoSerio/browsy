@@ -1,3 +1,5 @@
+import { locale, tr, trc, trn } from './i18n'
+
 // Calendars (iCalendar, .ics): the events, with repeating ones worked out
 // for the coming two years.
 
@@ -99,7 +101,7 @@ function parseTime(p: Prop): { date: Date; allDay: boolean } | null {
 
 const DAY = 86_400_000
 const DAYS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
-const dayName = (n: number) => new Date(2024, 0, 7 + n).toLocaleDateString(undefined, { weekday: 'long' })
+const dayName = (n: number) => new Date(2024, 0, 7 + n).toLocaleDateString(locale, { weekday: 'long' })
 
 type Rule = {
   freq: string
@@ -140,17 +142,35 @@ function parseRule(v: string): Rule | null {
   }
 }
 
-const NTH: Record<number, string> = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', [-1]: 'last', [-2]: 'second last' }
+// "the first Monday": two of each, as in some languages the word before the
+// day depends on the day.
+const NTH: Record<number, [string, string]> = {
+  1: [trc('Monday', 'the first {day}'), trc('Saturday', 'the first {day}')],
+  2: [trc('Monday', 'the second {day}'), trc('Saturday', 'the second {day}')],
+  3: [trc('Monday', 'the third {day}'), trc('Saturday', 'the third {day}')],
+  4: [trc('Monday', 'the fourth {day}'), trc('Saturday', 'the fourth {day}')],
+  5: [trc('Monday', 'the fifth {day}'), trc('Saturday', 'the fifth {day}')],
+  [-1]: [trc('Monday', 'the last {day}'), trc('Saturday', 'the last {day}')],
+  [-2]: [trc('Monday', 'the second last {day}'), trc('Saturday', 'the second last {day}')],
+}
+const nthDay = (nth: number, day: number) => (NTH[nth]?.[day === 0 || day === 6 ? 1 : 0] ?? `${nth}. {day}`).replace('{day}', dayName(day))
+
+const EVERY: Record<string, (n: number) => string> = {
+  DAILY: (n) => trn(n, 'Every day', 'Every {n} days'),
+  WEEKLY: (n) => trn(n, 'Every week', 'Every {n} weeks'),
+  MONTHLY: (n) => trn(n, 'Every month', 'Every {n} months'),
+  YEARLY: (n) => trn(n, 'Every year', 'Every {n} years'),
+}
 
 function describe(r: Rule, start: number): string {
-  const unit = { DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' }[r.freq] ?? r.freq.toLowerCase()
-  let s = r.interval > 1 ? `Every ${r.interval} ${unit}s` : `Every ${unit}`
-  const days = r.byDay.map((d) => (d.nth ? `the ${NTH[d.nth] ?? `${d.nth}.`} ` : '') + dayName(d.day)).join(', ')
-  if (r.freq === 'WEEKLY') s += ` on ${days || dayName(new Date(start).getUTCDay())}`
-  else if (days && r.bySetPos.length === 1) s += ` on the ${NTH[r.bySetPos[0]] ?? `${r.bySetPos[0]}.`} of ${days}`
-  else if (days) s += ` on ${days}`
-  if (r.count) s += `, ${r.count} times`
-  if (r.until) s += `, until ${r.until.toLocaleDateString()}`
+  let s = EVERY[r.freq]?.(r.interval) ?? r.freq.toLowerCase()
+  const days = r.byDay.map((d) => (d.nth ? nthDay(d.nth, d.day) : dayName(d.day))).join(', ')
+  const nth = r.bySetPos.length === 1 ? r.bySetPos[0] : 0
+  if (r.freq === 'WEEKLY') s += tr(' on {days}', { days: days || dayName(new Date(start).getUTCDay()) })
+  else if (days && nth) s += nth === -1 ? tr(' on the last of {days}', { days }) : nth === -2 ? tr(' on the second last of {days}', { days }) : tr(' on number {nth} of {days}', { nth, days })
+  else if (days) s += tr(' on {days}', { days })
+  if (r.count) s += trn(r.count, ', once', ', {n} times')
+  if (r.until) s += tr(', until {date}', { date: r.until.toLocaleDateString(locale) })
   return s
 }
 
@@ -306,7 +326,7 @@ function toEvents(props: Prop[], now: Date, window?: Window): CalEvent[] {
   const length = end ? end.getTime() - s.date.getTime() : 0
   const base: CalEvent = {
     uid: get('UID')?.value ?? Math.random().toString(36),
-    summary: get('SUMMARY') ? text(get('SUMMARY')!.value) : '(No title)',
+    summary: get('SUMMARY') ? text(get('SUMMARY')!.value) : tr('(No title)'),
     start: s.date,
     end: end || undefined,
     allDay: s.allDay,
@@ -332,7 +352,7 @@ function toEvents(props: Prop[], now: Date, window?: Window): CalEvent[] {
       .filter((t): t is number => t !== undefined),
   )
   const horizon = window?.to ?? new Date(now.getFullYear() + 2, now.getMonth(), now.getDate())
-  const repeat = rr ? describe(rr, wall.wall) : 'On chosen dates'
+  const repeat = rr ? describe(rr, wall.wall) : tr('On chosen dates')
   // An occurrence that starts before the window may still run into it.
   const from = window && new Date(window.from.getTime() - length - DAY)
   const starts = rr ? occurrences(wall, rr, horizon, except, from) : [{ wall: wall.wall, at: s.date }].filter((o) => !except.has(o.at.getTime()))

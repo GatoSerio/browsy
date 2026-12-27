@@ -283,6 +283,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/shared-with-me", s.sharedWithMe)
 			r.Patch("/shared-with-me", s.sharedRename)
 			r.Patch("/me/settings", s.meSettings)
+			r.Post("/me/backup-notice", s.meBackupNotice)
 			r.Put("/me/avatar", s.myAvatarSet)
 			r.Delete("/me/avatar", s.myAvatarDelete)
 			r.Get("/avatars/{id}", s.avatarGet)

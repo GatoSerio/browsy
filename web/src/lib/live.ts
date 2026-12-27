@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Live editing in CodeMirror: keeps the editor in step with everyone else in
 // the file through Browsy's /api/live endpoints (the central authority
 // @codemirror/collab expects), and shows where the others are.
@@ -73,7 +74,7 @@ function decorate(people: LivePerson[], state: EditorState): DecorationSet {
     const h = Math.min(p.head, len)
     const color = colorFor(p.name)
     if (a !== h) ranges.push(Decoration.mark({ attributes: { style: `background-color: ${color}40` } }).range(Math.min(a, h), Math.max(a, h)))
-    ranges.push(Decoration.widget({ widget: new Caret(p.guest ? `${p.name} (guest)` : p.name, color), side: 1 }).range(h))
+    ranges.push(Decoration.widget({ widget: new Caret(p.guest ? p.name + tr(' (guest)') : p.name, color), side: 1 }).range(h))
   }
   return Decoration.set(ranges, true)
 }

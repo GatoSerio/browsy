@@ -1,3 +1,5 @@
+import { locale } from './i18n'
+
 // Pure helpers for the photo timeline and map.
 
 // ---- Dates ----
@@ -15,14 +17,14 @@ const thisYear = new Date().getFullYear()
 // "Thursday 2 May" this year, "Thursday 2 May 2023" before.
 export function dayLabel(date: string): string {
   const d = localDate(date)
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === thisYear ? undefined : 'numeric' })
+  return d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === thisYear ? undefined : 'numeric' })
 }
 
 // An event's dates: "2 May 2024", or "1–4 May 2024".
 export function spanLabel(from: string, to: string): string {
   const a = localDate(from)
   const b = localDate(to)
-  const f = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  const f = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' })
   if (a.toDateString() === b.toDateString()) return f.format(a)
   try {
     return f.formatRange(a, b)
@@ -31,7 +33,7 @@ export function spanLabel(from: string, to: string): string {
   }
 }
 
-export const timeLabel = (s: string) => localDate(s).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+export const timeLabel = (s: string) => localDate(s).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 
 // ---- The map: Web Mercator, as map sites use, in world units 0…1 ----
 

@@ -5,6 +5,7 @@ import type { Chapter, ChapterInfo } from '../api'
 import { clock } from '../lib/subtitles'
 import { SPEEDS, SPEED_KEY, chapterAt, getSleep, onSleep, setSleep, type Sleep } from '../lib/playback'
 import { cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // Chapters of films and audiobooks, playback speed and a sleep timer.
 
@@ -34,7 +35,7 @@ export function ChapterBar({ chapters, duration, time, onSeek, className }: { ch
   const total = duration || chapters[chapters.length - 1].end || chapters[chapters.length - 1].start + 1
   const cur = chapterAt(chapters, time)
   return (
-    <div className={cx('flex h-2.5 w-full gap-[3px]', className)} aria-label="Chapters">
+    <div className={cx('flex h-2.5 w-full gap-[3px]', className)} aria-label={tr('Chapters')}>
       {chapters.map((c, i) => {
         const end = chapters[i + 1]?.start ?? total
         const len = Math.max(end - c.start, 0)
@@ -43,12 +44,12 @@ export function ChapterBar({ chapters, duration, time, onSeek, className }: { ch
           <button
             key={i}
             title={`${c.title} · ${clock(c.start)}`}
-            aria-label={`Go to ${c.title}`}
+            aria-label={tr('Go to {title}', { title: c.title })}
             onClick={() => onSeek(c.start)}
-            className={cx('relative h-full min-w-[3px] overflow-hidden rounded-sm bg-slate-700 hover:bg-slate-600', i === cur && 'ring-1 ring-sky-400/60')}
+            className={cx('relative h-full min-w-[3px] overflow-hidden rounded-mark bg-edge hover:bg-edge', i === cur && 'ring-1 ring-accent')}
             style={{ flexGrow: len, flexBasis: 0 }}
           >
-            <span className="absolute inset-y-0 left-0 bg-sky-500" style={{ width: `${done * 100}%` }} />
+            <span className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${done * 100}%` }} />
           </button>
         )
       })}
@@ -75,11 +76,11 @@ export function ChapterList({ chapters, time, onSeek, className }: { chapters: C
           <button
             onClick={() => onSeek(c.start)}
             aria-current={i === cur || undefined}
-            className={cx('flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm', i === cur ? 'bg-sky-600/20 text-sky-300' : 'text-slate-200 hover:bg-slate-800')}
+            className={cx('flex w-full items-baseline gap-3 rounded-mark px-2 py-1.5 text-left text-read', i === cur ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')}
           >
-            <span className="w-6 shrink-0 text-right text-xs text-slate-500 tabular-nums">{i + 1}</span>
+            <span className="w-6 shrink-0 text-right text-side text-faint tabular-nums">{i + 1}</span>
             <span className="min-w-0 flex-1 break-words">{c.title}</span>
-            <span className="text-xs text-slate-500 tabular-nums">{clock(c.start)}</span>
+            <span className="text-side text-faint tabular-nums">{clock(c.start)}</span>
           </button>
         </li>
       ))}
@@ -91,10 +92,10 @@ export function ChapterList({ chapters, time, onSeek, className }: { chapters: C
 
 export function SpeedControl({ speed, onChange }: { speed: number; onChange: (s: number) => void }) {
   return (
-    <label className="relative inline-flex items-center rounded-full text-slate-300 hover:bg-slate-800" title="Playback speed">
-      <span className={cx('pointer-events-none px-2 py-1.5 text-sm font-medium tabular-nums', speed !== 1 && 'text-sky-400')}>{speed}×</span>
+    <label className="relative inline-flex items-center rounded-full text-soft hover:bg-lift" title={tr('Playback speed')}>
+      <span className={cx('pointer-events-none px-2 py-1.5 text-read font-medium tabular-nums', speed !== 1 && 'text-accent')}>{speed}×</span>
       <select
-        aria-label="Playback speed"
+        aria-label={tr('Playback speed')}
         value={speed}
         onChange={(e) => {
           const v = Number(e.target.value)
@@ -105,7 +106,7 @@ export function SpeedControl({ speed, onChange }: { speed: number; onChange: (s:
       >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>
-            {s === 1 ? 'Normal speed' : `${s}×`}
+            {s === 1 ? tr('Normal speed') : `${s}×`}
           </option>
         ))}
       </select>
@@ -151,25 +152,25 @@ export function SleepMenu({ chapters, trackLabel, left }: { chapters: boolean; t
     setSleep(v)
     setOpen(false)
   }
-  const label = !s ? 'Sleep timer' : 'until' in s ? `Stops in ${clock(left ?? 0)}` : s.endOf === 'chapter' ? 'Stops at the end of the chapter' : `Stops at the end of ${trackLabel}`
+  const label = !s ? tr('Sleep timer') : 'until' in s ? tr('Stops in {time}', { time: clock(left ?? 0) }) : s.endOf === 'chapter' ? tr('Stops at the end of the chapter') : tr('Stops at the end of {trackLabel}', { trackLabel })
   const item = (text: string, on: boolean, v: Sleep | null) => (
-    <button role="menuitemradio" aria-checked={on} onClick={() => pick(v)} className={cx('block w-full rounded px-3 py-1.5 text-left text-sm', on ? 'bg-sky-600/20 text-sky-300' : 'text-slate-200 hover:bg-slate-800')}>
+    <button role="menuitemradio" aria-checked={on} onClick={() => pick(v)} className={cx('block w-full rounded-mark px-3 py-1.5 text-left text-read', on ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')}>
       {text}
     </button>
   )
   return (
     <div ref={box} className="relative">
-      <button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1 press rounded-full p-2', s ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')}>
+      <button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1 press rounded-full p-2', s ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')}>
         <Moon className="h-5 w-5" />
-        {s && 'until' in s && <span className="text-xs tabular-nums">{clock(left ?? 0)}</span>}
+        {s && 'until' in s && <span className="text-side tabular-nums">{clock(left ?? 0)}</span>}
       </button>
       {open && (
-        <div role="menu" className="enter-rise absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl">
-          <p className="px-3 py-1 text-xs text-slate-500">Stop playing…</p>
-          {item('Off', !s, null)}
-          {[15, 30, 45, 60].map((m) => item(`In ${m} minutes`, false, { until: Date.now() + m * 60_000 }))}
-          {chapters && item('At the end of the chapter', !!s && 'endOf' in s && s.endOf === 'chapter', { endOf: 'chapter' })}
-          {item(`At the end of ${trackLabel}`, !!s && 'endOf' in s && s.endOf === 'track', { endOf: 'track' })}
+        <div role="menu" className="enter-rise absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-control border border-edge bg-raised p-1 shadow-xl">
+          <p className="px-3 py-1 text-side text-faint">{tr('Stop playing…')}</p>
+          {item(tr('Off'), !s, null)}
+          {[15, 30, 45, 60].map((m) => item(tr('In {x} minutes', { x: m }), false, { until: Date.now() + m * 60_000 }))}
+          {chapters && item(tr('At the end of the chapter'), !!s && 'endOf' in s && s.endOf === 'chapter', { endOf: 'chapter' })}
+          {item(tr('At the end of {trackLabel}', { trackLabel }), !!s && 'endOf' in s && s.endOf === 'track', { endOf: 'track' })}
         </div>
       )}
     </div>

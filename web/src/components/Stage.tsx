@@ -8,6 +8,7 @@ import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { SoundButtons, Visual } from './Visual'
 import { CoverArt, type useWords } from './playerParts'
 import { IconButton, cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // The song over the whole screen: its words, large, or its picture. The
 // buttons leave when nobody moves.
@@ -59,29 +60,29 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
           <>
             <CoverArt src={t.cover} visual={visual} className="w-[min(80vw,52dvh)]" />
             <p className="mt-6 line-clamp-2 max-w-4xl text-center text-2xl font-semibold sm:text-4xl">{t.title}</p>
-            <p className="mt-2 max-w-4xl truncate text-center text-slate-300 sm:text-xl">{[t.artist, t.album].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 max-w-4xl truncate text-center text-soft sm:text-xl">{[t.artist, t.album].filter(Boolean).join(' · ')}</p>
           </>
         )}
       </div>
       <div className={cx('relative mx-auto w-full max-w-2xl space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-500 focus-within:opacity-100', hide && 'pointer-events-none opacity-0')}>
         {singing && (
-          <p className="truncate text-center text-sm">
+          <p className="truncate text-center text-read">
             <span className="font-medium">{t.title}</span>
-            {t.artist && <span className="text-slate-300"> · {t.artist}</span>}
+            {t.artist && <span className="text-soft"> · {t.artist}</span>}
           </p>
         )}
         <SeekBar />
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <PlayButtons again="all of it" />
+          <PlayButtons again={tr('all of it')} />
           <VolumeControl />
           {s.source.actions?.(t)}
           {words.any && (
-            <IconButton label="Lyrics" aria-pressed={lyrics} className={lyrics ? 'text-sky-400' : undefined} onClick={onLyrics}>
+            <IconButton label={tr('Lyrics')} aria-pressed={lyrics} className={lyrics ? 'text-accent' : undefined} onClick={onLyrics}>
               <MicVocal className="h-5 w-5" />
             </IconButton>
           )}
           <SoundButtons visual={visual} onVisual={onVisual} />
-          <IconButton label="Leave full screen" onClick={onLeave}>
+          <IconButton label={tr('Leave full screen')} onClick={onLeave}>
             <Minimize className="h-5 w-5" />
           </IconButton>
         </div>

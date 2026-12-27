@@ -43,7 +43,7 @@ export function AlbumName({ t, className, onGo }: { t: Pick<Track, 'album' | 'al
 }
 // In a row that is itself a button the names are links over it, for a mouse;
 // a finger would hit them by accident.
-export const overRow = 'relative z-10 pointer-coarse:pointer-events-none'
+export const overRow = 'relative z-10 py-1 pointer-coarse:pointer-events-none'
 
 // The picture; with a ring it is round, and the ring stays in its square.
 export function CoverArt({ src, visual, className }: { src?: string; visual: VisualKind; className?: string }) {
@@ -51,7 +51,7 @@ export function CoverArt({ src, visual, className }: { src?: string; visual: Vis
   return (
     <div data-cover className={cx('relative aspect-square', className)}>
       {ring && <Visual kind="ring" hole={0.74} className="absolute inset-0 h-full w-full" />}
-      <Artwork src={src} className={ring ? 'absolute inset-[13%] rounded-full shadow-2xl' : 'h-full w-full rounded-xl shadow-2xl'} />
+      <Artwork src={src} fly="playing" className={ring ? 'absolute inset-[13%] rounded-full shadow-2xl' : 'h-full w-full rounded-card shadow-2xl'} />
     </div>
   )
 }

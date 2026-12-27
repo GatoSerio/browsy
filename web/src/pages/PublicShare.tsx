@@ -8,6 +8,7 @@ import { formatBytes, formatDate, formatShortDate, hasThumb, joinPath, kindOf } 
 import FileIcon from '../components/FileIcon'
 import Preview from '../components/Preview'
 import { Button, Field, Input, Modal, Spinner, errorText } from '../components/ui'
+import { tr } from '../lib/i18n'
 
 const TextEditor = lazy(() => import('../components/TextEditor'))
 
@@ -22,7 +23,7 @@ export default function PublicShare() {
   if (info.isLoading) body = <Spinner className="m-12 h-8 w-8" />
   else if (info.isError)
     body = (
-      <Message title={info.error instanceof ApiError && info.error.status === 404 ? 'Link not available' : 'Something went wrong'}>
+      <Message title={info.error instanceof ApiError && info.error.status === 404 ? tr('Link not available') : tr('Something went wrong')}>
         {errorText(info.error)}
       </Message>
     )
@@ -32,14 +33,14 @@ export default function PublicShare() {
 
   return (
     <div className="min-h-dvh">
-      <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <header className="flex items-center gap-3 border-b border-lift px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <img src="/icon.svg" alt="" className="h-7 w-7" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{info.data?.unlocked ? info.data.name : 'Browsy'}</h1>
           {info.data?.owner && (
-            <p className="truncate text-xs text-slate-400">
-              Shared by {info.data.owner}
-              {info.data.expiresAt && ` · link works until ${formatDate(info.data.expiresAt)}`}
+            <p className="truncate text-side text-faint">
+              {tr('Shared by {owner}', { owner: info.data.owner })}
+              {info.data.expiresAt && tr(' · link works until {date}', { date: formatDate(info.data.expiresAt) })}
             </p>
           )}
         </div>
@@ -53,7 +54,7 @@ function Message({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="mx-auto mt-16 max-w-sm p-6 text-center">
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
-      <p className="text-sm text-slate-400">{children}</p>
+      <p className="text-read text-faint">{children}</p>
     </div>
   )
 }
@@ -65,7 +66,7 @@ function Unlock({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   return (
     <form
-      className="mx-auto mt-16 w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+      className="mx-auto mt-16 w-full max-w-sm space-y-4 rounded-window bg-raised p-6"
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
@@ -80,15 +81,15 @@ function Unlock({ token }: { token: string }) {
         }
       }}
     >
-      <div className="flex items-center gap-2 text-slate-300">
-        <Lock className="h-5 w-5" /> This link is protected with a password.
+      <div className="flex items-center gap-2 text-soft">
+        <Lock className="h-5 w-5" /> {tr('This link is protected with a password.')}
       </div>
-      <Field label="Password">
+      <Field label={tr('Password')}>
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required autoComplete="off" />
       </Field>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-read text-bad">{error}</p>}
       <Button type="submit" variant="primary" busy={busy} className="w-full">
-        Open
+        {tr('Open')}
       </Button>
     </form>
   )
@@ -117,15 +118,15 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 p-6 text-center">
       {hasThumb(kind, info.name) ? (
-        <button onClick={() => setViewing(true)} className="overflow-hidden rounded-xl" aria-label={`Preview ${info.name}`}>
-          <img src={source.thumb('', 1600)} alt="" className="max-h-80 rounded-xl object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
+        <button onClick={() => setViewing(true)} className="overflow-hidden rounded-card" aria-label={tr('Preview {name}', { name: info.name })}>
+          <img src={source.thumb('', 1600)} alt="" className="max-h-80 rounded-card object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
         </button>
       ) : (
         <FileIcon kind={kind} className="h-20 w-20" />
       )}
       <div>
         <p className="font-medium break-all">{info.name}</p>
-        <p className="text-sm text-slate-400">
+        <p className="text-read text-faint">
           {formatBytes(entry.size)}
           {info.mtime && ` · ${formatShortDate(info.mtime)}`}
         </p>
@@ -133,17 +134,17 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
       <div className="flex flex-wrap justify-center gap-2">
         {info.canEdit && (
           <Button variant="primary" onClick={() => setAsking(true)}>
-            <Pencil className="h-4 w-4" /> Edit
+            <Pencil className="h-4 w-4" /> {tr('Edit')}
           </Button>
         )}
-        <Button onClick={() => setViewing(true)}>Preview</Button>
+        <Button onClick={() => setViewing(true)}>{tr('Preview')}</Button>
         <Button variant={info.canEdit ? 'default' : 'primary'} onClick={() => download(source.raw('', true))}>
-          <Download className="h-4 w-4" /> Download
+          <Download className="h-4 w-4" /> {tr('Download')}
         </Button>
       </div>
-      {info.canEdit && <p className="text-xs text-slate-500">Anyone with this link can edit this file. Others editing it see your changes as you type.</p>}
+      {info.canEdit && <p className="text-side text-faint">{tr('Anyone with this link can edit this file. Others editing it see your changes as you type.')}</p>}
       {asking && (
-        <Modal title="Your name" onClose={() => setAsking(false)}>
+        <Modal title={tr('Your name')} onClose={() => setAsking(false)}>
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -153,13 +154,13 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
               setEditing(true)
             }}
           >
-            <p className="text-sm text-slate-300">Others in the file see it next to your cursor.</p>
-            <Field label="Name">
-              <Input value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={40} autoFocus required placeholder="e.g. Maria" autoComplete="name" />
+            <p className="text-read text-soft">{tr('Others in the file see it next to your cursor.')}</p>
+            <Field label={tr('Name')}>
+              <Input value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={40} autoFocus required placeholder={tr('e.g. Maria')} autoComplete="name" />
             </Field>
             <div className="flex justify-end">
               <Button type="submit" variant="primary">
-                Start editing
+                {tr('Start editing')}
               </Button>
             </div>
           </form>
@@ -199,56 +200,56 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-900 px-3 py-2">
-        <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center text-sm">
-          <button onClick={() => go('')} className="rounded px-2 py-1 hover:bg-slate-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-raised px-3 py-2">
+        <nav aria-label={tr('Folder')} className="flex min-w-0 flex-1 flex-wrap items-center text-read">
+          <button onClick={() => go('')} className="rounded-mark px-2 py-1 hover:bg-lift">
             {name}
           </button>
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center">
-              <ChevronRight className="h-4 w-4 text-slate-600" />
-              <button onClick={() => go(crumbs.slice(0, i + 1).join('/'))} className="rounded px-2 py-1 hover:bg-slate-800">
+              <ChevronRight className="h-4 w-4 text-faint" />
+              <button onClick={() => go(crumbs.slice(0, i + 1).join('/'))} className="rounded-mark px-2 py-1 hover:bg-lift">
                 {c}
               </button>
             </span>
           ))}
         </nav>
         <Button onClick={() => download(shareZipUrl(token, path))}>
-          <FolderArchive className="h-4 w-4" /> Download all
+          <FolderArchive className="h-4 w-4" /> {tr('Download all')}
         </Button>
       </div>
       {list.isLoading ? (
         <Spinner className="m-8" />
       ) : list.isError ? (
-        <p className="p-6 text-red-400">{errorText(list.error)}</p>
+        <p className="p-6 text-bad">{errorText(list.error)}</p>
       ) : entries.length === 0 ? (
-        <p className="p-6 text-center text-slate-400">This folder is empty.</p>
+        <p className="p-6 text-center text-faint">{tr('This folder is empty.')}</p>
       ) : (
         <ul>
           {entries.map((e) => {
             const kind = kindOf(e.name, e.isDir)
             const p = joinPath(path, e.name)
             return (
-              <li key={e.name} className="flex items-center border-b border-slate-900">
+              <li key={e.name} className="flex items-center border-b border-raised">
                 <button
                   onClick={() => (e.isDir ? go(p) : setParams({ ...(path ? { path } : {}), view: e.name }))}
-                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-slate-900"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-raised"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center">
                     {hasThumb(kind, e.name) ? <ShareThumb src={source.thumb(p)} kind={kind} /> : <FileIcon kind={kind} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{e.name}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block truncate text-read">{e.name}</span>
+                    <span className="block text-side text-faint">
                       {formatShortDate(e.mtime)}
                       {!e.isDir && ` · ${formatBytes(e.size)}`}
                     </span>
                   </span>
                 </button>
                 <button
-                  aria-label={`Download ${e.name}`}
+                  aria-label={tr('Download {name}', { name: e.name })}
                   onClick={() => download(e.isDir ? shareZipUrl(token, p) : source.raw(p, true))}
-                  className="p-3 text-slate-400 hover:text-slate-100"
+                  className="p-3 text-faint hover:text-ink"
                 >
                   <Download className="h-5 w-5" />
                 </button>
@@ -276,5 +277,5 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
 function ShareThumb({ src, kind }: { src: string; kind: ReturnType<typeof kindOf> }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <FileIcon kind={kind} />
-  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-10 w-10 rounded object-cover" />
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-10 w-10 rounded-mark object-cover" />
 }

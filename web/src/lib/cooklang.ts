@@ -1,3 +1,5 @@
+import { locale, tr } from './i18n'
+
 // Cooklang recipes (.cook files): parsing, scaling, unit conversion and the
 // shopping list. The parsing and quantity rules are Cooky's
 // (its src/lib/cooklang), so both apps read a file the
@@ -311,7 +313,7 @@ const FRACTIONS: [number, string][] = [
 ]
 
 // The decimal separator of the reader's language.
-export const DECIMAL = (1.5).toLocaleString().replace(/\d/g, '').charAt(0) || '.'
+export const DECIMAL = (1.5).toLocaleString(locale).replace(/\d/g, '').charAt(0) || '.'
 
 // Metric amounts get decimals; cups, spoons and counts get kitchen fractions.
 export function formatNumber(n: number, unit = ''): string {
@@ -643,7 +645,7 @@ export function combinedList(recipes: { title: string; items: Item[]; k: number 
 
 // The ingredients as plain text, one per line, for a shopping list.
 export function shoppingText(title: string, list: ListEntry[], servings: string): string {
-  const lines = list.map((e) => `- ${e.amount ? e.amount.text + ' ' : ''}${e.name}${e.optional ? ' (optional)' : ''}`)
+  const lines = list.map((e) => `- ${e.amount ? e.amount.text + ' ' : ''}${e.name}${e.optional ? tr(' (optional)') : ''}`)
   return `${title}${servings ? ` (${servings})` : ''}\n${lines.join('\n')}\n`
 }
 

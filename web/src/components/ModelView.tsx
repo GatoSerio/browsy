@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js'
 import { formatBytes } from '../lib/format'
 import { cx } from './ui'
+import { locale, rich, tr } from '../lib/i18n'
 
 // A 3D model (STL, OBJ, PLY, glTF/GLB, 3MF) to turn around and look at:
 // drag to turn, pinch or scroll to zoom, right-drag to move. Shows its size
@@ -103,8 +104,8 @@ function dispose(object: THREE.Object3D) {
 
 function errorText(e: unknown): string {
   const m = String((e as Error)?.message ?? e)
-  if (/draco|meshopt|ktx2|basisu/i.test(m)) return 'This model is compressed in a way Browsy can’t read (Draco, Meshopt or KTX2).'
-  return `This model couldn’t be read. ${m}`
+  if (/draco|meshopt|ktx2|basisu/i.test(m)) return tr('This model is compressed in a way Browsy can’t read (Draco, Meshopt or KTX2).')
+  return tr('This model couldn’t be read. {x}', { x: m })
 }
 
 export default function ModelView({ url, name, size, resolve }: { url: string; name: string; size: number; resolve: (href: string) => string }) {
@@ -123,7 +124,7 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
     const el = host.current
     if (!el) return
     if (size > MAX_BYTES) {
-      setError(`This model is too big to open here (${formatBytes(size)}).`)
+      setError(tr('This model is too big to open here ({size}).', { size: formatBytes(size) }))
       return
     }
     let alive = true
@@ -131,7 +132,7 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true })
     } catch {
-      setError('This browser can’t show 3D (WebGL is off or not available).')
+      setError(tr('This browser can’t show 3D (WebGL is off or not available).'))
       return
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -274,39 +275,39 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
     act?.(on)
   }
 
-  const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString() : n >= 10 ? n.toFixed(1) : n.toPrecision(3))
+  const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString(locale) : n >= 10 ? n.toFixed(1) : n.toPrecision(3))
   // Measured as shown, with Y up: width, depth, height.
   const dims = stats && [stats.size.x, stats.size.z, stats.size.y]
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 px-3 py-2 text-xs text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-lift px-3 py-2 text-side text-faint">
         {stats ? (
           <>
-            <span title="Width × depth × height, in the model’s own units (millimetres for most 3D prints)">
-              <b className="font-medium text-slate-200">{dims!.map(fmt).join(' × ')}</b> units
+            <span title={tr('Width × depth × height, in the model’s own units (millimetres for most 3D prints)')}>
+              {rich('{dims} units', { dims: <b className="font-medium text-soft">{dims!.map(fmt).join(' × ')}</b> })}
             </span>
             <span>
-              <b className="font-medium text-slate-200">{stats.triangles.toLocaleString()}</b> triangles
+              {rich('{triangles} triangles', { triangles: <b className="font-medium text-soft">{stats.triangles.toLocaleString(locale)}</b> })}
             </span>
-            <span>{stats.vertices.toLocaleString()} points</span>
-            {stats.meshes > 1 && <span>{stats.meshes} parts</span>}
-            {stats.animations > 0 && <span>{stats.animations === 1 ? '1 animation' : `${stats.animations} animations`}</span>}
+            <span>{tr('{vertices} points', { vertices: stats.vertices.toLocaleString(locale) })}</span>
+            {stats.meshes > 1 && <span>{tr('{meshes} parts', { meshes: stats.meshes })}</span>}
+            {stats.animations > 0 && <span>{stats.animations === 1 ? tr('1 animation') : tr('{animations} animations', { animations: stats.animations })}</span>}
           </>
         ) : (
-          !error && <span>Loading…</span>
+          !error && <span>{tr('Loading…')}</span>
         )}
         <div className="ml-auto flex gap-1">
-          <Tool on={wire} label="Wireframe" onClick={() => toggle(!wire, setWire, api.current?.wire)} icon={<Shapes className="h-4 w-4" />} />
-          <Tool on={grid} label="Floor" onClick={() => toggle(!grid, setGrid, api.current?.grid)} icon={<Grid3x3 className="h-4 w-4" />} />
-          <Tool on={zUp} label="Z up" title="Turn the model when its top faces the wrong way" onClick={() => toggle(!zUp, setZUp, api.current?.up)} icon={<Box className="h-4 w-4" />} />
-          <Tool label="Reset view" onClick={() => api.current?.reset()} icon={<RotateCcw className="h-4 w-4" />} />
+          <Tool on={wire} label={tr('Wireframe')} onClick={() => toggle(!wire, setWire, api.current?.wire)} icon={<Shapes className="h-4 w-4" />} />
+          <Tool on={grid} label={tr('Floor')} onClick={() => toggle(!grid, setGrid, api.current?.grid)} icon={<Grid3x3 className="h-4 w-4" />} />
+          <Tool on={zUp} label={tr('Z up')} title={tr('Turn the model when its top faces the wrong way')} onClick={() => toggle(!zUp, setZUp, api.current?.up)} icon={<Box className="h-4 w-4" />} />
+          <Tool label={tr('Reset view')} onClick={() => api.current?.reset()} icon={<RotateCcw className="h-4 w-4" />} />
         </div>
       </div>
-      <div ref={host} className="relative min-h-0 flex-1" aria-label={`3D model ${name}`} role="img">
-        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-slate-300">{error}</p>}
+      <div ref={host} className="relative min-h-0 flex-1" aria-label={tr('3D model {name}', { name })} role="img">
+        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-soft">{error}</p>}
       </div>
-      <p className="px-3 py-1.5 text-center text-xs text-slate-500 max-sm:hidden">Drag to turn · scroll to zoom · right-drag to move</p>
+      <p className="px-3 py-1.5 text-center text-side text-faint max-sm:hidden">{tr('Drag to turn · scroll to zoom · right-drag to move')}</p>
     </div>
   )
 }
@@ -317,7 +318,7 @@ function Tool({ on, label, title, icon, onClick }: { on?: boolean; label: string
       onClick={onClick}
       aria-pressed={on}
       title={title ?? label}
-      className={cx('flex h-7 items-center gap-1.5 rounded-md px-2', on ? 'bg-slate-700 text-slate-50' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200')}
+      className={cx('flex h-7 items-center gap-1.5 rounded-mark px-2', on ? 'bg-edge text-ink' : 'text-faint hover:bg-lift hover:text-soft')}
     >
       {icon}
       <span className="max-sm:hidden">{label}</span>

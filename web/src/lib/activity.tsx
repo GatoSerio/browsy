@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, request, type Conflict, type Job } from '../api'
 import { useToast } from '../components/ui'
+import { tr, trServer } from './i18n'
 
 const CHUNK = 8 * 1024 * 1024
 const PARALLEL = 2
@@ -17,6 +18,7 @@ export type UploadTask = {
   name: string // relative path, may include folders
   conflict: Conflict
   sent: number
+  batch: number // those added while others were still going share it
   status: UploadStatus
   error?: string
   serverId?: string
@@ -83,8 +85,8 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
           qc.setQueryData<Job[]>(['jobs'], (old = []) => {
             const prev = old.find((j) => j.id === job.id)
             if (prev && prev.status !== job.status) {
-              if (job.status === 'done') toast(`Done: ${job.title}`)
-              if (job.status === 'failed') toast(`Failed: ${job.title} — ${job.error}`, 'error')
+              if (job.status === 'done') toast(tr('Done: {title}', { title: trServer(job.title) }))
+              if (job.status === 'failed') toast(tr('Failed: {title} — {error}', { title: trServer(job.title), error: trServer(job.error) }), 'error')
             }
             return prev ? old.map((j) => (j.id === job.id ? job : j)) : [job, ...old]
           })
@@ -133,6 +135,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
   const tasks = useRef<UploadTask[]>([])
   const controllers = useRef(new Map<number, AbortController>())
   const nextKey = useRef(1)
+  const batch = useRef(0)
   const running = useRef(0)
   const queue = useRef<UploadTask[]>([]) // waiting, from head on
   const head = useRef(0)
@@ -208,7 +211,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
             const st = await request<{ offset: number }>('GET', `/api/uploads/${t.serverId}`).catch(() => null)
             if (st) offset = st.offset
           }
-          if (failures > 8) throw new Error('upload keeps failing, giving up')
+          if (failures > 8) throw new Error(tr('upload keeps failing, giving up'))
           t.sent = offset
           sync()
         }
@@ -221,7 +224,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
         } else {
           t.status = 'failed'
           t.error = e instanceof Error ? e.message : String(e)
-          toast(`Upload failed: ${t.name} — ${t.error}`, 'error')
+          toast(tr('Upload failed: {name} — {error}', { name: t.name, error: t.error }), 'error')
         }
       } finally {
         controllers.current.delete(t.key)
@@ -265,8 +268,9 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
 
   const enqueue = useCallback<Enqueue>(
     (disk, dir, files, conflict) => {
+      if (!tasks.current.some(unfinished)) batch.current++
       for (const f of files) {
-        const t: UploadTask = { key: nextKey.current++, file: f.file, disk, dir, name: f.name, conflict, sent: 0, status: 'queued' }
+        const t: UploadTask = { key: nextKey.current++, file: f.file, disk, dir, name: f.name, conflict, sent: 0, batch: batch.current, status: 'queued' }
         tasks.current.push(t)
         add(t)
       }
@@ -296,6 +300,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       const t = tasks.current.find((x) => x.key === key)
       if (t?.status !== 'failed') return
       t.error = undefined
+      if (!tasks.current.some(unfinished)) t.batch = ++batch.current
       add(t)
       sync()
       pump()

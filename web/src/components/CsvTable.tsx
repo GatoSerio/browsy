@@ -4,13 +4,14 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, Search } from 'lucide-react'
 import { cellNumber, detectDelimiter, looksLikeHeader, numericColumns, parseCsv } from '../lib/csv'
 import { cx } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // A CSV or TSV file as a table: headings that stay in view, columns sorted
 // by a click (numbers as numbers), a filter, and only the rows on screen
 // drawn, so files with tens of thousands of rows scroll smoothly.
 
 const ROW_H = 32
-const DELIMITERS: Record<string, string> = { ',': 'commas', ';': 'semicolons', '\t': 'tabs', '|': 'bars' }
+const DELIMITERS: Record<string, string> = { ',': tr('commas'), ';': tr('semicolons'), '\t': tr('tabs'), '|': tr('bars') }
 
 export default function CsvTable({ text, name, truncated }: { text: string; name: string; truncated?: boolean }) {
   const delim = useMemo(() => detectDelimiter(text, name), [text, name])
@@ -47,7 +48,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
     if (f) out = out.filter((r) => r.cells.some((c) => fold(c).includes(f)))
     if (sort) {
       const { col, dir } = sort
-      const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+      const coll = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
       const key = (r: (typeof body)[number]) => r.cells[col] ?? ''
       out = [...out].sort((a, b) => {
         const x = key(a)
@@ -85,33 +86,33 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
   const toggleSort = (col: number) => setSort((s) => (!s || s.col !== col ? { col, dir: 1 } : s.dir === 1 ? { col, dir: -1 } : null))
   const label = (i: number) => (header && heads[i]?.trim()) || columnLetter(i)
 
-  if (!parsed.length) return <p className="p-6 text-slate-400">This file is empty.</p>
+  if (!parsed.length) return <p className="p-6 text-faint">{tr('This file is empty.')}</p>
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-slate-950 text-sm">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 px-3 py-1.5 text-xs text-slate-400">
-        <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 focus-within:border-sky-500">
+    <div className="flex h-full min-h-0 w-full flex-col bg-ground text-read">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-lift px-3 py-1.5 text-side text-faint">
+        <label className="field flex items-center gap-1.5 focus-within:border-accent">
           <Search className="h-3.5 w-3.5" />
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter rows"
-            aria-label="Filter rows"
-            className="w-40 bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
+            placeholder={tr('Filter rows')}
+            aria-label={tr('Filter rows')}
+            className="w-40 bg-transparent text-read text-ink outline-none placeholder:text-faint"
           />
         </label>
         <label className="flex items-center gap-1">
-          <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> First row is headings
+          <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> {tr('First row is headings')}
         </label>
         <span>
-          {filter.trim() ? `${shown.length.toLocaleString()} of ` : ''}
-          {body.length.toLocaleString()} rows × {cols} columns{truncated ? ' (the start of the file)' : ''} · separated by {DELIMITERS[delim]}
+          {filter.trim() ? tr('{n} of ', { n: shown.length.toLocaleString(locale) }) : ''}
+          {tr('{n} rows × {cols} columns{x} · separated by {DELIMITERS}', { n: body.length.toLocaleString(locale), cols, x: truncated ? tr(' (the start of the file)') : '', DELIMITERS: DELIMITERS[delim] })}
         </span>
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-auto" role="table" aria-label={name} aria-rowcount={shown.length + 1}>
-        <div style={{ width: `${totalCh}ch`, minWidth: '100%' }} className="font-mono text-[13px]">
-          <div role="row" className="sticky top-0 z-10 flex border-b border-slate-700 bg-slate-900 font-sans font-medium text-slate-200">
-            <div role="columnheader" style={{ width: `${numW}ch` }} className="shrink-0 px-2 py-1.5 text-right text-xs text-slate-500">
+        <div style={{ width: `${totalCh}ch`, minWidth: '100%' }} className="font-mono text-tiny">
+          <div role="row" className="sticky top-0 z-10 flex border-b border-edge bg-raised font-sans font-medium text-soft">
+            <div role="columnheader" style={{ width: `${numW}ch` }} className="shrink-0 px-2 py-1.5 text-right text-side text-faint">
               #
             </div>
             {widths.map((w, i) => (
@@ -120,12 +121,12 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
                 role="columnheader"
                 aria-sort={sort?.col === i ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
                 onClick={() => toggleSort(i)}
-                title={`Sort by ${label(i)}`}
+                title={tr('Sort by {x}', { x: label(i) })}
                 style={{ width: `${w}ch` }}
-                className={cx('flex shrink-0 items-center gap-1 border-l border-slate-800 px-2 py-1.5 hover:bg-slate-800', numeric[i] && 'flex-row-reverse text-right')}
+                className={cx('flex shrink-0 items-center gap-1 border-l border-lift px-2 py-1.5 hover:bg-lift', numeric[i] && 'flex-row-reverse text-right')}
               >
                 <span className="min-w-0 truncate">{label(i)}</span>
-                {sort?.col === i && (sort.dir === 1 ? <ArrowUp className="h-3.5 w-3.5 shrink-0 text-sky-400" /> : <ArrowDown className="h-3.5 w-3.5 shrink-0 text-sky-400" />)}
+                {sort?.col === i && (sort.dir === 1 ? <ArrowUp className="h-3.5 w-3.5 shrink-0 text-accent" /> : <ArrowDown className="h-3.5 w-3.5 shrink-0 text-accent" />)}
               </button>
             ))}
           </div>
@@ -137,9 +138,9 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
                   key={v.key}
                   role="row"
                   style={{ transform: `translateY(${v.start}px)`, height: ROW_H }}
-                  className={cx('absolute top-0 left-0 flex w-full items-center border-b border-slate-900 hover:bg-slate-900', v.index % 2 === 1 && 'bg-slate-900/40')}
+                  className={cx('absolute top-0 left-0 flex w-full items-center border-b border-raised hover:bg-raised', v.index % 2 === 1 && 'bg-raised/40')}
                 >
-                  <div role="cell" style={{ width: `${numW}ch` }} className="shrink-0 px-2 text-right text-xs text-slate-600">
+                  <div role="cell" style={{ width: `${numW}ch` }} className="shrink-0 px-2 text-right text-side text-faint">
                     {r.n}
                   </div>
                   {widths.map((w, i) => {
@@ -150,7 +151,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
                         role="cell"
                         title={c.length > w - 3 || c.includes('\n') ? c : undefined}
                         style={{ width: `${w}ch` }}
-                        className={cx('shrink-0 truncate border-l border-slate-900 px-2 text-slate-200', numeric[i] && 'text-right tabular-nums')}
+                        className={cx('shrink-0 truncate border-l border-raised px-2 text-soft', numeric[i] && 'text-right tabular-nums')}
                       >
                         {c.replace(/\s*\n\s*/g, ' ⏎ ')}
                       </div>
@@ -160,7 +161,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
               )
             })}
           </div>
-          {shown.length === 0 && <p className="p-6 font-sans text-slate-400">No rows match “{filter}”.</p>}
+          {shown.length === 0 && <p className="p-6 font-sans text-faint">{tr('No rows match “{filter}”.', { filter })}</p>}
         </div>
       </div>
     </div>

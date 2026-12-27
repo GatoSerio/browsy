@@ -1,6 +1,7 @@
 import { qs, rawUrl, request, thumbUrl } from '../../api'
 import { hours } from '../../lib/format'
 import type { Mark, MarkChange, NewMark, Progress, WordEntry } from '../../lib/place'
+import { tr } from '../../lib/i18n'
 
 // missing: the numbers that aren't here. next: the book to read next.
 export type Series = { name: string; books: number; read: number; missing?: number[]; next?: number }
@@ -171,7 +172,7 @@ export function ranges(ns: number[]) {
   for (let i = 0; i < ns.length; ) {
     let j = i
     while (ns[j + 1] === ns[j] + 1) j++
-    out.push(j - i > 1 ? `${ns[i]} to ${ns[j]}` : ns.slice(i, j + 1).join(', '))
+    out.push(j - i > 1 ? tr('{from} to {to}', { from: ns[i], to: ns[j] }) : ns.slice(i, j + 1).join(', '))
     i = j + 1
   }
   return out.join(', ')
@@ -180,4 +181,7 @@ export function ranges(ns: number[]) {
 export const started = (f: BookFile) => !!f.place && !f.place.finished && f.place.progress > 0
 // The file someone is in the middle of: the last one they opened.
 export const currentFile = (b: Book) => b.files.filter(started).sort((x, y) => y.place!.updated - x.place!.updated)[0] as BookFile | undefined
-export const leftOf = (f: BookFile) => (isAudio(f) && f.duration ? `${hours(f.duration * (1 - f.place!.progress))} left` : `${Math.max(1, Math.floor(f.place!.progress * 100))}% read`)
+export const leftOf = (f: BookFile) => (isAudio(f) && f.duration ? tr('{time} left', { time: hours(f.duration * (1 - f.place!.progress)) }) : tr('{x}% read', { x: Math.max(1, Math.floor(f.place!.progress * 100)) }))
+
+export const authorLink = (id: number, name: string) => `/books?author=${id}&name=${encodeURIComponent(name)}`
+export const seriesLink = (name: string) => `/books?series=${encodeURIComponent(name)}`
