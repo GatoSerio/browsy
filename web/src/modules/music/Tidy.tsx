@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
@@ -6,6 +6,9 @@ import { Button, LoadError, Waiting, cx } from '../../components/ui'
 import { ALBUMS, SONGS, musicApi, type Lack, type TwoWays } from './api'
 import { AlbumGrid, Empty, End, Section, SongList, useRun } from './parts'
 import { Heading } from './Top'
+import Copies from './Copies'
+import Inside from './Inside'
+import { useEdits } from './Edit'
 
 // What the library lacks, to put right.
 
@@ -20,6 +23,8 @@ const LACKS: { id: Lack; label: string; songs?: boolean; help: string }[] = [
 
 export default function Tidy() {
   const [params] = useSearchParams()
+  if (params.get('lacks') === 'inside') return <Inside />
+  if (params.get('lacks') === 'copies') return <Copies />
   const lack = LACKS.find((l) => l.id === params.get('lacks'))
   return lack ? <Lacking key={lack.id} {...lack} /> : <Overview />
 }
@@ -27,6 +32,7 @@ export default function Tidy() {
 function Overview() {
   const q = useQuery({ queryKey: ['music', 'health'], queryFn: musicApi.health })
   const [, setParams] = useSearchParams()
+  const admin = useEdits()?.admin
   if (q.isLoading) return <Waiting className="py-12" label="Looking through the library…" />
   if (q.isError || !q.data) return <LoadError query={q} />
   const h = q.data
@@ -48,6 +54,16 @@ function Overview() {
           )
         })}
       </ul>
+      {admin && (
+        <ul className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Task label="Save inside the files" onGo={() => setParams({ view: 'tidy', lacks: 'inside' })} done={!h.inside}>
+            {h.inside ? `${h.inside.toLocaleString()} ${h.inside === 1 ? 'song has' : 'songs have'} corrections that only Browsy knows` : 'The files say all that Browsy does'}
+          </Task>
+          <Task label="Songs you have twice" onGo={() => setParams({ view: 'tidy', lacks: 'copies' })}>
+            An MP3 beside a FLAC, or on two albums
+          </Task>
+        </ul>
+      )}
       <Section title="Written in two ways">
         {!h.ways.length ? (
           <p className="text-sm text-slate-400">No artist or genre looks like another.</p>
@@ -63,6 +79,20 @@ function Overview() {
         )}
       </Section>
     </>
+  )
+}
+
+function Task({ label, done, onGo, children }: { label: string; done?: boolean; onGo: () => void; children: ReactNode }) {
+  return (
+    <li>
+      <button disabled={done} onClick={onGo} className={cx('flex min-h-16 w-full items-center gap-3 rounded-lg border border-slate-800 px-4 py-3 text-left', done ? 'text-slate-400' : 'hover:bg-slate-900')}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{label}</span>
+          <span className="text-xs text-slate-400">{children}</span>
+        </span>
+        {done && <Check className="h-5 w-5 text-emerald-400" />}
+      </button>
+    </li>
   )
 }
 

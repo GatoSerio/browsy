@@ -5,12 +5,13 @@ import Artwork from '../../components/Artwork'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useToast } from '../../components/ui'
 import { clock } from '../../lib/subtitles'
 import { coverUrl, musicApi, offeredCover, type EditSong, type FieldName, type Fields, type Offer } from './api'
+import { writeInside } from './inside'
 import { matchTracks } from './match'
 
 // Putting right what one song, some, or an album say. What is written is
 // kept by song: a field of many shows what they have in common.
 
-const LABELS: Record<FieldName, string> = {
+export const LABELS: Record<FieldName, string> = {
   title: 'Title',
   artist: 'Artist',
   album: 'Album',
@@ -41,6 +42,9 @@ export function useEdits() {
   return useQuery({ queryKey: ['music', 'places'], queryFn: musicApi.places, staleTime: 5 * 60_000 }).data
 }
 
+const INSIDE = 'browsy.music.inside'
+const lower = (s: string) => s[0].toLowerCase() + s.slice(1)
+
 type Rows = Record<string, Fields>
 type Form = { rows: Rows; cover: string } // cover: '' as it is, 'file', or a picture's id
 
@@ -64,11 +68,14 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   const [offer, setOffer] = useState<{ found: Offer; before: Form } | null>(null)
   const [own, setOwn] = useState('') // the picture from this device, to show it
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
   const bar = useRef<HTMLDivElement>(null)
   const pick = useRef<HTMLInputElement>(null)
   const qc = useQueryClient()
   const toast = useToast()
+  const admin = useEdits()?.admin
+  const [inside, setInside] = useState(() => localStorage.getItem(INSIDE) === '1')
   const genres = useQuery({ queryKey: ['music', 'genres'], queryFn: musicApi.genres }).data
   useEffect(() => void bar.current?.scrollIntoView({ block: 'center' }), [offer?.before])
   useEffect(() => () => URL.revokeObjectURL(own), [own])
@@ -235,8 +242,14 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
     setError('')
     try {
       const done = await musicApi.edit(changes, v.cover || undefined)
+      // Saved in Browsy by now: what goes wrong in a file is said, and waits in Tidy up.
+      let not = ''
+      if (admin && inside) {
+        const r = await writeInside((await musicApi.insideLook(changes.map((c) => c.id))).songs, (n, of) => setProgress(of > 1 ? `${n} of ${of}` : '')).catch((e) => ({ failed: [errorText(e)] }))
+        if (r.failed.length) not = r.failed.length === 1 ? `Saved in Browsy, but not inside the file: ${lower(r.failed[0])}` : `Saved in Browsy, but not inside ${r.failed.length} files. See Tidy up.`
+      }
       await qc.invalidateQueries({ queryKey: ['music'], predicate: (x) => x.queryKey[1] !== 'edit' })
-      toast(done.songs === 1 ? 'Saved' : `Saved in ${done.songs.toLocaleString()} songs`)
+      toast(not || (done.songs === 1 ? 'Saved' : `Saved in ${done.songs.toLocaleString()} songs`), not ? 'error' : undefined)
       onClose()
       onDone?.(done.albums)
     } catch (e) {
@@ -257,7 +270,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 flex-1 basis-60 text-sm text-slate-400">
-            Everyone sees these details, here and in music apps. The {one ? 'file isn’t' : 'files aren’t'} changed.
+            Everyone sees these details, here and in music apps. {!(admin && inside) && `The ${one ? 'file isn’t' : 'files aren’t'} changed.`}
             {locked > 0 && ` ${locked.toLocaleString()} more you may not change stay as they are.`}
           </p>
           {!offer && (
@@ -367,12 +380,28 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+          {admin && (
+            <label className="mr-auto flex min-h-10 items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 shrink-0 accent-sky-500"
+                checked={inside}
+                onChange={(e) => {
+                  setInside(e.target.checked)
+                  localStorage.setItem(INSIDE, e.target.checked ? '1' : '')
+                }}
+              />
+              <span>
+                Save inside the {one ? 'file' : 'files'} too <span className="text-slate-400">(the old one is kept among its versions)</span>
+              </span>
+            </label>
+          )}
           <Button type="button" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!changes.length}>
-            Save
+            {progress || 'Save'}
           </Button>
         </div>
       </form>

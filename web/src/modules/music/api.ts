@@ -40,7 +40,30 @@ export type Words = { text: string; file: string; beside: boolean }
 export type Place = { id: string; name: string; for: string; on: boolean }
 export type Lack = 'cover' | 'year' | 'genre' | 'lyrics' | 'names' | 'whole'
 export type TwoWays = { kind: 'artist' | 'genre'; names: string; ways: { name: string; songs: number }[] }
-export type Health = { songs: number; lacks: Record<Lack, number>; ways: TwoWays[] }
+export type Health = { songs: number; lacks: Record<Lack, number>; ways: TwoWays[]; inside: number }
+export type InsideSong = { id: string; title: string; artist: string; disk: string; path: string; changes: { field: FieldName | 'cover'; from?: string; to?: string }[]; state: 'ready' | 'denied' | 'arriving'; stamp: string }
+export type CopyFile = {
+  id: string
+  title: string
+  artist: string
+  album: string
+  year?: number
+  track?: number
+  disc?: number
+  seconds: number
+  format: string
+  bitrate?: number
+  bits?: number
+  rate?: number
+  size: number
+  disk: string
+  path: string
+  cover?: string
+  words?: boolean
+  audience: number
+  locked?: boolean
+}
+export type Copies = { why: 'same' | 'albums'; key: string; songs: CopyFile[] }
 export type Everything = {
   song: Song & { created?: string; played?: string; playCount?: number }
   disk: string
@@ -126,7 +149,11 @@ export const musicApi = {
   health: () => request<Health>('GET', `${at}/health`),
   oneName: (kind: string, from: string[], to: string) => request<{ songs: number; locked: number }>('PUT', `${at}/names`, { kind, from, to }),
   apart: (kind: string, names: string) => request('POST', `${at}/names/apart`, { kind, names }),
-  places: () => request<{ places: Place[]; edits: boolean }>('GET', `${at}/lookup/places`),
+  insideLook: (songs: string[] = []) => request<{ songs: InsideSong[]; total: number; others: number }>('POST', `${at}/inside/look`, { songs }),
+  insideWrite: (songs: InsideSong[]) => request<{ done: number; failed: { id: string; error: string }[] }>('POST', `${at}/inside`, { songs: songs.map(({ id, stamp }) => ({ id, stamp })) }),
+  copies: () => request<{ groups: Copies[]; same: number; albums: number }>('GET', `${at}/copies`),
+  trashCopies: (keep: string, trash: string[]) => request<{ gone: number }>('POST', `${at}/copies/trash`, { keep, trash }),
+  places: () => request<{ places: Place[]; edits: boolean; admin: boolean }>('GET', `${at}/lookup/places`),
   allPlaces: () => request<Place[]>('GET', `${at}/admin/places`),
   setPlace: (id: string, on: boolean) => request<Place[]>('PUT', `${at}/admin/places`, { id, on }),
   findAlbumOnline: (q: { song: string; artist: string; album: string; songs: number }) => request<{ results: Offer[]; failed: Unanswered[] }>('POST', `${at}/lookup/albums`, q),

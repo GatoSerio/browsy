@@ -124,7 +124,7 @@ func (c *call) lookupPlaces() (any, error) {
 		return nil, err
 	}
 	edits, err := c.editsAny()
-	return obj{"places": p, "edits": edits}, err
+	return obj{"places": p, "edits": edits, "admin": c.admin}, err
 }
 
 // ---- asking ----

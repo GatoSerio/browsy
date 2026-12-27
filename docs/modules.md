@@ -164,7 +164,7 @@ Not there yet:
 
 ## Music
 
-An admin opens **Music** and chooses the folders. They can be organised in any way: albums and artists come from the tags in the files (MP3, FLAC, M4A, AAC, OGG, Opus, WAV), or from the names of the file and its folders when it has none. The music's files are never changed, moved or deleted by this module; it only writes lyrics beside them, when you save some.
+An admin opens **Music** and chooses the folders. They can be organised in any way: albums and artists come from the tags in the files (MP3, FLAC, M4A, AAC, OGG, Opus, WAV), or from the names of the file and its folders when it has none. The files stay as they are, unless an admin [saves details inside them](#saving-inside-the-files) or moves a [duplicate](#songs-you-have-twice) to the trash. Lyrics are written beside them, when you save some.
 
 - **Covers** are the picture inside the song, or a `cover`, `folder` or `front` picture in its folder. **Lyrics** are those in the tags, or an `.lrc` file with the song's name.
 - **Access** is that of the files. To give someone a folder of music, give them access to it in **Admin**, **Users**, to look at. Each person can leave folders out of their own library in **Music folders**.
@@ -182,13 +182,33 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 
 **Edit** is on an album's page, in a song's menu, and in the bar that shows after **Select** in a song's menu (with Shift, a press selects all between). It is there for people who can change the files.
 
-- What you write is kept in Browsy, for everyone and in music apps. The file isn't changed, so other programs still see the old details. If a tagger later writes that detail in the file, the file is right again.
+- What you write is kept in Browsy, for everyone and in music apps. The file isn't changed, unless an admin ticks **Save inside the file too**, so other programs still see the old details. If a tagger later writes that detail in the file, the file is right again.
 - With several songs, a field where they differ is empty, and stays as it is unless you write in it. Put `;` between several artists or genres.
 - **Find online** asks MusicBrainz and Deezer about the title, artist and album you see there, and shows the answers beside yours. MusicBrainz is often busy: Browsy asks again for some seconds, and says so if it gave up.
 - **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
 - An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
 
 **Tidy up** counts what is missing. **Albums in pieces** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
+
+### Saving inside the files
+
+For admins, in **Tidy up**, **Save inside the files**: it lists the songs with corrections that only Browsy knows, with what the file says and what it will say, and writes those you choose. **Edit** can do it at once.
+
+- It works for MP3, FLAC and M4A (also M4B). Corrections to OGG, Opus, WAV and AAC files stay in Browsy.
+- Only the corrected tags, and the front cover if you chose one, are replaced. A tag with the same names in a list (`ARTISTS`), which would now be wrong, is taken out. Everything else is copied as it is.
+- Before the new file takes the place of the old one, the two are compared: the sound to its last byte, and every other tag. If anything differs, or the file is made in an unusual way, nothing is changed and it says so.
+- The old file is kept among its **versions**, in Files, for as long as versions are kept. That takes as much space as the songs, until they go.
+- A file that changed in the last minute is left for later, as a download may still be writing to it.
+- In M4A files the speed (BPM) is a whole number.
+
+### Songs you have twice
+
+For admins, in **Tidy up**: songs with the same artist, title and length (two seconds more or less).
+
+- **Twice on the same album**, such as an MP3 beside a FLAC: the best one is chosen to stay, which is a file without loss, and then the one with more detail.
+- **On more than one album**: nothing is chosen, as an album without one of its songs isn't whole.
+- What goes, goes to the trash. Everyone's hearts, ratings, plays and places in playlists pass to the one that stays. Songs taken back from the trash come back without them.
+- **Keep them all** hides a group for good.
 
 ### Biographies and photos
 

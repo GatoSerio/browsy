@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.30.0] - 2026-12-27
+
+Music: corrections inside the files, and songs you have twice. Both are for admins, in **Tidy up**, and nothing happens until you press.
+
+- **Save inside the files:** writes your corrections and chosen covers in the songs themselves (MP3, FLAC and M4A), so that other programs see them. Each file is listed first with what changes. The sound and all other tags stay exactly as they are: the new file is compared with the old one before it takes its place, and the old one is kept among its versions.
+- **Edit** has a box to save inside the files at once. It is off until you tick it.
+- **Songs you have twice:** an MP3 beside a FLAC, or a song on two albums. Choose the one that stays; the others go to the trash, and everyone's hearts, ratings, plays and playlists pass to it.
+
 ## [1.29.1] - 2026-12-27
 
 Small movements, and wider windows on a computer, the same in all of Browsy, Books and Music too.

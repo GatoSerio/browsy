@@ -70,7 +70,15 @@ func (c *call) health() (any, error) {
 		}
 		ways = append(ways, list...)
 	}
-	return obj{"songs": songs, "lacks": counts, "ways": ways}, nil
+	// What only Browsy says, that an admin can write in the files.
+	inside := 0
+	if c.admin {
+		w, args := c.where(notInside)
+		if err := c.DB().QueryRowContext(ctx, `SELECT count(*) FROM music_fixes x CROSS JOIN music_songs f ON f.id = x.song_id WHERE `+w, args...).Scan(&inside); err != nil {
+			return nil, err
+		}
+	}
+	return obj{"songs": songs, "lacks": counts, "ways": ways, "inside": inside}, nil
 }
 
 func (c *call) waysOf(kind, table string) ([]twoWays, error) {
@@ -208,7 +216,7 @@ func (c *call) apart() (any, error) {
 	if err := c.read(&req); err != nil {
 		return nil, err
 	}
-	if req.Kind != "artist" && req.Kind != "genre" || req.Names == "" || len(req.Names) > 1000 {
+	if req.Kind != "artist" && req.Kind != "genre" && req.Kind != copyApart || req.Names == "" || len(req.Names) > 1000 {
 		return nil, sayNo{http.StatusBadRequest, "not understood"}
 	}
 	if ok, err := c.editsAny(); err != nil || !ok {

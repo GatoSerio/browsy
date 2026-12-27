@@ -60,6 +60,7 @@ type library struct {
 	brainz  brainz
 	about   about
 	editing sync.Mutex    // one change of details at a time
+	wrote   sync.Map      // place → size and time of files whose details were written here
 	asks    chan struct{} // questions to other places going on
 }
 

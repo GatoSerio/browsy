@@ -416,7 +416,10 @@ Do these from outside the home network as well as from home.
 - [ ] **18.18 Edit several.** **Select** in a song's menu, choose more, and write a genre: only the genre changes.
 - [ ] **18.19 Lyrics.** In a song's menu, **Lyrics**, find them and save: they show in the player, and an `.lrc` file is beside the song.
 - [ ] **18.20 Tidy up.** The numbers fit your library, and each opens its list. Press one way of writing an artist: the others become it.
-- [ ] **18.21 Who only looks.** Someone who can't change the files sees no **Edit** and no **Tidy up**.
+- [ ] **18.21 Save inside the files.** Correct a song, then **Tidy up**, **Save inside the files**. Write it: another program shows the correction, the song sounds the same, its other tags are there, and **Versions**, in Files, has the old one.
+- [ ] **18.22 Save at once.** In **Edit**, tick **Save inside the file too**: the song doesn't show in **Save inside the files** afterwards.
+- [ ] **18.23 Songs you have twice.** Put an MP3 beside the FLAC of a song with a heart on the MP3. The FLAC is chosen to stay. Move the other to the trash: the FLAC has the heart, and the MP3 is in the trash.
+- [ ] **18.24 Who only looks.** Someone who can't change the files sees no **Edit** and no **Tidy up**.
 
 ## After testing
 
