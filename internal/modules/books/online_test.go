@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -185,15 +186,15 @@ func TestUnmark(t *testing.T) {
 }
 
 func TestAskAgain(t *testing.T) {
-	n := 0
+	var n atomic.Int32
 	fakeSources(t, func(w http.ResponseWriter, r *http.Request) {
-		if n++; n == 1 {
+		if n.Add(1) == 1 {
 			panic(http.ErrAbortHandler) // hangs up without an answer
 		}
 		io.WriteString(w, `{"description":"x"}`)
 	})
-	if s, err := workDescription(context.Background(), "/works/OL1W"); err != nil || s != "x" || n != 2 {
-		t.Fatal(s, err, n)
+	if s, err := workDescription(context.Background(), "/works/OL1W"); err != nil || s != "x" || n.Load() != 2 {
+		t.Fatal(s, err, n.Load())
 	}
 }
 
