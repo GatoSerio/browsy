@@ -228,7 +228,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
           {diskNames.map((d) => {
             const cur = user.permissions[d] ?? 'none'
             return (
-              <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
+              <div key={d} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
                 <span className="truncate text-read">{d}</span>
                 <Choice small label={`Access of ${user.username} to ${d}`} value={cur} onChange={(a) => setAccess(d, a)} options={[['none', user.groups.length ? 'Not set' : 'No access'], ['read', 'Read'], ['write', 'Read & write']]} />
               </div>

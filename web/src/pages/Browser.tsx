@@ -27,7 +27,7 @@ import {
   List as ListIcon,
   Pencil,
   RefreshCw,
-  Search,
+  ListFilter,
   ShieldCheck,
   Star,
   SquareCheck,
@@ -64,6 +64,7 @@ import { fold } from '../lib/fold'
 const PdfTools = lazy(() => import('../components/PdfTools'))
 import { QuickSwitcher, useNotesShortcut, type DocsHost } from '../components/Notes'
 import { Chosen } from '../components/Dock'
+import Person from '../components/Person'
 const isPdf = (name: string) => /\.pdf$/i.test(name)
 const PhotoLibrary = lazy(() => import('../components/PhotoLibrary'))
 
@@ -415,7 +416,7 @@ export default function Browser({ user }: { user: User }) {
   }
 
   // One folder up, or to the top level from where the folder starts there.
-  const up = () => navigate(path && path !== base.path ? filesUrl(disk, parentOf(path)) : '/')
+  const up = () => navigate(path && path !== base.path ? filesUrl(disk, parentOf(path)) : matchMedia('(min-width: 48rem)').matches ? '/' : '/files')
 
   // ---- keyboard shortcuts ----
   useEffect(() => {
@@ -477,25 +478,25 @@ export default function Browser({ user }: { user: User }) {
                 </span>
               ))}
             </nav>
-            <IconButton label="Filter this folder" aria-pressed={showFilter} onClick={toggleFilter}>
-              <Search className="h-5 w-5" />
+            <IconButton label="Filter this folder" aria-pressed={showFilter} onClick={toggleFilter} className="max-sm:hidden">
+              <ListFilter className="h-5 w-5" />
             </IconButton>
             <IconButton label={isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites'} onClick={() => toggleFavorite(disk, path, title, true)} className="max-sm:hidden">
               <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />
             </IconButton>
             <SortMenu sort={sort} setSort={setSort} label={sortLabel} />
             {hasNotes && (
-              <IconButton label="Find a note (Ctrl+K)" onClick={() => setSwitcher(true)}>
+              <IconButton label="Find a note (Ctrl+K)" onClick={() => setSwitcher(true)} className="max-[23rem]:hidden">
                 <NotebookText className="h-5 w-5" />
               </IconButton>
             )}
             {recipeFolder && (
-              <IconButton label={libraryOn ? 'Show files' : 'Show as a recipe library'} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))}>
+              <IconButton label={libraryOn ? 'Show files' : 'Show as a recipe library'} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))} className="max-[23rem]:hidden">
                 <ChefHat className={cx('h-5 w-5', libraryOn && 'text-accent')} />
               </IconButton>
             )}
             {photoFolder && (
-              <IconButton label={photosOn ? 'Show files' : 'Show photos by date and on a map'} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })}>
+              <IconButton label={photosOn ? 'Show files' : 'Show photos by date and on a map'} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })} className="max-[23rem]:hidden">
                 <Images className={cx('h-5 w-5', photosOn && 'text-accent')} />
               </IconButton>
             )}
@@ -538,6 +539,10 @@ export default function Browser({ user }: { user: User }) {
                   <Menu label="More for this folder" onClose={() => setFolderMore(false)} className="top-11 right-0 w-56">
                     {(
                       [
+                        ['Filter this folder', <ListFilter className="h-5 w-5" />, toggleFilter],
+                        ...(hasNotes ? [['Find a note', <NotebookText className="h-5 w-5" />, () => setSwitcher(true)]] : []),
+                        ...(recipeFolder ? [[libraryOn ? 'Show files' : 'Show as a recipe library', <ChefHat className="h-5 w-5" />, () => (photosOn && setSearch({}), setLibrary(!libraryOn))]] : []),
+                        ...(photoFolder ? [[photosOn ? 'Show files' : 'Photos by date and on a map', <Images className="h-5 w-5" />, () => setSearch(photosOn ? {} : { photos: '1' })]] : []),
                         [
                           isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites',
                           <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />,
@@ -564,6 +569,7 @@ export default function Browser({ user }: { user: User }) {
                   </Menu>
               )}
             </div>
+            <Person />
           </div>
         {showFilter && (
           <div className="px-3 pb-2">

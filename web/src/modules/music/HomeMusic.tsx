@@ -3,24 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { musicApi } from './api'
 import { AlbumTile } from './parts'
 
-// On Browsy's first page: what you heard last, and what is new.
+// On Browsy's first page: what is new.
 export default function HomeMusic() {
-  return (
-    <div className="xl:flex xl:gap-10">
-      <Row title="Played lately" type="recent" />
-      <Row title="New music" type="newest" />
-    </div>
-  )
-}
-
-function Row({ title, type }: { title: string; type: string }) {
-  const { data } = useQuery({ queryKey: ['music', 'home', type], queryFn: () => musicApi.albums(type, 0, {}, 12) })
+  const { data } = useQuery({ queryKey: ['music', 'home', 'newest'], queryFn: () => musicApi.albums('newest', 0, {}, 12) })
   if (!data?.length) return null
   return (
-    <section className="mb-6 min-w-0 xl:flex-1" aria-label={title}>
+    <section className="mb-6 min-w-0" aria-label="New music">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        <Link to={`/music?sort=${type}`} className="text-read text-accent hover:underline">
+        <h2 className="text-base font-semibold text-ink">New music</h2>
+        <Link to="/music?sort=newest" className="text-read text-accent hover:underline">
           All music
         </Link>
       </div>

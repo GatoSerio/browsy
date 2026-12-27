@@ -313,7 +313,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 
 1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`).
 2. **One import** in `cmd/browsy/modules.go`.
-3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `Home` it also adds something to Browsy’s first page, and with `Always` it does something on every page.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page.
 
 Rules:
 

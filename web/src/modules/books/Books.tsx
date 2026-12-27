@@ -89,7 +89,7 @@ export default function Books({ user }: { user: User }) {
     <div>
       <PageHeader title="Books">
         <Button onClick={() => setReaders(true)}>
-          <TabletSmartphone className="h-4 w-4" /> E-readers
+          <TabletSmartphone className="h-4 w-4" /> <span className="max-sm:sr-only">E-readers</span>
         </Button>
         {user.role === 'admin' && (
           <IconButton label="Library folders" onClick={() => setSetup(true)}>

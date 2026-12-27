@@ -6,6 +6,7 @@ import { Bookmark, ChevronDown, FolderSearch, Pencil, Search as SearchIcon, Tras
 import { api, sharingApi, type Hit, type SearchParams } from '../api'
 import { formatBytes, formatShortDate } from '../lib/format'
 import { LABELS } from '../lib/tags'
+import Person from '../components/Person'
 import { Thumb } from '../components/FileViews'
 import { TagChips } from '../components/Tags'
 import { Button, IconButton, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
@@ -189,7 +190,7 @@ export default function Search() {
             input.current?.blur() // hides the phone keyboard
           }}
         >
-          <div className="relative min-w-60 flex-1">
+          <div className="relative min-w-52 flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-faint" />
             <input
               ref={input}
@@ -208,6 +209,7 @@ export default function Search() {
               </button>
             )}
           </div>
+          <Person search={false} />
           {content?.enabled && (
             <Choice fill label="Search in" className="shrink-0 max-sm:w-full" value={inContent ? 'content' : ''} onChange={(v) => set('in', v)} options={[['', 'Names'], ['content', 'Contents']]} />
           )}

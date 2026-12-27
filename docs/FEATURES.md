@@ -112,6 +112,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Properties:** size, folder size and an on-demand SHA-256.
 - **Archives:** look inside zip, tar, tar.gz/bz2/xz/zst, .gz and others; preview or download one file; extract all or a selection; compress into zip or tar.gz.
 - **Favorites, recent files, Shared with me** on the home page and in the sidebar.
+- **On a phone**, a bar with Home, Files, Books and Music; search at the top of every page, and Trash, Activity, Shares, Calendar and Account behind your picture.
 - **Tags and colours:** your own tags and one of seven colours on any file or folder, one at a time or several at once. Only you see yours.
 - **Smart folders:** save any search, with its filters, in the sidebar.
 - **Live progress** for uploads and copy or move jobs, with cancel. Failed uploads can be tried again, one by one or all at once.
@@ -232,7 +233,7 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 - Details missing in many books looked up at once, and written next to each book (`.opf`) or inside the EPUBs, with the old file kept as a version.
 - Duplicates side by side: identical files, other editions, and an e-book and audiobook to join. What you don't keep goes to the trash.
 - A folder to drop new books in, and files put in order by a pattern (author, series, number), always listed before anything moves.
-- Your place in each book, PDF, comic and audiobook, kept on the server for all your devices. Browsy's first page shows what you are reading or listening to, and the newest books.
+- Your place in each book, PDF, comic and audiobook, kept on the server for all your devices. Browsy's first page starts with what you are reading or listening to, and shows the newest books.
 - Details and covers from Open Library and Google Books, by title, author or ISBN, when you ask for them, set beside the book so you take only the fields you want. Admins can add Goodreads, Apple Books and Audible. Corrected details go into the EPUBs that e-readers download.
 - Covers in a grid; by author and series; search by title, author, series or ISBN; filter by format; sort.
 - In e-books: passages highlighted in four colours, with notes, all kept as a text file when you want; search in the whole book; and about how long is left to read of the chapter and the book.

@@ -96,7 +96,7 @@
 /* The bar at the bottom (components/Dock.tsx). Inside it, what lies on it is
    a tone lighter, as it is itself as light as buttons elsewhere. */
 :root { --nav-h: 0px; --side-w: 0px; }
-@media (width < 48rem) { .with-shell { --nav-h: 3.5rem; } }
+@media (width < 48rem) { .with-shell { --nav-h: 3.75rem; } }
 @media (width >= 48rem) { .with-shell { --side-w: 15rem; } }
 .dock-place {
   position: fixed; z-index: 39; left: var(--side-w); right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.5rem); padding-inline: 0.5rem;

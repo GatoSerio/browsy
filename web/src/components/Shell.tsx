@@ -1,6 +1,6 @@
-import { Fragment, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { Fragment, Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
@@ -10,13 +10,14 @@ import { showActivity, useActivityShown } from '../lib/dock'
 import { cx } from './ui'
 import { layerOpen } from '../lib/layers'
 import { filesUrl } from '../pages/Browser'
-import { MODULES, modulesFor } from '../modules'
+import { modulesFor } from '../modules'
 import ActivityPanel from './ActivityPanel'
 import PlayerBar from './PlayerBar'
 import { SidebarPlaces } from './Places'
 import SidebarGroup from './SidebarGroup'
 import DiskIcon from './DiskIcon'
 import Avatar from './Avatar'
+import { useLogout } from './Person'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
 
 export default function Shell({ user, children }: { user: User; children: ReactNode }) {
@@ -24,7 +25,6 @@ export default function Shell({ user, children }: { user: User; children: ReactN
   const { busy } = useActivity()
   const fresh = useUnseen().length > 0
   const disks = useQuery({ queryKey: ['disks'], queryFn: api.disks })
-  const qc = useQueryClient()
   const navigate = useNavigate()
 
   // The bar at the bottom lies beside the menu, or on a phone above it.
@@ -45,11 +45,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
 
-  const logout = async () => {
-    await api.logout().catch(() => {})
-    navigate('/')
-    await qc.resetQueries()
-  }
+  const logout = useLogout()
 
   const bad = disks.data?.filter((d) => d.health && (d.health.status === 'warning' || d.health.status === 'failing')).length ?? 0
   const badNote = bad > 0 && <span className="ml-auto rounded-full bg-warn px-2 text-side font-semibold text-ground" aria-label={`${bad} disks need attention`}>{bad}</span>
@@ -72,7 +68,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
             <kbd className="ml-auto rounded-mark border border-edge px-1.5 text-tiny text-faint">/</kbd>
           </NavLink>
           <NavLink to="/" end className={side}>
-            <House className="h-4 w-4" /> All disks
+            <House className="h-4 w-4" /> Home
           </NavLink>
           {user.home && (
             <NavLink to={filesUrl(user.home.disk, user.home.path)} className={side}>
@@ -157,16 +153,12 @@ export default function Shell({ user, children }: { user: User; children: ReactN
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Always && <m.Always key={m.id} />)}</Suspense>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-lift bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <Tab to="/" icon={<HardDrive className="h-5 w-5" />} label="Files" also={FILE_PAGES} />
-        <Tab to="/search" icon={<Search className="h-5 w-5" />} label="Search" />
-        <button onClick={() => showActivity(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side text-faint">
-          <ActivityIcon className={cx('h-5 w-5', busy > 0 && 'animate-pulse text-accent')} />
-          Activity
-          {busy > 0 && <span className="absolute top-1 right-[calc(50%-1.25rem)] rounded-full bg-main px-1.5 text-tiny text-white">{busy}</span>}
-        </button>
-        <Tab to="/trash" icon={<Trash2 className="h-5 w-5" />} label="Trash" />
-        <Tab to="/account" icon={user.avatar ? <Avatar id={user.id} name={user.username} version={user.avatar} size={22} /> : <UserIcon className="h-5 w-5" />} label="Account" also={['/admin', '/shares', '/whats-new', '/about']} dot={fresh} />
+      <nav aria-label="Browsy" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(var(--nav-h)+env(safe-area-inset-bottom))] border-t border-lift bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <Tab to="/" Icon={House} label="Home" also={HOME_PAGES} />
+        <Tab to="/files" Icon={HardDrive} label="Files" also={FILE_PAGES} />
+        {modulesFor(user).map((m) => (
+          <Tab key={m.id} to={`/${m.id}`} Icon={m.Icon} label={m.label} />
+        ))}
       </nav>
 
       {activityShown && <ActivityPanel onClose={() => showActivity(false)} />}
@@ -174,21 +166,19 @@ export default function Shell({ user, children }: { user: User; children: ReactN
   )
 }
 
-// Pages reached from Home: its tab stays lit on them.
-const FILE_PAGES = ['/files', '/disks', '/duplicates', '/compare', '/calendar', '/speedtest', ...MODULES.map((m) => `/${m.id}`)]
+// The tab that stays lit on pages without one.
+const HOME_PAGES = ['/calendar', '/shares', '/speedtest', '/account', '/admin', '/whats-new', '/about']
+const FILE_PAGES = ['/trash', '/disks', '/duplicates', '/compare']
 
-function Tab({ to, icon, label, also = [], dot }: { to: string; icon: ReactNode; label: string; also?: string[]; dot?: boolean }) {
+function Tab({ to, Icon, label, also = [] }: { to: string; Icon: ComponentType<{ className?: string }>; label: string; also?: string[] }) {
   const { pathname } = useLocation()
-  const active = pathname === to || also.some((p) => pathname === p || pathname.startsWith(p + '/'))
+  const active = [...(to === '/' ? [] : [to]), ...also].some((p) => pathname === p || pathname.startsWith(p + '/')) || pathname === to
   return (
-    <Link
-      to={to}
-      aria-current={active ? 'page' : undefined}
-      className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side', active ? 'text-accent' : 'text-faint')}
-    >
-      {icon}
+    <Link to={to} aria-current={active ? 'page' : undefined} className={cx('flex flex-1 flex-col items-center justify-center text-tiny', active ? 'text-ink' : 'text-soft')}>
+      <span className={cx('flex h-7 w-14 items-center justify-center rounded-full transition-colors', active && 'bg-wash text-accent')}>
+        <Icon className="h-5 w-5" />
+      </span>
       {label}
-      {dot && <span className="absolute top-1.5 right-[calc(50%-0.9rem)] h-2 w-2 rounded-full bg-accent" aria-label="New version" />}
     </Link>
   )
 }

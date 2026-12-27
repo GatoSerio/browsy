@@ -10,13 +10,14 @@ export type WebModule = {
   label: string
   Icon: ComponentType<{ className?: string }>
   Page: ComponentType<{ user: User }>
-  Home?: ComponentType // what it shows on the first page
+  GoOn?: ComponentType // what you are in the middle of, first on the first page (components/GoOn)
+  Home?: ComponentType // what else it shows there
   Always?: ComponentType // what it does on every page, showing nothing
 }
 
 export const MODULES: WebModule[] = [
-  { id: 'books', label: 'Books', Icon: LibraryBig, Page: lazy(() => import('./books/Books')), Home: lazy(() => import('./books/HomeBooks')) },
-  { id: 'music', label: 'Music', Icon: Music, Page: lazy(() => import('./music/Music')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')) },
+  { id: 'books', label: 'Books', Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
+  { id: 'music', label: 'Music', Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')) },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

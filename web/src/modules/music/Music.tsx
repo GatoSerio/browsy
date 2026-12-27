@@ -76,7 +76,7 @@ export default function Music({ user }: { user: User }) {
     <div>
       <PageHeader title="Music">
         <Button onClick={() => setApps(true)}>
-          <Smartphone className="h-4 w-4" /> Apps
+          <Smartphone className="h-4 w-4" /> <span className="max-sm:sr-only">Apps</span>
         </Button>
         {status.data?.setUp && (
           <IconButton label="Bring from another server" onClick={() => setBring(true)}>

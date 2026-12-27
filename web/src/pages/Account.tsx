@@ -31,7 +31,7 @@ export default function Account({ user }: { user: User }) {
             await qc.resetQueries()
           }}
         >
-          <LogOut className="h-4 w-4" /> Log out
+          <LogOut className="h-4 w-4" /> <span className="max-sm:sr-only">Log out</span>
         </Button>
       </PageHeader>
       {/* One column up to tablets. On desktops, side by side: you and your links,

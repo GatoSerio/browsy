@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import Setup from './pages/Setup'
 import Home from './pages/Home'
 import Browser from './pages/Browser'
+import Files from './pages/Files'
 import Trash from './pages/Trash'
 import Search from './pages/Search'
 const CalendarPage = lazy(() => import('./pages/Calendar'))
@@ -86,6 +87,7 @@ function LoggedIn() {
         <Suspense fallback={<Spinner className="m-8" />}>
           <Routes>
             <Route path="/" element={<Home user={me.data} />} />
+            <Route path="/files" element={<Files user={me.data} />} />
             <Route path="/files/:disk/*" element={<Browser user={me.data} />} />
             <Route path="/search" element={<Search />} />
             <Route path="/trash" element={<Trash me={me.data} />} />

@@ -72,11 +72,15 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
   )
 }
 
+export function SharedWithMe({ user }: { user: User }) {
+  const shared = useQuery({ queryKey: ['shared-with-me'], queryFn: api.sharedWithMe, enabled: user.role !== 'admin' })
+  return shared.data?.length ? <SharedSection list={shared.data} /> : null
+}
+
 // Home page: shared folders, favorites and recent files.
 export function HomePlaces({ user }: { user: User }) {
   const qc = useQueryClient()
   const { favorites } = useFavorites()
-  const shared = useQuery({ queryKey: ['shared-with-me'], queryFn: api.sharedWithMe, enabled: user.role !== 'admin' })
   const recent = useQuery({ queryKey: ['recent'], queryFn: api.recent })
   const clear = async () => {
     await api.clearRecent()
@@ -84,7 +88,7 @@ export function HomePlaces({ user }: { user: User }) {
   }
   return (
     <>
-      {(shared.data ?? []).length > 0 && <SharedSection list={shared.data!} />}
+      <SharedWithMe user={user} />
       {favorites.length > 0 && (
         <Section title="Favorites">
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -107,8 +111,8 @@ export function HomePlaces({ user }: { user: User }) {
           }
         >
           <ul className="divide-y divide-lift rounded-card bg-raised">
-            {recent.data!.slice(0, 8).map((f) => (
-              <li key={f.disk + '/' + f.path}>
+            {recent.data!.slice(0, 8).map((f, i) => (
+              <li key={f.disk + '/' + f.path} className={i > 4 ? 'max-sm:hidden' : undefined}>
                 <PlaceRow item={f} flat sub={`${actionLabel[f.action ?? 'opened']} ${ago(f.at)} · ${where(f)}`} right={formatBytes(f.size)} />
               </li>
             ))}
