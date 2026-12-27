@@ -1,0 +1,171 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { CircleAlert, X } from 'lucide-react'
+import { claim, timeOf, unsay, useChoosing, useCovered, useMessage, type Message } from '../lib/dock'
+import { nowPlaying, usePlayer } from '../lib/player'
+import { still, useSoftLeave } from '../lib/soft'
+import { useTimers } from '../lib/timers'
+import Artwork from './Artwork'
+import { PlayPause } from './PlayerControls'
+import { TimerList } from './Timers'
+import { IconButton, cx } from './ui'
+
+// The bar at the bottom of every page, the one place for what goes on: what
+// plays, what is on its way (uploads, copies, timers), what has been chosen
+// and what has just happened. One thing has it at a time; what plays stays
+// beside it as a small cover. The page keeps --dock-h free below its end.
+
+const place = (name: string) => {
+  const el = document.createElement('div')
+  el.className = name
+  document.body.append(el)
+  return el
+}
+const bar = place('dock-place')
+const over = place('dock-place dock-over') // above windows and viewers
+
+let last: DOMRect | null = null // where the bar was, for the next to grow from
+let leaving = 0
+let here = 0
+const heights = new Map<HTMLElement, number>()
+const makeRoom = () => {
+  const { style } = document.documentElement
+  if (heights.size) style.setProperty('--dock-h', `${Math.max(...heights.values()) + 16}px`)
+  else style.removeProperty('--dock-h')
+}
+
+// A panel is what the bar shows. While it waits (`off`) it keeps its state.
+export function Panel({ off, float, short, label, role, className, style, children }: { off?: boolean; float?: boolean; short?: boolean; label?: string; role?: string; className?: string; style?: React.CSSProperties; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useSoftLeave(box, 'down')
+  useLayoutEffect(() => {
+    const el = box.current!
+    if (off) return
+    const now = el.getBoundingClientRect()
+    if (!still() && now.width) {
+      const ease = 'cubic-bezier(.2,.8,.2,1)'
+      const from = !float && (here > 0 || Date.now() - leaving < 100) ? last : null
+      if (from) {
+        el.animate([{ width: `${from.width}px`, minWidth: 0 }, { width: `${now.width}px`, minWidth: 0 }], { duration: 220, easing: ease })
+        for (const c of el.children) c.animate([{ opacity: 0 }, {}], { duration: 220, easing: ease })
+      } else el.animate([{ opacity: 0, transform: 'translateY(2rem)' }, {}], { duration: 220, easing: ease })
+    }
+    if (float) return
+    here++
+    const measure = () => {
+      last = el.getBoundingClientRect()
+      // A message comes and goes: the page doesn't make room for it.
+      if (!short) heights.set(el, last.height)
+      makeRoom()
+    }
+    measure()
+    const size = new ResizeObserver(measure)
+    size.observe(el)
+    return () => {
+      here--
+      leaving = Date.now()
+      size.disconnect()
+    }
+  }, [off, float, short])
+  useLayoutEffect(() => {
+    const el = box.current!
+    return () => {
+      heights.delete(el)
+      makeRoom()
+    }
+  }, [])
+  return createPortal(
+    <div ref={box} role={role} aria-label={label} hidden={off} style={style} className={cx('dock', className)}>
+      {children}
+    </div>,
+    float ? over : bar,
+  )
+}
+
+// What plays, while the bar is for something else.
+function Playing({ className }: { className?: string }) {
+  const t = nowPlaying(usePlayer())
+  if (!t) return null
+  return (
+    <span className={cx('relative shrink-0', className)}>
+      <Artwork src={t.cover} className="h-11 w-11 rounded-mark" />
+      <PlayPause small className="absolute inset-0 m-auto h-9 w-9 !p-2" />
+    </span>
+  )
+}
+
+// What to do with what has been chosen on a page.
+export function Chosen({ count, what, onClear, children }: { count: number; what?: ReactNode; onClear: () => void; children: ReactNode }) {
+  useLayoutEffect(claim, [])
+  return (
+    <Panel role="toolbar" label="Selection" className="max-md:w-full">
+      <Playing className="mr-1 max-md:hidden" />
+      <IconButton label="Clear selection" onClick={onClear}>
+        <X className="h-5 w-5" />
+      </IconButton>
+      <span role="status" className="mr-auto pr-3 text-read max-[23rem]:pr-1 font-medium whitespace-nowrap">
+        {count.toLocaleString()} <span className="max-[23rem]:sr-only">selected</span>
+        {what && <span className="block text-side font-normal text-soft">{what}</span>}
+      </span>
+      {children}
+    </Panel>
+  )
+}
+
+function Says({ m, float }: { m: Message; float: boolean }) {
+  const [held, setHeld] = useState(false) // under the mouse or the keyboard, it waits
+  useEffect(() => {
+    if (held) return
+    const from = Date.now()
+    const t = setTimeout(() => unsay(m.id), m.left)
+    return () => {
+      clearTimeout(t)
+      m.left -= Date.now() - from
+    }
+  }, [held, m])
+  const [gone] = useState(timeOf(m) - m.left)
+  const hold = { onMouseEnter: () => setHeld(true), onMouseLeave: () => setHeld(false), onFocus: () => setHeld(true), onBlur: () => setHeld(false) }
+  return (
+    <Panel short float={float} className="max-md:w-full">
+      <div {...hold} className="flex min-w-0 flex-1 items-center gap-3">
+        {!float && <Playing />}
+        {m.kind === 'error' && <CircleAlert className="ml-2 h-5 w-5 shrink-0 text-bad" />}
+        <span className="line-clamp-3 max-w-lg min-w-0 flex-1 px-2 py-2 text-read break-words">{m.text}</span>
+        {m.action && (
+          <button onClick={() => (unsay(m.id), m.action!.run())} className="press min-h-11 shrink-0 rounded-control bg-main px-4 text-read font-medium text-white hover:bg-main/85">
+            {m.action.label}
+          </button>
+        )}
+        <IconButton label="Close" onClick={() => unsay(m.id)}>
+          <X className="h-5 w-5" />
+        </IconButton>
+      </div>
+      {m.action && <span aria-hidden className="dock-line origin-left bg-accent" style={{ animation: `drain ${timeOf(m)}ms linear ${-gone}ms forwards`, animationPlayState: held ? 'paused' : 'running' }} />}
+    </Panel>
+  )
+}
+
+export default function Dock() {
+  const m = useMessage()
+  const choosing = useChoosing()
+  const covered = useCovered()
+  const { list, shownHere } = useTimers()
+  const [read, setRead] = useState<Message>()
+  useEffect(() => void (m && setRead(m)), [m])
+  return (
+    <>
+      {covered && list.length > 0 && !shownHere && (
+        <Panel float>
+          <TimerList className="justify-center" />
+        </Panel>
+      )}
+      {m && <Says key={`${m.id} ${covered || choosing}`} m={m} float={covered || choosing} />}
+      <div role="status" className="sr-only">
+        {read?.kind === 'info' && read.text}
+      </div>
+      <div role="alert" className="sr-only">
+        {read?.kind === 'error' && read.text}
+      </div>
+    </>
+  )
+}

@@ -10,7 +10,7 @@ const clock = (s: number) => {
   return (h ? `${h}:${String(m).padStart(2, '0')}` : String(m)) + ':' + String(sec).padStart(2, '0')
 }
 
-function TimerList({ className }: { className: string }) {
+export function TimerList({ className }: { className: string }) {
   const { list } = useTimers()
   if (!list.length) return null
   return (
@@ -18,7 +18,7 @@ function TimerList({ className }: { className: string }) {
       {list.map((t) => {
         const left = t.endsAt === null ? t.left : (t.endsAt - Date.now()) / 1000
         return (
-          <div key={t.id} className={cx('flex items-center gap-1 rounded-control border py-0.5 pr-1 pl-2.5 text-read', t.rang ? 'animate-pulse border-warn bg-warn-wash text-warn' : 'border-edge bg-raised')}>
+          <div key={t.id} className={cx('flex items-center gap-1 min-h-11 rounded-control pr-1 pl-2.5 text-read', t.rang ? 'bg-warn-wash text-warn' : 'bg-lift')}>
             <Timer className="mr-1 h-4 w-4 text-violet-300" />
             <span className="max-w-40 truncate text-soft">{t.label}</span>
             <span className="mx-1 font-mono font-semibold tabular-nums">{t.rang ? 'Done' : clock(left)}</span>
@@ -46,11 +46,4 @@ function TimerList({ className }: { className: string }) {
 // In a recipe: at the bottom, or in the middle of cooking mode.
 export function TimerBar({ inline }: { inline?: boolean }) {
   return <TimerList className={inline ? 'justify-center' : 'sticky bottom-0 z-10 -mx-4 mt-6 border-t border-lift bg-ground/95 px-4 py-2 backdrop-blur'} />
-}
-
-// Anywhere else: floating over the page.
-export function TimerDock() {
-  const { list, shownHere } = useTimers()
-  if (!list.length || shownHere) return null
-  return <TimerList className="enter-rise fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] left-1/2 z-[70] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 justify-center rounded-card border border-edge bg-ground/95 p-2 text-ink shadow-xl md:bottom-[calc(1rem+var(--player-h,0px))]" />
 }

@@ -8,6 +8,7 @@ To make a release, add a section at the top with the next number and today's dat
 
 A new look, the same on every screen.
 
+- **One bar at the bottom** for what goes on: what plays, uploads and copies with how far they are, kitchen timers, the files or songs you selected and what to do with them, and messages with **Undo**. One thing has it at a time, and the song stays beside it as a small cover. A message waits while the mouse or the keyboard is on it.
 - **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
 - **Text is a little larger**, and nothing is smaller than 13 pixels.
 - **Calmer screens:** cards and windows stand out by their tone instead of by lines around them, and corners are the same everywhere.

@@ -107,7 +107,7 @@ Never test on the real install with family files. Use a separate test install.
   - Sort by name, date and size, and use the filter box.
   - Switch between list and grid.
 - [ ] **4.2 Folder sizes.** Folders show their sizes after the first scan, and update within seconds of a change.
-- [ ] **4.3 Upload files.** Upload several files with the button and by drag and drop. **Activity** shows progress.
+- [ ] **4.3 Upload files.** Upload several files with the button and by drag and drop. The bar at the bottom shows how far they are; press it for **Activity**.
 - [ ] **4.4 Upload a folder.** Upload a whole folder; its structure is kept.
 - [ ] **4.5 Resume.** Upload a 1 GB file, turn wifi off for 30 seconds, and turn it back on. The upload carries on and the file is complete (compare SHA-256 in **Properties**).
 - [ ] **4.6 Same name.** Upload or copy a file whose name exists: **Keep both**, **Replace** and **Skip** each do what they say.
@@ -214,7 +214,7 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
   - Browsy won't remove the last copy.
 - [ ] **7.9 Recipes.** Open a `.cook` file.
   - Change the servings and units, tick the shopping list, start a timer, use cook mode, and print.
-  - With a timer running, go to another page: it floats there, and rings until dismissed. Back in the recipe, the ticks are still there.
+  - With a timer running, go to another page: it is in the bar at the bottom, over a window or a photo too, and rings until dismissed. Back in the recipe, the ticks are still there.
 - [ ] **7.10 Recipe library.**
   - **Import from a link** saves a recipe.
   - **Baker's** shows percentages.

@@ -5,8 +5,8 @@ import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { ApiError } from './api'
-import { TimerDock } from './components/Timers'
-import { DialogProvider, ToastProvider } from './components/ui'
+import Dock from './components/Dock'
+import { DialogProvider } from './components/ui'
 import './index.css'
 import { applyTheme } from './lib/theme'
 
@@ -27,12 +27,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <ToastProvider>
-          <DialogProvider>
-            <App />
-            <TimerDock />
-          </DialogProvider>
-        </ToastProvider>
+        <DialogProvider>
+          <App />
+          <Dock />
+        </DialogProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

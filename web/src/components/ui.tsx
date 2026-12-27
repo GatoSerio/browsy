@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, LoaderCircle, X } from 'lucide-react'
+import { dropOffers, say } from '../lib/dock'
 import { lockScroll, openLayer } from '../lib/layers'
 import { useSoftLeave } from '../lib/soft'
 
@@ -143,7 +144,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
     if (dirty && !(await dialogs.confirm({ title: 'Discard your changes?', message: 'What you entered here isn’t saved yet.', confirm: 'Discard', danger: true }))) return
     onClose()
   }
-  useEffect(() => dialogOpened.forEach((f) => f()), [])
+  useEffect(() => dropOffers(), [])
   const close = useRef(leave)
   close.current = leave
   // Where the keyboard was: it goes back there when the dialog closes.
@@ -221,7 +222,7 @@ export function Menu({ onClose, label, at, className, children }: { onClose: () 
     setPos({ left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) })
   }, [x, y])
   useEffect(() => {
-    const layer = openLayer()
+    const layer = openLayer(true)
     const el = box.current!
     const items = () => [...el.querySelectorAll<HTMLElement>('[role=menuitem]')]
     items()[0]?.focus({ preventScroll: true })
@@ -277,66 +278,11 @@ export function MenuItem({ icon, danger, className, children, ...rest }: React.B
   )
 }
 
-// ---- Toasts ----
+// ---- Messages ----
 
-type ToastAction = { label: string; run: () => void }
-type Toast = { id: number; text: string; kind: 'info' | 'error'; action?: ToastAction }
-// Offers such as Undo leave when a dialog opens: they would lie over its buttons.
-const dialogOpened = new Set<() => void>()
-const ToastCtx = createContext<(text: string, kind?: Toast['kind'], action?: ToastAction) => void>(() => {})
-const MAX_TOASTS = 3 // a hundred failed uploads are listed in Activity, not here
-
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([])
-  const next = useRef(1)
-  const drop = (id: number) => setToasts((t) => t.filter((x) => x.id !== id))
-  const push = useCallback((text: string, kind: Toast['kind'] = 'info', action?: ToastAction) => {
-    const id = next.current++
-    // One Undo at a time: the last thing done.
-    setToasts((t) => [...t.filter((x) => x.text !== text && !(action && x.action)), { id, text, kind, action }].slice(-MAX_TOASTS))
-    setTimeout(() => drop(id), action ? 10_000 : kind === 'error' ? 7000 : 3500)
-  }, [])
-  useEffect(() => {
-    const clear = () => setToasts((t) => (t.some((x) => x.action) ? t.filter((x) => !x.action) : t))
-    dialogOpened.add(clear)
-    return () => void dialogOpened.delete(clear)
-  }, [])
-  return (
-    <ToastCtx.Provider value={push}>
-      {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--player-h,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--player-h,0px))]">
-        {toasts.map((t) => (
-          <Soft
-            key={t.id}
-            role={t.kind === 'error' ? 'alert' : 'status'}
-            className={cx(
-              'enter-rise pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-control px-4 py-2 text-read shadow-lg',
-              t.kind === 'error' ? 'bg-bad-main text-white' : 'bg-ink text-ground',
-            )}
-          >
-            <span className="min-w-0">{t.text}</span>
-            {t.action && (
-              <button
-                onClick={() => (drop(t.id), t.action!.run())}
-                className="-my-1 -mr-2 shrink-0 rounded-mark px-2 py-1.5 font-semibold underline underline-offset-2 hover:bg-black/10"
-              >
-                {t.action.label}
-              </button>
-            )}
-          </Soft>
-        ))}
-      </div>
-    </ToastCtx.Provider>
-  )
-}
-
-function Soft(props: React.HTMLAttributes<HTMLDivElement>) {
-  const box = useRef<HTMLDivElement>(null)
-  useSoftLeave(box)
-  return <div ref={box} {...props} />
-}
-
-export const useToast = () => useContext(ToastCtx)
+// Says something in the bar at the bottom: `toast('Saved')`, `toast(text, 'error')`,
+// or with something to do about it, such as Undo.
+export const useToast = () => say
 
 // ---- Promise-based dialogs: `await dialogs.confirm(...)`, `await dialogs.prompt(...)` ----
 

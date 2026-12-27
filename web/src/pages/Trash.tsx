@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw, SquareCheck, Trash2, X } from 'lucide-react'
+import { RotateCcw, SquareCheck, Trash2 } from 'lucide-react'
 import { api, type User } from '../api'
 import { formatBytes, formatDate, kindOf, parentOf } from '../lib/format'
 import FileIcon from '../components/FileIcon'
 import PageHeader from '../components/PageHeader'
 import { Button, IconButton, Waiting, Tick, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { Chosen } from '../components/Dock'
 
 // How long things stay in the trash, in days; 0 is until someone deletes them.
 const KEEP = [0, 7, 30, 90, 365]
@@ -86,32 +87,28 @@ export default function Trash({ me }: { me: User }) {
 
   return (
     <div>
-      <PageHeader title={ids.length ? `${ids.length} selected` : 'Trash'}>
-        {ids.length > 0 ? (
-          <>
-            <IconButton label="Clear selection" onClick={() => setSelected(new Set())}>
-              <X className="h-5 w-5" />
-            </IconButton>
-            {ids.length < items.length && (
-              <IconButton label="Select all" onClick={() => setSelected(new Set(items.map((t) => t.id)))}>
-                <SquareCheck className="h-5 w-5" />
-              </IconButton>
-            )}
-            <Button onClick={() => restore(ids)}>
-              <RotateCcw className="h-4 w-4" /> Restore
-            </Button>
-            <Button variant="danger" onClick={() => purge(ids)}>
-              <Trash2 className="h-4 w-4" /> <span className="hidden sm:inline">Delete</span>
-            </Button>
-          </>
-        ) : (
-          items.length > 0 && (
-            <Button variant="danger" onClick={() => purge('all')}>
-              Empty trash
-            </Button>
-          )
+      <PageHeader title="Trash">
+        {items.length > 0 && !ids.length && (
+          <Button variant="danger" onClick={() => purge('all')}>
+            Empty trash
+          </Button>
         )}
       </PageHeader>
+      {ids.length > 0 && (
+        <Chosen count={ids.length} onClear={() => setSelected(new Set())}>
+          {ids.length < items.length && (
+            <IconButton label="Select all" onClick={() => setSelected(new Set(items.map((t) => t.id)))}>
+              <SquareCheck className="h-5 w-5" />
+            </IconButton>
+          )}
+          <Button onClick={() => restore(ids)}>
+            <RotateCcw className="h-4 w-4" /> Restore
+          </Button>
+          <Button variant="danger" onClick={() => purge(ids)}>
+            <Trash2 className="h-4 w-4" /> Delete
+          </Button>
+        </Chosen>
+      )}
       {trash.isLoading && <Waiting className="p-10" label="Loading the trash…" hint="A disk that was asleep can take up to half a minute to wake up." />}
       {trash.isError && (
         <div className="p-10 text-center">

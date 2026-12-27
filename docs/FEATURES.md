@@ -106,6 +106,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - when a name exists, you choose keep both, replace or skip
   - moves between disks are checked with a hash before the original is deleted
 - **Trash** on each disk: undo right after deleting, restore later, or delete for good. Admins can have old items deleted automatically.
+- **One bar at the bottom** for what goes on: what plays, uploads and copies, timers, what you selected and what to do with it, and messages with **Undo**.
 - **Keyboard:** arrows, Home and End to move, Shift+arrows and Space to select, Enter to open, Shift+F10 for the menu, F2 to rename, Delete, Backspace for the folder above, Ctrl+A and `/` to search.
 - **File versions:** when a save replaces a file, the old one is kept for 30 days (the last 20). Open, download, restore or compare them. Versions are hard links, so they take no space until the file changes.
 - **Properties:** size, folder size and an on-demand SHA-256.
@@ -151,7 +152,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Music:**
   - cover, tags and lyrics (synced `.lrc` too)
   - a folder plays as a playlist, with shuffle and repeat
-  - goes on playing on other pages, with a bar at the bottom: queue, lyrics, volume, sleep timer
+  - goes on playing on other pages, in the bar at the bottom: queue, lyrics, volume, sleep timer
   - songs that blend into each other, the same volume for all (ReplayGain), a ten-band equaliser with presets and your own, and five moving pictures of the sound (not on iPhone and iPad)
   - full screen with large synced lyrics, in the colours of the cover
   - a small player in its own window, over the others in Chrome and Edge; keys for everything

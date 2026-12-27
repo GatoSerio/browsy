@@ -1,20 +1,26 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { PictureInPicture2, X } from 'lucide-react'
+import { Files, PictureInPicture2, Upload, X } from 'lucide-react'
+import { useActivity } from '../lib/activity'
+import { showActivity, useChoosing, useCovered, useMessage } from '../lib/dock'
 import { layerOpen } from '../lib/layers'
 import { canMini, closeMini, openMini, useMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
 import { isBook, nowPlaying, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
 import { playerKey } from '../lib/playerKeys'
+import { useTimers } from '../lib/timers'
 import { IconButton, cx, useToast } from './ui'
 import Artwork from './Artwork'
+import { Panel } from './Dock'
 import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, SkipButton, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, overRow } from './playerParts'
+import { TimerList } from './Timers'
 
 const NowPlaying = lazy(() => import('./NowPlaying'))
 const MiniPlayer = lazy(() => import('./MiniPlayer'))
 
-// What plays, at the bottom of every page. --player-h makes room for it.
+// What goes on, in the bar at the bottom: what plays, and beside it what is
+// on its way.
 export default function PlayerBar() {
   const s = usePlayer()
   const t = nowPlaying(s)
@@ -26,10 +32,13 @@ export default function PlayerBar() {
   useEffect(withBar, [])
   const on = !!t
   useEffect(() => {
-    if (!on) return setOpen(false)
-    document.documentElement.style.setProperty('--player-h', '4rem')
-    return () => void document.documentElement.style.removeProperty('--player-h')
+    if (!on) setOpen(false)
   }, [on])
+  const { list: timers, shownHere } = useTimers()
+  const { busy } = useActivity()
+  const message = useMessage()
+  const covered = useCovered()
+  const off = useChoosing() || (!!message && !covered)
   // The music's own pages have some of its keys.
   const music = useLocation().pathname.startsWith('/music')
   useEffect(() => {
@@ -41,52 +50,54 @@ export default function PlayerBar() {
   useEffect(() => {
     if (!on) closeMini()
   }, [on])
-  if (!t) return null
+  const waiting = timers.length > 0 && !shownHere && !covered
+  if (!t && !busy && !waiting) return null
   return (
     <>
-      <section aria-label="Player" data-player style={glow} className="glow-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[39] h-16 border-t border-lift bg-raised/95 backdrop-blur md:bottom-0 md:left-60">
-        <Line />
-        <div className="flex h-full items-center gap-1 px-2 sm:gap-2 sm:px-3">
-          <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
-            <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-control" />
-            <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded-mark" />
-            <span className="min-w-0 flex-1" aria-live="polite">
-              <span className="block truncate text-read font-medium">{t.title}</span>
-              {(t.artist || t.album) && (
-                <span className="block truncate text-side text-faint">
-                  <ArtistNames t={t} className={overRow} />
-                  {t.artist && t.album && ' · '}
-                  <AlbumName t={t} className={overRow} />
-                </span>
-              )}
+      <Panel off={off} label="What goes on" style={glow} className={cx(t ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
+        {t && (
+          <section aria-label="Player" data-player className="flex w-full min-w-0 flex-1 items-center gap-1 sm:gap-2">
+            <Line />
+            <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
+              <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-control" />
+              <Artwork src={t.cover} className="h-11 w-11 shrink-0 rounded-mark" />
+              <span className="min-w-0 flex-1" aria-live="polite">
+                <span className="block truncate text-read font-medium">{t.title}</span>
+                {(t.artist || t.album) && (
+                  <span className="block truncate text-side text-soft">
+                    <ArtistNames t={t} className={overRow} />
+                    {t.artist && t.album && ' · '}
+                    <AlbumName t={t} className={overRow} />
+                  </span>
+                )}
+              </span>
+            </div>
+            {s.source.actions && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
+            <span className="flex items-center gap-1 lg:mx-auto">
+              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={-30} /> : <ShuffleButton />}</span>
+              <span className="flex max-sm:hidden">
+                <BackButton />
+              </span>
+              <PlayPause small />
+              <NextButton />
+              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={30} /> : <RepeatButton again="all of it" />}</span>
             </span>
-          </div>
-          {s.source.actions && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
-          <span className="flex items-center gap-1 lg:mx-auto">
-            <span className="flex max-lg:hidden">
-              {isBook(t) ? <SkipButton by={-30} /> : <ShuffleButton />}
-            </span>
-            <span className="flex max-sm:hidden">
-              <BackButton />
-            </span>
-            <PlayPause small />
-            <NextButton />
-            <span className="flex max-lg:hidden">
-              {isBook(t) ? <SkipButton by={30} /> : <RepeatButton again="all of it" />}
-            </span>
-          </span>
-          <SeekBar className="max-w-xl flex-1 max-lg:hidden" />
-          <VolumeControl className="max-lg:hidden" />
-          {canMini && (
-            <IconButton label={mini ? 'Close the small player' : 'Small player'} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast('The browser didn’t allow another window.', 'error'))}>
-              <PictureInPicture2 className="h-5 w-5" />
+            <SeekBar className="max-w-xl flex-1 max-lg:hidden" />
+            <VolumeControl className="max-xl:hidden" />
+            {canMini && (
+              <IconButton label={mini ? 'Close the small player' : 'Small player'} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast('The browser didn’t allow another window.', 'error'))}>
+                <PictureInPicture2 className="h-5 w-5" />
+              </IconButton>
+            )}
+            {busy > 0 && <OnItsWay small />}
+            <IconButton label="Stop and close the player" title="Stop" onClick={stop}>
+              <X className="h-5 w-5" />
             </IconButton>
-          )}
-          <button aria-label="Stop and close the player" title="Stop" onClick={stop} className="shrink-0 rounded-full p-2 text-faint hover:bg-lift">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      </section>
+          </section>
+        )}
+        {!t && busy > 0 && <OnItsWay />}
+        {waiting && <TimerList className={cx('shrink-0', t ? 'w-full' : 'max-md:w-full')} />}
+      </Panel>
       {mini && (
         <Suspense fallback={null}>
           <MiniPlayer win={mini} />
@@ -101,12 +112,49 @@ export default function PlayerBar() {
   )
 }
 
-// How far it is, where there is no room for the slider.
+// Uploads, copies and what else the server is busy with. Beside a song it is
+// a ring with how many there are.
+function OnItsWay({ small }: { small?: boolean }) {
+  const { jobs, uploads } = useActivity()
+  // Those that came together: a file that is done still counts in how far they are.
+  const sending = uploads.filter((u) => u.status === 'queued' || u.status === 'uploading')
+  const first = sending.length ? Math.min(...sending.map((u) => u.batch)) : 0
+  const size = useMemo(() => uploads.filter((u) => u.batch >= first && (u.status === 'queued' || u.status === 'uploading' || u.status === 'done')), [uploads, first])
+  const live = jobs.filter((j) => j.status === 'queued' || j.status === 'running')
+  let done = 0
+  let of = 0
+  if (sending.length) for (const u of size) (done += u.sent), (of += u.file.size)
+  for (const j of live) if (j.bytesTotal) (done += j.bytesDone), (of += j.bytesTotal)
+  const part = of ? Math.min(1, done / of) : 0
+  const n = sending.length + live.length
+  const what = !live.length ? `Uploading ${sending.length === 1 ? '1 file' : `${sending.length.toLocaleString()} files`}` : !sending.length && live.length === 1 ? live[0].title : `${n.toLocaleString()} things on their way`
+  const percent = of ? `${Math.floor(part * 100)}%` : ''
+  if (small)
+    return (
+      <button onClick={() => showActivity(true)} title={[what, percent].filter(Boolean).join(', ')} aria-label={`${[what, percent].filter(Boolean).join(', ')}. Show it`} className="press relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tiny font-semibold hover:bg-lift">
+        <svg viewBox="0 0 36 36" aria-hidden className="absolute inset-1 -rotate-90">
+          <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" className="stroke-lift" />
+          <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={100} strokeDasharray={`${part * 100} 100`} className="stroke-accent transition-[stroke-dasharray]" />
+        </svg>
+        {n > 99 ? '99+' : n}
+      </button>
+    )
+  const Icon = sending.length ? Upload : Files
+  return (
+    <button onClick={() => showActivity(true)} className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left hover:bg-lift md:w-96">
+      <Icon className="h-5 w-5 shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-read font-medium">{what}</span>
+        {sending.length > 0 && <span className="block truncate text-side text-soft">{(sending.find((u) => u.status === 'uploading') ?? sending[0]).name}</span>}
+      </span>
+      <span className="text-read tabular-nums">{percent}</span>
+      <span aria-hidden className="dock-line origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${part})` }} />
+    </button>
+  )
+}
+
+// How far the song is, where there is no room for the slider.
 function Line() {
   const { time, duration } = usePlayerTime()
-  return (
-    <span aria-hidden className={cx('absolute inset-x-0 top-0 h-0.5 bg-lift lg:hidden')}>
-      <span className="block h-full bg-accent" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />
-    </span>
-  )
+  return <span aria-hidden className="dock-line origin-left bg-accent lg:hidden" style={{ transform: `scaleX(${duration ? Math.min(1, time / duration) : 0})` }} />
 }

@@ -34,7 +34,6 @@ import {
   Tag,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react'
 import { api, ApiError, diskSource, rawUrl, zipUrl, type Conflict, type Entry, type SharedFolder, type User } from '../api'
 import { useEnqueue } from '../lib/activity'
@@ -64,6 +63,7 @@ const RecipeLibrary = lazy(() => import('../components/RecipeLibrary'))
 import { fold } from '../lib/fold'
 const PdfTools = lazy(() => import('../components/PdfTools'))
 import { QuickSwitcher, useNotesShortcut, type DocsHost } from '../components/Notes'
+import { Chosen } from '../components/Dock'
 const isPdf = (name: string) => /\.pdf$/i.test(name)
 const PhotoLibrary = lazy(() => import('../components/PhotoLibrary'))
 
@@ -459,80 +459,6 @@ export default function Browser({ user }: { user: User }) {
     >
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-lift bg-ground/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        {selecting ? (
-          <div className="flex h-14 items-center gap-1 px-2">
-            <IconButton label="Clear selection" onClick={() => setSelected(new Set())}>
-              <X className="h-5 w-5" />
-            </IconButton>
-            <span className="flex-1 whitespace-nowrap text-read font-medium">{selNames.length} selected</span>
-            <IconButton label={details ? 'Hide details' : 'Show details'} aria-pressed={details} onClick={toggleDetails} className="max-lg:hidden">
-              <PanelRight className={cx('h-5 w-5', details && 'text-accent')} />
-            </IconButton>
-            {(() => {
-              // On phones only the main actions fit; the rest go in "More".
-              const pair = selNames.length === 2 ? selNames.map((n) => entries.find((e) => e.name === n)) : []
-              const [x, y] = pair
-              const actions: { label: string; icon: React.ReactNode; run: () => void; main?: boolean; danger?: boolean }[] = [
-                { label: 'Select all', icon: <SquareCheck className="h-5 w-5" />, run: () => setSelected(new Set(entries.map((e) => e.name))) },
-                { label: 'Download', icon: <Download className="h-5 w-5" />, run: () => download(selNames), main: true },
-                ...(x && y && x.isDir === y.isDir
-                  ? [
-                      {
-                        label: 'Compare',
-                        icon: <ArrowLeftRight className="h-5 w-5" />,
-                        run: () => navigate(compareUrl(x.isDir ? 'dir' : 'file', { disk, path: joinPath(path, x.name) }, { disk, path: joinPath(path, y.name) })),
-                      },
-                    ]
-                  : []),
-                ...(selNames.length >= 2 && selNames.every(isPdf)
-                  ? [{ label: 'Merge PDFs', icon: <Merge className="h-5 w-5" />, run: () => setPdfTools(selNames) }]
-                  : []),
-                ...(selNames.length === 1
-                  ? [{ label: 'Share', icon: <Link2 className="h-5 w-5" />, run: () => setSharing(entries.find((e) => e.name === selNames[0]) ?? null), main: true }]
-                  : []),
-                { label: 'Tags…', icon: <Tag className="h-5 w-5" />, run: () => setTagging(selNames) },
-                { label: 'Copy to…', icon: <Copy className="h-5 w-5" />, run: () => setPicker({ op: 'copy', names: selNames }) },
-                ...(selNames.length === 1 ? [{ label: 'Properties', icon: <Info className="h-5 w-5" />, run: () => setProps(selNames[0]) }] : []),
-                ...(canWrite
-                  ? [
-                      ...(selNames.length === 1 && canOpenArchive(selNames[0]) && !entries.find((e) => e.name === selNames[0])?.isDir
-                        ? [{ label: 'Extract here', icon: <FolderOutput className="h-5 w-5" />, run: () => extract(selNames[0]) }]
-                        : []),
-                      { label: 'Compress…', icon: <Archive className="h-5 w-5" />, run: () => setCompressing(selNames) },
-                      { label: 'Duplicate', icon: <CopyPlus className="h-5 w-5" />, run: () => duplicate(selNames) },
-                      { label: 'Move to…', icon: <FolderInput className="h-5 w-5" />, run: () => setPicker({ op: 'move', names: selNames }) },
-                      ...(selNames.length === 1 ? [{ label: 'Rename', icon: <Pencil className="h-5 w-5" />, run: () => rename(selNames[0]) }] : []),
-                      { label: 'Move to trash', icon: <Trash2 className="h-5 w-5 text-bad" />, run: () => remove(selNames), main: true, danger: true },
-                    ]
-                  : []),
-              ]
-              const more = actions.filter((a) => !a.main)
-              return (
-                <>
-                  {actions.map((a) => (
-                    <IconButton key={a.label} label={a.label} onClick={a.run} className={a.main ? undefined : 'max-sm:hidden'}>
-                      {a.icon}
-                    </IconButton>
-                  ))}
-                  <div className="relative sm:hidden">
-                    <IconButton label="More for selection" aria-expanded={selMore} onClick={() => setSelMore((v) => !v)}>
-                      <MoreVertical className="h-5 w-5" />
-                    </IconButton>
-                    {selMore && (
-                      <Menu label="More for selection" onClose={() => setSelMore(false)} className="top-11 right-0 w-52">
-                        {more.map((a) => (
-                          <MenuItem key={a.label} icon={a.icon} danger={a.danger} onClick={() => (setSelMore(false), a.run())}>
-                            {a.label}
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    )}
-                  </div>
-                </>
-              )
-            })()}
-          </div>
-        ) : (
           <div className="flex h-14 items-center gap-1 px-2">
             <IconButton label="Up" onClick={up} className="md:hidden">
               <ArrowLeft className="h-5 w-5" />
@@ -639,8 +565,7 @@ export default function Browser({ user }: { user: User }) {
               )}
             </div>
           </div>
-        )}
-        {showFilter && !selecting && (
+        {showFilter && (
           <div className="px-3 pb-2">
             <input
               autoFocus
@@ -654,6 +579,74 @@ export default function Browser({ user }: { user: User }) {
           </div>
         )}
       </header>
+
+      {selecting && (
+        <Chosen count={selNames.length} onClear={() => setSelected(new Set())}>
+          {(() => {
+            // On phones only the main actions fit; the rest go in "More".
+            const pair = selNames.length === 2 ? selNames.map((n) => entries.find((e) => e.name === n)) : []
+            const [x, y] = pair
+            const actions: { label: string; icon: React.ReactNode; run: () => void; main?: boolean; danger?: boolean }[] = [
+              { label: 'Select all', icon: <SquareCheck className="h-5 w-5" />, run: () => setSelected(new Set(entries.map((e) => e.name))) },
+              { label: 'Download', icon: <Download className="h-5 w-5" />, run: () => download(selNames), main: true },
+              ...(x && y && x.isDir === y.isDir
+                ? [
+                    {
+                      label: 'Compare',
+                      icon: <ArrowLeftRight className="h-5 w-5" />,
+                      run: () => navigate(compareUrl(x.isDir ? 'dir' : 'file', { disk, path: joinPath(path, x.name) }, { disk, path: joinPath(path, y.name) })),
+                    },
+                  ]
+                : []),
+              ...(selNames.length >= 2 && selNames.every(isPdf)
+                ? [{ label: 'Merge PDFs', icon: <Merge className="h-5 w-5" />, run: () => setPdfTools(selNames) }]
+                : []),
+              ...(selNames.length === 1
+                ? [{ label: 'Share', icon: <Link2 className="h-5 w-5" />, run: () => setSharing(entries.find((e) => e.name === selNames[0]) ?? null), main: true }]
+                : []),
+              { label: 'Tags…', icon: <Tag className="h-5 w-5" />, run: () => setTagging(selNames) },
+              { label: 'Copy to…', icon: <Copy className="h-5 w-5" />, run: () => setPicker({ op: 'copy', names: selNames }) },
+              ...(selNames.length === 1 ? [{ label: 'Properties', icon: <Info className="h-5 w-5" />, run: () => setProps(selNames[0]) }] : []),
+              ...(canWrite
+                ? [
+                    ...(selNames.length === 1 && canOpenArchive(selNames[0]) && !entries.find((e) => e.name === selNames[0])?.isDir
+                      ? [{ label: 'Extract here', icon: <FolderOutput className="h-5 w-5" />, run: () => extract(selNames[0]) }]
+                      : []),
+                    { label: 'Compress…', icon: <Archive className="h-5 w-5" />, run: () => setCompressing(selNames) },
+                    { label: 'Duplicate', icon: <CopyPlus className="h-5 w-5" />, run: () => duplicate(selNames) },
+                    { label: 'Move to…', icon: <FolderInput className="h-5 w-5" />, run: () => setPicker({ op: 'move', names: selNames }) },
+                    ...(selNames.length === 1 ? [{ label: 'Rename', icon: <Pencil className="h-5 w-5" />, run: () => rename(selNames[0]) }] : []),
+                    { label: 'Move to trash', icon: <Trash2 className="h-5 w-5 text-bad" />, run: () => remove(selNames), main: true, danger: true },
+                  ]
+                : []),
+            ]
+            const more = actions.filter((a) => !a.main)
+            return (
+              <>
+                {actions.map((a) => (
+                  <IconButton key={a.label} label={a.label} onClick={a.run} className={a.main ? undefined : 'max-lg:hidden'}>
+                    {a.icon}
+                  </IconButton>
+                ))}
+                <div className="relative lg:hidden">
+                  <IconButton label="More for selection" aria-expanded={selMore} onClick={() => setSelMore((v) => !v)}>
+                    <MoreVertical className="h-5 w-5" />
+                  </IconButton>
+                  {selMore && (
+                    <Menu label="More for selection" onClose={() => setSelMore(false)} className="right-0 bottom-12 w-52">
+                      {more.map((a) => (
+                        <MenuItem key={a.label} icon={a.icon} danger={a.danger} onClick={() => (setSelMore(false), a.run())}>
+                          {a.label}
+                        </MenuItem>
+                      ))}
+                    </Menu>
+                  )}
+                </div>
+              </>
+            )
+          })()}
+        </Chosen>
+      )}
 
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => (onPick(e.target.files), (e.target.value = ''))} />
       <input
@@ -805,7 +798,7 @@ export default function Browser({ user }: { user: User }) {
         <button
           onClick={() => fileInput.current?.click()}
           aria-label="Upload"
-          className="press fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex h-14 w-14 items-center justify-center rounded-window bg-main text-white shadow-lg sm:hidden"
+          className="press fixed right-4 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--dock-h,0px)+1rem)] z-30 flex h-14 w-14 items-center justify-center rounded-window bg-main text-white shadow-lg sm:hidden"
         >
           <Upload className="h-6 w-6" />
         </button>

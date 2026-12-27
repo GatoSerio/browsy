@@ -10,6 +10,7 @@ import { compareUrl } from '../lib/urls'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import { Chips } from '../components/Choice'
+import { Chosen } from '../components/Dock'
 
 const PAGE = 30
 const LEVELS: [number, string, string][] = [
@@ -234,19 +235,11 @@ export default function Similar() {
       )}
 
       {selected.size > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex justify-center px-4 md:bottom-[calc(1rem+var(--player-h,0px))] md:pl-60">
-          <div className="enter-rise flex items-center gap-3 rounded-card border border-edge bg-raised px-4 py-2 shadow-xl">
-            <span className="text-read">
-              {selected.size} selected · {formatBytes(selBytes)}
-            </span>
-            <Button variant="ghost" onClick={() => setSelected(new Set())}>
-              Clear
-            </Button>
-            <Button variant="danger" onClick={trash}>
-              <Trash2 className="h-4 w-4" /> Move to trash
-            </Button>
-          </div>
-        </div>
+        <Chosen count={selected.size} what={formatBytes(selBytes)} onClear={() => setSelected(new Set())}>
+          <Button variant="danger" onClick={trash}>
+            <Trash2 className="h-4 w-4" /> Move to trash
+          </Button>
+        </Chosen>
       )}
     </div>
   )

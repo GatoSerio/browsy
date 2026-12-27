@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
+import { Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, Tick, cx, errorText, useToast } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
@@ -10,6 +10,7 @@ import { AlbumName, ArtistNames, overRow } from '../../components/playerParts'
 import { albumLink, artistLink, coverUrl, idOf, musicApi, songUrl, trackOf, type Album, type Artist, type Params, type Song } from './api'
 import SongInfo from './SongInfo'
 import EditDialog, { WordsDialog, useEdits } from './Edit'
+import { Chosen } from '../../components/Dock'
 
 // Playing from the library, and the rows and tiles its pages are made of.
 
@@ -185,11 +186,8 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   return (
     <>
       {picked && (
-        <div role="toolbar" aria-label="Chosen songs" className="enter-menu sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-control border border-edge bg-raised p-1">
-          <span role="status" className="px-2 text-read">
-            {chosen.length.toLocaleString()} chosen
-          </span>
-          <Button variant="ghost" className="mr-auto" onClick={() => setPicked(new Set(chosen.length === songs.length ? [] : songs.map((x) => x.id)))}>
+        <Chosen count={chosen.length} onClear={() => setPicked(null)}>
+          <Button variant="ghost" onClick={() => setPicked(new Set(chosen.length === songs.length ? [] : songs.map((x) => x.id)))}>
             {chosen.length === songs.length ? 'None' : 'All'}
           </Button>
           <IconButton label="Play them" disabled={!chosen.length} onClick={() => playSongs(id, chosen)}>
@@ -203,10 +201,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
               <Pencil className="h-5 w-5" />
             </IconButton>
           )}
-          <IconButton label="Stop choosing" onClick={() => setPicked(null)}>
-            <X className="h-5 w-5" />
-          </IconButton>
-        </div>
+        </Chosen>
       )}
       <ul>
         {songs.map((x, i) => {

@@ -12,6 +12,7 @@ import { Thumb } from '../components/FileViews'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import Choice, { chip } from '../components/Choice'
+import { Chosen } from '../components/Dock'
 
 const PAGE = 50
 const MIN_SIZES: [number, string][] = [
@@ -236,11 +237,6 @@ function Exact() {
                   </option>
                 ))}
               </select>
-              {selected.size > 0 && (
-                <Button variant="ghost" onClick={() => setSelected(new Set())}>
-                  Clear selection
-                </Button>
-              )}
             </div>
             <p className="-mt-2 text-side text-faint">Automatic selection applies to the {groups.length.toLocaleString()} groups loaded below. Checked copies go to the trash.</p>
 
@@ -262,16 +258,11 @@ function Exact() {
       </div>
 
       {selected.size > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 border-t border-lift bg-ground/95 backdrop-blur md:bottom-[var(--player-h,0px)] md:left-60">
-          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 xl:max-w-none xl:px-6">
-            <p className="flex-1 text-read">
-              <span className="font-semibold">{selected.size.toLocaleString()}</span> selected · frees {formatBytes(selBytes)}
-            </p>
-            <Button variant="danger" onClick={trash}>
-              <Trash2 className="h-4 w-4" /> Move to trash
-            </Button>
-          </div>
-        </div>
+        <Chosen count={selected.size} what={`Frees ${formatBytes(selBytes)}`} onClear={() => setSelected(new Set())}>
+          <Button variant="danger" onClick={trash}>
+            <Trash2 className="h-4 w-4" /> Move to trash
+          </Button>
+        </Chosen>
       )}
     </div>
   )

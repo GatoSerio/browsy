@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
@@ -6,6 +6,7 @@ import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
 import { useActivity } from '../lib/activity'
 import { formatBytes } from '../lib/format'
+import { showActivity, useActivityShown } from '../lib/dock'
 import { cx } from './ui'
 import { layerOpen } from '../lib/layers'
 import { filesUrl } from '../pages/Browser'
@@ -19,12 +20,18 @@ import Avatar from './Avatar'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
 
 export default function Shell({ user, children }: { user: User; children: ReactNode }) {
-  const [showActivity, setShowActivity] = useState(false)
+  const activityShown = useActivityShown()
   const { busy } = useActivity()
   const fresh = useUnseen().length > 0
   const disks = useQuery({ queryKey: ['disks'], queryFn: api.disks })
   const qc = useQueryClient()
   const navigate = useNavigate()
+
+  // The bar at the bottom lies beside the menu, or on a phone above it.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('with-shell')
+    return () => document.documentElement.classList.remove('with-shell')
+  }, [])
 
   // Press "/" anywhere to search, like many web apps.
   useEffect(() => {
@@ -130,7 +137,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
             </NavLink>
           </SidebarGroup>
         </nav>
-        <button onClick={() => setShowActivity(true)} className="flex items-center gap-3 rounded-control px-3 py-1.5 text-read text-soft hover:bg-lift/60">
+        <button onClick={() => showActivity(true)} className="flex items-center gap-3 rounded-control px-3 py-1.5 text-read text-soft hover:bg-lift/60">
           <ActivityIcon className={cx('h-4 w-4', busy > 0 && 'animate-pulse text-accent')} />
           Activity
           {busy > 0 && <span className="ml-auto rounded-full bg-main px-2 text-side text-white">{busy}</span>}
@@ -145,7 +152,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] md:pb-[var(--player-h,0px)]">{children}</main>
+      <main className="min-w-0 flex-1 pb-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--dock-h,0px)+0.5rem)]">{children}</main>
       <PlayerBar />
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Always && <m.Always key={m.id} />)}</Suspense>
 
@@ -153,7 +160,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-lift bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <Tab to="/" icon={<HardDrive className="h-5 w-5" />} label="Files" also={FILE_PAGES} />
         <Tab to="/search" icon={<Search className="h-5 w-5" />} label="Search" />
-        <button onClick={() => setShowActivity(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side text-faint">
+        <button onClick={() => showActivity(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-side text-faint">
           <ActivityIcon className={cx('h-5 w-5', busy > 0 && 'animate-pulse text-accent')} />
           Activity
           {busy > 0 && <span className="absolute top-1 right-[calc(50%-1.25rem)] rounded-full bg-main px-1.5 text-tiny text-white">{busy}</span>}
@@ -162,7 +169,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         <Tab to="/account" icon={user.avatar ? <Avatar id={user.id} name={user.username} version={user.avatar} size={22} /> : <UserIcon className="h-5 w-5" />} label="Account" also={['/admin', '/shares', '/whats-new', '/about']} dot={fresh} />
       </nav>
 
-      {showActivity && <ActivityPanel onClose={() => setShowActivity(false)} />}
+      {activityShown && <ActivityPanel onClose={() => showActivity(false)} />}
     </div>
   )
 }

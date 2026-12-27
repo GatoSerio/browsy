@@ -93,6 +93,28 @@
   @media (forced-colors: active) { input:is([type=checkbox], [type=radio]) { appearance: auto; } }
 }
 
+/* The bar at the bottom (components/Dock.tsx). Inside it, what lies on it is
+   a tone lighter, as it is itself as light as buttons elsewhere. */
+:root { --nav-h: 0px; --side-w: 0px; }
+@media (width < 48rem) { .with-shell { --nav-h: 3.5rem; } }
+@media (width >= 48rem) { .with-shell { --side-w: 15rem; } }
+.dock-place {
+  position: fixed; z-index: 39; left: var(--side-w); right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.5rem); padding-inline: 0.5rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; --dock: var(--color-lift);
+  @media (width >= 48rem) { bottom: 1rem; padding-inline: 1rem; }
+  @media print { display: none; }
+}
+.dock-over { z-index: 60; left: 0; bottom: calc(var(--nav-h) + var(--dock-h, 0px) + env(safe-area-inset-bottom) + 0.5rem); }
+.dock {
+  position: relative; display: flex; align-items: center; gap: 0.25rem; max-width: 100%; min-height: 3.75rem; padding: 0.5rem; pointer-events: auto;
+  color: var(--color-ink); background-color: var(--dock); --color-lift: var(--color-edge);
+  border-radius: var(--radius-window); box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  &[hidden] { display: none; }
+}
+/* How far something is, along the lower edge and inside the round corners. */
+.dock-line { position: absolute; inset: auto 1.25rem 0; height: 3px; border-radius: 3px; pointer-events: none; }
+@keyframes drain { to { transform: scaleX(0); } }
+
 /* The colours of the song's picture (lib/palette.ts), passing slowly from one
    song to the next. */
 @property --glow-1 { syntax: '<color>'; inherits: true; initial-value: #0f172a; }
