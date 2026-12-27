@@ -314,9 +314,10 @@ function MoveScope({ o, day, onAnswer }: { o: Occ; day: boolean; onAnswer: (s: '
   )
 }
 
-function Chip({ o, onOpen, onGrab, dragged }: { o: Occ; onOpen: (o: Occ) => void; onGrab?: (e: React.PointerEvent) => void; dragged?: boolean }) {
+function Chip({ o, onOpen, onGrab, dragged, tab = true }: { o: Occ; tab?: boolean; onOpen: (o: Occ) => void; onGrab?: (e: React.PointerEvent) => void; dragged?: boolean }) {
   return (
     <button
+      tabIndex={tab ? 0 : -1}
       onPointerDown={onGrab}
       onClick={(e) => {
         e.stopPropagation()
@@ -345,58 +346,77 @@ function ChipGhost({ o }: { o: Occ }) {
 function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpen, onNew, onPickDay }: { drag: Drag<Occ> | null; onGrab: GrabEvent; from: Date; month: number; selected: Date; onDay: (d: Date) => Occ[]; onSelect: (d: Date) => void; onOpen: (o: Occ) => void; onNew?: (d: Date) => void; onPickDay: (d: Date) => void }) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i))
   const now = new Date()
+  const box = useRef<HTMLDivElement>(null)
+  // The arrows go from day to day, and to the next month at its edge.
+  const typed = useRef(false)
+  const go = (e: React.KeyboardEvent) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+    if (!by || e.ctrlKey || e.metaKey || e.altKey || !(e.target as HTMLElement).matches('[data-cal-day]')) return
+    e.preventDefault()
+    typed.current = true
+    onSelect(addDays(selected, by))
+  }
+  useEffect(() => {
+    if (typed.current) box.current?.querySelector<HTMLElement>(`[data-cal-day="${ymd(selected)}"]`)?.focus()
+    typed.current = false
+  }, [selected])
+  // The one the Tab key stops at.
+  const stop = days.some((d) => sameDay(d, selected)) ? selected : days[0]
   return (
-    <div className="overflow-hidden rounded-card border border-lift">
-      <div className="grid grid-cols-7 border-b border-lift bg-raised text-center text-side text-faint">
+    <div ref={box} role="grid" aria-label="Month" onKeyDown={go} className="overflow-hidden rounded-card border border-lift">
+      <div role="row" className="grid grid-cols-7 border-b border-lift bg-raised text-center text-side text-faint">
         {days.slice(0, 7).map((d) => (
-          <div key={d.getDay()} className="py-1.5">
+          <div key={d.getDay()} role="columnheader" aria-label={d.toLocaleDateString(undefined, { weekday: 'long' })} className="py-1.5">
             {d.toLocaleDateString(undefined, { weekday: 'short' })}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
-        {days.map((d) => {
-          const list = onDay(d)
-          const isSel = sameDay(d, selected)
-          return (
-            <div
-              key={d.getTime()}
-              data-cal-day={ymd(d)}
-              role="button"
-              tabIndex={0}
-              aria-label={d.toLocaleDateString(undefined, { dateStyle: 'full' }) + (list.length ? `, ${list.length} event${list.length === 1 ? '' : 's'}` : '')}
-              aria-pressed={isSel}
-              onClick={() => onSelect(d)}
-              onDoubleClick={() => onNew?.(d)}
-              onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(d))}
-              className={cx('min-h-16 cursor-pointer border-b border-r border-lift p-0.5 sm:min-h-24 sm:p-1 [&:nth-child(7n)]:border-r-0', d.getMonth() !== month && 'bg-ground/60 text-faint', isSel && 'bg-wash outline outline-1 -outline-offset-1 outline-accent')}
-            >
-              <button
-                type="button"
-                title="Open the day"
-                aria-label={`Open ${d.toLocaleDateString(undefined, { dateStyle: 'long' })}`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onPickDay(d)
-                }}
-                className={cx('mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-side hover:ring-1 hover:ring-faint', sameDay(d, now) && 'bg-main font-semibold text-white')}
+      {[0, 7, 14, 21, 28, 35].map((w) => (
+        <div key={w} role="row" className="grid grid-cols-7">
+          {days.slice(w, w + 7).map((d) => {
+            const list = onDay(d)
+            const isSel = sameDay(d, selected)
+            return (
+              <div
+                key={d.getTime()}
+                data-cal-day={ymd(d)}
+                role="gridcell"
+                tabIndex={sameDay(d, stop) ? 0 : -1}
+                aria-label={d.toLocaleDateString(undefined, { dateStyle: 'full' }) + (list.length ? `, ${list.length} event${list.length === 1 ? '' : 's'}` : '')}
+                aria-selected={isSel}
+                onClick={() => onSelect(d)}
+                onDoubleClick={() => onNew?.(d)}
+                onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(d))}
+                className={cx('min-h-16 cursor-pointer border-b border-r border-lift p-0.5 sm:min-h-24 sm:p-1 [&:nth-child(7n)]:border-r-0', d.getMonth() !== month && 'bg-ground/60 text-faint', isSel && 'bg-wash outline outline-1 -outline-offset-1 outline-accent')}
               >
-                {d.getDate()}
-              </button>
-              {/* Phones get dots; wider screens the titles. */}
-              <div className="flex flex-wrap gap-0.5 sm:hidden">
-                {list.slice(0, 4).map((o, i) => (
-                  <span key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: o.cal.color || COLORS[0] }} />
-                ))}
+                <button
+                  type="button"
+                  tabIndex={isSel ? 0 : -1}
+                  title="Open the day"
+                  aria-label={`Open ${d.toLocaleDateString(undefined, { dateStyle: 'long' })}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onPickDay(d)
+                  }}
+                  className={cx('mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-side hover:ring-1 hover:ring-faint', sameDay(d, now) && 'bg-main font-semibold text-white')}
+                >
+                  {d.getDate()}
+                </button>
+                {/* Phones get dots; wider screens the titles. */}
+                <div className="flex flex-wrap gap-0.5 sm:hidden">
+                  {list.slice(0, 4).map((o, i) => (
+                    <span key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: o.cal.color || COLORS[0] }} />
+                  ))}
               </div>
               <div className="hidden space-y-0.5 sm:block">
                 {drag?.toDay === ymd(d) && <ChipGhost o={drag.item} />}
                 {list.slice(0, 3).map((o, i) => (
-                  <Chip key={i} o={o} onOpen={onOpen} onGrab={(e) => onGrab(e, o, d)} dragged={drag?.item === o} />
+                  <Chip key={i} o={o} tab={isSel} onOpen={onOpen} onGrab={(e) => onGrab(e, o, d)} dragged={drag?.item === o} />
                 ))}
                 {list.length > 3 && (
                   <button
                     type="button"
+                    tabIndex={isSel ? 0 : -1}
                     onClick={(e) => {
                       e.stopPropagation()
                       onPickDay(d)
@@ -411,6 +431,7 @@ function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpe
           )
         })}
       </div>
+      ))}
     </div>
   )
 }

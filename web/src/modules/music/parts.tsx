@@ -11,6 +11,7 @@ import { albumLink, artistLink, coverUrl, idOf, musicApi, songUrl, trackOf, type
 import SongInfo from './SongInfo'
 import EditDialog, { WordsDialog, useEdits } from './Edit'
 import { Chosen } from '../../components/Dock'
+import { useSlidingList } from '../../lib/slide'
 
 // Playing from the library, and the rows and tiles its pages are made of.
 
@@ -129,8 +130,10 @@ export function AlbumTile({ a, by = true }: { a: Album; by?: boolean }) {
   )
 }
 export function AlbumGrid({ albums, by }: { albums: Album[]; by?: boolean }) {
+  const box = useRef<HTMLUListElement>(null)
+  useSlidingList(box, 'albums', albums.map((a) => a.id))
   return (
-    <ul className={tiles}>
+    <ul ref={box} className={tiles}>
       {albums.map((a) => (
         <li key={a.id}>
           <AlbumTile a={a} by={by} />
@@ -168,6 +171,8 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   const [editing, setEditing] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<Set<string> | null>(null) // while choosing several
   const last = useRef(-1)
+  const rows = useRef<HTMLUListElement>(null)
+  useSlidingList(rows, id, songs.map((x) => x.id))
   const run = useRun()
   const edits = !!useEdits()?.edits
   const chosen = picked ? songs.filter((x) => picked.has(x.id)) : []
@@ -203,7 +208,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           )}
         </Chosen>
       )}
-      <ul>
+      <ul ref={rows}>
         {songs.map((x, i) => {
           const mark = picked?.has(x.id)
           const on = now === `music:${x.id}`

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, SquareCheck, Trash2 } from 'lucide-react'
 import { api, type User } from '../api'
@@ -7,6 +7,7 @@ import FileIcon from '../components/FileIcon'
 import PageHeader from '../components/PageHeader'
 import { Button, IconButton, Waiting, Tick, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { Chosen } from '../components/Dock'
+import { useSlidingList } from '../lib/slide'
 
 // How long things stay in the trash, in days; 0 is until someone deletes them.
 const KEEP = [0, 7, 30, 90, 365]
@@ -20,6 +21,8 @@ export default function Trash({ me }: { me: User }) {
   const toast = useToast()
   const dialogs = useDialogs()
   const items = trash.data ?? []
+  const rows = useRef<HTMLUListElement>(null)
+  useSlidingList(rows, 'trash', items.map((t) => t.id))
   const ids = [...selected].filter((id) => items.some((i) => i.id === id))
 
   const restore = async (list: string[]) => {
@@ -157,7 +160,7 @@ export default function Trash({ me }: { me: User }) {
           <span className="w-10 shrink-0" />
         </div>
       )}
-      <ul>
+      <ul ref={rows}>
         {items.map((t) => (
           <li
             key={t.id}

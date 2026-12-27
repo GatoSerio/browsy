@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { EllipsisVertical, Star } from 'lucide-react'
 import { thumbUrl, type Entry } from '../api'
@@ -8,6 +8,7 @@ import VideoScrub from './VideoScrub'
 import { useFavorites } from '../lib/favorites'
 import { IconButton, Menu, MenuItem, Tick, cx } from './ui'
 import { layerOpen } from '../lib/layers'
+import { useSlidingList } from '../lib/slide'
 import { TagChips } from './Tags'
 import { labelDot, useFolderTags } from '../lib/tags'
 
@@ -85,10 +86,12 @@ function useListKeys(
 const itemId = (i: number) => `file-${i}`
 
 // What screen readers and the Tab key need to know of the list as a whole.
-function listProps({ entries, cursor, onCursor, selected }: ViewProps) {
+// A grid, as rows have buttons of their own: in a list box they would be lost.
+function listProps({ entries, cursor, onCursor, selected }: ViewProps, cols = 1) {
   const at = entries.findIndex((e) => e.name === cursor)
   return {
-    role: 'listbox',
+    role: 'grid',
+    'aria-rowcount': Math.ceil(entries.length / cols),
     'aria-label': 'Files',
     'aria-multiselectable': true,
     'aria-activedescendant': at >= 0 ? itemId(at) : undefined,
@@ -99,6 +102,9 @@ function listProps({ entries, cursor, onCursor, selected }: ViewProps) {
     },
   } as const
 }
+
+// What is read when the keyboard comes to it.
+const spoken = (e: Entry) => [e.name, kindLabel[kindOf(e.name, e.isDir)], (!e.isDir || e.sized) && formatBytes(e.size), formatShortDate(e.mtime)].filter(Boolean).join(', ')
 
 const cursorRing = 'outline-2 -outline-offset-2 outline-accent'
 
@@ -152,15 +158,19 @@ function FavStar({ className }: { className?: string }) {
   return <Star className={cx('inline h-3 w-3 fill-warn align-[-1px] text-warn', className)} aria-label="Favorite" />
 }
 
+const ROW = 60
+
 export function ListView(props: ViewProps) {
   const { disk, dir, entries, selected, selecting, onToggle } = props
   const { isFavorite } = useFavorites()
   const tagsOf = useFolderTags(disk, dir)
+  const names = useMemo(() => entries.map((e) => e.name), [entries])
   const ref = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<{ entry: Entry; x: number; y: number } | null>(null)
   const handlers = useItemHandlers(props, (entry, x, y) => setMenu({ entry, x, y }))
-  const virt = useWindowVirtualizer({ count: entries.length, estimateSize: () => 60, overscan: 12, scrollMargin: ref.current?.offsetTop ?? 0, scrollPaddingStart: 60, scrollPaddingEnd: 72 })
+  const virt = useWindowVirtualizer({ count: entries.length, estimateSize: () => ROW, overscan: 12, scrollMargin: ref.current?.offsetTop ?? 0, scrollPaddingStart: 60, scrollPaddingEnd: 72 })
   useListKeys(props, ref, 1, (i) => virt.scrollToIndex(i), (entry, x, y) => setMenu({ entry, x, y }))
+  useSlidingList(ref, `${disk}/${dir}`, names, (i) => [0, i * ROW])
 
   return (
     <div ref={ref} {...listProps(props)} className="relative outline-none" style={{ height: virt.getTotalSize() }}>
@@ -171,9 +181,12 @@ export function ListView(props: ViewProps) {
           <div
             key={e.name}
             data-index={v.index}
+            data-slide={v.index}
             id={itemId(v.index)}
-            role="option"
+            role="row"
+            aria-rowindex={v.index + 1}
             aria-selected={isSel}
+            aria-label={spoken(e)}
             className={cx(
               props.cursor === e.name && cursorRing,
               'group absolute inset-x-0 flex h-[60px] cursor-pointer items-center gap-3 border-b border-raised px-2 select-none sm:px-3',
@@ -182,51 +195,58 @@ export function ListView(props: ViewProps) {
             style={{ transform: `translateY(${v.start - virt.options.scrollMargin}px)` }}
             {...handlers(e)}
           >
-            <button
-              tabIndex={-1}
-              aria-label={isSel ? `Deselect ${e.name}` : `Select ${e.name}`}
-              onClick={(ev) => {
-                ev.stopPropagation()
-                onToggle(e.name, ev)
-              }}
-              className={cx('h-10 w-6 shrink-0 items-center justify-center', selecting ? 'flex' : 'hidden sm:group-hover:flex')}
-            >
-              <Tick on={isSel} />
-            </button>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
-              <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-10 w-10 rounded-mark object-cover" />
+            <div role="gridcell" className="contents">
+              <button
+                tabIndex={-1}
+                aria-label={isSel ? `Deselect ${e.name}` : `Select ${e.name}`}
+                onClick={(ev) => {
+                  ev.stopPropagation()
+                  onToggle(e.name, ev)
+                }}
+                className={cx('h-10 w-6 shrink-0 items-center justify-center', selecting ? 'flex' : 'hidden sm:group-hover:flex')}
+              >
+                <Tick on={isSel} />
+              </button>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 items-center text-read">
-                <span className="max-w-full shrink-0 truncate">{e.name}</span>
-                {e.isLink && <span className="ml-1 shrink-0 text-side text-faint">↪</span>}
-                {isFavorite(disk, joinPath(dir, e.name)) && <FavStar className="ml-1 shrink-0" />}
-                <TagChips {...tagsOf(e.name)} className="ml-1.5 overflow-hidden" narrow />
-              </p>
-              <p className="text-side text-faint sm:hidden">
-                {formatShortDate(e.mtime)}
-                {(!e.isDir || e.sized) && ` · ${formatBytes(e.size)}`}
-              </p>
+            <div role="gridcell" className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+                <Thumb disk={disk} path={joinPath(dir, e.name)} name={e.name} isDir={e.isDir} className="h-10 w-10 rounded-mark object-cover" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="flex min-w-0 items-center text-read">
+                  <span className="max-w-full shrink-0 truncate">{e.name}</span>
+                  {e.isLink && <span className="ml-1 shrink-0 text-side text-faint">↪</span>}
+                  {isFavorite(disk, joinPath(dir, e.name)) && <FavStar className="ml-1 shrink-0" />}
+                  <TagChips {...tagsOf(e.name)} className="ml-1.5 overflow-hidden" narrow />
+                </p>
+                <p className="text-side text-faint sm:hidden">
+                  {formatShortDate(e.mtime)}
+                  {(!e.isDir || e.sized) && ` · ${formatBytes(e.size)}`}
+                </p>
+              </div>
             </div>
-            <span className="hidden w-32 shrink-0 truncate text-side text-faint xl:block">{kindLabel[kindOf(e.name, e.isDir)]}</span>
+            <span role="gridcell" className="hidden w-32 shrink-0 truncate text-side text-faint xl:block">{kindLabel[kindOf(e.name, e.isDir)]}</span>
             <span
+              role="gridcell"
               className="hidden w-24 shrink-0 text-right text-side text-faint sm:block"
               title={e.isDir && e.sized ? `${e.files ?? 0} file${e.files === 1 ? '' : 's'}, with everything inside` : undefined}
             >
               {!e.isDir || e.sized ? formatBytes(e.size) : ''}
             </span>
-            <span className="hidden w-32 shrink-0 text-right text-side text-faint md:block">{formatShortDate(e.mtime)}</span>
-            <IconButton
-              tabIndex={-1}
-              label="More actions"
-              onClick={(ev) => {
-                ev.stopPropagation()
-                const r = (ev.currentTarget as HTMLElement).getBoundingClientRect()
-                setMenu({ entry: e, x: r.right, y: r.bottom })
-              }}
-            >
-              <EllipsisVertical className="h-5 w-5" />
-            </IconButton>
+            <span role="gridcell" className="hidden w-32 shrink-0 text-right text-side text-faint md:block">{formatShortDate(e.mtime)}</span>
+            <div role="gridcell" className="contents">
+              <IconButton
+                tabIndex={-1}
+                label="More actions"
+                onClick={(ev) => {
+                  ev.stopPropagation()
+                  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect()
+                  setMenu({ entry: e, x: r.right, y: r.bottom })
+                }}
+              >
+                <EllipsisVertical className="h-5 w-5" />
+              </IconButton>
+            </div>
           </div>
         )
       })}
@@ -251,6 +271,7 @@ export function GridView(props: ViewProps) {
   const { disk, dir, entries, selected, selecting, onToggle } = props
   const { isFavorite } = useFavorites()
   const tagsOf = useFolderTags(disk, dir)
+  const names = useMemo(() => entries.map((e) => e.name), [entries])
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [menu, setMenu] = useState<{ entry: Entry; x: number; y: number } | null>(null)
@@ -274,14 +295,17 @@ export function GridView(props: ViewProps) {
   const virt = useWindowVirtualizer({ count: rows, estimateSize: () => rowH, overscan: 4, scrollMargin: ref.current?.offsetTop ?? 0, scrollPaddingStart: 60, scrollPaddingEnd: 72 })
   useListKeys(props, ref, cols, (i) => virt.scrollToIndex(Math.floor(i / cols)), (entry, x, y) => setMenu({ entry, x, y }))
   useEffect(() => virt.measure(), [rowH, virt])
+  useSlidingList(ref, `${disk}/${dir}`, names, (i) => [pad + (i % cols) * (cell + gap), pad + Math.floor(i / cols) * rowH], width > 0)
 
   return (
-    <div ref={ref} {...listProps(props)} className="relative outline-none" style={{ height: virt.getTotalSize() + pad }}>
+    <div ref={ref} {...listProps(props, cols)} className="relative outline-none" style={{ height: virt.getTotalSize() + pad }}>
       {width > 0 &&
         virt.getVirtualItems().map((v) => (
           <div
             key={v.index}
             data-index={v.index}
+            role="row"
+            aria-rowindex={v.index + 1}
             className="absolute inset-x-0 flex"
             style={{ transform: `translateY(${v.start - virt.options.scrollMargin + pad}px)`, gap, paddingInline: pad }}
           >
@@ -291,8 +315,10 @@ export function GridView(props: ViewProps) {
                 <div
                   key={e.name}
                   id={itemId(v.index * cols + i)}
-                  role="option"
+                  data-slide={v.index * cols + i}
+                  role="gridcell"
                   aria-selected={isSel}
+                  aria-label={spoken(e)}
                   className={cx('group relative cursor-pointer rounded-control select-none', props.cursor === e.name && cursorRing)}
                   style={{ width: cell }}
                   {...handlers(e)}

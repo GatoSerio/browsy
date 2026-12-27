@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Folder, FolderPlus, Pencil, Search, Settings2, TabletSmartphone, Trash2, User as Person, Users, X } from 'lucide-react'
 import { api, type User } from '../../api'
 import FolderPicker from '../../components/FolderPicker'
 import PageHeader from '../../components/PageHeader'
+import { useSlidingList } from '../../lib/slide'
 import ViewBar from '../../components/ViewBar'
 import { Empty, End, Heading } from '../../components/Listing'
 import { Button, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
@@ -219,6 +220,8 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
 
   const books = list.data?.pages.flatMap((x) => x.books) ?? []
   const total = list.data?.pages[0]?.total ?? 0
+  const shelf = useRef<HTMLUListElement>(null)
+  useSlidingList(shelf, 'books', books.map((b) => String(b.id)))
   return (
     <>
       {heading && (
@@ -275,7 +278,7 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
       {list.isLoading && <Waiting className="py-12" label="Loading books…" />}
       {list.isError && !list.data && <LoadError query={list} />}
       {list.data && !books.length && <Empty>{q || format || state ? 'No books match.' : 'No books here.'}</Empty>}
-      <ul className={cx('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5', list.isPlaceholderData && 'opacity-60')}>
+      <ul ref={shelf} className={cx('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5', list.isPlaceholderData && 'opacity-60')}>
         {books.map((b) => (
           <li key={b.id}>
             <Link to={bookLink(b.id)} className="group block w-full rounded-control text-left outline-offset-4">

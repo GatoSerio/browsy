@@ -13,6 +13,8 @@ A new look, the same on every screen.
 - **On a phone** the bar has **Home**, **Files**, **Books** and **Music**. Search is at the top of every page, and Trash, Activity, Shares, Calendar and Account are behind your picture.
 - **You see where you go:** a cover grows into the page of its book or album and goes back to its shelf, and the small cover in the bar into the player. The mark on a view slides to the one you choose. Nothing moves by itself or keeps you waiting, and nothing moves if you ask your system for less movement.
 - **Browsy is not a backup**, and now says so. Admins confirm it once, in setup or at the first visit after this update. Everyone else sees one line, once. **Admin** has a reminder for as long as no scheduled copy is on, or when one didn't work.
+- **Lists slide into place** when you sort them, delete something or change the view, so you see where things went: files, trash, books, albums and songs.
+- **With a screen reader or the keyboard:** a file's row is read with its kind, size and date, and its buttons are no longer lost. In the calendar's month, the arrow keys go from day to day.
 - **Password managers** such as Bitwarden recognise the fields for setting up two-step verification and choosing a password, as they do at login.
 - **Letters made to be told apart:** Browsy has its own typeface, Atkinson Hyperlegible Next, drawn with the Braille Institute for people with low vision: 1, l and I, or 0 and O, don't look alike. It comes with Browsy, nothing is fetched from elsewhere.
 - **Text is a little larger**, and nothing is smaller than 13 pixels.
