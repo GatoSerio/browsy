@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { tr } from './i18n'
 
 // Kitchen timers. They belong to the page, not to the recipe on screen:
 // leaving the recipe, or looking something up meanwhile, doesn't stop them,
@@ -61,7 +62,7 @@ function tick() {
   if (over.length) {
     list = list.map((t) => (over.includes(t) ? { ...t, rang: true } : t))
     startRinging()
-    if (document.hidden) for (const t of over) void notify(`${t.label}: time’s up`, 'The timer has finished.')
+    if (document.hidden) for (const t of over) void notify(tr('{label}: time’s up', { label: t.label }), tr('The timer has finished.'))
     return changed()
   }
   version++

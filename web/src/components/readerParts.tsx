@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatBytes } from '../lib/format'
+import { tr, trServer } from '../lib/i18n'
 
 // What the readers of books and comics share.
 
@@ -9,15 +10,15 @@ export function useFileBytes(url: string, size: number) {
   const [state, setState] = useState<{ data?: Uint8Array; error?: string }>({})
   useEffect(() => {
     if (size > MAX_BYTES) {
-      setState({ error: `This file is too big to open here (${formatBytes(size)}).` })
+      setState({ error: tr('This file is too big to open here ({size}).', { size: formatBytes(size) }) })
       return
     }
     const ctl = new AbortController()
     fetch(url, { signal: ctl.signal })
       .then(async (r) => {
         if (!r.ok) {
-          const said = (await r.json().catch(() => null))?.error
-          throw new Error(typeof said === 'string' && said ? `${said[0].toUpperCase()}${said.slice(1)}.` : `The file couldn’t be read (${r.status}).`)
+          const said = trServer((await r.json().catch(() => null))?.error)
+          throw new Error(said ? `${said[0].toUpperCase()}${said.slice(1)}.` : tr('The file couldn’t be read ({status}).', { status: r.status }))
         }
         return r.arrayBuffer()
       })

@@ -20,6 +20,7 @@ import Avatar from './Avatar'
 import { BackupWindow } from './BackupNotice'
 import { useLogout } from './Person'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
+import { tr, trn } from '../lib/i18n'
 
 export default function Shell({ user, children }: { user: User; children: ReactNode }) {
   const activityShown = useActivityShown()
@@ -49,8 +50,8 @@ export default function Shell({ user, children }: { user: User; children: ReactN
   const logout = useLogout()
 
   const bad = disks.data?.filter((d) => d.health && (d.health.status === 'warning' || d.health.status === 'failing')).length ?? 0
-  const badNote = bad > 0 && <span className="ml-auto rounded-full bg-warn px-2 text-side font-semibold text-ground" aria-label={`${bad} disks need attention`}>{bad}</span>
-  const freshNote = fresh && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label="New version" />
+  const badNote = bad > 0 && <span className="ml-auto rounded-full bg-warn px-2 text-side font-semibold text-ground" aria-label={trn(bad, '{n} disk needs attention', '{n} disks need attention')}>{bad}</span>
+  const freshNote = fresh && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label={tr('New version')} />
 
   const side = ({ isActive }: { isActive: boolean }) =>
     cx('flex items-center gap-3 rounded-control px-3 py-1.5 text-read', isActive ? 'bg-lift text-ink' : 'text-soft hover:bg-lift/60')
@@ -61,23 +62,23 @@ export default function Shell({ user, children }: { user: User; children: ReactN
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-lift bg-ground p-3 md:flex">
         <NavLink to="/" className="mb-4 flex items-center gap-2 px-2 py-1">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
-          <span className="text-lg font-semibold">Browsy</span>
+          <span className="text-lg font-semibold">{tr('Browsy')}</span>
         </NavLink>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
           <NavLink to="/search" className={side}>
-            <Search className="h-4 w-4" /> Search
+            <Search className="h-4 w-4" /> {tr('Search')}
             <kbd className="ml-auto rounded-mark border border-edge px-1.5 text-tiny text-faint">/</kbd>
           </NavLink>
           <NavLink to="/" end className={side}>
-            <House className="h-4 w-4" /> Home
+            <House className="h-4 w-4" /> {tr('Home')}
           </NavLink>
           {user.home && (
             <NavLink to={filesUrl(user.home.disk, user.home.path)} className={side}>
-              <UserIcon className="h-4 w-4" /> My files
+              <UserIcon className="h-4 w-4" /> {tr('My files')}
             </NavLink>
           )}
           <NavLink to="/calendar" className={side}>
-            <CalendarDays className="h-4 w-4" /> Calendar
+            <CalendarDays className="h-4 w-4" /> {tr('Calendar')}
           </NavLink>
           {modulesFor(user).map(({ id, label, Icon }) => (
             <NavLink key={id} to={`/${id}`} className={side}>
@@ -89,7 +90,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
             <Fragment key={title}>
               <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">{title}</div>
               {list.map((d) => (
-                <NavLink key={d.name} to={`/files/${encodeURIComponent(d.name)}`} className={side} title={TYPE_LABEL[diskType(d)] + (d.mounted ? '' : ' · not connected')}>
+                <NavLink key={d.name} to={`/files/${encodeURIComponent(d.name)}`} className={side} title={TYPE_LABEL[diskType(d)] + (d.mounted ? '' : tr(' · not connected'))}>
                   <DiskIcon disk={d} plain className={cx('h-4 w-4', !d.mounted && 'opacity-40')} />
                   <span className="min-w-0 flex-1 truncate">{d.name}</span>
                   {d.mounted && !isFolder(d) && <span className="text-side text-faint">{formatBytes(d.freeBytes)}</span>}
@@ -99,51 +100,49 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           ))}
           <div className="mt-3" />
           <NavLink to="/shares" className={side}>
-            <Link2 className="h-4 w-4" /> Shares
+            <Link2 className="h-4 w-4" /> {tr('Shares')}
           </NavLink>
           <NavLink to="/trash" className={side}>
-            <Trash2 className="h-4 w-4" /> Trash
+            <Trash2 className="h-4 w-4" /> {tr('Trash')}
           </NavLink>
-          <SidebarGroup title="Tools" icon={<Wrench className="h-4 w-4" />} pages={['/disks', '/duplicates', '/compare', '/speedtest']} note={badNote} ready={!disks.isPending}>
+          <SidebarGroup title={tr('Tools')} icon={<Wrench className="h-4 w-4" />} pages={['/disks', '/duplicates', '/compare', '/speedtest']} note={badNote} ready={!disks.isPending}>
             <NavLink to="/disks" className={side}>
-              <HeartPulse className="h-4 w-4" /> Health & space
-              {badNote}
+              <HeartPulse className="h-4 w-4" /> {tr('Health & space')}{badNote}
             </NavLink>
             <NavLink to="/duplicates" className={side}>
-              <Copy className="h-4 w-4" /> Duplicates
+              <Copy className="h-4 w-4" /> {tr('Duplicates')}
             </NavLink>
             <NavLink to="/compare" className={side}>
-              <ArrowLeftRight className="h-4 w-4" /> Compare
+              <ArrowLeftRight className="h-4 w-4" /> {tr('Compare')}
             </NavLink>
             <NavLink to="/speedtest" className={side}>
-              <Gauge className="h-4 w-4" /> Network test
+              <Gauge className="h-4 w-4" /> {tr('Network test')}
             </NavLink>
           </SidebarGroup>
-          <SidebarGroup title="More" icon={<Ellipsis className="h-4 w-4" />} pages={['/admin', '/whats-new', '/about']} note={freshNote} ready={!disks.isPending}>
+          <SidebarGroup title={tr('More')} icon={<Ellipsis className="h-4 w-4" />} pages={['/admin', '/whats-new', '/about']} note={freshNote} ready={!disks.isPending}>
             {user.role === 'admin' && (
               <NavLink to="/admin" className={side}>
-                <Shield className="h-4 w-4" /> Admin
+                <Shield className="h-4 w-4" /> {tr('Admin')}
               </NavLink>
             )}
             <NavLink to="/whats-new" className={side}>
-              <Sparkles className="h-4 w-4" /> What’s new
-              {freshNote}
+              <Sparkles className="h-4 w-4" /> {tr('What’s new')}{freshNote}
             </NavLink>
             <NavLink to="/about" className={side}>
-              <Info className="h-4 w-4" /> About
+              <Info className="h-4 w-4" /> {tr('About')}
             </NavLink>
           </SidebarGroup>
         </nav>
         <button onClick={() => showActivity(true)} className="flex items-center gap-3 rounded-control px-3 py-1.5 text-read text-soft hover:bg-lift/60">
           <ActivityIcon className={cx('h-4 w-4', busy > 0 && 'animate-pulse text-accent')} />
-          Activity
+          {tr('Activity')}
           {busy > 0 && <span className="ml-auto rounded-full bg-main px-2 text-side text-white">{busy}</span>}
         </button>
         <div className="mt-2 flex items-center gap-1 border-t border-lift pt-2">
           <NavLink to="/account" className={(p) => cx(side(p), 'flex-1')}>
             <Avatar id={user.id} name={user.username} version={user.avatar} size={22} /> <span className="truncate">{user.username}</span>
           </NavLink>
-          <button onClick={logout} title="Log out" aria-label="Log out" className="rounded-control p-2 text-faint hover:bg-lift">
+          <button onClick={logout} title={tr('Log out')} aria-label={tr('Log out')} className="rounded-control p-2 text-faint hover:bg-lift">
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -155,8 +154,8 @@ export default function Shell({ user, children }: { user: User; children: ReactN
 
       {/* Mobile bottom navigation */}
       <nav aria-label="Browsy" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(var(--nav-h)+env(safe-area-inset-bottom))] border-t border-lift bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <Tab to="/" Icon={House} label="Home" also={HOME_PAGES} />
-        <Tab to="/files" Icon={HardDrive} label="Files" also={FILE_PAGES} />
+        <Tab to="/" Icon={House} label={tr('Home')} also={HOME_PAGES} />
+        <Tab to="/files" Icon={HardDrive} label={tr('Files')} also={FILE_PAGES} />
         {modulesFor(user).map((m) => (
           <Tab key={m.id} to={`/${m.id}`} Icon={m.Icon} label={m.label} />
         ))}

@@ -16,6 +16,7 @@ import { SoundButtons, Visual } from './Visual'
 import { useVisual } from '../lib/visual'
 import { cx } from './ui'
 import Choice from './Choice'
+import { digits, tr } from '../lib/i18n'
 
 const stem = (name: string) => name.replace(/\.[^.]+$/, '')
 
@@ -77,9 +78,9 @@ function useResume(ref: React.RefObject<HTMLMediaElement | null>, key: string, m
 function ResumedNote({ at, onRestart }: { at: number; onRestart: () => void }) {
   return (
     <p className="flex items-center gap-2 rounded-full bg-lift/90 px-3 py-1 text-side text-soft">
-      Carried on from {clock(at)}
+      {tr('Carried on from {time}', { time: clock(at) })}
       <button onClick={onRestart} className="text-accent hover:underline">
-        Start over
+        {tr('Start over')}
       </button>
     </p>
   )
@@ -172,7 +173,7 @@ export function AudioPlayer({
   const bookmarks = useBookmarks(place?.marks)
   const panels = [chapters.length > 1 && 'chapters', !!place?.marks && 'bookmarks', queue.length > 1 && 'queue', hasLyrics && 'lyrics'].filter((p) => !!p) as ('queue' | 'lyrics' | 'chapters' | 'bookmarks')[]
   const panel = panelPick && panels.includes(panelPick) ? panelPick : panels[0]
-  const what = place || /\.m4b$/i.test(file.name) ? 'the book' : duration > 20 * 60 ? 'this file' : 'the song'
+  const what = place || /\.m4b$/i.test(file.name) ? tr('the book') : duration > 20 * 60 ? tr('this file') : tr('the song')
 
   const title = tags?.title || stem(file.name)
   const artist = tags?.artist || tags?.albumArtist
@@ -203,7 +204,7 @@ export function AudioPlayer({
           {chapter >= 0 && (
             <p className="mt-1 text-read text-accent">
               <span className="text-faint">
-                Chapter {chapter + 1} of {chapters.length} ·{' '}
+                {tr('Chapter {chapter} of {n} ·', { chapter: chapter + 1, n: chapters.length })}{' '}
               </span>
               {chapters[chapter].title}
             </p>
@@ -214,19 +215,19 @@ export function AudioPlayer({
         {chapters.length > 1 && <ChapterBar chapters={chapters} duration={duration} time={time} onSeek={seek} />}
         {place && duration > 0 && (
           <p className="-mt-2 text-side text-faint">
-            {chapter >= 0 && `${hours(Math.max(0, (chapters[chapter + 1]?.start ?? duration) - time) / speed)} left in this chapter, `}
-            {hours(Math.max(0, duration - time) / speed)} {chapter >= 0 ? 'in the book' : 'left'}
+            {chapter >= 0 && tr('{time} left in this chapter, ', { time: hours(Math.max(0, (chapters[chapter + 1]?.start ?? duration) - time) / speed) })}
+            {hours(Math.max(0, duration - time) / speed)} {chapter >= 0 ? tr('in the book') : tr('left')}
           </p>
         )}
         {player.resumed !== null && <ResumedNote at={player.resumed} onRestart={startOver} />}
         <div className="flex items-center gap-2">
-          <PlayButtons again="the folder" />
+          <PlayButtons again={tr('the folder')} />
         </div>
         <div className="flex items-center gap-2">
           {place?.marks && (
             <button
-              aria-label="Bookmark this moment"
-              title="Bookmark this moment"
+              aria-label={tr('Bookmark this moment')}
+              title={tr('Bookmark this moment')}
               className={btn(false)}
               onClick={async () => {
                 const t = Math.floor(time)
@@ -254,11 +255,11 @@ export function AudioPlayer({
           <div className="p-2">
             <Choice
               tabs
-              label="Beside the player"
+              label={tr('Beside the player')}
               value={panel}
               onChange={setPanel}
               options={panels.map((p) => {
-                const [Icon, label] = p === 'chapters' ? [ListOrdered, 'Chapters'] : p === 'bookmarks' ? [Bookmark, 'Bookmarks'] : p === 'queue' ? [ListMusic, 'This folder'] : [MicVocal, 'Lyrics']
+                const [Icon, label] = p === 'chapters' ? [ListOrdered, tr('Chapters')] : p === 'bookmarks' ? [Bookmark, tr('Bookmarks')] : p === 'queue' ? [ListMusic, tr('This folder')] : [MicVocal, tr('Lyrics')]
                 return [p, label, <Icon className="h-4 w-4" />] as const
               })}
             />
@@ -351,23 +352,23 @@ export function MusicDetails({ url, className }: { url: string; className?: stri
   const t = useMusicTags(url).data
   if (!t || !(t.codec || t.title)) return null
   const rows: [string, React.ReactNode][] = []
-  if (t.title) rows.push(['Title', t.title])
-  if (t.artist) rows.push(['Artist', t.artist])
-  if (t.album) rows.push(['Album', [t.album, t.albumArtist && t.albumArtist !== t.artist && ` (${t.albumArtist})`]])
-  if (t.track) rows.push(['Track', [t.track, t.trackTotal && ` of ${t.trackTotal}`, t.disc && (t.discTotal ?? 0) > 1 && ` · disc ${t.disc} of ${t.discTotal}`]])
-  if (t.year) rows.push(['Year', t.year])
-  if (t.genre) rows.push(['Genre', t.genre])
-  if (t.composer) rows.push(['Composer', t.composer])
-  if (t.duration) rows.push(['Length', clock(t.duration)])
+  if (t.title) rows.push([tr('Title'), t.title])
+  if (t.artist) rows.push([tr('Artist'), t.artist])
+  if (t.album) rows.push([tr('Album'), [t.album, t.albumArtist && t.albumArtist !== t.artist && ` (${t.albumArtist})`]])
+  if (t.track) rows.push([tr('Track'), [t.track, t.trackTotal && tr(' of {total}', { total: t.trackTotal }), t.disc && (t.discTotal ?? 0) > 1 && tr(' · disc {disc} of {discTotal}', { disc: t.disc, discTotal: t.discTotal })]])
+  if (t.year) rows.push([tr('Year'), t.year])
+  if (t.genre) rows.push([tr('Genre'), t.genre])
+  if (t.composer) rows.push([tr('Composer'), t.composer])
+  if (t.duration) rows.push([tr('Length'), clock(t.duration)])
   const quality = [
     t.codec,
-    t.bitrate && `${t.bitrate} kbit/s`,
-    t.sampleRate && `${+(t.sampleRate / 1000).toFixed(1)} kHz`,
+    t.bitrate && tr('{bitrate} kbit/s', { bitrate: t.bitrate }),
+    t.sampleRate && `${digits(t.sampleRate / 1000, 1, 0)} kHz`,
     t.bits && `${t.bits}-bit`,
-    t.channels && (t.channels === 1 ? 'mono' : t.channels === 2 ? 'stereo' : `${t.channels} channels`),
+    t.channels && (t.channels === 1 ? tr('mono') : t.channels === 2 ? tr('stereo') : tr('{channels} channels', { channels: t.channels })),
   ].filter(Boolean)
-  if (quality.length) rows.push(['Audio', quality.join(' · ')])
-  if (t.comment) rows.push(['Comment', t.comment])
+  if (quality.length) rows.push([tr('Audio'), quality.join(' · ')])
+  if (t.comment) rows.push([tr('Comment'), t.comment])
   return (
     <dl className={cx('grid grid-cols-[auto_1fr] gap-x-4 gap-y-1', className)}>
       {rows.map(([k, v]) => (
@@ -468,21 +469,21 @@ export function VideoPlayer({ source, dir, files, file, poster, onFailed }: { so
               {chapter >= 0 && (
                 <>
                   <span className="text-faint">
-                    Chapter {chapter + 1} of {chapters.length} ·{' '}
+                    {tr('Chapter {chapter} of {n} ·', { chapter: chapter + 1, n: chapters.length })}{' '}
                   </span>
                   {chapters[chapter].title}
                 </>
               )}
             </p>
             <button aria-expanded={showChapters} onClick={() => setShowChapters(!showChapters)} className={cx('flex shrink-0 items-center gap-1.5 rounded-mark px-2 py-1', showChapters ? 'bg-lift text-ink' : 'text-soft hover:bg-lift')}>
-              <ListOrdered className="h-4 w-4" /> Chapters
+              <ListOrdered className="h-4 w-4" /> {tr('Chapters')}
             </button>
           </div>
         </div>
       )}
       {showChapters && chapters.length > 1 && (
         <div className="absolute top-2 right-2 bottom-20 z-10 flex w-72 max-w-[calc(100%-1rem)] flex-col rounded-card border border-lift bg-ground/95 shadow-xl">
-          <p className="border-b border-lift px-3 py-2 text-read font-medium text-ink">Chapters</p>
+          <p className="border-b border-lift px-3 py-2 text-read font-medium text-ink">{tr('Chapters')}</p>
           <ChapterList
             chapters={chapters}
             time={time}

@@ -1,3 +1,4 @@
+import { digits, locale, tr } from './i18n'
 export function formatBytes(n: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let i = 0
@@ -5,11 +6,18 @@ export function formatBytes(n: number): string {
     n /= 1024
     i++
   }
-  return `${n.toFixed(i === 0 || n >= 100 ? 0 : 1)} ${units[i]}`
+  return `${digits(n, i === 0 || n >= 100 ? 0 : 1)} ${units[i]}`
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const shortFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+const shortFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+
+// A weekday for a narrow column. Some languages write “segunda” even for the
+// short one, so what is long is cut to three letters.
+export const shortDay = (d: Date) => {
+  const day = d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '')
+  return day.length > 4 ? day.slice(0, 3) : day
+}
 
 export const formatDate = (iso: string) => dateFmt.format(new Date(iso))
 export const formatShortDate = (iso: string) => shortFmt.format(new Date(iso))
@@ -36,15 +44,15 @@ const textNames = new Set('readme license makefile dockerfile containerfile gemf
 
 // What each kind is called, for people.
 export const kindLabel: Record<Kind, string> = {
-  folder: 'Folder',
-  image: 'Image',
-  video: 'Video',
-  audio: 'Audio',
-  pdf: 'PDF document',
-  text: 'Text',
-  document: 'Document',
-  archive: 'Archive',
-  other: 'File',
+  folder: tr('Folder'),
+  image: tr('Image'),
+  video: tr('Video'),
+  audio: tr('Audio'),
+  pdf: tr('PDF document'),
+  text: tr('Text'),
+  document: tr('Document'),
+  archive: tr('Archive'),
+  other: tr('File'),
 }
 
 export function kindOf(name: string, isDir = false): Kind {
@@ -100,5 +108,5 @@ export const canOpenArchive = (name: string) => /\.(zip|tar|tgz|tbz2?|txz|tzst|g
 // "45 min", "3 h 20 min"
 export function hours(s: number) {
   const m = Math.round(s / 60)
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+  return m < 60 ? tr('{x} min', { x: m }) : tr('{x} h {x2} min', { x: Math.floor(m / 60), x2: m % 60 })
 }

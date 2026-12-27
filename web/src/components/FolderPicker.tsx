@@ -7,6 +7,8 @@ import { joinPath, parentOf } from '../lib/format'
 import { Button, IconButton, Modal, Spinner, errorText, useDialogs, useToast } from './ui'
 import DiskIcon from './DiskIcon'
 import { Chips } from './Choice'
+import { tr } from '../lib/i18n'
+import { count } from '../lib/counts'
 
 // Lets the user choose a destination folder on any disk they can write to, or
 // (op 'choose') any folder they can read.
@@ -39,7 +41,7 @@ export default function FolderPicker(props: {
   const folders = (list.data?.entries ?? []).filter((e) => e.isDir).sort((a, b) => a.name.localeCompare(b.name))
 
   const mkdir = async () => {
-    const name = await dialogs.prompt({ title: 'New folder', label: 'Folder name', confirm: 'Create' })
+    const name = await dialogs.prompt({ title: tr('New folder'), label: tr('Folder name'), confirm: tr('Create') })
     if (!name || !disk) return
     try {
       await api.mkdir(disk, path, name)
@@ -50,15 +52,15 @@ export default function FolderPicker(props: {
     }
   }
 
-  const verb = props.op === 'copy' ? 'Copy' : props.op === 'save' ? 'Save' : choose ? 'Choose' : 'Move'
+  const verb = props.op === 'copy' ? tr('Copy') : props.op === 'save' ? tr('Save') : choose ? tr('Choose') : tr('Move')
   const sameFolder = props.op === 'move' && disk === props.initialDisk && path === props.initialPath
   const canWrite = choose ? !!list.data : !!list.data?.canWrite && !list.data.readOnly
 
   return (
-    <Modal title={props.title ?? `${verb} ${props.count} item${props.count > 1 ? 's' : ''} to…`} onClose={props.onClose} wide>
+    <Modal title={props.title ?? tr('{verb} {items} to…', { verb, items: count(props.count, 'item') })} onClose={props.onClose} wide>
       <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-read">
         <button onClick={() => setDisk(null)} className="rounded-mark px-2 py-1 hover:bg-lift">
-          Disks
+          {tr('Disks')}
         </button>
         {disk && (
           <>
@@ -78,7 +80,7 @@ export default function FolderPicker(props: {
         )}
         <span className="flex-1" />
         {disk && canWrite && (
-          <IconButton label="New folder" onClick={mkdir}>
+          <IconButton label={tr('New folder')} onClick={mkdir}>
             <FolderPlus className="h-5 w-5" />
           </IconButton>
         )}
@@ -93,7 +95,7 @@ export default function FolderPicker(props: {
             }}
             className="flex w-full items-center gap-3 px-3 py-3 text-left text-read hover:bg-raised"
           >
-            <UserIcon className="h-5 w-5 text-accent" /> My files
+            <UserIcon className="h-5 w-5 text-accent" /> {tr('My files')}
           </button>
         )}
         {!disk &&
@@ -138,28 +140,28 @@ export default function FolderPicker(props: {
               <Folder className="h-5 w-5 text-accent" /> <span className="truncate">{f.name}</span>
             </button>
           ))}
-        {disk && list.data && folders.length === 0 && <p className="p-4 text-read text-faint">No sub-folders.</p>}
+        {disk && list.data && folders.length === 0 && <p className="p-4 text-read text-faint">{tr('No sub-folders.')}</p>}
         {disk && list.isError && <p className="p-4 text-read text-bad">{errorText(list.error)}</p>}
       </div>
 
       {!choose && <Chips
         className="mt-4"
-        title="If an item already exists there"
-        label="If an item already exists there"
+        title={tr('If an item already exists there')}
+        label={tr('If an item already exists there')}
         value={conflict}
         onChange={setConflict}
         options={[
-          ['rename', 'Keep both'],
-          ['overwrite', 'Replace (old one to trash)'],
-          ['skip', 'Skip'],
+          ['rename', tr('Keep both')],
+          ['overwrite', tr('Replace (old one to trash)')],
+          ['skip', tr('Skip')],
         ]}
       />}
 
       <div className="mt-5 flex items-center justify-end gap-2">
-        {disk && list.data && !canWrite && <span className="mr-auto text-side text-faint">You can’t add files to this folder. Open one you can.</span>}
-        <Button onClick={props.onClose}>Cancel</Button>
+        {disk && list.data && !canWrite && <span className="mr-auto text-side text-faint">{tr('You can’t add files to this folder. Open one you can.')}</span>}
+        <Button onClick={props.onClose}>{tr('Cancel')}</Button>
         <Button variant="primary" disabled={!disk || sameFolder || !canWrite} onClick={() => disk && props.onPick(disk, path, conflict)}>
-          {choose ? 'Choose this folder' : `${verb} here`}
+          {choose ? tr('Choose this folder') : tr('{verb} here', { verb })}
         </Button>
       </div>
     </Modal>

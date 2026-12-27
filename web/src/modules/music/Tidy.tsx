@@ -8,16 +8,17 @@ import { Empty, End, Heading, Task, Tasks } from '../../components/Listing'
 import Copies from './Copies'
 import Inside from './Inside'
 import { useEdits } from './Edit'
+import { locale, tr, trc, trn } from '../../lib/i18n'
 
 // What the library lacks, to put right.
 
 const LACKS: { id: Lack; label: string; songs?: boolean; help: string }[] = [
-  { id: 'cover', label: 'Without a cover', help: 'Open an album, then Edit and Find online.' },
-  { id: 'year', label: 'Without a year', help: 'Open an album, then Edit and Find online.' },
-  { id: 'genre', label: 'Without a genre', help: 'Open an album, then Edit and Find online.' },
-  { id: 'names', label: 'Without artist or album', songs: true, help: 'In the song’s menu, Edit details. To change several at once, Select them first.' },
-  { id: 'whole', label: 'Split albums', help: 'Songs of one folder and album that show apart, because their album artist differs. In the song’s menu choose Select, or edit each piece, and write the same album artist.' },
-  { id: 'lyrics', label: 'Without lyrics', songs: true, help: 'In the song’s menu, Lyrics.' },
+  { id: 'cover', label: tr('Without a cover'), help: tr('Open an album, then Edit and Find online.') },
+  { id: 'year', label: tr('Without a year'), help: tr('Open an album, then Edit and Find online.') },
+  { id: 'genre', label: tr('Without a genre'), help: tr('Open an album, then Edit and Find online.') },
+  { id: 'names', label: tr('Without artist or album'), songs: true, help: tr('In the song’s menu, Edit details. To change several at once, Select them first.') },
+  { id: 'whole', label: tr('Split albums'), help: tr('Songs of one folder and album that show apart, because their album artist differs. In the song’s menu choose Select, or edit each piece, and write the same album artist.') },
+  { id: 'lyrics', label: tr('Without lyrics'), songs: true, help: tr('In the song’s menu, Lyrics.') },
 ]
 
 export default function Tidy() {
@@ -31,7 +32,7 @@ export default function Tidy() {
 function Overview() {
   const q = useQuery({ queryKey: ['music', 'health'], queryFn: musicApi.health })
   const admin = useEdits()?.admin
-  if (q.isLoading) return <Waiting className="py-12" label="Looking through the library…" />
+  if (q.isLoading) return <Waiting className="py-12" label={tr('Looking through the library…')} />
   if (q.isError || !q.data) return <LoadError query={q} />
   const h = q.data
   return (
@@ -41,27 +42,27 @@ function Overview() {
           const n = h.lacks[l.id]
           return (
             <Task key={l.id} to={`/music?view=tidy&lacks=${l.id}`} label={l.label} done={!n}>
-              {n ? `${n.toLocaleString()} of ${h.songs.toLocaleString()} songs` : 'None'}
+              {n ? tr('{n} of {songs} songs', { n: n.toLocaleString(locale), songs: h.songs.toLocaleString(locale) }) : trc('songs', 'None')}
             </Task>
           )
         })}
       </Tasks>
       {admin && (
         <Tasks>
-          <Task label="Save inside the files" to="/music?view=tidy&lacks=inside" done={!h.inside}>
-            {h.inside ? `${h.inside.toLocaleString()} ${h.inside === 1 ? 'song has' : 'songs have'} corrections that only Browsy knows` : 'The files say all that Browsy does'}
+          <Task label={tr('Save inside the files')} to="/music?view=tidy&lacks=inside" done={!h.inside}>
+            {h.inside ? trn(h.inside, '{n} song has corrections that only Browsy knows', '{n} songs have corrections that only Browsy knows') : tr('The files say all that Browsy does')}
           </Task>
-          <Task label="Songs you have twice" to="/music?view=tidy&lacks=copies">
-            An MP3 beside a FLAC, or on two albums
+          <Task label={tr('Songs you have twice')} to="/music?view=tidy&lacks=copies">
+            {tr('An MP3 beside a FLAC, or on two albums')}
           </Task>
         </Tasks>
       )}
-      <Section title="Written in two ways">
+      <Section title={tr('Written in two ways')}>
         {!h.ways.length ? (
-          <p className="text-read text-faint">No artist or genre looks like another.</p>
+          <p className="text-read text-faint">{tr('No artist or genre looks like another.')}</p>
         ) : (
           <>
-            <p className="mb-3 text-read text-faint">Press the way it should be. The others are written like it, in every song you can change.</p>
+            <p className="mb-3 text-read text-faint">{tr('Press the way it should be. The others are written like it, in every song you can change.')}</p>
             <ul className="divide-y divide-lift">
               {h.ways.map((w) => (
                 <Ways key={w.kind + w.names} w={w} />
@@ -88,14 +89,14 @@ function Ways({ w }: { w: TwoWays }) {
   }
   return (
     <li className="flex flex-wrap items-center gap-2 py-3" aria-label={w.ways[0].name}>
-      <span className="w-14 text-side text-faint">{w.kind === 'artist' ? 'Artist' : 'Genre'}</span>
+      <span className="w-14 text-side text-faint">{w.kind === 'artist' ? tr('Artist') : tr('Genre')}</span>
       {w.ways.map((x) => (
-        <Button key={x.name} busy={busy === x.name} disabled={!!busy} className="max-w-full whitespace-pre-wrap" onClick={() => go(x.name, () => musicApi.oneName(w.kind, w.ways.map((y) => y.name).filter((n) => n !== x.name), x.name), `Now ${x.name}`)}>
-          <span className="min-w-0 break-words">{x.name}</span> <span className="text-side font-normal text-faint">{x.songs.toLocaleString()}</span>
+        <Button key={x.name} busy={busy === x.name} disabled={!!busy} className="max-w-full whitespace-pre-wrap" onClick={() => go(x.name, () => musicApi.oneName(w.kind, w.ways.map((y) => y.name).filter((n) => n !== x.name), x.name), tr('Now {name}', { name: x.name }))}>
+          <span className="min-w-0 break-words">{x.name}</span> <span className="text-side font-normal text-faint">{x.songs.toLocaleString(locale)}</span>
         </Button>
       ))}
-      <Button variant="ghost" className="text-faint" busy={busy === ' '} disabled={!!busy} onClick={() => go(' ', () => musicApi.apart(w.kind, w.names), 'Not shown again')}>
-        Not the same
+      <Button variant="ghost" className="text-faint" busy={busy === ' '} disabled={!!busy} onClick={() => go(' ', () => musicApi.apart(w.kind, w.names), tr('Not shown again'))}>
+        {tr('Not the same')}
       </Button>
     </li>
   )
@@ -115,9 +116,9 @@ function Lacking({ id, label, songs, help }: (typeof LACKS)[number]) {
     <>
       <Heading back="/music?view=tidy">{label}</Heading>
       <p className="mt-1 mb-4 max-w-2xl text-read text-faint">{help}</p>
-      {list.isLoading && <Waiting className="py-12" label="Loading…" />}
+      {list.isLoading && <Waiting className="py-12" label={tr('Loading…')} />}
       {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !all.songs.length && !all.albums.length && <Empty>None left.</Empty>}
+      {list.data && !all.songs.length && !all.albums.length && <Empty>{tr('None left.')}</Empty>}
       {songs ? <SongList songs={all.songs} id={`lacks:${id}`} /> : <AlbumGrid albums={all.albums} />}
       <End list={list} />
     </>

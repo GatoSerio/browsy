@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Contacts (vCard 2.1, 3.0 and 4.0), as phones and address books export them.
 
 export type Labeled = { value: string; type?: string }
@@ -78,7 +79,7 @@ const unescape = (s: string) => s.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' 
 // Structured values (N, ADR) are split at semicolons that aren't escaped.
 const parts = (s: string) => s.split(/(?<!\\);/).map((p) => unescape(p).trim())
 
-const TYPES: Record<string, string> = { cell: 'mobile', mobile: 'mobile', home: 'home', work: 'work', fax: 'fax', pager: 'pager', main: 'main', other: 'other', iphone: 'iPhone' }
+const TYPES: Record<string, string> = { cell: tr('mobile'), mobile: tr('mobile'), home: tr('home'), work: tr('work'), fax: 'fax', pager: 'pager', main: tr('main'), other: tr('other'), iphone: 'iPhone' }
 function typeOf(p: Prop): string | undefined {
   const t = (p.params.TYPE ?? []).map((x) => TYPES[x.toLowerCase()]).filter(Boolean)
   return [...new Set(t)].join(', ') || undefined
@@ -135,6 +136,6 @@ function toContact(props: Prop[]): Contact {
       c.photo = `data:image/${t.toLowerCase().replace('jpg', 'jpeg')};base64,${v.replace(/\s/g, '')}`
     }
   }
-  if (!c.name) c.name = c.org ?? c.emails[0]?.value ?? c.phones[0]?.value ?? 'No name'
+  if (!c.name) c.name = c.org ?? c.emails[0]?.value ?? c.phones[0]?.value ?? tr('No name')
   return c
 }

@@ -16,6 +16,7 @@ import { clock } from '../../lib/subtitles'
 import { useTitle } from '../../lib/useTitle'
 import { fileCover, type BookFile } from './api'
 import Choice from '../../components/Choice'
+import { tr } from '../../lib/i18n'
 
 const stem = (p: string) => p.slice(p.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')
 
@@ -114,13 +115,13 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="enter-rise fixed inset-0 z-50 flex flex-col bg-black outline-none">
       <header className="keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-ink">
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label={tr('Close')} onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1">
           <p className="truncate text-read font-medium">{title}</p>
           <p className="text-side text-faint">
-            {n + 1} of {tracks.length} · {hours(Math.max(0, chapters[n].end! - time) / speed)} left here, {hours(Math.max(0, total - time) / speed)} in all
+            {tr('{n} of {n2} · {time} left here, {time2} in all', { n: n + 1, n2: tracks.length, time: hours(Math.max(0, chapters[n].end! - time) / speed), time2: hours(Math.max(0, total - time) / speed) })}
           </p>
         </div>
       </header>
@@ -136,10 +137,10 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
           </div>
           {broken && (
             <p role="alert" className="text-center text-read text-warn">
-              This part can’t be played.{' '}
+              {tr('This part can’t be played.')}{' '}
               {n + 1 < chapters.length && (
                 <button className="text-accent hover:underline" onClick={() => seek(chapters[n + 1].start)}>
-                  Go to the next
+                  {tr('Go to the next')}
                 </button>
               )}
             </p>
@@ -148,13 +149,13 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
           {/* On a phone more would not fit; the list has them all. */}
           {chapters.length <= 40 && <ChapterBar chapters={chapters} duration={total} time={time} onSeek={seek} />}
           <p className="-mt-2 text-side text-faint tabular-nums">
-            {clock(time)} of {clock(total)}
+            {tr('{time} of {time2}', { time: clock(time), time2: clock(total) })}
           </p>
           {carried !== null && (
             <p className="flex items-center gap-2 rounded-full bg-lift/90 px-3 py-1 text-side text-soft">
-              Carried on from {clock(carried)}
+              {tr('Carried on from {time}', { time: clock(carried) })}
               <button onClick={() => seek(0)} className="text-accent hover:underline">
-                Start over
+                {tr('Start over')}
               </button>
             </p>
           )}
@@ -169,7 +170,7 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
               </>
             ) : (
               <Button variant="primary" onClick={() => begin(left)}>
-                <Play className="h-5 w-5 fill-current" /> Go on listening
+                <Play className="h-5 w-5 fill-current" /> {tr('Go on listening')}
               </Button>
             )}
           </div>
@@ -177,8 +178,8 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
             <VolumeControl />
             {place?.marks && (
               <button
-                aria-label="Bookmark this moment"
-                title="Bookmark this moment"
+                aria-label={tr('Bookmark this moment')}
+                title={tr('Bookmark this moment')}
                 className={btn}
                 onClick={async () => {
                   if (await bookmarks.add({ at: Math.floor(time), frac: 0, label: chapters[n].title })) setPanel('bookmarks')
@@ -194,12 +195,12 @@ export default function Listen({ file, title, by, place, page, onClose }: { file
                 setSpeed(v)
               }}
             />
-            <SleepMenu chapters={chapters.length > 1} trackLabel="the book" left={sleepLeft} />
+            <SleepMenu chapters={chapters.length > 1} trackLabel={tr('the book')} left={sleepLeft} />
           </div>
         </div>
         <div className="flex min-h-64 flex-col rounded-card bg-raised/70 md:h-[min(32rem,80%)] md:w-1/2">
           <div className="p-2">
-            <Choice tabs label="Beside the player" value={panel} onChange={setPanel} options={[['chapters', 'Chapters', <ListOrdered className="h-4 w-4" />], ...(place?.marks ? [['bookmarks', 'Bookmarks', <Bookmark className="h-4 w-4" />] as const] : [])]} />
+            <Choice tabs label={tr('Beside the player')} value={panel} onChange={setPanel} options={[['chapters', tr('Chapters'), <ListOrdered className="h-4 w-4" />], ...(place?.marks ? [['bookmarks', tr('Bookmarks'), <Bookmark className="h-4 w-4" />] as const] : [])]} />
           </div>
           {panel === 'chapters' ? <ChapterList chapters={chapters} time={time} onSeek={seek} className="flex-1" /> : <BookmarkList bookmarks={bookmarks} where={(m) => clock(m.at)} onGo={(m) => seek(m.at)} className="min-h-0 flex-1 overflow-y-auto p-1" />}
         </div>

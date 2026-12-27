@@ -6,26 +6,27 @@ import { api, type StatRecord, type StatRecords, type SystemInfo, type User } fr
 import PageHeader from '../components/PageHeader'
 import { formatBytes, formatDate } from '../lib/format'
 import { cx, Spinner } from '../components/ui'
+import { digits, locale, tr } from '../lib/i18n'
+import { count } from '../lib/counts'
 
 // About Browsy: the app and how it was built for everyone; the machine, the
 // process, the traffic records and what Browsy keeps, for admins.
 
-const num = (n: number) => n.toLocaleString()
-const pct = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)}%`
+const num = (n: number) => n.toLocaleString(locale)
+const pct = (n: number) => `${n < 10 ? digits(n, 1) : Math.round(n)}%`
 const speed = (bps: number) => `${formatBytes(bps)}/s`
-const shortFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const shortFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const unixShort = (s?: number) => (s ? shortFmt.format(new Date(s * 1000)) : '')
-const plural = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`
 
 function duration(seconds: number) {
-  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.floor(seconds)} s`
+  if (seconds < 60) return `${seconds < 10 ? digits(seconds, 1) : Math.floor(seconds)} s`
   const s = Math.floor(seconds)
   const d = Math.floor(s / 86400)
   const h = Math.floor((s % 86400) / 3600)
   const m = Math.floor((s % 3600) / 60)
   if (d > 0) return `${d} d ${h} h`
-  if (h > 0) return `${h} h ${m} min`
-  return `${m} min`
+  if (h > 0) return tr('{x} h {x2} min', { x: h, x2: m })
+  return tr('{x} min', { x: m })
 }
 
 export default function About({ user }: { user: User }) {
@@ -36,27 +37,27 @@ export default function About({ user }: { user: User }) {
 
   return (
     <div>
-      <PageHeader title="About Browsy" />
+      <PageHeader title={tr('About Browsy')} />
       <div className="mx-auto max-w-4xl space-y-4 p-4 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0 xl:px-6 2xl:grid-cols-3">
         <Card>
           <div className="flex items-center gap-4">
             <img src="/icon.svg" alt="" className="h-14 w-14 rounded-card" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-semibold">Browsy</h2>
-              <p className="text-read text-faint">A file manager for your home server and its disks.</p>
+              <h2 className="text-xl font-semibold">{tr('Browsy')}</h2>
+              <p className="text-read text-faint">{tr('A file manager for your home server and its disks.')}</p>
             </div>
           </div>
           {a ? (
             <Rows
               className="mt-4"
               rows={[
-                ['Version', a.version.split('+')[0]],
-                ['Commit', a.commit && <code className="text-accent">{a.commit}</code>],
-                ['Built', a.built && formatDate(a.built)],
-                ['Running for', `${duration((Date.now() - new Date(a.started).getTime()) / 1000)}, since ${formatDate(a.started)}`],
-                ['Server', `Go ${a.goVersion.replace(/^go/, '')} · ${a.platform}`],
-                ['Web app', `React ${webVersion('react')} · built with Vite`],
-                ['Contact', <a href="mailto:ola@gatoserio.com" className="text-accent hover:underline">ola@gatoserio.com</a>],
+                [tr('Version'), a.version.split('+')[0]],
+                [tr('Commit'), a.commit && <code className="text-accent">{a.commit}</code>],
+                [tr('Built'), a.built && formatDate(a.built)],
+                [tr('Running for'), tr('{time}, since {date}', { time: duration((Date.now() - new Date(a.started).getTime()) / 1000), date: formatDate(a.started) })],
+                [tr('Server'), `Go ${a.goVersion.replace(/^go/, '')} · ${a.platform}`],
+                [tr('Web app'), tr('React {webVersion} · built with Vite', { webVersion: webVersion('react') })],
+                [tr('Contact'), <a href="mailto:ola@gatoserio.com" className="text-accent hover:underline">ola@gatoserio.com</a>],
               ]}
             />
           ) : (
@@ -64,24 +65,24 @@ export default function About({ user }: { user: User }) {
           )}
           <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control bg-lift/50 p-3 hover:bg-lift">
             <Sparkles className="h-4 w-4 text-accent" />
-            <span className="flex-1 text-read">What’s new: every release and what changed</span>
+            <span className="flex-1 text-read">{tr('What’s new: every release and what changed')}</span>
             <ChevronRight className="h-4 w-4 text-faint" />
           </Link>
         </Card>
 
-        {user.role === 'admin' && (sys.data ? <SystemCards s={sys.data} /> : sys.isError ? <Card>Couldn’t read the system information.</Card> : <Spinner />)}
+        {user.role === 'admin' && (sys.data ? <SystemCards s={sys.data} /> : sys.isError ? <Card>{tr('Couldn’t read the system information.')}</Card> : <Spinner />)}
 
         {a && (
-          <Card title="Made with">
+          <Card title={tr('Made with')}>
             <p className="mb-3 text-read text-faint">
-              Browsy stands on these open-source libraries. Thumbnails and previews also use libvips, ffmpeg and poppler, and disk health uses smartmontools.
+              {tr('Browsy stands on these open-source libraries. Thumbnails and previews also use libvips, ffmpeg and poppler, and disk health uses smartmontools.')}
             </p>
             <details className="group">
-              <summary className="cursor-pointer text-read text-accent">Server: {a.deps.length} Go modules</summary>
+              <summary className="cursor-pointer text-read text-accent">{tr('Server: {n} Go modules', { n: a.deps.length })}</summary>
               <DepList deps={a.deps.map((d) => ({ name: d.path, version: d.version }))} />
             </details>
             <details className="group mt-2">
-              <summary className="cursor-pointer text-read text-accent">Web app: {__WEB_DEPS__.length} packages</summary>
+              <summary className="cursor-pointer text-read text-accent">{tr('Web app: {n} packages', { n: __WEB_DEPS__.length })}</summary>
               <DepList deps={__WEB_DEPS__} />
             </details>
           </Card>
@@ -99,87 +100,86 @@ function SystemCards({ s }: { s: SystemInfo }) {
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 xl:contents">
-        <Card title="The machine">
+        <Card title={tr('The machine')}>
           <Rows
             rows={[
-              ['CPU', s.cpu.model || 'Unknown'],
-              ['Cores', s.cpu.threads && s.cpu.threads !== s.cpu.cores ? `${s.cpu.cores} of ${s.cpu.threads}` : String(s.cpu.cores)],
-              ['Clock', [s.cpu.mhz && `${Math.round(s.cpu.mhz)} MHz now`, s.cpu.maxMhz && `${(s.cpu.maxMhz / 1000).toFixed(2)} GHz max`].filter(Boolean).join(' · ')],
-              ['CPU use', <Meter key="cpu" value={s.cpu.usage} label={pct(s.cpu.usage)} />],
-              ['Load', s.cpu.load.map((l) => l.toFixed(2)).join(' · ') + ' (1, 5, 15 min)'],
-              ['Temperature', s.cpu.temp ? `${Math.round(s.cpu.temp)} °C` : ''],
-              ['Memory', <Meter key="mem" value={(100 * used) / s.memory.total} label={`${formatBytes(used)} of ${formatBytes(s.memory.total)}`} />],
-              ['Cache', formatBytes(s.memory.cached)],
-              ['Swap', s.memory.swapTotal ? `${formatBytes(s.memory.swapTotal - s.memory.swapFree)} of ${formatBytes(s.memory.swapTotal)}` : 'None'],
-              ['Memory limit', s.memory.limit ? `${formatBytes(s.memory.limit)} for Browsy's container` : ''],
-              ['Kernel', `Linux ${s.host.kernel} · ${s.host.arch}`],
-              ['Container', s.host.container ? `Docker${s.host.imageOs ? ` · ${s.host.imageOs}` : ''}` : 'No'],
-              ['Up for', duration(s.host.uptime)],
+              ['CPU', s.cpu.model || tr('Unknown')],
+              [tr('Cores'), s.cpu.threads && s.cpu.threads !== s.cpu.cores ? tr('{part} of {all}', { part: `${s.cpu.cores}`, all: `${s.cpu.threads}` }) : String(s.cpu.cores)],
+              [tr('Clock'), [s.cpu.mhz && tr('{mhz} MHz now', { mhz: Math.round(s.cpu.mhz) }), s.cpu.maxMhz && tr('{maxMhz} GHz max', { maxMhz: digits(s.cpu.maxMhz / 1000, 2) })].filter(Boolean).join(' · ')],
+              [tr('CPU use'), <Meter key="cpu" value={s.cpu.usage} label={pct(s.cpu.usage)} />],
+              [tr('Load'), s.cpu.load.map((l) => digits(l, 2)).join(' · ') + tr(' (1, 5, 15 min)')],
+              [tr('Temperature'), s.cpu.temp ? `${Math.round(s.cpu.temp)} °C` : ''],
+              [tr('Memory'), <Meter key="mem" value={(100 * used) / s.memory.total} label={tr('{size} of {size2}', { size: formatBytes(used), size2: formatBytes(s.memory.total) })} />],
+              [tr('Cache'), formatBytes(s.memory.cached)],
+              [tr('Swap'), s.memory.swapTotal ? tr('{part} of {all}', { part: `${formatBytes(s.memory.swapTotal - s.memory.swapFree)}`, all: `${formatBytes(s.memory.swapTotal)}` }) : tr('None')],
+              [tr('Memory limit'), s.memory.limit ? tr("{size} for Browsy's container", { size: formatBytes(s.memory.limit) }) : ''],
+              [tr('Kernel'), tr('Linux {kernel} · {arch}', { kernel: s.host.kernel, arch: s.host.arch })],
+              [tr('Container'), s.host.container ? tr('Docker{x}', { x: s.host.imageOs ? ` · ${s.host.imageOs}` : '' }) : tr('No')],
+              [tr('Up for'), duration(s.host.uptime)],
             ]}
           />
         </Card>
-        <Card title="Browsy right now">
+        <Card title={tr('Browsy right now')}>
           <Rows
             rows={[
-              ['Memory', `${formatBytes(s.process.rss)} · peak ${formatBytes(s.process.peakRss)}`],
-              ['CPU', `${pct(s.process.cpu)} of one core · ${duration(s.process.cpuSeconds)} in all`],
-              ['Requests open', num(t.now)],
-              ['Threads', num(s.process.threads)],
-              ['Goroutines', num(s.process.goroutines)],
-              ['Open files', num(s.process.openFiles)],
-              ['Go heap', formatBytes(s.process.heap)],
-              ['Go runtime holds', formatBytes(s.process.goSys)],
-              ['Garbage collections', `${num(s.process.gcRuns)} · ${(s.process.gcPauseNs / 1e6).toFixed(1)} ms paused in all`],
+              [tr('Memory'), `${formatBytes(s.process.rss)} · ${tr('peak {size}', { size: formatBytes(s.process.peakRss) })}`],
+              ['CPU', tr('{cpu} of one core · {time} in all', { cpu: pct(s.process.cpu), time: duration(s.process.cpuSeconds) })],
+              [tr('Requests open'), num(t.now)],
+              [tr('Threads'), num(s.process.threads)],
+              [tr('Goroutines'), num(s.process.goroutines)],
+              [tr('Open files'), num(s.process.openFiles)],
+              [tr('Go heap'), formatBytes(s.process.heap)],
+              [tr('Go runtime holds'), formatBytes(s.process.goSys)],
+              [tr('Garbage collections'), tr('{gcRuns} · {gcPauseNs} ms paused in all', { gcRuns: num(s.process.gcRuns), gcPauseNs: digits(s.process.gcPauseNs / 1e6, 1) })],
               ['GOMAXPROCS', String(s.process.maxProcs)],
-              ['Process', `PID ${s.process.pid}`],
+              [tr('Process'), `PID ${s.process.pid}`],
             ]}
           />
         </Card>
       </div>
 
-      <Card title="Records">
+      <Card title={tr('Records')}>
         <div className="overflow-x-auto">
           <table className="w-full text-read">
             <thead>
               <tr className="text-left text-side text-faint">
                 <th className="py-2 pr-4 font-medium" />
-                <th className="py-2 pr-4 font-medium">Since start</th>
-                <th className="py-2 font-medium">All time, since {unixShort(t.all.since)}</th>
+                <th className="py-2 pr-4 font-medium">{tr('Since start')}</th>
+                <th className="py-2 font-medium">{tr('All time, since {since}', { since: unixShort(t.all.since) })}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-lift">
-              <RecordRow label="Fastest download" pick={(r) => r.download} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
-              <RecordRow label="Fastest upload" pick={(r) => r.upload} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
-              <RecordRow label="Busiest second" pick={(r) => r.perSecond} fmt={(r) => `${num(r.value)} requests`} s={t} />
-              <RecordRow label="Most at once" pick={(r) => r.concurrent} fmt={(r) => num(r.value)} s={t} />
-              <RecordRow label="Highest memory" pick={(r) => r.memory} fmt={(r) => formatBytes(r.value)} s={t} />
-              <TotalRow label="Requests" v={(x) => num(x.requests)} s={t} />
-              <TotalRow label="Sent" v={(x) => formatBytes(x.sent)} s={t} />
-              <TotalRow label="Received" v={(x) => formatBytes(x.received)} s={t} />
+              <RecordRow label={tr('Fastest download')} pick={(r) => r.download} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
+              <RecordRow label={tr('Fastest upload')} pick={(r) => r.upload} fmt={(r) => `${speed(r.value)} · ${formatBytes(r.size ?? 0)}`} s={t} />
+              <RecordRow label={tr('Busiest second')} pick={(r) => r.perSecond} fmt={(r) => tr('{value} requests', { value: num(r.value) })} s={t} />
+              <RecordRow label={tr('Most at once')} pick={(r) => r.concurrent} fmt={(r) => num(r.value)} s={t} />
+              <RecordRow label={tr('Highest memory')} pick={(r) => r.memory} fmt={(r) => formatBytes(r.value)} s={t} />
+              <TotalRow label={tr('Requests')} v={(x) => num(x.requests)} s={t} />
+              <TotalRow label={tr('Sent')} v={(x) => formatBytes(x.sent)} s={t} />
+              <TotalRow label={tr('Received')} v={(x) => formatBytes(x.received)} s={t} />
             </tbody>
           </table>
         </div>
         <p className="mt-3 text-side text-faint">
-          Speeds count transfers of 4 MB or more, from the first byte to the last, as Browsy sees them. The container’s network has received{' '}
-          {formatBytes(s.network.received)} and sent {formatBytes(s.network.sent)} since it started.
+          {tr('Speeds count transfers of 4 MB or more, from the first byte to the last, as Browsy sees them. The container’s network has received {size} and sent {size2} since it started.', { size: formatBytes(s.network.received), size2: formatBytes(s.network.sent) })}
         </p>
       </Card>
 
-      <Card title="What Browsy keeps">
+      <Card title={tr('What Browsy keeps')}>
         <Rows
           rows={[
-            ['Indexed', `${plural(s.data.files, 'file', 'files')} and ${plural(s.data.folders, 'folder', 'folders')} · ${formatBytes(s.data.indexed)}`],
-            ['Database', formatBytes(s.data.database)],
-            ['Thumbnails', `${num(s.data.thumbFiles)} · ${formatBytes(s.data.thumbnails)}`],
+            [tr('Indexed'), tr('{files} and {folders} · {size}', { files: count(s.data.files, 'file'), folders: count(s.data.folders, 'folder'), size: formatBytes(s.data.indexed) })],
+            [tr('Database'), formatBytes(s.data.database)],
+            [tr('Thumbnails'), `${num(s.data.thumbFiles)} · ${formatBytes(s.data.thumbnails)}`],
           ]}
         />
         {s.data.disks.length > 0 && (
           <table className="mt-3 w-full text-read">
             <thead>
               <tr className="text-left text-side text-faint">
-                <th className="py-2 pr-4 font-medium">Disk</th>
-                <th className="py-2 pr-4 text-right font-medium">Files</th>
-                <th className="py-2 text-right font-medium">Size</th>
+                <th className="py-2 pr-4 font-medium">{tr('Disk')}</th>
+                <th className="py-2 pr-4 text-right font-medium">{tr('Files')}</th>
+                <th className="py-2 text-right font-medium">{tr('Size')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-lift">
@@ -207,18 +207,18 @@ function SystemCards({ s }: { s: SystemInfo }) {
 }
 
 const COUNTS: [string, string][] = [
-  ['users', 'People'],
-  ['groups', 'Groups'],
-  ['shares', 'Share links'],
-  ['appPasswords', 'App passwords'],
-  ['favorites', 'Favorites'],
-  ['versions', 'File versions'],
-  ['trash', 'Items in trash'],
-  ['hashes', 'Files hashed'],
-  ['imageHashes', 'Photos compared'],
-  ['contentDocs', 'Documents read for search'],
-  ['jobs', 'Jobs run'],
-  ['auditEntries', 'Admin log entries'],
+  ['users', tr('People')],
+  ['groups', tr('Groups')],
+  ['shares', tr('Share links')],
+  ['appPasswords', tr('App passwords')],
+  ['favorites', tr('Favorites')],
+  ['versions', tr('File versions')],
+  ['trash', tr('Items in trash')],
+  ['hashes', tr('Files hashed')],
+  ['imageHashes', tr('Photos compared')],
+  ['contentDocs', tr('Documents read for search')],
+  ['jobs', tr('Jobs run')],
+  ['auditEntries', tr('Admin log entries')],
 ]
 
 function RecordRow({ label, pick, fmt, s }: { label: string; pick: (r: StatRecords) => StatRecord; fmt: (r: StatRecord) => string; s: SystemInfo['traffic'] }) {
@@ -229,7 +229,7 @@ function RecordRow({ label, pick, fmt, s }: { label: string; pick: (r: StatRecor
         {r.at && <span className="block text-side text-faint">{unixShort(r.at)}</span>}
       </>
     ) : (
-      <span className="text-faint">None yet</span>
+      <span className="text-faint">{tr('None yet')}</span>
     )
   return (
     <tr>

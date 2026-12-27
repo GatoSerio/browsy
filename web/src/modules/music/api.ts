@@ -1,6 +1,7 @@
 import { ApiError, request } from '../../api'
 import type { Track } from '../../lib/player'
 import type { LyricLine } from '../../lib/subtitles'
+import { tr } from '../../lib/i18n'
 
 const at = '/api/m/music'
 
@@ -135,7 +136,7 @@ export function form(p: Params) {
 type Answer<T> = { 'subsonic-response': T & { status: string; error?: { message?: string } } }
 function open<T>(r: Answer<T>): T {
   const a = r['subsonic-response']
-  if (a.status !== 'ok') throw new ApiError(400, { error: a.error?.message ?? 'it didn’t work' })
+  if (a.status !== 'ok') throw new ApiError(400, { error: a.error?.message ?? tr('it didn’t work') })
   return a
 }
 // The library speaks as it does to music apps (docs/modules.md).
@@ -264,5 +265,5 @@ export const idOf = (t: Track) => t.key.slice('music:'.length)
 
 export function lasts(seconds: number) {
   const m = Math.round(seconds / 60)
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+  return m < 60 ? tr('{x} min', { x: m }) : tr('{x} h {x2} min', { x: Math.floor(m / 60), x2: m % 60 })
 }

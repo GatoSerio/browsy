@@ -8,6 +8,7 @@ import { showActivity } from '../lib/dock'
 import { useUnseen } from '../lib/useWhatsNew'
 import Avatar from './Avatar'
 import { IconButton, Menu, MenuItem, cx } from './ui'
+import { tr } from '../lib/i18n'
 
 export function useLogout() {
   const qc = useQueryClient()
@@ -30,24 +31,24 @@ export default function Person({ search = true }: { search?: boolean }) {
   const logout = useLogout()
   if (!user) return null
   const items = [
-    ['Account', UserIcon, () => navigate('/account')],
-    ['Calendar', CalendarDays, () => navigate('/calendar')],
-    ['Shares', Link2, () => navigate('/shares')],
-    ['Trash', Trash2, () => navigate('/trash')],
-    [busy ? `Activity (${busy})` : 'Activity', Activity, () => showActivity(true)],
-    ...(user.role === 'admin' ? [['Admin', Shield, () => navigate('/admin')] as const] : []),
-    [fresh ? 'What’s new in this version' : 'What’s new', Sparkles, () => navigate('/whats-new')],
-    ['Log out', LogOut, logout],
+    [tr('Account'), UserIcon, () => navigate('/account')],
+    [tr('Calendar'), CalendarDays, () => navigate('/calendar')],
+    [tr('Shares'), Link2, () => navigate('/shares')],
+    [tr('Trash'), Trash2, () => navigate('/trash')],
+    [busy ? tr('Activity ({busy})', { busy }) : tr('Activity'), Activity, () => showActivity(true)],
+    ...(user.role === 'admin' ? [[tr('Admin'), Shield, () => navigate('/admin')] as const] : []),
+    [fresh ? tr('What’s new in this version') : tr('What’s new'), Sparkles, () => navigate('/whats-new')],
+    [tr('Log out'), LogOut, logout],
   ] as const
   return (
     <div className="flex shrink-0 items-center md:hidden">
       {search && (
-        <Link to="/search" aria-label="Search" title="Search" className="press inline-flex h-11 w-11 items-center justify-center rounded-control text-soft hover:bg-lift">
+        <Link to="/search" aria-label={tr('Search')} title={tr('Search')} className="press inline-flex h-11 w-11 items-center justify-center rounded-control text-soft hover:bg-lift">
           <Search className="h-5 w-5" />
         </Link>
       )}
       <div className="relative">
-        <IconButton label={`${user.username}: account, trash and more${fresh ? '. New version' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <IconButton label={tr('{username}: account, trash and more{x}', { username: user.username, x: fresh ? tr('. New version') : '' })} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="relative">
             <Avatar id={user.id} name={user.username} version={user.avatar} size={30} />
             {fresh && <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-ground bg-accent" />}
@@ -56,7 +57,7 @@ export default function Person({ search = true }: { search?: boolean }) {
         {open && (
           <Menu label={user.username} onClose={() => setOpen(false)} className="top-12 right-0 w-60">
             {items.map(([label, Icon, run]) => (
-              <MenuItem key={label} icon={<Icon className={cx('h-5 w-5', (label.startsWith('Activity (') || (fresh && Icon === Sparkles)) && 'text-accent')} />} onClick={() => (setOpen(false), run())}>
+              <MenuItem key={label} icon={<Icon className={cx('h-5 w-5', ((busy && Icon === Activity) || (fresh && Icon === Sparkles)) && 'text-accent')} />} onClick={() => (setOpen(false), run())}>
                 {label}
               </MenuItem>
             ))}

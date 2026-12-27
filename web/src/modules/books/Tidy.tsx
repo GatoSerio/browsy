@@ -5,12 +5,14 @@ import FolderPicker from '../../components/FolderPicker'
 import { ActionBar, Button, Input, LoadError, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
 import { booksApi, type Move, type MoveState } from './api'
 import Choice from '../../components/Choice'
+import { tr, trServer, trn } from '../../lib/i18n'
+import { count } from '../../lib/counts'
 
 const WHY: Partial<Record<MoveState, string>> = {
-  audience: 'Other people have access to that folder: moving it changes who can open it',
-  taken: 'Something has that name already: perhaps the same book twice',
-  arriving: 'Still arriving: wait a minute',
-  denied: 'You can’t change this file or that folder',
+  audience: tr('Other people have access to that folder: moving it changes who can open it'),
+  taken: tr('Something has that name already: perhaps the same book twice'),
+  arriving: tr('Still arriving: wait a minute'),
+  denied: tr('You can’t change this file or that folder'),
 }
 const movable = (m: Move) => m.state === 'ready' || m.state === 'audience'
 const AT_ONCE = 20
@@ -58,8 +60,8 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
   const go = async () => {
     // What is on the screen, whatever changes meanwhile.
     const list = picked
-    const n = `${list.length.toLocaleString()} ${list.length === 1 ? 'file' : 'files'}`
-    if (!(await dialogs.confirm({ title: `Move ${n}?`, message: `They are moved and renamed on the disk as the list shows. There is no way to undo it at once.${incoming ? '' : ' If another program, such as Calibre, manages these folders, it loses track of them.'}`, confirm: `Move ${n}` }))) return
+    const n = count(list.length, 'file')
+    if (!(await dialogs.confirm({ title: tr('Move {n}?', { n }), message: tr('They are moved and renamed on the disk as the list shows. There is no way to undo it at once.{x}', { x: incoming ? '' : tr(' If another program, such as Calibre, manages these folders, it loses track of them.') }), confirm: tr('Move {n}', { n }) }))) return
     const as = { pattern: p!.pattern, incoming, folder: p!.folder }
     const errors: Record<number, string> = {}
     let moved = 0
@@ -68,7 +70,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
       for (let i = 0; i < list.length; i += AT_ONCE) {
         const r = await booksApi.tidyMove(as, list.slice(i, i + AT_ONCE))
         moved += r.moved
-        r.failed.forEach((f) => (errors[f.id] = f.error))
+        r.failed.forEach((f) => (errors[f.id] = trServer(f.error)))
         setProgress({ done: Math.min(i + AT_ONCE, list.length), of: list.length })
       }
     } catch (e) {
@@ -79,14 +81,14 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
     setFlipped(new Set())
     setFailed(errors)
     const bad = Object.keys(errors).length
-    toast(`${moved} ${moved === 1 ? 'file' : 'files'} moved${bad ? `, ${bad} not` : ''}`, bad ? 'error' : undefined)
+    toast(trn(moved, '{n} file moved{x}', '{n} files moved{x}', { x: bad ? tr(', {bad} not', { bad }) : '' }), bad ? 'error' : undefined)
   }
 
   if (picking)
     return (
       <FolderPicker
         op="choose"
-        title="Choose a folder for new books"
+        title={tr('Choose a folder for new books')}
         count={1}
         initialDisk={homes[0]?.disk ?? ''}
         initialPath={homes[0]?.path ?? ''}
@@ -105,13 +107,13 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Choice label="Which files" value={incoming} onChange={onIncoming} disabled={!!progress} options={[[true, 'New books'], [false, 'The whole library']]} />
+        <Choice label={tr('Which files')} value={incoming} onChange={onIncoming} disabled={!!progress} options={[[true, tr('New books')], [false, tr('The whole library')]]} />
         <p className="min-w-60 flex-1 text-read text-faint">
-          {incoming ? (drops.length ? `Books put in ${drops.map((d) => [d.disk, d.path].filter(Boolean).join('/')).join(' or ')} wait here. Check their details, then move them to the library.` : 'A folder to drop new books in, from any program. They wait here until you check them and move them to the library.') : 'Renames and moves the files so that they follow the pattern. If Calibre or another program manages these folders, don’t use this: it would lose track of them.'}
+          {incoming ? (drops.length ? tr('Books put in {drops} wait here. Check their details, then move them to the library.', { drops: drops.map((d) => [d.disk, d.path].filter(Boolean).join('/')).join(' or ') }) : tr('A folder to drop new books in, from any program. They wait here until you check them and move them to the library.')) : tr('Renames and moves the files so that they follow the pattern. If Calibre or another program manages these folders, don’t use this: it would lose track of them.')}
         </p>
         {incoming && folders.data && (
           <Button variant={drops.length ? 'ghost' : 'primary'} onClick={() => setPicking(true)}>
-            <FolderDown className="h-4 w-4" /> {drops.length ? 'Another folder' : 'Choose the folder'}
+            <FolderDown className="h-4 w-4" /> {drops.length ? tr('Another folder') : tr('Choose the folder')}
           </Button>
         )}
       </div>
@@ -119,17 +121,17 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
         <>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <label className="min-w-64 flex-1">
-              <span className="mb-1 block text-read text-faint">Where each file goes, and its name</span>
+              <span className="mb-1 block text-read text-faint">{tr('Where each file goes, and its name')}</span>
               <Input value={typed ?? p?.pattern ?? ''} disabled={!!progress} spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
             </label>
             {p && (typed ?? p.pattern) !== p.default && (
               <Button disabled={!!progress} onClick={() => setTyped(p.default)}>
-                Use the default
+                {tr('Use the default')}
               </Button>
             )}
             {incoming && homes.length > 1 && (
               <label>
-                <span className="mb-1 block text-read text-faint">In</span>
+                <span className="mb-1 block text-read text-faint">{tr('In')}</span>
                 <select className={selectCls} disabled={!!progress} value={folder || p?.folder || ''} onChange={(e) => setFolder(Number(e.target.value))}>
                   {homes.map((h) => (
                     <option key={h.id} value={h.id}>
@@ -141,9 +143,9 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
             )}
           </div>
           <p className="-mt-2 mb-4 text-side break-words text-faint">
-            {p?.fields.map((f) => `{${f}}`).join(' ')}. A / makes a folder. What is between &lt; &gt; is left out when the book doesn’t say it.
+            {tr('{fields}. A / makes a folder. What is between < > is left out when the book doesn’t say it.', { fields: p?.fields.map((f) => `{${f}}`).join(' ') })}
           </p>
-          {plan.isLoading && <Waiting className="py-12" label="Working it out…" />}
+          {plan.isLoading && <Waiting className="py-12" label={tr('Working it out…')} />}
           {plan.isError && !waiting && (typed !== null ? <p role="alert" className="mb-4 text-read text-bad">{errorText(plan.error)}</p> : <LoadError query={plan} />)}
           {p && !plan.isError && (
             <div className={cx((waiting || plan.isPlaceholderData) && 'opacity-60')}>
@@ -157,17 +159,17 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
                       checked={picked.length > 0}
                       onChange={() => setFlipped(new Set(picked.length ? p.moves.filter((m) => m.state === 'ready').map((m) => m.id) : []))}
                     />
-                    {picked.length} of {p.moves.filter(movable).length} chosen
+                    {tr('{n} of {n2} chosen', { n: picked.length, n2: p.moves.filter(movable).length })}
                   </label>
                 )}
                 <span className="text-read text-faint">
-                  {p.total === 0 ? (incoming ? 'No new books are waiting.' : 'Every file is in its place.') : `${p.total} to move${p.total > p.moves.length ? `, the first ${p.moves.length} shown` : ''}`}
-                  {!incoming && p.total > 0 && `, ${p.inPlace} in place`}
+                  {p.total === 0 ? (incoming ? tr('No new books are waiting.') : tr('Every file is in its place.')) : tr('{total} to move{x}', { total: p.total, x: p.total > p.moves.length ? tr(', the first {n} shown', { n: p.moves.length }) : '' })}
+                  {!incoming && p.total > 0 && tr(', {inPlace} in place', { inPlace: p.inPlace })}
                 </span>
                 {p.total > 0 && (
                   <Button variant="primary" className="ml-auto" busy={!!progress} disabled={!picked.length || waiting || plan.isPlaceholderData || reading} onClick={go}>
                     <FolderInput className="h-4 w-4" />
-                    {progress ? `${progress.done} of ${progress.of}` : `Move ${picked.length} ${picked.length === 1 ? 'file' : 'files'}`}
+                    {progress ? tr('{done} of {of}', { done: progress.done, of: progress.of }) : trn(picked.length, 'Move {n} file', 'Move {n} files')}
                   </Button>
                 )}
               </ActionBar>
@@ -190,10 +192,10 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
   const why = error ?? WHY[m.state]
   return (
     <li className="flex gap-3 py-2 text-read">
-      <input type="checkbox" aria-label={`Move ${m.title}`} checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
+      <input type="checkbox" aria-label={tr('Move {title}', { title: m.title })} checked={on} disabled={busy || !movable(m)} onChange={onFlip} />
       <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-6">
         <div className="min-w-0">
-          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">
+          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title={tr('See and change its details')}>
             {m.title}
           </button>
           <p className="text-side break-words text-faint">
@@ -201,7 +203,7 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
           </p>
         </div>
         <div className={cx('flex min-w-0 gap-2 max-lg:mt-1', !movable(m) && 'opacity-60')}>
-          <ArrowRight aria-label="goes to" className="mt-0.5 h-4 w-4 shrink-0 text-faint max-lg:rotate-90" />
+          <ArrowRight aria-label={tr('goes to')} className="mt-0.5 h-4 w-4 shrink-0 text-faint max-lg:rotate-90" />
           <div className="min-w-0">
             <p className="break-words">
               <span className="text-faint">
@@ -209,8 +211,8 @@ function Row({ m, on, busy, error, onFlip, onBook }: { m: Move; on: boolean; bus
               </span>
               {m.to.slice(cut)}
             </p>
-            {m.tracks && <p className="text-side text-faint">A folder with its {m.tracks} MP3s</p>}
-            {m.along > 0 && <p className="text-side text-faint">{m.along === 1 ? 'With 1 file that goes with it' : `With ${m.along} files that go with it`}</p>}
+            {m.tracks && <p className="text-side text-faint">{tr('A folder with its {tracks} MP3s', { tracks: m.tracks })}</p>}
+            {m.along > 0 && <p className="text-side text-faint">{m.along === 1 ? tr('With 1 file that goes with it') : tr('With {along} files that go with it', { along: m.along })}</p>}
           </div>
         </div>
         {why && <p className={cx('text-side lg:col-start-2 lg:pl-6', error ? 'text-bad' : 'text-warn')}>{why}</p>}

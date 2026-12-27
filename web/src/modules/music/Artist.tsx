@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText } from '../../components/ui'
-import { Empty, count } from '../../components/Listing'
+import { Empty } from '../../components/Listing'
 import { SONGS, coverUrl, musicApi, type About, type Song, type Wikipedia } from './api'
 import { AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, useRun } from './parts'
 import { Top } from './Top'
+import { rich, tr } from '../../lib/i18n'
+import { count } from '../../lib/counts'
 
 const FEW = 5
 
@@ -13,7 +15,7 @@ export default function ArtistPage({ id, admin }: { id: string; admin: boolean }
   const about = useQuery({ queryKey: ['music', 'about', id], queryFn: () => musicApi.about(id), enabled: !!q.data?.wikipedia, staleTime: 10 * 60_000, refetchInterval: (x) => (x.state.data?.later ? 45_000 : false) })
   const [all, setAll] = useState(false)
   const [asking, setAsking] = useState<'who' | 'setup' | ''>('')
-  if (q.isLoading) return <Waiting className="py-12" label="Loading the artist…" />
+  if (q.isLoading) return <Waiting className="py-12" label={tr('Loading the artist…')} />
   if (q.isError || !q.data) return <LoadError query={q} />
   const { artist: a, top, albums, singles, compilations, appears, similar } = q.data
   const w = about.data
@@ -38,56 +40,56 @@ export default function ArtistPage({ id, admin }: { id: string; admin: boolean }
       </Top>
       {about.isLoading && (
         <p role="status" className="mb-6 flex items-center gap-2 text-read text-faint">
-          <Spinner className="h-4 w-4" /> Asking Wikipedia
+          <Spinner className="h-4 w-4" /> {tr('Asking Wikipedia')}
         </p>
       )}
-      {w?.later && <p className="mb-6 text-read text-faint">Wikipedia takes no more questions for now. Browsy asks again in a minute.</p>}
+      {w?.later && <p className="mb-6 text-read text-faint">{tr('Wikipedia takes no more questions for now. Browsy asks again in a minute.')}</p>}
       {w && !w.later && (w.text || w.photoBy || admin) && <Biography w={w} admin={admin} onWho={() => setAsking('who')} />}
       {!q.data.wikipedia && admin && (
         <p className="mb-6 text-read text-faint">
-          Biographies and photos of the artists can come from Wikipedia.{' '}
+          {tr('Biographies and photos of the artists can come from Wikipedia.')}{' '}
           <button className="text-accent hover:underline" onClick={() => setAsking('setup')}>
-            Set it up
+            {tr('Set it up')}
           </button>
         </p>
       )}
       {top.length > 0 && (
-        <Section title="What you play most">
+        <Section title={tr('What you play most')}>
           <SongList songs={all ? top : top.slice(0, FEW)} id={`top:${id}`} />
           {top.length > FEW && !all && (
             <Button className="mt-2" onClick={() => setAll(true)}>
-              Show more
+              {tr('Show more')}
             </Button>
           )}
         </Section>
       )}
       {(
         [
-          ['Albums', albums],
-          ['Singles and EPs', singles],
-          ['Compilations', compilations],
-          ['Also on', appears],
+          [tr('Albums'), albums],
+          [tr('Singles and EPs'), singles],
+          [tr('Compilations'), compilations],
+          [tr('Also on'), appears],
         ] as const
       ).map(
         ([title, list]) =>
           list.length > 0 && (
             <Section key={title} title={title}>
-              <AlbumGrid albums={list} by={title === 'Also on'} />
+              <AlbumGrid albums={list} by={title === tr('Also on')} />
             </Section>
           ),
       )}
       {similar.length > 0 && (
-        <Section title="Similar, in your library">
+        <Section title={tr('Similar, in your library')}>
           <ArtistGrid artists={similar} />
         </Section>
       )}
       {asking === 'who' && <WhoDialog id={id} name={a.name} onClose={() => setAsking('')} />}
       {asking === 'setup' && (
-        <Modal title="Biographies and photos" onClose={() => setAsking('')}>
+        <Modal title={tr('Biographies and photos')} onClose={() => setAsking('')}>
           <WikipediaSettings bare />
           <div className="mt-6 flex justify-end">
             <Button variant="primary" onClick={() => setAsking('')}>
-              Done
+              {tr('Done')}
             </Button>
           </div>
         </Modal>
@@ -105,25 +107,25 @@ function Biography({ w, admin, onWho }: { w: About; admin: boolean; onWho: () =>
     </a>
   )
   return (
-    <section aria-label="Biography" className="mb-8 max-w-3xl text-read">
+    <section aria-label={tr('Biography')} className="mb-8 max-w-3xl text-read">
       {w.text && <p className={cx('leading-relaxed whitespace-pre-line text-soft', long && !open && 'line-clamp-5')}>{w.text}</p>}
       {long && (
         <button aria-expanded={open} className="py-1 text-accent hover:underline" onClick={() => setOpen(!open)}>
-          {open ? 'Read less' : 'Read more'}
+          {open ? tr('Read less') : tr('Read more')}
         </button>
       )}
       <p className="mt-1 text-side text-faint">
-        {w.text && <>From {link(w.page, 'Wikipedia')}, CC BY-SA. </>}
+        {w.text && <>{rich('From {page}, CC BY-SA.', { page: link(w.page, 'Wikipedia') })} </>}
         {w.photo && w.photoPage && (
           <>
-            {link(w.photoPage, 'Photo')}
+            {link(w.photoPage, tr('Photo'))}
             {w.photoBy && `: ${w.photoBy}`}.{' '}
           </>
         )}
-        {!w.known && 'Wikipedia doesn’t know them. '}
+        {!w.known && tr('Wikipedia doesn’t know them. ')}
         {admin && (
           <button className="text-accent hover:underline" onClick={onWho}>
-            {w.known ? 'Not them?' : 'Look by another name'}
+            {w.known ? tr('Not them?') : tr('Look by another name')}
           </button>
         )}
       </p>
@@ -150,7 +152,7 @@ function WhoDialog({ id, name, onClose }: { id: string; name: string; onClose: (
   }
   const row = 'flex min-h-12 w-full flex-col justify-center rounded-control px-3 py-2 text-left text-read hover:bg-lift disabled:opacity-60'
   return (
-    <Modal title={`Who is ${name}?`} onClose={onClose}>
+    <Modal title={tr('Who is {name}?', { name })} onClose={onClose}>
       <form
         className="mb-3 flex gap-2"
         onSubmit={(e) => {
@@ -158,12 +160,12 @@ function WhoDialog({ id, name, onClose }: { id: string; name: string; onClose: (
           if (text.trim()) setAsked(text.trim())
         }}
       >
-        <Input aria-label="Name to look for" value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit">Look</Button>
+        <Input aria-label={tr('Name to look for')} value={text} onChange={(e) => setText(e.target.value)} />
+        <Button type="submit">{tr('Look')}</Button>
       </form>
-      {q.isLoading && <Waiting className="py-6" label="Asking Wikipedia…" />}
+      {q.isLoading && <Waiting className="py-6" label={tr('Asking Wikipedia…')} />}
       {q.isError && <LoadError query={q} />}
-      {q.data && !q.data.found.length && <Empty>No musician or band with that name.</Empty>}
+      {q.data && !q.data.found.length && <Empty>{tr('No musician or band with that name.')}</Empty>}
       <ul>
         {q.data?.found.map((w) => (
           <li key={w.id}>
@@ -175,7 +177,7 @@ function WhoDialog({ id, name, onClose }: { id: string; name: string; onClose: (
         ))}
         <li>
           <button disabled={busy} className={row} onClick={() => pick('')}>
-            None of them. Show no biography
+            {tr('None of them. Show no biography')}
           </button>
         </li>
       </ul>
@@ -218,19 +220,19 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
     setBusy(false)
   }
   return (
-    <section aria-label="Biographies and photos" className={cx('space-y-3 text-read', !bare && 'mt-6')}>
-      {!bare && <h3 className="font-medium">Biographies and photos</h3>}
+    <section aria-label={tr('Biographies and photos')} className={cx('space-y-3 text-read', !bare && 'mt-6')}>
+      {!bare && <h3 className="font-medium">{tr('Biographies and photos')}</h3>}
       <label className="flex items-start gap-3">
         <input type="checkbox" checked={w.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />
         <span>
-          Get them from Wikipedia
-          <span className="mt-1 block text-faint">Browsy asks Wikipedia about each artist in the library, once and one at a time, and keeps what comes. Only the artists’ names are sent. The apps show them too.</span>
+          {tr('Get them from Wikipedia')}
+          <span className="mt-1 block text-faint">{tr('Browsy asks Wikipedia about each artist in the library, once and one at a time, and keeps what comes. Only the artists’ names are sent. The apps show them too.')}</span>
         </span>
       </label>
       {w.on && (
         <>
           <label className="flex flex-wrap items-center gap-2">
-            Language
+            {tr('Language')}
             <select className="field" value={lang} disabled={busy} onChange={(e) => save({ lang: e.target.value })}>
               {LANGS.map((l) => (
                 <option key={l} value={l}>
@@ -238,11 +240,11 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
                 </option>
               ))}
             </select>
-            <span className="text-faint">English where there is none</span>
+            <span className="text-faint">{tr('English where there is none')}</span>
           </label>
           <details>
-            <summary className="cursor-pointer py-1 text-soft">Contact, optional</summary>
-            <p className="my-2 text-faint">A web or e-mail address that goes with every question. Wikipedia may refuse less often a program that gives one.</p>
+            <summary className="cursor-pointer py-1 text-soft">{tr('Contact, optional')}</summary>
+            <p className="my-2 text-faint">{tr('A web or e-mail address that goes with every question. Wikipedia may refuse less often a program that gives one.')}</p>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -250,9 +252,9 @@ export function WikipediaSettings({ bare }: { bare?: boolean }) {
                 save({ contact: contact ?? w.contact })
               }}
             >
-              <Input aria-label="Contact for Wikipedia" placeholder="https://… or name@…" value={contact ?? w.contact} onChange={(e) => setContact(e.target.value)} />
+              <Input aria-label={tr('Contact for Wikipedia')} placeholder={tr('https://… or name@…')} value={contact ?? w.contact} onChange={(e) => setContact(e.target.value)} />
               <Button type="submit" busy={busy} disabled={contact === null || contact.trim() === w.contact}>
-                Save
+                {tr('Save')}
               </Button>
             </form>
           </details>

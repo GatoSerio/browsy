@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, Check } from 'lucide-react'
 import { Spinner, cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // What the pages of the libraries (Books, Music) are made of.
 
@@ -27,7 +28,7 @@ export function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage
 export function Heading({ back, children }: { back: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <Link to={back} aria-label="Back to all" className="rounded-control p-2 text-soft hover:bg-lift">
+      <Link to={back} aria-label={tr('Back to all')} className="rounded-control p-2 text-soft hover:bg-lift">
         <ArrowLeft className="h-5 w-5" />
       </Link>
       <h2 className="min-w-0 text-lg font-semibold break-words">{children}</h2>
@@ -61,4 +62,3 @@ export function Task({ to, label, done, children }: { to: string; label: ReactNo
 }
 export const Tasks = ({ children }: { children: ReactNode }) => <ul className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>
 
-export const count = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`

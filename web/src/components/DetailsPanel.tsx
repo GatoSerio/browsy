@@ -7,6 +7,8 @@ import FileIcon from './FileIcon'
 import PhotoDetails from './PhotoDetails'
 import { TagEditor } from './Tags'
 import { Button, IconButton, Spinner } from './ui'
+import { count } from '../lib/counts'
+import { locale, tr } from '../lib/i18n'
 
 // Desktops: a panel beside the files, like Explorer's preview and details
 // panes. It shows the one selected item (a preview and its details), a
@@ -26,21 +28,21 @@ export default function DetailsPanel(props: {
   const { disk, dir, folderName, entries, selected, onClose } = props
   return (
     <aside
-      aria-label="Details"
+      aria-label={tr('Details')}
       className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--dock-h,0px))] w-80 shrink-0 flex-col overflow-y-auto border-l border-lift bg-ground lg:flex xl:w-96"
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-lift pr-1 pl-4">
-        <h2 className="flex-1 text-read font-medium text-soft">Details</h2>
-        <IconButton label="Hide details" onClick={onClose}>
+        <h2 className="flex-1 text-read font-medium text-soft">{tr('Details')}</h2>
+        <IconButton label={tr('Hide details')} onClick={onClose}>
           <X className="h-4 w-4" />
         </IconButton>
       </div>
       {selected.length === 1 ? (
         <One {...props} entry={selected[0]} />
       ) : selected.length > 1 ? (
-        <Summary title={`${selected.length} items selected`} items={selected} />
+        <Summary title={tr('{n} items selected', { n: selected.length })} items={selected} />
       ) : (
-        <Summary title={folderName} items={entries} folder={{ disk, dir }} hint="Click an item to see it here. Double-click opens it." />
+        <Summary title={folderName} items={entries} folder={{ disk, dir }} hint={tr('Click an item to see it here. Double-click opens it.')} />
       )}
     </aside>
   )
@@ -53,15 +55,15 @@ function One({ disk, dir, entry: e, onOpen, onDownload, onShare, onProperties }:
   const stat = useQuery({ queryKey: ['stat', disk, path, e.mtime], queryFn: () => api.stat(disk, path), staleTime: 30_000 })
   const s = stat.data
   const rows: [string, React.ReactNode][] = [
-    ['Type', kindLabel[kind] + (e.isLink ? ' (link)' : '')],
+    [tr('Type'), kindLabel[kind] + (e.isLink ? tr(' (link)') : '')],
     [
-      'Size',
+      tr('Size'),
       e.isDir ? (
         s ? (
           s.counted === false ? (
-            <span className="text-faint">Not counted</span>
+            <span className="text-faint">{tr('Not counted')}</span>
           ) : (
-            `${formatBytes(s.size)}${s.complete === false ? ' or more' : ''}`
+            `${formatBytes(s.size)}${s.complete === false ? tr(' or more') : ''}`
           )
         ) : stat.isLoading ? (
           <Spinner className="h-3.5 w-3.5" />
@@ -73,11 +75,11 @@ function One({ disk, dir, entry: e, onOpen, onDownload, onShare, onProperties }:
       ),
     ],
   ]
-  if (e.isDir && s && s.counted !== false) rows.push(['Contains', `${(s.files ?? 0).toLocaleString()} files, ${(s.dirs ?? 0).toLocaleString()} folders`])
-  rows.push(['Modified', formatDate(e.mtime)])
-  if (s?.ctime) rows.push(['Changed', formatDate(s.ctime)])
-  if (s?.atime) rows.push(['Opened', formatDate(s.atime)])
-  rows.push(['Location', joinPath(disk, dir) || disk])
+  if (e.isDir && s && s.counted !== false) rows.push([tr('Contains'), `${count(s.files ?? 0, 'file')}, ${count(s.dirs ?? 0, 'folder')}`])
+  rows.push([tr('Modified'), formatDate(e.mtime)])
+  if (s?.ctime) rows.push([tr('Changed'), formatDate(s.ctime)])
+  if (s?.atime) rows.push([tr('Opened'), formatDate(s.atime)])
+  rows.push([tr('Location'), joinPath(disk, dir) || disk])
 
   return (
     <div className="space-y-4 p-4">
@@ -93,21 +95,21 @@ function One({ disk, dir, entry: e, onOpen, onDownload, onShare, onProperties }:
           </div>
         ))}
       </dl>
-      <section aria-label="Tags and colour" className="border-t border-lift pt-4">
+      <section aria-label={tr('Tags and colour')} className="border-t border-lift pt-4">
         <TagEditor key={path} disk={disk} path={path} />
       </section>
       {kind === 'image' && <PhotoDetails url={diskSource(disk).photo(path)} className="border-t border-lift pt-4" />}
       <div className="flex flex-wrap items-center gap-1">
         <Button variant="primary" className="mr-1" onClick={() => onOpen(e)}>
-          {e.isDir ? <Folder className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />} Open
+          {e.isDir ? <Folder className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />} {tr('Open')}
         </Button>
-        <IconButton label="Download" onClick={() => onDownload([e.name])}>
+        <IconButton label={tr('Download')} onClick={() => onDownload([e.name])}>
           <Download className="h-4 w-4" />
         </IconButton>
-        <IconButton label="Share" onClick={() => onShare(e)}>
+        <IconButton label={tr('Share')} onClick={() => onShare(e)}>
           <Link2 className="h-4 w-4" />
         </IconButton>
-        <IconButton label="Properties" onClick={() => onProperties(e.name)}>
+        <IconButton label={tr('Properties')} onClick={() => onProperties(e.name)}>
           <Info className="h-4 w-4" />
         </IconButton>
       </div>
@@ -162,7 +164,7 @@ function TextPeek({ disk, path, size }: { disk: string; path: string; size: numb
   })
   return (
     <pre className="max-h-80 min-h-24 overflow-hidden rounded-control bg-raised p-3 font-mono text-side leading-relaxed whitespace-pre-wrap break-words text-soft">
-      {q.isLoading ? <Spinner className="h-4 w-4" /> : q.isError ? <span className="text-faint">Can’t show a preview.</span> : q.data || <span className="text-faint">Empty file</span>}
+      {q.isLoading ? <Spinner className="h-4 w-4" /> : q.isError ? <span className="text-faint">{tr('Can’t show a preview.')}</span> : q.data || <span className="text-faint">{tr('Empty file')}</span>}
       {q.data && size > TEXT_PEEK && <span className="block text-faint">…</span>}
     </pre>
   )
@@ -188,18 +190,18 @@ function Summary({ title, items, folder, hint }: { title: string; items: Entry[]
         </div>
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-read">
-        <dt className="text-faint">Folders</dt>
-        <dd>{dirs.toLocaleString()}</dd>
-        <dt className="text-faint">Files</dt>
-        <dd>{files.toLocaleString()}</dd>
-        <dt className="text-faint">{folder ? 'Files’ size' : 'Size'}</dt>
+        <dt className="text-faint">{tr('Folders')}</dt>
+        <dd>{dirs.toLocaleString(locale)}</dd>
+        <dt className="text-faint">{tr('Files')}</dt>
+        <dd>{files.toLocaleString(locale)}</dd>
+        <dt className="text-faint">{folder ? tr('Files’ size') : tr('Size')}</dt>
         <dd>
           {formatBytes(bytes)}
-          {dirs > 0 && <span className="text-faint"> without the folders</span>}
+          {dirs > 0 && <span className="text-faint"> {tr('without the folders')}</span>}
         </dd>
         {folder && (
           <>
-            <dt className="text-faint">Location</dt>
+            <dt className="text-faint">{tr('Location')}</dt>
             <dd className="break-all">{joinPath(folder.disk, folder.dir) || folder.disk}</dd>
           </>
         )}

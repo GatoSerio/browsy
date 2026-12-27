@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Search } from 'lucide-react'
 import type { Hit } from '../lib/bookFind'
 import { Spinner, cx } from './ui'
+import { tr, trn } from '../lib/i18n'
 
 export type Finding = { query: string; hits: Hit[]; busy: boolean; more: boolean }
 
@@ -17,8 +18,8 @@ export default function BookFind({ text, onText, found, at, where, onGo }: { tex
         <input
           ref={input}
           type="search"
-          aria-label="Search this book"
-          placeholder="Search this book"
+          aria-label={tr('Search this book')}
+          placeholder={tr('Search this book')}
           value={text}
           onChange={(e) => onText(e.target.value)}
           className="field w-full pr-2 pl-9"
@@ -27,7 +28,7 @@ export default function BookFind({ text, onText, found, at, where, onGo }: { tex
       {found && (
         <p role="status" className="flex items-center gap-2 px-1 text-side text-faint">
           {found.busy && <Spinner className="h-3 w-3" />}
-          {hits.length ? `${found.more ? 'The first ' : ''}${hits.length} ${hits.length === 1 ? 'place' : 'places'}` : found.busy ? 'Searching…' : 'Not in this book.'}
+          {hits.length ? found.more ? trn(hits.length, 'The first place', 'The first {n} places') : trn(hits.length, '{n} place', '{n} places') : found.busy ? tr('Searching…') : tr('Not in this book.')}
         </p>
       )}
       <ol>

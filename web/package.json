@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && node scripts/contrast.mjs && vite build && node scripts/compress.mjs && touch dist/.gitkeep",
-    "lint": "tsc -b --noEmit && node scripts/contrast.mjs",
+    "build": "tsc -b && node scripts/contrast.mjs && node scripts/words.mjs && vite build && node scripts/compress.mjs && touch dist/.gitkeep",
+    "lint": "tsc -b --noEmit && node scripts/contrast.mjs && node scripts/words.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

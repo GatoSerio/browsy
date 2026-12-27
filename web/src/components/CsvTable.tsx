@@ -4,13 +4,14 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, Search } from 'lucide-react'
 import { cellNumber, detectDelimiter, looksLikeHeader, numericColumns, parseCsv } from '../lib/csv'
 import { cx } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // A CSV or TSV file as a table: headings that stay in view, columns sorted
 // by a click (numbers as numbers), a filter, and only the rows on screen
 // drawn, so files with tens of thousands of rows scroll smoothly.
 
 const ROW_H = 32
-const DELIMITERS: Record<string, string> = { ',': 'commas', ';': 'semicolons', '\t': 'tabs', '|': 'bars' }
+const DELIMITERS: Record<string, string> = { ',': tr('commas'), ';': tr('semicolons'), '\t': tr('tabs'), '|': tr('bars') }
 
 export default function CsvTable({ text, name, truncated }: { text: string; name: string; truncated?: boolean }) {
   const delim = useMemo(() => detectDelimiter(text, name), [text, name])
@@ -47,7 +48,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
     if (f) out = out.filter((r) => r.cells.some((c) => fold(c).includes(f)))
     if (sort) {
       const { col, dir } = sort
-      const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+      const coll = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
       const key = (r: (typeof body)[number]) => r.cells[col] ?? ''
       out = [...out].sort((a, b) => {
         const x = key(a)
@@ -85,7 +86,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
   const toggleSort = (col: number) => setSort((s) => (!s || s.col !== col ? { col, dir: 1 } : s.dir === 1 ? { col, dir: -1 } : null))
   const label = (i: number) => (header && heads[i]?.trim()) || columnLetter(i)
 
-  if (!parsed.length) return <p className="p-6 text-faint">This file is empty.</p>
+  if (!parsed.length) return <p className="p-6 text-faint">{tr('This file is empty.')}</p>
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-ground text-read">
@@ -95,17 +96,17 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter rows"
-            aria-label="Filter rows"
+            placeholder={tr('Filter rows')}
+            aria-label={tr('Filter rows')}
             className="w-40 bg-transparent text-read text-ink outline-none placeholder:text-faint"
           />
         </label>
         <label className="flex items-center gap-1">
-          <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> First row is headings
+          <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> {tr('First row is headings')}
         </label>
         <span>
-          {filter.trim() ? `${shown.length.toLocaleString()} of ` : ''}
-          {body.length.toLocaleString()} rows × {cols} columns{truncated ? ' (the start of the file)' : ''} · separated by {DELIMITERS[delim]}
+          {filter.trim() ? tr('{n} of ', { n: shown.length.toLocaleString(locale) }) : ''}
+          {tr('{n} rows × {cols} columns{x} · separated by {DELIMITERS}', { n: body.length.toLocaleString(locale), cols, x: truncated ? tr(' (the start of the file)') : '', DELIMITERS: DELIMITERS[delim] })}
         </span>
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-auto" role="table" aria-label={name} aria-rowcount={shown.length + 1}>
@@ -120,7 +121,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
                 role="columnheader"
                 aria-sort={sort?.col === i ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
                 onClick={() => toggleSort(i)}
-                title={`Sort by ${label(i)}`}
+                title={tr('Sort by {x}', { x: label(i) })}
                 style={{ width: `${w}ch` }}
                 className={cx('flex shrink-0 items-center gap-1 border-l border-lift px-2 py-1.5 hover:bg-lift', numeric[i] && 'flex-row-reverse text-right')}
               >
@@ -160,7 +161,7 @@ export default function CsvTable({ text, name, truncated }: { text: string; name
               )
             })}
           </div>
-          {shown.length === 0 && <p className="p-6 font-sans text-faint">No rows match “{filter}”.</p>}
+          {shown.length === 0 && <p className="p-6 font-sans text-faint">{tr('No rows match “{filter}”.', { filter })}</p>}
         </div>
       </div>
     </div>

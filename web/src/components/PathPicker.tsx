@@ -5,6 +5,7 @@ import { api, type Side } from '../api'
 import { joinPath } from '../lib/format'
 import { Button, Modal, Spinner, cx, errorText } from './ui'
 import DiskIcon from './DiskIcon'
+import { tr } from '../lib/i18n'
 
 // Lets the user choose a folder (or a file, with mode "file") on any disk
 // they can read. Used by compare.
@@ -33,7 +34,7 @@ export default function PathPicker({
     <Modal title={title} onClose={onClose} wide>
       <div className="mb-2 flex min-h-10 flex-wrap items-center gap-1 text-read">
         <button onClick={() => setDisk(null)} className="rounded-mark px-2 py-1 hover:bg-lift">
-          Disks
+          {tr('Disks')}
         </button>
         {disk && (
           <>
@@ -76,7 +77,7 @@ export default function PathPicker({
         ) : list.isError ? (
           <p className="p-4 text-read text-bad">{errorText(list.error)}</p>
         ) : entries.length === 0 ? (
-          <p className="p-4 text-read text-faint">{mode === 'file' ? 'Empty folder' : 'No folders here'}</p>
+          <p className="p-4 text-read text-faint">{mode === 'file' ? tr('Empty folder') : tr('No folders here')}</p>
         ) : (
           entries.map((e) => (
             <button
@@ -92,11 +93,11 @@ export default function PathPicker({
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         {mode === 'folder' && (
           <Button variant="primary" disabled={!disk} onClick={() => disk && onPick({ disk, path })}>
-            Choose this folder
+            {tr('Choose this folder')}
           </Button>
         )}
       </div>

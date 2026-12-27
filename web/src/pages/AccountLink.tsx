@@ -5,6 +5,7 @@ import { CircleCheck } from 'lucide-react'
 import { api } from '../api'
 import { Button, Field, Input, Spinner, errorText } from '../components/ui'
 import { FullScreen } from '../App'
+import { rich, tr } from '../lib/i18n'
 
 // Where an invite or password reset link leads: the person chooses their
 // password. No login needed: the link is the proof.
@@ -24,7 +25,7 @@ export default function AccountLink() {
   const header = (
     <div className="mb-2 flex items-center gap-3">
       <img src="/icon.svg" alt="" className="h-10 w-10" />
-      <h1 className="text-2xl font-semibold">Browsy</h1>
+      <h1 className="text-2xl font-semibold">{tr('Browsy')}</h1>
     </div>
   )
   const toLogin = async (username: string) => {
@@ -43,10 +44,10 @@ export default function AccountLink() {
       <FullScreen>
         <div className={card}>
           {header}
-          <p className="text-soft">This link has expired or was already used.</p>
-          <p className="text-read text-faint">Ask an admin for a new one{''}, or use “Forgot password?” on the login page if your account has an email address.</p>
+          <p className="text-soft">{tr('This link has expired or was already used.')}</p>
+          <p className="text-read text-faint">{tr('Ask an admin for a new one, or use “Forgot password?” on the login page if your account has an email address.')}</p>
           <Button className="w-full" onClick={() => toLogin('')}>
-            Go to the login page
+            {tr('Go to the login page')}
           </Button>
         </div>
       </FullScreen>
@@ -58,13 +59,13 @@ export default function AccountLink() {
         <div className={card}>
           {header}
           <p className="flex items-center gap-2 text-lg">
-            <CircleCheck className="h-6 w-6 text-good" /> {invite ? 'Your account is ready' : 'Your password was changed'}
+            <CircleCheck className="h-6 w-6 text-good" /> {invite ? tr('Your account is ready') : tr('Your password was changed')}
           </p>
           <p className="text-read text-faint">
-            Log in as <span className="text-ink">{done.username}</span> with your new password{done.totp ? ' and the code from your authenticator app' : ''}.
+            {rich('Log in as {username} with your new password', { username: <span className="text-ink">{done.username}</span> })}{done.totp ? tr(' and the code from your authenticator app') : ''}.
           </p>
           <Button variant="primary" className="w-full" onClick={() => toLogin(done.username)}>
-            Log in
+            {tr('Log in')}
           </Button>
         </div>
       </FullScreen>
@@ -77,7 +78,7 @@ export default function AccountLink() {
           e.preventDefault()
           setError('')
           if (pw !== again) {
-            setError('The two passwords are different.')
+            setError(tr('The two passwords are different.'))
             return
           }
           setBusy(true)
@@ -94,34 +95,34 @@ export default function AccountLink() {
         <p className="text-soft">
           {invite ? (
             <>
-              Welcome, <span className="font-medium text-ink">{info.data.username}</span>. Choose a password for your account.
+              {rich('Welcome, {username}. Choose a password for your account.', { username: <span className="font-medium text-ink">{info.data.username}</span> })}
             </>
           ) : (
             <>
-              Choose a new password for <span className="font-medium text-ink">{info.data.username}</span>.
+              {rich('Choose a new password for {username}.', { username: <span className="font-medium text-ink">{info.data.username}</span> })}
             </>
           )}
         </p>
         {/* Tells password managers which account the new password is for. */}
         <input type="text" name="username" autoComplete="username" value={info.data.username} readOnly hidden />
-        <Field label="Password (at least 8 characters)">
+        <Field label={tr('Password (at least 8 characters)')}>
           <Input id="new-password" name="new-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
         </Field>
-        <Field label="The same password again">
+        <Field label={tr('The same password again')}>
           <Input name="repeat-password" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
         {!invite && (info.data.passkeys ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">
             <input type="checkbox" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
             <span>
-              Also remove this account’s passkeys
-              <span className="block text-side text-faint">Do this if a device with a passkey was lost or stolen. You can add a passkey again under Account.</span>
+              {tr('Also remove this account’s passkeys')}
+              <span className="block text-side text-faint">{tr('Do this if a device with a passkey was lost or stolen. You can add a passkey again under Account.')}</span>
             </span>
           </label>
         )}
         {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
-          {invite ? 'Start using Browsy' : 'Change password'}
+          {invite ? tr('Start using Browsy') : tr('Change password')}
         </Button>
       </form>
     </FullScreen>

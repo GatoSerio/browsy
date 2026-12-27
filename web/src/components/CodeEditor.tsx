@@ -22,6 +22,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import { highlightTree, tags as t } from '@lezer/highlight'
 import { StyleModule } from 'style-mod'
 import { isProse, langOf } from '../lib/codeLangs'
+import { tr } from '../lib/i18n'
 
 async function language(name: string): Promise<Extension | null> {
   const legacy = async (m: Promise<Record<string, unknown>>, key: string) => StreamLanguage.define((await m)[key] as Parameters<typeof StreamLanguage.define>[0])
@@ -358,7 +359,7 @@ export default function CodeEditor({
       theme,
       lang.current.of([]),
       ro.current.of(EditorState.readOnly.of(readOnly)),
-      EditorView.contentAttributes.of({ 'aria-label': 'File contents', spellcheck: prose ? 'true' : 'false', autocapitalize: 'off' }),
+      EditorView.contentAttributes.of({ 'aria-label': tr('File contents'), spellcheck: prose ? 'true' : 'false', autocapitalize: 'off' }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) change.current(u.state.doc.toString())
       }),

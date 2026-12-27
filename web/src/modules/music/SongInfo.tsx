@@ -6,8 +6,9 @@ import { LoadError, Modal, Waiting } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { clock } from '../../lib/subtitles'
 import { coverUrl, musicApi } from './api'
+import { digits, locale, tr, trc } from '../../lib/i18n'
 
-const date = (at: string | number | undefined) => (at ? new Date(typeof at === 'number' ? at * 1000 : at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
+const date = (at: string | number | undefined) => (at ? new Date(typeof at === 'number' ? at * 1000 : at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -36,8 +37,8 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
   const x = q.data
   const dir = x?.path.split('/').slice(0, -1).join('/') ?? ''
   return (
-    <Modal title="All about this file" onClose={onClose} wide>
-      {q.isLoading && <Waiting className="py-8" label="Reading the file…" />}
+    <Modal title={tr('All about this file')} onClose={onClose} wide>
+      {q.isLoading && <Waiting className="py-8" label={tr('Reading the file…')} />}
       {q.isError && <LoadError query={q} />}
       {x && (
         <div className="two">
@@ -49,45 +50,45 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
                 <p className="text-read break-words text-faint">{[x.song.artist, x.song.album].filter(Boolean).join(' · ')}</p>
               </div>
             </div>
-            <Part title="File">
+            <Part title={tr('File')}>
               <Rows
                 rows={[
                   [
-                    'Place',
-                    <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title="Open its folder in Files" className="text-accent hover:underline">
+                    tr('Place'),
+                    <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title={tr('Open its folder in Files')} className="text-accent hover:underline">
                       {x.disk}/{x.path}
                     </Link>,
                   ],
-                  ['Format', x.info.codec],
+                  [tr('Format'), x.info.codec],
                   [
-                    'Quality',
+                    tr('Quality'),
                     [
-                      x.info.bitrate && `${x.info.bitrate.toLocaleString()} kbit/s`,
-                      x.info.sampleRate && `${+(x.info.sampleRate / 1000).toFixed(1)} kHz`,
+                      x.info.bitrate && tr('{bitrate} kbit/s', { bitrate: x.info.bitrate.toLocaleString(locale) }),
+                      x.info.sampleRate && `${digits(x.info.sampleRate / 1000, 1, 0)} kHz`,
                       x.info.bits && `${x.info.bits}-bit`,
-                      x.info.channels && (x.info.channels === 1 ? 'mono' : x.info.channels === 2 ? 'stereo' : `${x.info.channels} channels`),
+                      x.info.channels && (x.info.channels === 1 ? tr('mono') : x.info.channels === 2 ? tr('stereo') : tr('{channels} channels', { channels: x.info.channels })),
                     ]
                       .filter(Boolean)
                       .join(' · '),
                   ],
-                  ['Length', x.info.duration && clock(x.info.duration)],
-                  ['Size', formatBytes(x.size)],
-                  ['Loudness', [x.info.trackGain !== undefined && `song ${x.info.trackGain} dB`, x.info.albumGain !== undefined && `album ${x.info.albumGain} dB`].filter(Boolean).join(' · ')],
-                  ['Lyrics file', x.lyricsFile.split('/').pop()],
-                  ['Changed', date(x.modified)],
-                  ['Added', date(x.song.created)],
-                  ['Plays', x.song.playCount ? `${x.song.playCount.toLocaleString()}, last ${date(x.song.played)}` : 'None'],
+                  [tr('Length'), x.info.duration && clock(x.info.duration)],
+                  [tr('Size'), formatBytes(x.size)],
+                  [tr('Loudness'), [x.info.trackGain !== undefined && tr('song {gain} dB', { gain: x.info.trackGain }), x.info.albumGain !== undefined && tr('album {gain} dB', { gain: x.info.albumGain })].filter(Boolean).join(' · ')],
+                  [tr('Lyrics file'), x.lyricsFile.split('/').pop()],
+                  [tr('Changed'), date(x.modified)],
+                  [tr('Added'), date(x.song.created)],
+                  [tr('Plays'), x.song.playCount ? tr('{playCount}, last {date}', { playCount: x.song.playCount.toLocaleString(locale), date: date(x.song.played) }) : trc('songs', 'None')],
                 ]}
               />
             </Part>
             {x.pictures.length > 0 && (
-              <Part title="Pictures inside">
+              <Part title={tr('Pictures inside')}>
                 <Rows rows={x.pictures.map((p) => [p.kind, [p.width && `${p.width} × ${p.height}`, p.type?.replace('image/', '').toUpperCase(), formatBytes(p.size), p.about].filter(Boolean).join(' · ')])} />
               </Part>
             )}
           </div>
-          <Part title={`Tags (${x.tags.length})`}>
-            {!x.tags.length && <p className="text-read text-faint">The file says nothing about itself. Title and artist come from its name.</p>}
+          <Part title={tr('Tags ({n})', { n: x.tags.length })}>
+            {!x.tags.length && <p className="text-read text-faint">{tr('The file says nothing about itself. Title and artist come from its name.')}</p>}
             <Rows
               rows={x.tags.map((t) => [
                 <>

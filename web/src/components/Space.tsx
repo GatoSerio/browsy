@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SpaceUse } from '../api'
 import { formatBytes } from '../lib/format'
 import { cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // How full someone's own files are, against their space limit.
 export function SpaceBar({ space, className, compact }: { space: SpaceUse; className?: string; compact?: boolean }) {
@@ -11,12 +12,12 @@ export function SpaceBar({ space, className, compact }: { space: SpaceUse; class
     <div className={className}>
       <div className={cx('flex justify-between gap-2 text-faint', compact ? 'text-side' : 'text-read')}>
         <span>
-          {formatBytes(space.used)} used{space.limit > 0 ? ` of ${formatBytes(space.limit)}` : ''}
+          {tr('{size} used', { size: formatBytes(space.used) })}{space.limit > 0 ? tr(' of {size}', { size: formatBytes(space.limit) }) : ''}
         </span>
-        <span>{space.limit > 0 ? (space.used >= space.limit ? 'Full' : `${formatBytes(space.limit - space.used)} free`) : 'No limit'}</span>
+        <span>{space.limit > 0 ? (space.used >= space.limit ? tr('Full') : tr('{size} free', { size: formatBytes(space.limit - space.used) })) : tr('No limit')}</span>
       </div>
       {space.limit > 0 && (
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-lift" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Space used">
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-lift" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('Space used')}>
           <div className={cx('h-full rounded-full', color)} style={{ width: `${Math.max(pct, 1)}%` }} />
         </div>
       )}
@@ -52,19 +53,19 @@ export function QuotaInput({ value, onChange, id }: { value: number; onChange: (
       <input
         id={id}
         inputMode="decimal"
-        placeholder="No limit"
+        placeholder={tr('No limit')}
         value={text}
         onChange={(e) => update(e.target.value, unit)}
         className="field w-28"
       />
-      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="field" aria-label="Unit">
+      <select value={unit} onChange={(e) => update(text, Number(e.target.value))} className="field" aria-label={tr('Unit')}>
         {UNITS.map(([l, u]) => (
           <option key={l} value={u}>
             {l}
           </option>
         ))}
       </select>
-      <span className="text-side text-faint">{text.trim() === '' ? 'empty = no limit' : ''}</span>
+      <span className="text-side text-faint">{text.trim() === '' ? tr('empty = no limit') : ''}</span>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { layerOpen } from '../lib/layers'
 import { useSlidingList } from '../lib/slide'
 import { TagChips } from './Tags'
 import { labelDot, useFolderTags } from '../lib/tags'
+import { tr, trn } from '../lib/i18n'
 
 export type RowAction = 'download' | 'rename' | 'copy' | 'move' | 'delete' | 'compare' | 'share' | 'edit' | 'extract' | 'compress' | 'duplicate' | 'properties' | 'access' | 'favorite' | 'versions' | 'pdf' | 'tags' | 'request'
 
@@ -92,7 +93,7 @@ function listProps({ entries, cursor, onCursor, selected }: ViewProps, cols = 1)
   return {
     role: 'grid',
     'aria-rowcount': Math.ceil(entries.length / cols),
-    'aria-label': 'Files',
+    'aria-label': tr('Files'),
     'aria-multiselectable': true,
     'aria-activedescendant': at >= 0 ? itemId(at) : undefined,
     tabIndex: 0,
@@ -155,7 +156,7 @@ function useItemHandlers(
 }
 
 function FavStar({ className }: { className?: string }) {
-  return <Star className={cx('inline h-3 w-3 fill-warn align-[-1px] text-warn', className)} aria-label="Favorite" />
+  return <Star className={cx('inline h-3 w-3 fill-warn align-[-1px] text-warn', className)} aria-label={tr('Favorite')} />
 }
 
 const ROW = 60
@@ -198,7 +199,7 @@ export function ListView(props: ViewProps) {
             <div role="gridcell" className="contents">
               <button
                 tabIndex={-1}
-                aria-label={isSel ? `Deselect ${e.name}` : `Select ${e.name}`}
+                aria-label={isSel ? tr('Deselect {name}', { name: e.name }) : tr('Select {name}', { name: e.name })}
                 onClick={(ev) => {
                   ev.stopPropagation()
                   onToggle(e.name, ev)
@@ -229,7 +230,7 @@ export function ListView(props: ViewProps) {
             <span
               role="gridcell"
               className="hidden w-24 shrink-0 text-right text-side text-faint sm:block"
-              title={e.isDir && e.sized ? `${e.files ?? 0} file${e.files === 1 ? '' : 's'}, with everything inside` : undefined}
+              title={e.isDir && e.sized ? trn(e.files ?? 0, '{files} file, with everything inside', '{files} files, with everything inside', { files: e.files ?? 0 }) : undefined}
             >
               {!e.isDir || e.sized ? formatBytes(e.size) : ''}
             </span>
@@ -237,7 +238,7 @@ export function ListView(props: ViewProps) {
             <div role="gridcell" className="contents">
               <IconButton
                 tabIndex={-1}
-                label="More actions"
+                label={tr('More actions')}
                 onClick={(ev) => {
                   ev.stopPropagation()
                   const r = (ev.currentTarget as HTMLElement).getBoundingClientRect()
@@ -336,14 +337,14 @@ export function GridView(props: ViewProps) {
                   <p className="mt-1 truncate px-0.5 text-side" title={e.name} style={{ height: LABEL_H - 8 }}>
                     {isFavorite(disk, joinPath(dir, e.name)) && <FavStar className="mr-1" />}
                     {labelDot(tagsOf(e.name)?.label) && (
-                      <span className={cx('mr-1 inline-block h-2.5 w-2.5 rounded-full align-[-1px]', labelDot(tagsOf(e.name)?.label))} aria-label={`${tagsOf(e.name)?.label} label`} />
+                      <span className={cx('mr-1 inline-block h-2.5 w-2.5 rounded-full align-[-1px]', labelDot(tagsOf(e.name)?.label))} aria-label={tr('{label} label', { label: tagsOf(e.name)?.label })} />
                     )}
                     {e.name}
                     <span className="block text-tiny text-faint">{e.isDir && !e.sized ? formatShortDate(e.mtime) : formatBytes(e.size)}</span>
                   </p>
                   <button
                     tabIndex={-1}
-                    aria-label={isSel ? `Deselect ${e.name}` : `Select ${e.name}`}
+                    aria-label={isSel ? tr('Deselect {name}', { name: e.name }) : tr('Select {name}', { name: e.name })}
                     onClick={(ev) => {
                       ev.stopPropagation()
                       onToggle(e.name, ev)
@@ -394,32 +395,32 @@ function RowMenu({
   onAction: (a: RowAction, e: Entry) => void
 }) {
   const items: [string, () => void, boolean?][] = [
-    [entry.isDir ? 'Open' : 'Preview', () => onOpen(entry)],
-    ...(kindOf(entry.name, entry.isDir) === 'text' ? ([[canWrite ? 'Edit' : 'Open in editor', () => onAction('edit', entry)]] as [string, () => void][]) : []),
-    ...(!entry.isDir && /\.pdf$/i.test(entry.name) ? ([['PDF tools…', () => onAction('pdf', entry)]] as [string, () => void][]) : []),
-    [favorite ? 'Remove from favorites' : 'Add to favorites', () => onAction('favorite', entry)],
-    ['Tags and colour…', () => onAction('tags', entry)],
-    [entry.isDir ? 'Download as zip' : 'Download', () => onAction('download', entry)],
-    ['Share…', () => onAction('share', entry)],
-    ...(entry.isDir && canWrite ? ([['Request files…', () => onAction('request', entry)]] as [string, () => void][]) : []),
-    ['Copy to…', () => onAction('copy', entry)],
-    ['Compare with…', () => onAction('compare', entry)],
+    [entry.isDir ? tr('Open') : tr('Preview'), () => onOpen(entry)],
+    ...(kindOf(entry.name, entry.isDir) === 'text' ? ([[canWrite ? tr('Edit') : tr('Open in editor'), () => onAction('edit', entry)]] as [string, () => void][]) : []),
+    ...(!entry.isDir && /\.pdf$/i.test(entry.name) ? ([[tr('PDF tools…'), () => onAction('pdf', entry)]] as [string, () => void][]) : []),
+    [favorite ? tr('Remove from favorites') : tr('Add to favorites'), () => onAction('favorite', entry)],
+    [tr('Tags and colour…'), () => onAction('tags', entry)],
+    [entry.isDir ? tr('Download as zip') : tr('Download'), () => onAction('download', entry)],
+    [tr('Share…'), () => onAction('share', entry)],
+    ...(entry.isDir && canWrite ? ([[tr('Request files…'), () => onAction('request', entry)]] as [string, () => void][]) : []),
+    [tr('Copy to…'), () => onAction('copy', entry)],
+    [tr('Compare with…'), () => onAction('compare', entry)],
     ...(canWrite
       ? ([
-          ...(!entry.isDir && canOpenArchive(entry.name) ? [['Extract here', () => onAction('extract', entry)]] : []),
-          ['Compress…', () => onAction('compress', entry)],
-          ['Duplicate', () => onAction('duplicate', entry)],
-          ['Move to…', () => onAction('move', entry)],
-          ['Rename', () => onAction('rename', entry)],
-          ['Move to trash', () => onAction('delete', entry), true],
+          ...(!entry.isDir && canOpenArchive(entry.name) ? [[tr('Extract here'), () => onAction('extract', entry)]] : []),
+          [tr('Compress…'), () => onAction('compress', entry)],
+          [tr('Duplicate'), () => onAction('duplicate', entry)],
+          [tr('Move to…'), () => onAction('move', entry)],
+          [tr('Rename'), () => onAction('rename', entry)],
+          [tr('Move to trash'), () => onAction('delete', entry), true],
         ] as [string, () => void, boolean?][])
       : []),
-    ...(canManage && entry.isDir ? ([['Who can use it…', () => onAction('access', entry)]] as [string, () => void][]) : []),
-    ...(!entry.isDir ? ([['Versions…', () => onAction('versions', entry)]] as [string, () => void][]) : []),
-    ['Properties', () => onAction('properties', entry)],
+    ...(canManage && entry.isDir ? ([[tr('Who can use it…'), () => onAction('access', entry)]] as [string, () => void][]) : []),
+    ...(!entry.isDir ? ([[tr('Versions…'), () => onAction('versions', entry)]] as [string, () => void][]) : []),
+    [tr('Properties'), () => onAction('properties', entry)],
   ]
   return (
-    <Menu onClose={onClose} label={`Actions for ${entry.name}`} at={{ x, y }} className="w-52">
+    <Menu onClose={onClose} label={tr('Actions for {name}', { name: entry.name })} at={{ x, y }} className="w-52">
       <p className="truncate border-b border-lift px-3 py-2 text-side text-faint">{entry.name}</p>
       {items.map(([label, fn, danger]) => (
         <MenuItem

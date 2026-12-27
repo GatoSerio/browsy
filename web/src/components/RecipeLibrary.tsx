@@ -9,6 +9,7 @@ import { fold } from '../lib/fold'
 import { joinRelative } from '../lib/format'
 import { Button, Field, Input, Modal, Spinner, errorText, useToast } from './ui'
 import { Chip } from './Choice'
+import { tr, trn } from '../lib/i18n'
 
 // The recipes in a folder and the folders inside it, as cards with their
 // photo, time and tags, found by name, tag or ingredient.
@@ -173,29 +174,29 @@ export default function RecipeLibrary(props: {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Find by name, tag or ingredient…"
-            aria-label="Find recipes"
+            placeholder={tr('Find by name, tag or ingredient…')}
+            aria-label={tr('Find recipes')}
             className="field w-full pr-3 pl-9"
           />
         </label>
         {(planFile || props.canWrite) && (
-          <Button onClick={() => openOrMake(planFile, MEAL_PLAN_FILE, newMealPlan())} title="Choose recipes for the days of the week, with one shopping list">
-            <CalendarDays className="h-4 w-4" /> Meal plan
+          <Button onClick={() => openOrMake(planFile, MEAL_PLAN_FILE, newMealPlan())} title={tr('Choose recipes for the days of the week, with one shopping list')}>
+            <CalendarDays className="h-4 w-4" /> {tr('Meal plan')}
           </Button>
         )}
         {(pantryFile || props.canWrite) && (
-          <Button onClick={() => openOrMake(pantryFile, 'pantry.conf', PANTRY_TEMPLATE)} title="What you have at home, ticked off on shopping lists">
-            <Package className="h-4 w-4" /> Pantry
+          <Button onClick={() => openOrMake(pantryFile, 'pantry.conf', PANTRY_TEMPLATE)} title={tr('What you have at home, ticked off on shopping lists')}>
+            <Package className="h-4 w-4" /> {tr('Pantry')}
           </Button>
         )}
         {props.canWrite && (
           <Button onClick={() => setImporting(true)}>
-            <Link2 className="h-4 w-4" /> Import from a link
+            <Link2 className="h-4 w-4" /> {tr('Import from a link')}
           </Button>
         )}
       </div>
       {tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Tags">
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={tr('Tags')}>
           {tags.map(([k, v]) => (
             <Chip key={k} on={tag === k} onClick={() => setTag(tag === k ? null : k)}>
               {v.label} <span className="text-side text-faint">{v.count}</span>
@@ -212,13 +213,13 @@ export default function RecipeLibrary(props: {
       {q.isError && <p className="p-6 text-center text-bad">{errorText(q.error)}</p>}
       {q.data && (
         <p className="mt-3 text-side text-faint">
-          {shown.length === cards.length ? `${cards.length} ${cards.length === 1 ? 'recipe' : 'recipes'}` : `${shown.length} of ${cards.length} recipes`}
-          {cards.length > 0 && ', here and in the folders inside'}
+          {shown.length === cards.length ? `${cards.length} ${trn(cards.length, 'recipe', 'recipes')}` : tr('{n} of {n2} recipes', { n: shown.length, n2: cards.length })}
+          {cards.length > 0 && tr(', here and in the folders inside')}
           {(cards.length >= MAX_RECIPES || entries.filter((e) => e.isDir && !e.name.startsWith('.')).length > MAX_FOLDERS) &&
-            `. Only the first ${MAX_RECIPES} recipes and ${MAX_FOLDERS} folders are read; open a folder to see the rest`}
+            tr('. Only the first {MAX_RECIPES} recipes and {MAX_FOLDERS} folders are read; open a folder to see the rest', { MAX_RECIPES, MAX_FOLDERS })}
         </p>
       )}
-      {q.data && cards.length === 0 && <p className="p-10 text-center text-faint">No recipes (.cook files) here yet.</p>}
+      {q.data && cards.length === 0 && <p className="p-10 text-center text-faint">{tr('No recipes (.cook files) here yet.')}</p>}
       <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
         {shown.map((c) => (
           <li key={`${c.dir}/${c.name}`}>
@@ -280,7 +281,7 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
     setError('')
     try {
       const r = await api.importRecipe(disk, dir, url.trim(), photo)
-      toast(`Saved as ${r.name}${r.photo ? ', with its photo' : ''}`)
+      toast(tr('Saved as {name}{x}', { name: r.name, x: r.photo ? tr(', with its photo') : '' }))
       onDone(r.name)
     } catch (err) {
       setError(errorText(err))
@@ -289,15 +290,15 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
     }
   }
   return (
-    <Modal title="Import a recipe" onClose={onClose}>
+    <Modal title={tr('Import a recipe')} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
-        <p className="text-read text-faint">Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.</p>
-        <Field label="Link">
+        <p className="text-read text-faint">{tr('Paste the link of a recipe page. Most recipe sites describe their recipes in a way Browsy can read; it saves the recipe here as a .cook file.')}</p>
+        <Field label={tr('Link')}>
           <Input autoFocus type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
         </Field>
         <label className="flex items-center gap-2 text-read">
           <input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)}  />
-          Save its photo too
+          {tr('Save its photo too')}
         </label>
         {error && (
           <p className="flex items-start gap-2 text-read text-bad" role="alert">
@@ -307,10 +308,10 @@ export function ImportDialog({ disk, dir, onClose, onDone }: { disk: string; dir
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!url.trim()}>
-            Import
+            {tr('Import')}
           </Button>
         </div>
       </form>

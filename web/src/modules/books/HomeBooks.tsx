@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { booksApi, type Book } from './api'
 import { Cover } from './Cover'
+import { tr } from '../../lib/i18n'
 
 // On Browsy's first page: what comes next in your series, and what is new.
 export default function HomeBooks() {
@@ -9,8 +10,8 @@ export default function HomeBooks() {
   if (!home.data) return null
   return (
     <div className="xl:flex xl:gap-10">
-      <Row title="Next in your series" books={home.data.next} />
-      <Row title="New books" books={home.data.added} />
+      <Row title={tr('Next in your series')} books={home.data.next} />
+      <Row title={tr('New books')} books={home.data.added} />
     </div>
   )
 }
@@ -21,9 +22,9 @@ function Row({ title, books }: { title: string; books: Book[] }) {
     <section className="mb-6 min-w-0 xl:flex-1" aria-label={title}>
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-base font-semibold text-ink">{title}</h2>
-        {title === 'New books' && (
+        {title === tr('New books') && (
           <Link to="/books?sort=added" className="text-read text-accent hover:underline">
-            All books
+            {tr('All books')}
           </Link>
         )}
       </div>

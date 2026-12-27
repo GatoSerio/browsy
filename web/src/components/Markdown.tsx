@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Marked } from 'marked'
 import { cleanHtml } from '../lib/sanitize'
 import { linkText, parseInner } from '../lib/wikilinks'
+import { tr } from '../lib/i18n'
 
 // Markdown shown inside Browsy's own pages, so the HTML is sanitized
 // (lib/sanitize.ts): no scripts, event handlers, iframes, forms or styling.
@@ -32,7 +33,7 @@ function wikiExtension(exists: (target: string) => boolean) {
     renderer(t: unknown) {
       const w = t as WikiToken
       const missing = !!w.target && !exists(w.target)
-      return `<a class="wikilink${missing ? ' missing' : ''}" data-wiki="${escapeHtml(w.target)}" data-heading="${escapeHtml(w.heading)}" role="link" tabindex="0" title="${missing ? 'No note called this yet' : escapeHtml(w.target || '#' + w.heading)}">${escapeHtml(linkText(w))}</a>`
+      return `<a class="wikilink${missing ? ' missing' : ''}" data-wiki="${escapeHtml(w.target)}" data-heading="${escapeHtml(w.heading)}" role="link" tabindex="0" title="${missing ? tr('No note called this yet') : escapeHtml(w.target || '#' + w.heading)}">${escapeHtml(linkText(w))}</a>`
     },
   }
 }

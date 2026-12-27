@@ -10,6 +10,7 @@ import Artwork from './Artwork'
 import { PlayPause } from './PlayerControls'
 import { TimerList } from './Timers'
 import { IconButton, cx } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // The bar at the bottom of every page, the one place for what goes on: what
 // plays, what is on its way (uploads, copies, timers), what has been chosen
@@ -98,13 +99,13 @@ function Playing({ className }: { className?: string }) {
 export function Chosen({ count, what, onClear, children }: { count: number; what?: ReactNode; onClear: () => void; children: ReactNode }) {
   useLayoutEffect(claim, [])
   return (
-    <Panel role="toolbar" label="Selection" className="max-md:w-full">
+    <Panel role="toolbar" label={tr('Selection')} className="max-md:w-full">
       <Playing className="mr-1 max-md:hidden" />
-      <IconButton label="Clear selection" onClick={onClear}>
+      <IconButton label={tr('Clear selection')} onClick={onClear}>
         <X className="h-5 w-5" />
       </IconButton>
       <span role="status" className="mr-auto pr-3 text-read max-[23rem]:pr-1 font-medium whitespace-nowrap">
-        {count.toLocaleString()} <span className="max-[23rem]:sr-only">selected</span>
+        {count.toLocaleString(locale)} <span className="max-[23rem]:sr-only">{tr('selected')}</span>
         {what && <span className="block text-side font-normal text-soft">{what}</span>}
       </span>
       {children}
@@ -136,7 +137,7 @@ function Says({ m, float }: { m: Message; float: boolean }) {
             {m.action.label}
           </button>
         )}
-        <IconButton label="Close" onClick={() => unsay(m.id)}>
+        <IconButton label={tr('Close')} onClick={() => unsay(m.id)}>
           <X className="h-5 w-5" />
         </IconButton>
       </div>

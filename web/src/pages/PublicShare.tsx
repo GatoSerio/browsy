@@ -8,6 +8,7 @@ import { formatBytes, formatDate, formatShortDate, hasThumb, joinPath, kindOf } 
 import FileIcon from '../components/FileIcon'
 import Preview from '../components/Preview'
 import { Button, Field, Input, Modal, Spinner, errorText } from '../components/ui'
+import { tr } from '../lib/i18n'
 
 const TextEditor = lazy(() => import('../components/TextEditor'))
 
@@ -22,7 +23,7 @@ export default function PublicShare() {
   if (info.isLoading) body = <Spinner className="m-12 h-8 w-8" />
   else if (info.isError)
     body = (
-      <Message title={info.error instanceof ApiError && info.error.status === 404 ? 'Link not available' : 'Something went wrong'}>
+      <Message title={info.error instanceof ApiError && info.error.status === 404 ? tr('Link not available') : tr('Something went wrong')}>
         {errorText(info.error)}
       </Message>
     )
@@ -38,8 +39,8 @@ export default function PublicShare() {
           <h1 className="truncate font-semibold">{info.data?.unlocked ? info.data.name : 'Browsy'}</h1>
           {info.data?.owner && (
             <p className="truncate text-side text-faint">
-              Shared by {info.data.owner}
-              {info.data.expiresAt && ` · link works until ${formatDate(info.data.expiresAt)}`}
+              {tr('Shared by {owner}', { owner: info.data.owner })}
+              {info.data.expiresAt && tr(' · link works until {date}', { date: formatDate(info.data.expiresAt) })}
             </p>
           )}
         </div>
@@ -81,14 +82,14 @@ function Unlock({ token }: { token: string }) {
       }}
     >
       <div className="flex items-center gap-2 text-soft">
-        <Lock className="h-5 w-5" /> This link is protected with a password.
+        <Lock className="h-5 w-5" /> {tr('This link is protected with a password.')}
       </div>
-      <Field label="Password">
+      <Field label={tr('Password')}>
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required autoComplete="off" />
       </Field>
       {error && <p className="text-read text-bad">{error}</p>}
       <Button type="submit" variant="primary" busy={busy} className="w-full">
-        Open
+        {tr('Open')}
       </Button>
     </form>
   )
@@ -117,7 +118,7 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 p-6 text-center">
       {hasThumb(kind, info.name) ? (
-        <button onClick={() => setViewing(true)} className="overflow-hidden rounded-card" aria-label={`Preview ${info.name}`}>
+        <button onClick={() => setViewing(true)} className="overflow-hidden rounded-card" aria-label={tr('Preview {name}', { name: info.name })}>
           <img src={source.thumb('', 1600)} alt="" className="max-h-80 rounded-card object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
         </button>
       ) : (
@@ -133,17 +134,17 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
       <div className="flex flex-wrap justify-center gap-2">
         {info.canEdit && (
           <Button variant="primary" onClick={() => setAsking(true)}>
-            <Pencil className="h-4 w-4" /> Edit
+            <Pencil className="h-4 w-4" /> {tr('Edit')}
           </Button>
         )}
-        <Button onClick={() => setViewing(true)}>Preview</Button>
+        <Button onClick={() => setViewing(true)}>{tr('Preview')}</Button>
         <Button variant={info.canEdit ? 'default' : 'primary'} onClick={() => download(source.raw('', true))}>
-          <Download className="h-4 w-4" /> Download
+          <Download className="h-4 w-4" /> {tr('Download')}
         </Button>
       </div>
-      {info.canEdit && <p className="text-side text-faint">Anyone with this link can edit this file. Others editing it see your changes as you type.</p>}
+      {info.canEdit && <p className="text-side text-faint">{tr('Anyone with this link can edit this file. Others editing it see your changes as you type.')}</p>}
       {asking && (
-        <Modal title="Your name" onClose={() => setAsking(false)}>
+        <Modal title={tr('Your name')} onClose={() => setAsking(false)}>
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -153,13 +154,13 @@ function SharedFile({ token, info }: { token: string; info: { name: string; size
               setEditing(true)
             }}
           >
-            <p className="text-read text-soft">Others in the file see it next to your cursor.</p>
-            <Field label="Name">
-              <Input value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={40} autoFocus required placeholder="e.g. Maria" autoComplete="name" />
+            <p className="text-read text-soft">{tr('Others in the file see it next to your cursor.')}</p>
+            <Field label={tr('Name')}>
+              <Input value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={40} autoFocus required placeholder={tr('e.g. Maria')} autoComplete="name" />
             </Field>
             <div className="flex justify-end">
               <Button type="submit" variant="primary">
-                Start editing
+                {tr('Start editing')}
               </Button>
             </div>
           </form>
@@ -200,7 +201,7 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 border-b border-raised px-3 py-2">
-        <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center text-read">
+        <nav aria-label={tr('Folder')} className="flex min-w-0 flex-1 flex-wrap items-center text-read">
           <button onClick={() => go('')} className="rounded-mark px-2 py-1 hover:bg-lift">
             {name}
           </button>
@@ -214,7 +215,7 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
           ))}
         </nav>
         <Button onClick={() => download(shareZipUrl(token, path))}>
-          <FolderArchive className="h-4 w-4" /> Download all
+          <FolderArchive className="h-4 w-4" /> {tr('Download all')}
         </Button>
       </div>
       {list.isLoading ? (
@@ -222,7 +223,7 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
       ) : list.isError ? (
         <p className="p-6 text-bad">{errorText(list.error)}</p>
       ) : entries.length === 0 ? (
-        <p className="p-6 text-center text-faint">This folder is empty.</p>
+        <p className="p-6 text-center text-faint">{tr('This folder is empty.')}</p>
       ) : (
         <ul>
           {entries.map((e) => {
@@ -246,7 +247,7 @@ function SharedFolder({ token, name }: { token: string; name: string }) {
                   </span>
                 </button>
                 <button
-                  aria-label={`Download ${e.name}`}
+                  aria-label={tr('Download {name}', { name: e.name })}
                   onClick={() => download(e.isDir ? shareZipUrl(token, p) : source.raw(p, true))}
                   className="p-3 text-faint hover:text-ink"
                 >

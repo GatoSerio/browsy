@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -13,11 +13,25 @@ const webDeps = Object.keys(pkg.dependencies).map((name) => ({ name, version: pa
 // Only the versions go in the main bundle; the notes load with What's new.
 const versions = [...readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').matchAll(/^## \[([^\]]+)\]/gm)].map((m) => m[1])
 
+// main.tsx reads the language before it starts the app (start.tsx): the page
+// asks for both at once, so the app doesn't wait for a second trip.
+const appAtOnce: Plugin = {
+  name: 'app-at-once',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (_, { bundle }) =>
+      Object.values(bundle ?? {})
+        .filter((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/start.tsx'))
+        .map((c) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${c.fileName}` }, injectTo: 'head' })),
+  },
+}
+
 export default defineConfig({
   define: { __WEB_DEPS__: JSON.stringify(webDeps), __VERSIONS__: JSON.stringify(versions) },
   plugins: [
     react(),
     tailwindcss(),
+    appAtOnce,
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
@@ -58,7 +72,8 @@ export default defineConfig({
         // for everyone.
         // Optional parts (src/modules) are for the installs that turn them on.
         // The PDF tools' library (pdf-lib) too, fetched when they're first used.
-        globIgnores: ['**/prettier-*.js', '**/three-*.js', '**/pdflib-*.js', '**/module-*.js'],
+        // And the languages: each device fetches its own.
+        globIgnores: ['**/prettier-*.js', '**/three-*.js', '**/pdflib-*.js', '**/module-*.js', '**/language-*.js'],
       },
     }),
   ],
@@ -74,6 +89,8 @@ export default defineConfig({
               ? 'assets/three-[name]-[hash].js'
               : chunk.moduleIds.some((id) => id.includes('/node_modules/pdf-lib/'))
                 ? 'assets/pdflib-[name]-[hash].js'
+                : chunk.moduleIds.some((id) => id.includes('/src/languages/'))
+                ? 'assets/language-[name]-[hash].js'
                 : /\/src\/modules\/[^/]+\//.test(chunk.facadeModuleId ?? '')
                   ? 'assets/module-[name]-[hash].js'
                   : 'assets/[name]-[hash].js',

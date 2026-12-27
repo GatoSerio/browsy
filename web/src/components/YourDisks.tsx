@@ -9,6 +9,7 @@ import DiskIcon, { TypeLabel } from './DiskIcon'
 import HealthBadge from './HealthBadge'
 import { SpaceBar } from './Space'
 import { Waiting, cx, errorText } from './ui'
+import { tr } from '../lib/i18n'
 
 export function MyFiles({ user }: { user: User }) {
   if (!user.home) return null
@@ -19,11 +20,11 @@ export function MyFiles({ user }: { user: User }) {
     >
       <House className="h-6 w-6 text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">My files</span>
+        <span className="block font-medium">{tr('My files')}</span>
         {user.space && user.space.limit > 0 ? (
           <SpaceBar space={user.space} compact className="mt-1" />
         ) : (
-          <span className="block text-side text-faint">Your own folder: only you, and the people you share with, can see it (and admins)</span>
+          <span className="block text-side text-faint">{tr('Your own folder: only you, and the people you share with, can see it (and admins)')}</span>
         )}
       </span>
       <ChevronRight className="h-5 w-5 text-faint" />
@@ -37,9 +38,9 @@ export default function YourDisks({ user }: { user: User }) {
   const shared = useQuery({ queryKey: ['shared-with-me'], queryFn: api.sharedWithMe, enabled: user.role !== 'admin' })
   return (
     <>
-      {disks.isLoading && <Waiting className="py-6" label="Loading your disks and folders…" hint="The server is slow to answer; a disk that was asleep can take up to half a minute to wake up." />}
-      {disks.isError && <p className="text-bad">Could not load disks: {errorText(disks.error)}</p>}
-      {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-faint">You don’t have access to any disk yet. Ask an admin to give you access.</p>}
+      {disks.isLoading && <Waiting className="py-6" label={tr('Loading your disks and folders…')} hint={tr('The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.')} />}
+      {disks.isError && <p className="text-bad">{tr('Could not load disks: {error}', { error: errorText(disks.error) })}</p>}
+      {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-faint">{tr('You don’t have access to any disk yet. Ask an admin to give you access.')}</p>}
       {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
         <section key={title} className="mb-6">
           <h2 className="mb-3 text-base font-semibold text-ink">{title}</h2>
@@ -62,13 +63,13 @@ function DiskCard({ disk }: { disk: Disk }) {
         <span className="min-w-0 flex-1 truncate font-medium">{disk.name}</span>
         <TypeLabel disk={disk} />
         {disk.partial && (
-          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title="Only some folders on it are shared with you">
-            some folders
+          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title={tr('Only some folders on it are shared with you')}>
+            {tr('some folders')}
           </span>
         )}
         {disk.access === 'read' && (
-          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title={disk.readOnly ? 'Mounted read-only: nobody can change files on it' : 'You can look but not change files'}>
-            read-only
+          <span className="rounded-mark bg-lift px-2 py-0.5 text-side text-faint" title={disk.readOnly ? tr('Mounted read-only: nobody can change files on it') : tr('You can look but not change files')}>
+            {tr('read-only')}
           </span>
         )}
         {disk.mounted && disk.health && (disk.health.status === 'warning' || disk.health.status === 'failing') && <HealthBadge status={disk.health.status} />}

@@ -20,6 +20,7 @@ import ReaderSettings from './ReaderSettings'
 import WordPanel from './WordPanel'
 import { IconButton, Spinner, cx } from './ui'
 import Choice from './Choice'
+import { tr } from '../lib/i18n'
 
 export function EpubReader({ url, size, place, bars }: { url: string; size: number; place?: PlaceKeeper; bars?: Bars }) {
   const { data, error } = useFileBytes(url, size)
@@ -30,12 +31,12 @@ export function EpubReader({ url, size, place, bars }: { url: string; size: numb
     try {
       setBook(openEpub(data))
     } catch (e) {
-      setBad(e instanceof Error ? e.message : 'This book couldn’t be opened.')
+      setBad(e instanceof Error ? e.message : tr('This book couldn’t be opened.'))
     }
   }, [data])
   if (error || bad) return <Failed error={error ?? bad!} />
   if (!book) return <Spinner className="h-8 w-8" />
-  if (!book.chapters.length) return <Failed error="This book has no pages." />
+  if (!book.chapters.length) return <Failed error={tr('This book has no pages.')} />
   return <Reader book={book} placeKey={url} place={place} bars={bars} />
 }
 
@@ -103,7 +104,7 @@ function sizes(book: Book): number[] {
   })
 }
 const MOST_HITS = 500
-const about = (seconds: number) => (seconds < 60 ? 'under a minute' : hours(seconds))
+const about = (seconds: number) => (seconds < 60 ? tr('under a minute') : hours(seconds))
 
 function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string; place?: PlaceKeeper; bars?: Bars }) {
   const saved = useMemo(() => loadPlace(placeKey, place), [placeKey, place])
@@ -571,7 +572,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
   const marked = seen ? bookmarks.marks.filter((m) => !m.colour && m.at === chapter && m.frac >= seen.from - 1e-6 && (m.frac < seen.to || seen.to >= 1)) : []
   const mark = async (frac: number, text?: string) => {
     if (!shown) return
-    const label = text || shown.text.excerpt(Math.round(frac * shown.text.length)) || labelOf(chapter) || `Part ${chapter + 1}`
+    const label = text || shown.text.excerpt(Math.round(frac * shown.text.length)) || labelOf(chapter) || tr('Part {chapter}', { chapter: chapter + 1 })
     await bookmarks.add({ at: chapter, frac: +frac.toFixed(6), label: label.slice(0, 200) })
   }
   const toggleMark = () => {
@@ -596,7 +597,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
     return book.toc[places.reduce((best, p, j) => (p >= 0 && p <= i && (best < 0 || p >= places[best]) ? j : best), -1)]
   }
   const labelOf = (i: number) => tocAt(i)?.label
-  const partOf = (i: number) => labelOf(i) || `Part ${i + 1}`
+  const partOf = (i: number) => labelOf(i) || tr('Part {x}', { x: i + 1 })
   const current = tocAt(chapter)
   const goMark = (m: Mark) => {
     open(Math.min(m.at, book.chapters.length - 1), { frac: m.frac, within: !!m.colour })
@@ -632,8 +633,8 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
     <div className="flex h-full w-full flex-col">
       <div className={cx('flex items-center gap-1 border-b border-lift bg-ground px-2 py-1 text-side', bars?.hidden && 'hidden')}>
         {tabs.length > 0 && (
-          <button className={cx(tool, 'min-h-8', side && side !== 'find' && 'bg-lift')} onClick={() => setSide((s) => (s && s !== 'find' ? null : tabs[0]))} aria-expanded={!!side && side !== 'find'} aria-label={place?.marks ? 'Contents and bookmarks' : 'Contents'}>
-            <List className="h-4 w-4" /> <span className="max-sm:hidden">Contents</span>
+          <button className={cx(tool, 'min-h-8', side && side !== 'find' && 'bg-lift')} onClick={() => setSide((s) => (s && s !== 'find' ? null : tabs[0]))} aria-expanded={!!side && side !== 'find'} aria-label={place?.marks ? tr('Contents and bookmarks') : tr('Contents')}>
+            <List className="h-4 w-4" /> <span className="max-sm:hidden">{tr('Contents')}</span>
           </button>
         )}
         <span className="min-w-0 flex-1 truncate px-1 text-faint">
@@ -641,24 +642,24 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {book.author && ` · ${book.author}`}
           {current && <span className="max-sm:hidden"> · {current.label}</span>}
         </span>
-        <span className="px-1 text-faint tabular-nums" title={left ? `About ${about(left.book)} to the end of the book` : undefined}>
+        <span className="px-1 text-faint tabular-nums" title={left ? tr('About {book} to the end of the book', { book: about(left.book) }) : undefined}>
           {percent}
-          {left && seen!.progress < 0.985 && <span className="max-sm:hidden"> · {about(left.book)} left</span>}
+          {left && seen!.progress < 0.985 && <span className="max-sm:hidden"> {tr('· {book} left', { book: about(left.book) })}</span>}
         </span>
-        <button className={cx(tool, 'min-h-8', side === 'find' && 'bg-lift')} aria-expanded={side === 'find'} onClick={() => setSide((s) => (s === 'find' ? null : 'find'))} title="Search this book" aria-label="Search this book">
+        <button className={cx(tool, 'min-h-8', side === 'find' && 'bg-lift')} aria-expanded={side === 'find'} onClick={() => setSide((s) => (s === 'find' ? null : 'find'))} title={tr('Search this book')} aria-label={tr('Search this book')}>
           <Search className="h-4 w-4" />
         </button>
         {canSpeak && (
-          <button className={cx(tool, 'min-h-8', aloud.now && 'text-accent')} aria-pressed={!!aloud.now} disabled={!seen} onClick={() => (aloud.now ? aloud.stop() : readFrom(Math.round(seen!.from * shown!.text.length)))} title="Read aloud" aria-label="Read aloud">
+          <button className={cx(tool, 'min-h-8', aloud.now && 'text-accent')} aria-pressed={!!aloud.now} disabled={!seen} onClick={() => (aloud.now ? aloud.stop() : readFrom(Math.round(seen!.from * shown!.text.length)))} title={tr('Read aloud')} aria-label={tr('Read aloud')}>
             <Volume2 className="h-4 w-4" />
           </button>
         )}
         {place?.marks && (
-          <button className={cx(tool, 'min-h-8', marked.length > 0 && 'text-accent')} aria-pressed={marked.length > 0} disabled={!seen} onClick={toggleMark} title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'} aria-label="Bookmark this page">
+          <button className={cx(tool, 'min-h-8', marked.length > 0 && 'text-accent')} aria-pressed={marked.length > 0} disabled={!seen} onClick={toggleMark} title={marked.length ? tr('Remove the bookmark') : tr('Bookmark this page')} aria-label={tr('Bookmark this page')}>
             {marked.length ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
           </button>
         )}
-        <button className={cx(tool, 'min-h-8', settings && 'bg-lift')} aria-expanded={settings} onClick={() => setSettings((s) => !s)} title="Letters, colours and pages" aria-label="How the book looks">
+        <button className={cx(tool, 'min-h-8', settings && 'bg-lift')} aria-expanded={settings} onClick={() => setSettings((s) => !s)} title={tr('Letters, colours and pages')} aria-label={tr('How the book looks')}>
           <Type className="h-4 w-4" />
         </button>
       </div>
@@ -675,16 +676,16 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           />
         )}
         {side && (
-          <nav aria-label={side === 'contents' ? 'Contents' : side === 'find' ? 'Search' : 'Bookmarks'} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-lift bg-ground text-read shadow-xl lg:static lg:shadow-none">
+          <nav aria-label={side === 'contents' ? tr('Contents') : side === 'find' ? tr('Search') : tr('Bookmarks')} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-lift bg-ground text-read shadow-xl lg:static lg:shadow-none">
             {tabs.length > 1 && (
               <div className="p-2">
-                <Choice small fill tabs label="Beside the book" value={side} onChange={setSide} options={tabs.map((t) => [t, t === 'contents' ? 'Contents' : t === 'find' ? 'Search' : `Bookmarks${bookmarks.marks.length ? ` (${bookmarks.marks.length})` : ''}`] as const)} />
+                <Choice small fill tabs label={tr('Beside the book')} value={side} onChange={setSide} options={tabs.map((t) => [t, t === 'contents' ? tr('Contents') : t === 'find' ? tr('Search') : tr('Bookmarks{x}', { x: bookmarks.marks.length ? ` (${bookmarks.marks.length})` : '' })] as const)} />
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {side === 'contents' && left && (
                 <p className="px-2 pb-2 text-side text-faint">
-                  {percent} read, about {about(left.book)} left
+                  {tr('{percent} read, about {book} left', { percent, book: about(left.book) })}
                 </p>
               )}
               {side === 'bookmarks' ? (
@@ -775,16 +776,16 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {bars?.hidden && seen && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-[var(--book-muted)] opacity-60" style={{ width: `${seen.progress * 100}%` }} />}
           {/* Always at the bottom of the screen, however short the chapter. */}
           <div className={cx('flex items-center justify-between px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-side', bars?.hidden && 'hidden')}>
-            <button className="book-nav" aria-label={paged ? 'Previous page' : 'Previous chapter'} disabled={chapter === 0 && (!paged || page.n === 0)} onClick={() => (paged ? back() : open(chapter - 1, {}))}>
-              <ChevronLeft className="h-5 w-5" /> {!paged && 'Previous'}
+            <button className="book-nav" aria-label={paged ? tr('Previous page') : tr('Previous chapter')} disabled={chapter === 0 && (!paged || page.n === 0)} onClick={() => (paged ? back() : open(chapter - 1, {}))}>
+              <ChevronLeft className="h-5 w-5" /> {!paged && tr('Previous')}
             </button>
             <span className="book-muted min-w-0 truncate tabular-nums">
               {labelOf(chapter) && <span className="max-sm:hidden">{labelOf(chapter)} · </span>}
-              {paged ? `${page.n + 1} of ${page.of}` : `${chapter + 1} of ${book.chapters.length}`}
-              {left && (paged ? page.n + 1 < page.of : seen!.to < 1) && ` · ${about(left.chapter)} left here`}
+              {paged ? tr('{n} of {of}', { n: page.n + 1, of: page.of }) : tr('{chapter} of {n}', { chapter: chapter + 1, n: book.chapters.length })}
+              {left && (paged ? page.n + 1 < page.of : seen!.to < 1) && tr(' · {chapter} left here', { chapter: about(left.chapter) })}
             </span>
-            <button className="book-nav" aria-label={paged ? 'Next page' : 'Next chapter'} disabled={chapter + 1 >= book.chapters.length && (!paged || page.n + 1 >= page.of)} onClick={() => (paged ? forward() : open(chapter + 1, {}))}>
-              {!paged && 'Next'} <ChevronRight className="h-5 w-5" />
+            <button className="book-nav" aria-label={paged ? tr('Next page') : tr('Next chapter')} disabled={chapter + 1 >= book.chapters.length && (!paged || page.n + 1 >= page.of)} onClick={() => (paged ? forward() : open(chapter + 1, {}))}>
+              {!paged && tr('Next')} <ChevronRight className="h-5 w-5" />
             </button>
           </div>
           {lit && !picked && !word && (
@@ -796,12 +797,12 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
               <div className="enter-rise flex max-w-full flex-wrap items-center justify-center gap-1 rounded-card border border-edge bg-raised p-1 text-read text-ink shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
                 {term && (
                   <button className="flex min-h-10 min-w-0 items-center gap-2 rounded-control px-3 hover:bg-lift" onClick={() => setWord(term)}>
-                    <BookOpenText className="h-4 w-4 shrink-0 text-accent" /> <span className="truncate">Meaning of “{term}”</span>
+                    <BookOpenText className="h-4 w-4 shrink-0 text-accent" /> <span className="truncate">{tr('Meaning of “{term}”', { term })}</span>
                   </button>
                 )}
                 {place?.marks && <Colours onPick={highlight} />}
                 {canSpeak && (
-                  <button className="flex min-h-10 shrink-0 items-center gap-2 rounded-control px-3 hover:bg-lift" title="Read aloud from here" aria-label="Read aloud from here" onClick={() => readFrom(picked.from)}>
+                  <button className="flex min-h-10 shrink-0 items-center gap-2 rounded-control px-3 hover:bg-lift" title={tr('Read aloud from here')} aria-label={tr('Read aloud from here')} onClick={() => readFrom(picked.from)}>
                     <Volume2 className="h-4 w-4 text-accent" />
                   </button>
                 )}
@@ -813,7 +814,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
                       document.getSelection()?.removeAllRanges()
                     }}
                   >
-                    <Bookmark className="h-4 w-4 text-accent" /> <span className="max-sm:sr-only">Bookmark</span>
+                    <Bookmark className="h-4 w-4 text-accent" /> <span className="max-sm:sr-only">{tr('Bookmark')}</span>
                   </button>
                 )}
               </div>
@@ -831,22 +832,22 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
 function LitPanel({ mark, onColour, onNote, onRemove, onClose }: { mark: Mark; onColour: (c: Colour) => void; onNote: (note: string) => Promise<boolean>; onRemove: () => void; onClose: () => void }) {
   const [note, setNote] = useState(mark.note ?? '')
   return (
-    <section aria-label="Highlight" className="enter-rise absolute inset-x-0 bottom-0 z-20 space-y-2 rounded-t-card border-t border-edge bg-raised p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-read text-soft shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-card sm:border">
+    <section aria-label={tr('Highlight')} className="enter-rise absolute inset-x-0 bottom-0 z-20 space-y-2 rounded-t-card border-t border-edge bg-raised p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-read text-soft shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-card sm:border">
       <div className="flex items-center">
         <Colours value={mark.colour} onPick={onColour} />
         <span className="flex-1" />
-        <IconButton label="Remove this highlight" onClick={onRemove}>
+        <IconButton label={tr('Remove this highlight')} onClick={onRemove}>
           <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
-      <textarea aria-label="Note" placeholder="Write a note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="field w-full" />
+      <textarea aria-label={tr('Note')} placeholder={tr('Write a note')} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="field w-full" />
       <div className="flex justify-end gap-2">
         <button className="min-h-9 rounded-mark px-3 text-soft hover:bg-lift" onClick={onClose}>
-          Close
+          {tr('Close')}
         </button>
         {note.trim() !== (mark.note ?? '') && (
           <button className="min-h-9 rounded-mark bg-main px-3 text-white" onClick={async () => (await onNote(note.trim())) && onClose()}>
-            Save note
+            {tr('Save note')}
           </button>
         )}
       </div>

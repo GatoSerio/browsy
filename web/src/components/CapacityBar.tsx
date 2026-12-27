@@ -1,6 +1,7 @@
 import type { Disk } from '../api'
 import { COLORS } from './charts'
 import { cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // Used space; turns warning / critical colored past 90% / 97% (with the text
 // beside it saying the same, so color is not the only cue).
@@ -14,8 +15,8 @@ export default function CapacityBar({ disk, className }: { disk: Disk; className
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
-      aria-label={`${Math.round(pct)}% used`}
-      title={`${Math.round(pct)}% used`}
+      aria-label={tr('{pct}% used', { pct: Math.round(pct) })}
+      title={tr('{pct}% used', { pct: Math.round(pct) })}
     >
       <div className="h-full rounded-r-[4px]" style={{ width: `${pct}%`, background: color }} />
     </div>

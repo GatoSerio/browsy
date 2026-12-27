@@ -6,7 +6,7 @@ import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
 import ViewBar from '../../components/ViewBar'
-import { Empty, count } from '../../components/Listing'
+import { Empty } from '../../components/Listing'
 import { Button, IconButton, Input, LoadError, Spinner, Waiting, cx, useDialogs } from '../../components/ui'
 import { fold } from '../../lib/fold'
 import { artistLink, coverUrl, lasts, musicApi } from './api'
@@ -20,16 +20,18 @@ import SmartDialog, { described, useSmart } from './Smart'
 import Tidy from './Tidy'
 import EditDialog, { useEdits } from './Edit'
 import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
+import { locale, tr } from '../../lib/i18n'
+import { count } from '../../lib/counts'
 
 const VIEWS = [
-  ['', 'Albums'],
-  ['artists', 'Artists'],
-  ['songs', 'Songs'],
-  ['genres', 'Genres'],
-  ['playlists', 'Playlists'],
-  ['favourites', 'Favourites'],
-  ['listening', 'My listening'],
-  ['tidy', 'Tidy up'],
+  ['', tr('Albums')],
+  ['artists', tr('Artists')],
+  ['songs', tr('Songs')],
+  ['genres', tr('Genres')],
+  ['playlists', tr('Playlists')],
+  ['favourites', tr('Favourites')],
+  ['listening', tr('My listening')],
+  ['tidy', tr('Tidy up')],
 ] as const
 export default function Music({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
@@ -74,16 +76,16 @@ export default function Music({ user }: { user: User }) {
 
   return (
     <div>
-      <PageHeader title="Music">
+      <PageHeader title={tr('Music')}>
         <Button onClick={() => setApps(true)}>
-          <Smartphone className="h-4 w-4" /> <span className="max-sm:sr-only">Apps</span>
+          <Smartphone className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('Apps')}</span>
         </Button>
         {status.data?.setUp && (
-          <IconButton label="Bring from another server" onClick={() => setBring(true)}>
+          <IconButton label={tr('Bring from another server')} onClick={() => setBring(true)}>
             <Import className="h-5 w-5" />
           </IconButton>
         )}
-        <IconButton label="Music folders" onClick={() => setFolders(true)}>
+        <IconButton label={tr('Music folders')} onClick={() => setFolders(true)}>
           <Settings2 className="h-5 w-5" />
         </IconButton>
       </PageHeader>
@@ -94,17 +96,17 @@ export default function Music({ user }: { user: User }) {
             <>
               <div className="relative min-w-36 flex-1 sm:max-w-sm sm:min-w-52">
                 <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-faint" />
-                <Input type="search" aria-label="Search music" placeholder="Song, album or artist" value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
+                <Input type="search" aria-label={tr('Search music')} placeholder={tr('Song, album or artist')} value={text} onChange={(e) => setText(e.target.value)} className="pl-9" />
               </div>
-              <Button onClick={() => run(() => playAnything())} title="Everything, in no order">
-                <Shuffle className="h-4 w-4" /> <span>Shuffle all</span>
+              <Button onClick={() => run(() => playAnything())} title={tr('Everything, in no order')}>
+                <Shuffle className="h-4 w-4" /> <span>{tr('Shuffle all')}</span>
               </Button>
             </>
           )}
           {reading && (
             <span role="status" className="flex items-center gap-2 text-read text-faint max-sm:w-full">
               <Spinner className="h-4 w-4" />
-              {status.data!.todo > 0 ? `Reading songs, ${done.toLocaleString()} of ${status.data!.todo.toLocaleString()}` : 'Looking for songs'}
+              {status.data!.todo > 0 ? tr('Reading songs, {done} of {todo}', { done: done.toLocaleString(locale), todo: status.data!.todo.toLocaleString(locale) }) : tr('Looking for songs')}
             </span>
           )}
         </div>
@@ -112,16 +114,16 @@ export default function Music({ user }: { user: User }) {
           <LoadError query={status} />
         ) : status.data && !status.data.setUp ? (
           <div className="mx-auto max-w-md py-16 text-center">
-            <p className="mb-2 font-medium">No library yet</p>
+            <p className="mb-2 font-medium">{tr('No library yet')}</p>
             {user.role === 'admin' ? (
               <>
-                <p className="mb-4 text-read text-faint">Choose the folders with your music. The songs show here and in your music apps; the files stay where they are.</p>
+                <p className="mb-4 text-read text-faint">{tr('Choose the folders with your music. The songs show here and in your music apps; the files stay where they are.')}</p>
                 <Button variant="primary" onClick={() => setFolders(true)}>
-                  Choose folders
+                  {tr('Choose folders')}
                 </Button>
               </>
             ) : (
-              <p className="text-read text-faint">An admin still has to choose the folders with the music.</p>
+              <p className="text-read text-faint">{tr('An admin still has to choose the folders with the music.')}</p>
             )}
           </div>
         ) : p('album') ? (
@@ -162,14 +164,14 @@ export default function Music({ user }: { user: User }) {
 function Artists() {
   const list = useQuery({ queryKey: ['music', 'artists'], queryFn: musicApi.artists })
   const [filter, setFilter] = useState('')
-  if (list.isLoading) return <Waiting className="py-12" label="Loading artists…" />
+  if (list.isLoading) return <Waiting className="py-12" label={tr('Loading artists…')} />
   if (list.isError || !list.data) return <LoadError query={list} />
   const f = fold(filter.trim())
   const shown = list.data.filter((a) => fold(a.name).includes(f))
   return (
     <>
-      <Input type="search" aria-label="Find an artist" placeholder={`Find among ${list.data.length.toLocaleString()} artists`} value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-4 sm:max-w-sm" />
-      {!shown.length && <Empty>{f ? 'Nothing matches.' : 'No artists here.'}</Empty>}
+      <Input type="search" aria-label={tr('Find an artist')} placeholder={tr('Find among {n} artists', { n: list.data.length.toLocaleString(locale) })} value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-4 sm:max-w-sm" />
+      {!shown.length && <Empty>{f ? tr('Nothing matches.') : tr('No artists here.')}</Empty>}
       <ArtistGrid artists={shown} />
     </>
   )
@@ -177,16 +179,16 @@ function Artists() {
 
 function Genres() {
   const list = useQuery({ queryKey: ['music', 'genres'], queryFn: musicApi.genres })
-  if (list.isLoading) return <Waiting className="py-12" label="Loading…" />
+  if (list.isLoading) return <Waiting className="py-12" label={tr('Loading…')} />
   if (list.isError || !list.data) return <LoadError query={list} />
-  if (!list.data.length) return <Empty>None of the songs says its genre.</Empty>
+  if (!list.data.length) return <Empty>{tr('None of the songs says its genre.')}</Empty>
   return (
     <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {list.data.map((g) => (
         <li key={g.value}>
           <Link to={`/music?genre=${encodeURIComponent(g.value)}`} className="flex min-h-12 items-center gap-3 border-b border-lift px-1 text-read hover:text-accent">
             <span className="min-w-0 flex-1 truncate">{g.value}</span>
-            <span className="text-side text-faint">{g.songCount.toLocaleString()}</span>
+            <span className="text-side text-faint">{g.songCount.toLocaleString(locale)}</span>
           </Link>
         </li>
       ))}
@@ -196,24 +198,24 @@ function Genres() {
 
 function Found({ q }: { q: string }) {
   const r = useQuery({ queryKey: ['music', 'search', q], queryFn: () => musicApi.search(q), placeholderData: keepPreviousData })
-  if (r.isLoading) return <Waiting className="py-12" label="Searching…" />
+  if (r.isLoading) return <Waiting className="py-12" label={tr('Searching…')} />
   if (r.isError || !r.data) return <LoadError query={r} />
   const { artists, albums, songs } = r.data
-  if (!artists.length && !albums.length && !songs.length) return <Empty>Nothing matches “{q}”.</Empty>
+  if (!artists.length && !albums.length && !songs.length) return <Empty>{tr('Nothing matches “{x}”.', { x: q })}</Empty>
   return (
     <div className={cx(r.isPlaceholderData && 'opacity-60')}>
       {songs.length > 0 && (
-        <Section title="Songs">
+        <Section title={tr('Songs')}>
           <SongList songs={songs} id={`search:${q}`} />
         </Section>
       )}
       {artists.length > 0 && (
-        <Section title="Artists">
+        <Section title={tr('Artists')}>
           <ArtistGrid artists={artists} />
         </Section>
       )}
       {albums.length > 0 && (
-        <Section title="Albums">
+        <Section title={tr('Albums')}>
           <AlbumGrid albums={albums} />
         </Section>
       )}
@@ -223,14 +225,14 @@ function Found({ q }: { q: string }) {
 
 function Favourites() {
   const r = useStarred()
-  if (r.isLoading) return <Waiting className="py-12" label="Loading…" />
+  if (r.isLoading) return <Waiting className="py-12" label={tr('Loading…')} />
   if (r.isError || !r.data) return <LoadError query={r} />
   const { artists, albums, songs } = r.data
-  if (!artists.length && !albums.length && !songs.length) return <Empty>Press the heart of a song, an album or an artist to find it here.</Empty>
+  if (!artists.length && !albums.length && !songs.length) return <Empty>{tr('Press the heart of a song, an album or an artist to find it here.')}</Empty>
   return (
     <>
       {songs.length > 0 && (
-        <Section title="Songs">
+        <Section title={tr('Songs')}>
           <div className="mb-3">
             <PlayBoth id="favourites" get={() => songs} />
           </div>
@@ -238,12 +240,12 @@ function Favourites() {
         </Section>
       )}
       {albums.length > 0 && (
-        <Section title="Albums">
+        <Section title={tr('Albums')}>
           <AlbumGrid albums={albums} />
         </Section>
       )}
       {artists.length > 0 && (
-        <Section title="Artists">
+        <Section title={tr('Artists')}>
           <ArtistGrid artists={artists} />
         </Section>
       )}
@@ -257,7 +259,7 @@ function AlbumPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const edits = !!useEdits()?.edits
   const [, setParams] = useSearchParams()
-  if (q.isLoading) return <Waiting className="py-12" label="Loading the album…" />
+  if (q.isLoading) return <Waiting className="py-12" label={tr('Loading the album…')} />
   if (q.isError || !q.data) return <LoadError query={q} />
   const a = q.data
   const songs = a.song ?? []
@@ -281,11 +283,11 @@ function AlbumPage({ id }: { id: string }) {
         <PlayBoth id={id} get={() => songs}>
           <RadioButton id={id} />
           <Star id={id} />
-          <IconButton label="Add to a playlist" onClick={() => setAdding(true)}>
+          <IconButton label={tr('Add to a playlist')} onClick={() => setAdding(true)}>
             <ListPlus className="h-5 w-5" />
           </IconButton>
           {edits && (
-            <IconButton label="Edit the album" onClick={() => setEditing(true)}>
+            <IconButton label={tr('Edit the album')} onClick={() => setEditing(true)}>
               <Pencil className="h-5 w-5" />
             </IconButton>
           )}
@@ -306,7 +308,7 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
   const qc = useQueryClient()
   const run = useRun()
   const create = async () => {
-    const name = await dialogs.prompt({ title: 'New playlist', label: 'Name', confirm: 'Create' })
+    const name = await dialogs.prompt({ title: tr('New playlist'), label: tr('Name'), confirm: tr('Create') })
     if (name?.trim())
       run(async () => {
         const p = await musicApi.createPlaylist(name.trim())
@@ -314,20 +316,20 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
         onOpen(p.id)
       })
   }
-  if (list.isLoading) return <Waiting className="py-12" label="Loading playlists…" />
+  if (list.isLoading) return <Waiting className="py-12" label={tr('Loading playlists…')} />
   if (list.isError || !list.data) return <LoadError query={list} />
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
         <Button onClick={create}>
-          <Plus className="h-4 w-4" /> New playlist
+          <Plus className="h-4 w-4" /> {tr('New playlist')}
         </Button>
-        <Button onClick={() => setMaking(true)} title="You say what songs it has, and it keeps itself up to date">
-          <Sparkles className="h-4 w-4" /> New smart playlist
+        <Button onClick={() => setMaking(true)} title={tr('You say what songs it has, and it keeps itself up to date')}>
+          <Sparkles className="h-4 w-4" /> {tr('New smart playlist')}
         </Button>
       </div>
       {making && <SmartDialog onClose={() => setMaking(false)} onDone={onOpen} />}
-      {!list.data.length && <Empty>No playlists yet. Those you make in a music app show here too.</Empty>}
+      {!list.data.length && <Empty>{tr('No playlists yet. Those you make in a music app show here too.')}</Empty>}
       <ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
         {list.data.map((p) => (
           <li key={p.id}>
@@ -336,12 +338,12 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-read font-medium">
                   <span className="truncate">{p.name}</span>
-                  {smart.has(p.id) && <Sparkles className="h-3.5 w-3.5 shrink-0 text-warn" aria-label="Smart" />}
+                  {smart.has(p.id) && <Sparkles className="h-3.5 w-3.5 shrink-0 text-warn" aria-label={tr('Smart')} />}
                 </span>
                 <span className="block truncate text-side text-faint">
                   {count(p.songCount, 'song')}
                   {p.songCount > 0 && ` · ${lasts(p.duration)}`}
-                  {p.owner !== user.username ? ` · by ${p.owner}` : p.public ? ' · everyone sees it' : ''}
+                  {p.owner !== user.username ? tr(' · by {owner}', { owner: p.owner }) : p.public ? tr(' · everyone sees it') : ''}
                 </span>
               </span>
             </button>
@@ -359,7 +361,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
   const dialogs = useDialogs()
   const qc = useQueryClient()
   const run = useRun()
-  if (q.isLoading) return <Waiting className="py-12" label="Loading the playlist…" />
+  if (q.isLoading) return <Waiting className="py-12" label={tr('Loading the playlist…')} />
   if (q.isError || !q.data) return <LoadError query={q} />
   const p = q.data
   const songs = p.entry ?? []
@@ -372,38 +374,38 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
     })
   return (
     <>
-      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && `By ${p.owner}`, rules !== undefined && described(rules), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && 'everyone sees it'].filter(Boolean).join(' · ')]}>
+      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && tr('By {owner}', { owner: p.owner }), rules !== undefined && described(rules), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && tr('everyone sees it')].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={() => songs}>
           {own && (
             <>
               {rules !== undefined && (
                 <>
-                  <IconButton label="Edit rules" onClick={() => setRuling(true)}>
+                  <IconButton label={tr('Edit rules')} onClick={() => setRuling(true)}>
                     <SlidersHorizontal className="h-5 w-5" />
                   </IconButton>
                   {rules.includes('sort=random') && (
-                    <IconButton label="Other songs now" onClick={() => change(() => musicApi.smartAgain(id))}>
+                    <IconButton label={tr('Other songs now')} onClick={() => change(() => musicApi.smartAgain(id))}>
                       <RefreshCw className="h-5 w-5" />
                     </IconButton>
                   )}
                 </>
               )}
               <IconButton
-                label="Rename"
+                label={tr('Rename')}
                 onClick={async () => {
-                  const name = await dialogs.prompt({ title: 'Rename the playlist', label: 'Name', value: p.name, confirm: 'Rename' })
+                  const name = await dialogs.prompt({ title: tr('Rename the playlist'), label: tr('Name'), value: p.name, confirm: tr('Rename') })
                   if (name?.trim()) change(() => musicApi.changePlaylist(id, { name: name.trim() }))
                 }}
               >
                 <Pencil className="h-5 w-5" />
               </IconButton>
-              <IconButton label="Everyone sees it" aria-pressed={!!p.public} className={p.public ? 'text-accent' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
+              <IconButton label={tr('Everyone sees it')} aria-pressed={!!p.public} className={p.public ? 'text-accent' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
                 <Users className="h-5 w-5" />
               </IconButton>
               <IconButton
-                label="Delete the playlist"
+                label={tr('Delete the playlist')}
                 onClick={async () => {
-                  if (!(await dialogs.confirm({ title: `Delete “${p.name}”?`, message: 'The songs themselves stay.', confirm: 'Delete', danger: true }))) return
+                  if (!(await dialogs.confirm({ title: tr('Delete “{name}”?', { name: p.name }), message: tr('The songs themselves stay.'), confirm: tr('Delete'), danger: true }))) return
                   run(async () => {
                     await musicApi.deletePlaylist(id)
                     onGone()
@@ -417,7 +419,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
           )}
         </PlayBoth>
       </Top>
-      {!songs.length && <Empty>{rules !== undefined ? 'No songs match yet.' : 'Empty. Add songs with the menu beside each one.'}</Empty>}
+      {!songs.length && <Empty>{rules !== undefined ? tr('No songs match yet.') : tr('Empty. Add songs with the menu beside each one.')}</Empty>}
       {ruling && <SmartDialog list={{ id, name: p.name, rules: rules ?? '' }} onClose={() => setRuling(false)} />}
       <SongList songs={songs} id={id} onTakeOut={p.readonly ? undefined : (i) => change(() => musicApi.takeOut(id, i))} />
     </>

@@ -6,12 +6,13 @@ import { formatBytes, hours } from '../../lib/format'
 import { booksApi, isAudio, type Book, type DoubleFile, type Doubles as Group } from './api'
 import { Cover } from './Cover'
 import Choice from '../../components/Choice'
+import { tr, trn } from '../../lib/i18n'
 
 const WHY = {
-  identical: 'The same file more than once',
-  isbn: 'The same ISBN',
-  title: 'The same title and author',
-  similar: 'Almost the same title: look closely',
+  identical: tr('The same file more than once'),
+  isbn: tr('The same ISBN'),
+  title: tr('The same title and author'),
+  similar: tr('Almost the same title: look closely'),
 }
 const booksOf = (g: Group) => [...new Set(g.files.map((f) => f.book))]
 const idOf = (g: Group) => g.files.map((f) => f.id).join('-')
@@ -51,7 +52,7 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
     setBusy('')
   }
 
-  if (list.isLoading) return <Waiting className="py-12" label="Comparing the books…" />
+  if (list.isLoading) return <Waiting className="py-12" label={tr('Comparing the books…')} />
   if (!list.data) return <LoadError query={list} />
   const { groups, total } = list.data
   // Only those that are nothing but copies, and that nobody touched.
@@ -60,9 +61,9 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
 
   const all = async () => {
     const ok = await confirm({
-      title: `Move ${easyFiles.length} identical ${easyFiles.length === 1 ? 'copy' : 'copies'} to the trash?`,
-      message: `One of each stays. This is about ${formatBytes(easyFiles.reduce((n, f) => n + f.size, 0))}, freed when the trash is emptied.`,
-      confirm: 'Move to the trash',
+      title: trn(easyFiles.length, 'Move {n} identical copy to the trash?', 'Move {n} identical copies to the trash?'),
+      message: tr('One of each stays. This is about {size}, freed when the trash is emptied.', { size: formatBytes(easyFiles.reduce((n, f) => n + f.size, 0)) }),
+      confirm: tr('Move to the trash'),
       danger: true,
     })
     if (!ok) return
@@ -82,8 +83,8 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
     }
     await qc.invalidateQueries({ queryKey: ['books'] })
     setBusy('')
-    if (moved) toast(`${moved} ${moved === 1 ? 'copy' : 'copies'} moved to the trash`)
-    if (errors.length) toast(errors.length === 1 ? errors[0] : `${errors.length} weren’t moved. ${errors[0]}`, 'error')
+    if (moved) toast(trn(moved, '{n} copy moved to the trash', '{n} copies moved to the trash'))
+    if (errors.length) toast(errors.length === 1 ? errors[0] : tr('{n} weren’t moved. {errors}', { n: errors.length, errors: errors[0] }), 'error')
   }
 
   return (
@@ -91,12 +92,12 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <p className="min-w-60 flex-1 text-read text-faint">
           {total === 0
-            ? 'No book is here twice.'
-            : `${total} ${total === 1 ? 'book seems' : 'books seem'} to be here more than once${total > groups.length ? `; the first ${groups.length} are shown` : ''}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.`}
+            ? tr('No book is here twice.')
+            : trn(total, '{n} book seems to be here more than once{x}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.', '{n} books seem to be here more than once{x}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.', { x: total > groups.length ? tr('; the first {n} are shown', { n: groups.length }) : '' })}
         </p>
         {easy.length > 1 && (
           <Button busy={busy === 'all'} disabled={!!busy || reading} onClick={all}>
-            <Copy className="h-4 w-4" /> {busy === 'all' ? `${done} of ${easy.length}` : `Keep one of each identical (${easyFiles.length} to the trash)`}
+            <Copy className="h-4 w-4" /> {busy === 'all' ? tr('{done} of {n}', { done, n: easy.length }) : tr('Keep one of each identical ({n} to the trash)', { n: easyFiles.length })}
           </Button>
         )}
       </div>
@@ -113,30 +114,30 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
           return (
             <li key={name} className="rounded-card bg-raised p-3 sm:p-4" aria-label={g.files[0].title}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h2 className="min-w-48 flex-1 text-read font-medium">{g.join && g.why !== 'isbn' ? 'An e-book and an audiobook that may be one book' : WHY[g.why]}</h2>
+                <h2 className="min-w-48 flex-1 text-read font-medium">{g.join && g.why !== 'isbn' ? tr('An e-book and an audiobook that may be one book') : WHY[g.why]}</h2>
                 {booksOf(g).length > 1 && (
-                  <Button variant="ghost" disabled={off} onClick={() => run(name, () => booksApi.distinctDoubles(booksOf(g)), 'They won’t be shown together again')}>
-                    <Unlink className="h-4 w-4" /> {g.why === 'identical' ? 'Keep them all' : 'Not the same book'}
+                  <Button variant="ghost" disabled={off} onClick={() => run(name, () => booksApi.distinctDoubles(booksOf(g)), tr('They won’t be shown together again'))}>
+                    <Unlink className="h-4 w-4" /> {g.why === 'identical' ? tr('Keep them all') : tr('Not the same book')}
                   </Button>
                 )}
                 {g.join ? (
-                  <Button variant="primary" busy={busy === name} disabled={off} onClick={() => run(name, () => booksApi.joinDoubles(booksOf(g)), 'They are one book now')}>
-                    <Link2 className="h-4 w-4" /> Make them one book
+                  <Button variant="primary" busy={busy === name} disabled={off} onClick={() => run(name, () => booksApi.joinDoubles(booksOf(g)), tr('They are one book now'))}>
+                    <Link2 className="h-4 w-4" /> {tr('Make them one book')}
                   </Button>
                 ) : (
                   <Button
                     variant="primary"
                     busy={busy === name}
                     disabled={off || !out.length || !!orphan}
-                    onClick={() => run(name, () => booksApi.trashDoubles(keep.map((f) => f.id), out.map((f) => f.id)), `${out.length} moved to the trash`)}
+                    onClick={() => run(name, () => booksApi.trashDoubles(keep.map((f) => f.id), out.map((f) => f.id)), tr('{n} moved to the trash', { n: out.length }))}
                   >
-                    <Trash2 className="h-4 w-4" /> {out.length ? `Move ${out.length} to the trash` : 'Choose what goes'}
+                    <Trash2 className="h-4 w-4" /> {out.length ? tr('Move {n} to the trash', { n: out.length }) : tr('Choose what goes')}
                   </Button>
                 )}
               </div>
-              {orphan && <p className="mb-3 text-read text-warn">One {orphan.format.toUpperCase()} has to stay.</p>}
-              {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-read text-warn">Not the same people can open them all. As one book, whoever can open one of them sees the details of all.</p>}
-              {!orphan && loses && <p className="mb-3 text-read text-warn">Not the same people can open the one that stays: someone may lose this book.</p>}
+              {orphan && <p className="mb-3 text-read text-warn">{tr('One {format} has to stay.', { format: orphan.format.toUpperCase() })}</p>}
+              {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-read text-warn">{tr('Not the same people can open them all. As one book, whoever can open one of them sees the details of all.')}</p>}
+              {!orphan && loses && <p className="mb-3 text-read text-warn">{tr('Not the same people can open the one that stays: someone may lose this book.')}</p>}
               <ul className={cx('grid gap-3 md:grid-cols-2', g.files.length > 2 && 'xl:grid-cols-3')}>
                 {g.files.map((f) => (
                   <Card key={f.id} f={f} group={g} goes={goes(f)} choose={!g.join} off={off} onBook={() => onBook(f.book)} onFlip={() => setFlipped((s) => (s.has(f.id) ? new Set([...s].filter((x) => x !== f.id)) : new Set(s).add(f.id)))} />
@@ -156,14 +157,14 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
   const biggest = like.length > 1 && !f.same && like.every((x) => x === f || x.size < f.size)
   // A detail is marked when the files don't agree on it.
   const rows: [string, (x: DoubleFile) => string | undefined][] = [
-    ['Author', (x) => x.authors.join(', ')],
-    ['Series', (x) => x.series && x.series + (x.seriesIndex ? ` ${x.seriesIndex}` : '')],
-    ['Year', (x) => (x.year ? String(x.year) : undefined)],
-    ['Publisher', (x) => x.publisher],
-    ['Language', (x) => x.language],
+    [tr('Author'), (x) => x.authors.join(', ')],
+    [tr('Series'), (x) => x.series && x.series + (x.seriesIndex ? ` ${x.seriesIndex}` : '')],
+    [tr('Year'), (x) => (x.year ? String(x.year) : undefined)],
+    [tr('Publisher'), (x) => x.publisher],
+    [tr('Language'), (x) => x.language],
     ['ISBN', (x) => x.isbn],
-    ['Narrator', (x) => x.narrator],
-    ['Length', (x) => (x.duration ? hours(x.duration) : undefined)],
+    [tr('Narrator'), (x) => x.narrator],
+    [tr('Length'), (x) => (x.duration ? hours(x.duration) : undefined)],
   ]
   return (
     <li className={cx('flex min-w-0 flex-col gap-3 rounded-control p-3', goes ? 'bg-bad-wash/60' : 'bg-lift/50')}>
@@ -172,12 +173,12 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
           <Cover book={book} />
         </div>
         <div className="min-w-0 flex-1 text-read">
-          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title="See and change its details">
+          <button onClick={onBook} className="max-w-full text-left font-medium break-words hover:text-accent" title={tr('See and change its details')}>
             {f.title}
           </button>
           <p className="text-soft">
-            {isAudio(f) ? `Audiobook (${f.format.toUpperCase()})` : f.format.toUpperCase()}, {formatBytes(f.size)}
-            {biggest && <span className="text-faint"> (the largest)</span>}
+            {isAudio(f) ? tr('Audiobook ({format})', { format: f.format.toUpperCase() }) : f.format.toUpperCase()}, {formatBytes(f.size)}
+            {biggest && <span className="text-faint"> {tr('(the largest)')}</span>}
           </p>
           <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-side">
             {rows.map(([label, of]) =>
@@ -192,14 +193,14 @@ function Card({ f, group, goes, choose, off, onFlip, onBook }: { f: DoubleFile; 
           <p className="mt-1 text-side break-words text-faint">
             {f.disk}/{f.path}
           </p>
-          <p className="text-side text-faint">{[f.incoming && 'Among the new books', f.edited && 'Details corrected by hand'].filter(Boolean).join(' · ')}</p>
+          <p className="text-side text-faint">{[f.incoming && tr('Among the new books'), f.edited && tr('Details corrected by hand')].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
       {choose &&
         (f.locked ? (
-          <p className="text-side text-faint">You can’t change this file: it stays.</p>
+          <p className="text-side text-faint">{tr('You can’t change this file: it stays.')}</p>
         ) : (
-          <Choice fill label={`${f.disk}/${f.path}`} value={goes} disabled={off} onChange={onFlip} options={[[false, 'Keep', <Check className="h-4 w-4" />], [true, 'Trash', <Trash2 className="h-4 w-4" />]]} />
+          <Choice fill label={`${f.disk}/${f.path}`} value={goes} disabled={off} onChange={onFlip} options={[[false, tr('Keep'), <Check className="h-4 w-4" />], [true, tr('Trash'), <Trash2 className="h-4 w-4" />]]} />
         ))}
     </li>
   )

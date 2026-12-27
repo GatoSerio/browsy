@@ -4,16 +4,17 @@ import { ShieldCheck } from 'lucide-react'
 import { api, type CopyCheck, type CopyJob } from '../api'
 import { formatBytes, formatDate } from '../lib/format'
 import { Button, cx, errorText, useToast } from './ui'
+import { locale, tr, trServer, trn } from '../lib/i18n'
+import { count } from '../lib/counts'
 
 const STATUS: Record<CopyCheck['status'], [string, string]> = {
-  running: ['Checking…', 'text-accent'],
-  ok: ['The copy matches', 'text-good'],
-  problems: ['The copy doesn’t match', 'text-warn'],
-  unavailable: ['Couldn’t check', 'text-warn'],
-  failed: ['The check failed', 'text-bad'],
+  running: [tr('Checking…'), 'text-accent'],
+  ok: [tr('The copy matches'), 'text-good'],
+  problems: [tr('The copy doesn’t match'), 'text-warn'],
+  unavailable: [tr('Couldn’t check'), 'text-warn'],
+  failed: [tr('The check failed'), 'text-bad'],
 }
 
-const n = (v: number, one: string, many: string) => `${v.toLocaleString()} ${v === 1 ? one : many}`
 
 function FileList({ title, items, total, tone }: { title: string; items?: string[]; total: number; tone: string }) {
   if (total === 0) return null
@@ -22,9 +23,9 @@ function FileList({ title, items, total, tone }: { title: string; items?: string
       <summary className="cursor-pointer">{title}</summary>
       <ul className="mt-1 space-y-0.5 break-all text-soft">
         {(items ?? []).map((f) => (
-          <li key={f}>{f}</li>
+          <li key={f}>{trServer(f)}</li>
         ))}
-        {total > (items?.length ?? 0) && <li>…and {(total - (items?.length ?? 0)).toLocaleString()} more</li>}
+        {total > (items?.length ?? 0) && <li>{tr('…and {total} more', { total: (total - (items?.length ?? 0)).toLocaleString(locale) })}</li>}
       </ul>
     </details>
   )
@@ -41,7 +42,7 @@ export default function BackupCheck({ job }: { job: CopyJob }) {
     setStarting(true)
     try {
       await api.checkCopyJob(job.id)
-      toast('Checking the copy: see Activity for progress')
+      toast(tr('Checking the copy: see Activity for progress'))
     } catch (e) {
       toast(errorText(e), 'error')
     } finally {
@@ -49,24 +50,24 @@ export default function BackupCheck({ job }: { job: CopyJob }) {
       qc.invalidateQueries({ queryKey: ['copy-jobs'] })
     }
   }
-  const [label, tone] = c?.status ? STATUS[c.status] : ['Not checked yet', 'text-faint']
+  const [label, tone] = c?.status ? STATUS[c.status] : [tr('Not checked yet'), 'text-faint']
   return (
     <div className="mt-2 rounded-control bg-ground px-3 py-2 text-read">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <ShieldCheck className="h-4 w-4 shrink-0 text-faint" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="text-faint">Backup check: </span>
+          <span className="text-faint">{tr('Backup check:')} </span>
           <span className={tone}>{label}</span>
           {c?.finishedAt && !job.checking && (
             <span className="text-faint">
               {' '}
               · {formatDate(c.finishedAt)}
-              {c.scheduled && ' (weekly)'}
+              {c.scheduled && tr(' (weekly)')}
             </span>
           )}
         </span>
         <Button variant="ghost" small className="-my-1" onClick={start} busy={starting} disabled={job.checking || job.running}>
-          Check now
+          {tr('Check now')}
         </Button>
       </div>
       {r && (
@@ -74,24 +75,24 @@ export default function BackupCheck({ job }: { job: CopyJob }) {
           {c?.status !== 'unavailable' && c?.status !== 'failed' && (
             <p className="mt-1 text-side text-faint">
               {r.sourceFiles === 0
-                ? 'The folder that is copied is empty.'
-                : `${n(r.present, 'file', 'files')} of ${r.sourceFiles.toLocaleString()} found on the copy. ${n(r.sampled, 'file', 'files')} (${formatBytes(r.sampleBytes)}) compared byte for byte.`}
+                ? tr('The folder that is copied is empty.')
+                : tr('{present} of {sourceFiles} found on the copy. {sampled} ({size}) compared byte for byte.', { present: count(r.present, 'file'), sourceFiles: r.sourceFiles.toLocaleString(locale), sampled: count(r.sampled, 'file'), size: formatBytes(r.sampleBytes) })}
               {r.missing + r.different + r.extra > 0 &&
-                ` ${[r.missing && `${r.missing.toLocaleString()} missing`, r.different && `${r.different.toLocaleString()} different`, r.extra && `${r.extra.toLocaleString()} extra`].filter(Boolean).join(', ')}.`}
+                ` ${[r.missing && tr('{missing} missing', { missing: r.missing.toLocaleString(locale) }), r.different && tr('{different} different', { different: r.different.toLocaleString(locale) }), r.extra && tr('{extra} extra', { extra: r.extra.toLocaleString(locale) })].filter(Boolean).join(', ')}.`}
             </p>
           )}
-          {r.newSince > 0 && <p className="mt-1 text-side text-faint">{n(r.newSince, 'file', 'files')} changed since the last copy; the next copy takes them.</p>}
-          {r.note && <p className="mt-1 text-side text-warn">{r.note}</p>}
-          <FileList title={`${n(r.missing, 'file', 'files')} missing on the copy`} items={r.missingList} total={r.missing} tone="text-warn" />
-          <FileList title={`${n(r.different, 'file differs', 'files differ')}`} items={r.differentList} total={r.different} tone="text-warn" />
+          {r.newSince > 0 && <p className="mt-1 text-side text-faint">{tr('{newSince} changed since the last copy; the next copy takes them.', { newSince: count(r.newSince, 'file') })}</p>}
+          {r.note && <p className="mt-1 text-side text-warn">{trServer(r.note)}</p>}
+          <FileList title={tr('{missing} missing on the copy', { missing: count(r.missing, 'file') })} items={r.missingList} total={r.missing} tone="text-warn" />
+          <FileList title={trn(r.different, '{n} file differs', '{n} files differ')} items={r.differentList} total={r.different} tone="text-warn" />
           <FileList
-            title={`${n(r.extra, 'item', 'items')} on the copy that the original no longer has`}
+            title={tr('{extra} on the copy that the original no longer has', { extra: count(r.extra, 'item') })}
             items={r.extraList}
             total={r.extra}
             tone="text-warn"
           />
-          <FileList title={n(r.errorCount, 'problem reading', 'problems reading')} items={r.errors} total={r.errorCount} tone="text-bad" />
-          <FileList title="Files compared" items={r.sampleList} total={r.sampled} tone="text-faint" />
+          <FileList title={trn(r.errorCount, '{n} problem reading', '{n} problems reading')} items={r.errors} total={r.errorCount} tone="text-bad" />
+          <FileList title={tr('Files compared')} items={r.sampleList} total={r.sampled} tone="text-faint" />
         </>
       )}
     </div>

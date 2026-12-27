@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Aperture, Camera, CalendarClock, ExternalLink, MapPin, Maximize } from 'lucide-react'
 import type { PhotoInfo } from '../api'
+import { digits, locale, tr } from '../lib/i18n'
 
 // What a photo says about itself (EXIF), read by the server: when it was
 // taken, the camera and lens, the exposure, its size, and where it was
@@ -19,21 +20,21 @@ export default function PhotoDetails({ url, className }: { url: string; classNam
   const p = q.data
   if (!p) return null
   const rows: [React.ReactNode, string, React.ReactNode][] = []
-  if (p.taken) rows.push([<CalendarClock />, 'Taken', takenText(p.taken, p.offset)])
+  if (p.taken) rows.push([<CalendarClock />, tr('Taken'), takenText(p.taken, p.offset)])
   const camera = cameraName(p.make, p.model)
-  if (camera || p.lens) rows.push([<Camera />, 'Camera', [camera, p.lens && <span className="block text-faint">{p.lens}</span>]])
+  if (camera || p.lens) rows.push([<Camera />, tr('Camera'), [camera, p.lens && <span className="block text-faint">{p.lens}</span>]])
   const shot = exposureText(p)
-  if (shot) rows.push([<Aperture />, 'Exposure', shot])
+  if (shot) rows.push([<Aperture />, tr('Exposure'), shot])
   if (p.width && p.height) {
     const [w, h] = p.orientation && p.orientation >= 5 ? [p.height, p.width] : [p.width, p.height] // turned on its side
     const mp = (w * h) / 1e6
-    rows.push([<Maximize />, 'Size', `${w.toLocaleString()} × ${h.toLocaleString()}${mp >= 0.1 ? ` · ${mp >= 10 ? Math.round(mp) : mp.toFixed(1)} MP` : ''}`])
+    rows.push([<Maximize />, tr('Size'), `${w.toLocaleString(locale)} × ${h.toLocaleString(locale)}${mp >= 0.1 ? ` · ${mp >= 10 ? Math.round(mp) : digits(mp, 1)} MP` : ''}`])
   }
   if (p.latitude !== undefined && p.longitude !== undefined) {
     const { latitude: lat, longitude: lon } = p
     rows.push([
       <MapPin />,
-      'Place',
+      tr('Place'),
       <>
         {coords(lat, lon)}
         {p.altitude !== undefined && <span className="text-faint"> · {Math.round(p.altitude)} m</span>}
@@ -48,7 +49,7 @@ export default function PhotoDetails({ url, className }: { url: string; classNam
       </>,
     ])
   }
-  const extra = [p.description && ['Caption', p.description], p.artist && ['By', p.artist], p.copyright && ['Copyright', p.copyright], p.software && ['Edited with', p.software]].filter(Boolean) as [string, string][]
+  const extra = [p.description && [tr('Caption'), p.description], p.artist && [tr('By'), p.artist], p.copyright && [tr('Copyright'), p.copyright], p.software && [tr('Edited with'), p.software]].filter(Boolean) as [string, string][]
   if (!rows.length && !extra.length) return null
   return (
     <div className={className}>
@@ -88,9 +89,9 @@ function exposureText(p: PhotoInfo) {
   if (p.fNumber) parts.push(`ƒ/${p.fNumber}`)
   if (p.exposure) parts.push(`${p.exposure} s`)
   if (p.iso) parts.push(`ISO ${p.iso}`)
-  if (p.focalLength) parts.push(`${p.focalLength} mm${p.focal35 && Math.abs(p.focal35 - p.focalLength) > 1 ? ` (${p.focal35} mm full frame)` : ''}`)
+  if (p.focalLength) parts.push(`${p.focalLength} mm${p.focal35 && Math.abs(p.focal35 - p.focalLength) > 1 ? tr(' ({focal35} mm full frame)', { focal35: p.focal35 }) : ''}`)
   if (p.bias) parts.push(`${p.bias > 0 ? '+' : ''}${p.bias} EV`)
-  if (p.flash) parts.push('flash')
+  if (p.flash) parts.push(tr('flash'))
   return parts.join(' · ')
 }
 
@@ -100,7 +101,7 @@ function takenText(taken: string, offset?: string) {
   const [y, mo, da] = d.split('-').map(Number)
   const [h, mi] = t.split(':').map(Number)
   const when = new Date(y, mo - 1, da, h, mi)
-  const s = when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  const s = when.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
   return offset ? `${s} (UTC${offset})` : s
 }
 

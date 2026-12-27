@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { unzlibSync } from 'fflate'
 import { formatBytes } from '../lib/format'
 import { Spinner, cx } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // A font file (TrueType, OpenType, WOFF, WOFF2) shown in its own letters:
 // a sample at several sizes, the characters it has, and what it says
@@ -119,7 +120,7 @@ function readFont(buf: ArrayBuffer): FontInfo | null {
 }
 
 const SIZES = [12, 16, 24, 36, 48, 72]
-const SAMPLE = 'The quick brown fox jumps over the lazy dog'
+const SAMPLE = tr('The quick brown fox jumps over the lazy dog')
 
 export default function FontView({ url, name, size }: { url: string; name: string; size: number }) {
   const [state, setState] = useState<{ family?: string; info?: FontInfo | null; error?: string }>({})
@@ -127,7 +128,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     if (size > 50 * 1024 * 1024) {
-      setState({ error: `This font is too big to show (${formatBytes(size)}).` })
+      setState({ error: tr('This font is too big to show ({size}).', { size: formatBytes(size) }) })
       return
     }
     let face: FontFace | null = null
@@ -142,7 +143,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
         document.fonts.add(face)
         setState({ family, info })
       })
-      .catch(() => !ctl.signal.aborted && setState({ error: 'This font couldn’t be read.' }))
+      .catch(() => !ctl.signal.aborted && setState({ error: tr('This font couldn’t be read.') }))
     return () => {
       ctl.abort()
       if (face) document.fonts.delete(face)
@@ -156,11 +157,11 @@ export default function FontView({ url, name, size }: { url: string; name: strin
   const style = n[17] || n[2]
   const font = { fontFamily: `'${state.family}', system-ui` }
   const details: [string, string | undefined][] = [
-    ['Version', n[5]?.replace(/^Version\s*/i, '')],
-    ['Designer', n[9]],
-    ['Made by', n[8]],
-    ['Copyright', n[0]],
-    ['Licence', n[13]],
+    [tr('Version'), n[5]?.replace(/^Version\s*/i, '')],
+    [tr('Designer'), n[9]],
+    [tr('Made by'), n[8]],
+    [tr('Copyright'), n[0]],
+    [tr('Licence'), n[13]],
   ]
   return (
     <div className="h-full w-full overflow-y-auto bg-ground p-4 text-soft sm:p-8">
@@ -170,7 +171,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
             {family}
           </h2>
           <p className="mt-1 text-faint">
-            {[style, chars.length > 0 && `${chars.length.toLocaleString()} characters`, state.info?.glyphs && `${state.info.glyphs.toLocaleString()} glyphs`].filter(Boolean).join(' · ')}
+            {[style, chars.length > 0 && tr('{n} characters', { n: chars.length.toLocaleString(locale) }), state.info?.glyphs && tr('{glyphs} glyphs', { glyphs: state.info.glyphs.toLocaleString(locale) })].filter(Boolean).join(' · ')}
           </p>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-read">
             {details
@@ -183,7 +184,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
               ))}
             {(n[14] || n[11]) && (
               <>
-                <dt className="text-faint">Website</dt>
+                <dt className="text-faint">{tr('Website')}</dt>
                 <dd className="truncate">
                   <a href={n[14] || n[11]} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
                     {n[14] || n[11]}
@@ -194,7 +195,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
           </dl>
         </header>
         <section>
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Sample text" placeholder="Type to try the font" className="field w-full" />
+          <input value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('Sample text')} placeholder={tr('Type to try the font')} className="field w-full" />
           <div className="mt-4 space-y-3">
             {SIZES.map((s) => (
               <div key={s} className="flex items-baseline gap-3 overflow-hidden">
@@ -217,7 +218,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
         </section>
         {chars.length > 0 && (
           <section>
-            <h3 className="mb-2 text-read font-medium text-faint">Characters</h3>
+            <h3 className="mb-2 text-read font-medium text-faint">{tr('Characters')}</h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1">
               {(showAll ? chars : chars.slice(0, 600)).map((c) => (
                 <div key={c} title={`U+${c.toString(16).toUpperCase().padStart(4, '0')}`} className="flex aspect-square items-center justify-center rounded-mark border border-lift text-2xl text-ink" style={font}>
@@ -227,7 +228,7 @@ export default function FontView({ url, name, size }: { url: string; name: strin
             </div>
             {chars.length > 600 && (
               <button onClick={() => setShowAll((s) => !s)} className={cx('mt-3 text-read text-accent hover:underline')}>
-                {showAll ? 'Show fewer' : `Show all ${chars.length.toLocaleString()}`}
+                {showAll ? tr('Show fewer') : tr('Show all {n}', { n: chars.length.toLocaleString(locale) })}
               </button>
             )}
           </section>

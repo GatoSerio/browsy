@@ -6,6 +6,7 @@ import { api, ApiError } from '../api'
 import { Button, Field, Input, errorText } from '../components/ui'
 import { FullScreen } from '../App'
 import { cancelled, getPasskey, passkeysSupported } from '../lib/webauthn'
+import { tr } from '../lib/i18n'
 
 export default function Login() {
   const qc = useQueryClient()
@@ -75,24 +76,24 @@ export default function Login() {
         >
           <div className="mb-2 flex items-center gap-3">
             <img src="/icon.svg" alt="" className="h-10 w-10" />
-            <h1 className="text-2xl font-semibold">Forgot password</h1>
+            <h1 className="text-2xl font-semibold">{tr('Forgot password')}</h1>
           </div>
           {sent ? (
-            <p className="text-read text-soft">{sent.charAt(0).toUpperCase() + sent.slice(1)}. Check your email (and its spam folder); the link works for an hour.</p>
+            <p className="text-read text-soft">{sent}. {tr('Check your email (and its spam folder); the link works for an hour.')}</p>
           ) : (
             <>
-              <p className="text-read text-faint">Enter your username or email. If your account has an email address, a link to choose a new password is sent there.</p>
-              <Field label="Username or email">
+              <p className="text-read text-faint">{tr('Enter your username or email. If your account has an email address, a link to choose a new password is sent there.')}</p>
+              <Field label={tr('Username or email')}>
                 <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="off" autoFocus required />
               </Field>
               {error && <p className="text-read text-bad">{error}</p>}
               <Button type="submit" variant="primary" busy={busy} className="w-full">
-                Send link
+                {tr('Send link')}
               </Button>
             </>
           )}
           <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setForgot(false), setSent(''), setError(''))}>
-            Back to login
+            {tr('Back to login')}
           </button>
         </form>
       </FullScreen>
@@ -103,11 +104,11 @@ export default function Login() {
       <form onSubmit={submit} method="post" action="/api/auth/login" className="w-full max-w-sm space-y-4 rounded-window bg-raised p-6">
         <div className="mb-2 flex items-center gap-3">
           <img src="/icon.svg" alt="" className="h-10 w-10" />
-          <h1 className="text-2xl font-semibold">Browsy</h1>
+          <h1 className="text-2xl font-semibold">{tr('Browsy')}</h1>
         </div>
         {!needCode ? (
           <>
-            <Field label="Username">
+            <Field label={tr('Username')}>
               <Input
                 id="username"
                 name="username"
@@ -118,12 +119,12 @@ export default function Login() {
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
-                placeholder="Username"
+                placeholder={tr('Username')}
                 autoFocus={!username}
                 required
               />
             </Field>
-            <Field label="Password">
+            <Field label={tr('Password')}>
               <Input
                 id="password"
                 name="password"
@@ -131,21 +132,21 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                placeholder="Password"
+                placeholder={tr('Password')}
                 autoFocus={!!username}
                 required
               />
             </Field>
           </>
         ) : (
-          <Field label="Code from your authenticator app">
+          <Field label={tr('Code from your authenticator app')}>
             {/* Tells password managers which account the code is for. */}
             <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
             <Input
               id="totp"
               name="totp"
               type="text"
-              placeholder="6-digit code"
+              placeholder={tr('6-digit code')}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               inputMode="numeric"
@@ -158,25 +159,25 @@ export default function Login() {
         )}
         {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
-          {needCode ? 'Verify' : 'Log in'}
+          {needCode ? tr('Verify') : tr('Log in')}
         </Button>
         {needCode && (
           <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setNeedCode(false), setCode(''), setPassword(''), setError(''))}>
-            Log in as someone else
+            {tr('Log in as someone else')}
           </button>
         )}
         {!needCode && canReset && (
           <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setForgot(true), setError(''))}>
-            Forgot password?
+            {tr('Forgot password?')}
           </button>
         )}
         {!needCode && passkeysSupported() && (
           <>
             <div className="flex items-center gap-3 text-side text-faint">
-              <span className="h-px flex-1 bg-lift" /> or <span className="h-px flex-1 bg-lift" />
+              <span className="h-px flex-1 bg-lift" /> {tr('or')} <span className="h-px flex-1 bg-lift" />
             </div>
             <Button type="button" onClick={passkey} disabled={busy} className="w-full">
-              <KeyRound className="h-4 w-4" /> Log in with a passkey
+              <KeyRound className="h-4 w-4" /> {tr('Log in with a passkey')}
             </Button>
           </>
         )}

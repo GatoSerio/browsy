@@ -1,5 +1,7 @@
 // Typed client for the Browsy API.
 
+import { tr, trServer } from './lib/i18n'
+
 // clients: what the person may use: the web app and the apps (all), the web app only, or the apps only.
 export type Clients = 'all' | 'web' | 'apps'
 
@@ -615,7 +617,7 @@ export class ApiError extends Error {
   status: number
   data: Record<string, unknown>
   constructor(status: number, data: Record<string, unknown>) {
-    super(typeof data.error === 'string' ? data.error : `Request failed (${status})`)
+    super(typeof data.error === 'string' ? trServer(data.error) : tr('Request failed ({status})', { status }))
     this.status = status
     this.data = data
   }

@@ -3,6 +3,7 @@ import { Check, LoaderCircle, X } from 'lucide-react'
 import { dropOffers, say } from '../lib/dock'
 import { lockScroll, openLayer } from '../lib/layers'
 import { useSoftLeave } from '../lib/soft'
+import { tr } from '../lib/i18n'
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
@@ -80,11 +81,11 @@ export function Waiting({ label, hint, className }: { label: string; hint?: stri
       <Spinner className="h-7 w-7" />
       <p className="text-read text-soft">{label}</p>
       {!online ? (
-        <p className="max-w-xs text-side text-warn">This device is offline. Browsy carries on when the connection is back.</p>
+        <p className="max-w-xs text-side text-warn">{tr('This device is offline. Browsy carries on when the connection is back.')}</p>
       ) : (
         secs >= 3 && (
           <p className="max-w-xs text-side text-faint">
-            Still waiting, {secs} s{hint ? `. ${hint}` : ''}
+            {tr('Still waiting, {secs} s', { secs })}{hint ? `. ${hint}` : ''}
           </p>
         )
       )}
@@ -127,7 +128,7 @@ export function LoadError({ query, className }: { query: { error: unknown; refet
     <div className={cx('p-8 text-center text-read', className)} role="alert">
       <p className="text-bad">{errorText(query.error)}</p>
       <Button className="mt-3" busy={query.isFetching} onClick={() => query.refetch()}>
-        Try again
+        {tr('Try again')}
       </Button>
     </div>
   )
@@ -141,7 +142,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
   useSoftLeave(all)
   const dialogs = useContext(DialogCtx)
   const leave = async () => {
-    if (dirty && !(await dialogs.confirm({ title: 'Discard your changes?', message: 'What you entered here isn’t saved yet.', confirm: 'Discard', danger: true }))) return
+    if (dirty && !(await dialogs.confirm({ title: tr('Discard your changes?'), message: tr('What you entered here isn’t saved yet.'), confirm: tr('Discard'), danger: true }))) return
     onClose()
   }
   useEffect(() => dropOffers(), [])
@@ -192,7 +193,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <IconButton label="Close" onClick={leave}>
+          <IconButton label={tr('Close')} onClick={leave}>
             <X className="h-5 w-5" />
           </IconButton>
         </div>
@@ -301,8 +302,8 @@ const DialogCtx = createContext<Dialogs>(null!)
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DialogState | null>(null)
   const dialogs: Dialogs = {
-    confirm: (o) => new Promise((resolve) => setState({ kind: 'confirm', confirm: 'OK', ...o, resolve })),
-    prompt: (o) => new Promise((resolve) => setState({ kind: 'prompt', confirm: 'OK', value: '', ...o, resolve })),
+    confirm: (o) => new Promise((resolve) => setState({ kind: 'confirm', confirm: tr('OK'), ...o, resolve })),
+    prompt: (o) => new Promise((resolve) => setState({ kind: 'prompt', confirm: tr('OK'), value: '', ...o, resolve })),
   }
   const close = (v: boolean | string | null) => {
     if (!state) return
@@ -317,7 +318,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           <div className="mb-5 text-read text-soft">{state.message}</div>
           <div className="flex justify-end gap-2">
             <Button onClick={() => close(false)} autoFocus={state.danger && !state.undoable}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button variant={state.danger ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus={!state.danger || state.undoable}>
               {state.confirm}
@@ -367,7 +368,7 @@ function PromptDialog({ state, onDone }: { state: Extract<DialogState, { kind: '
         </Field>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" onClick={() => onDone(null)}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={!value.trim() && !state.optional}>
             {state.confirm}

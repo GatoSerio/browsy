@@ -8,6 +8,7 @@ import { parsePatch, type FilePatch } from '../lib/unifiedDiff'
 import { cleanHtml } from '../lib/sanitize'
 import { cx } from './ui'
 import Choice from './Choice'
+import { digits, locale, richn, tr, trn } from '../lib/i18n'
 
 const Markdown = lazy(() => import('./Markdown'))
 const StaticCode = lazy(() => import('./CodeEditor').then((m) => ({ default: m.StaticCode })))
@@ -47,15 +48,15 @@ export function ContactsView({ text }: { text: string }) {
     if (!f) return contacts
     return contacts.filter((c) => fold([c.name, c.org, c.nickname, ...c.emails.map((e) => e.value), ...c.phones.map((p) => p.value)].join(' ')).includes(f) || c.phones.some((p) => p.value.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '\u0000')))
   }, [contacts, q])
-  if (!contacts.length) return <Problem>There are no contacts in this file.</Problem>
+  if (!contacts.length) return <Problem>{tr('There are no contacts in this file.')}</Problem>
   return (
     <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-3xl space-y-3">
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <SearchBox value={q} onChange={setQ} placeholder="Search contacts" />
+            <SearchBox value={q} onChange={setQ} placeholder={tr('Search contacts')} />
           </div>
-          <span className="text-side text-faint">{shown.length === contacts.length ? `${contacts.length} contacts` : `${shown.length} of ${contacts.length}`}</span>
+          <span className="text-side text-faint">{shown.length === contacts.length ? trn(contacts.length, '{n} contact', '{n} contacts') : tr('{n} of {n2}', { n: shown.length, n2: contacts.length })}</span>
         </div>
         <ul className="space-y-2">
           {shown.slice(0, 1000).map((c, i) => (
@@ -120,7 +121,7 @@ function ContactCard({ c }: { c: Contact }) {
               <>
                 <span className="whitespace-pre-line">{a.value}</span>{' '}
                 <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(a.value.replace(/\n/g, ', '))}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-side text-accent hover:underline">
-                  Map <ExternalLink className="h-3 w-3" />
+                  {tr('Map')} <ExternalLink className="h-3 w-3" />
                 </a>
               </>,
               a.type,
@@ -138,7 +139,7 @@ function ContactCard({ c }: { c: Contact }) {
             ),
           )}
           {c.birthday && row(<Cake />, birthday(c.birthday), undefined, 'b')}
-          {c.nickname && <li className="text-faint">Also known as {c.nickname}</li>}
+          {c.nickname && <li className="text-faint">{tr('Also known as {nickname}', { nickname: c.nickname })}</li>}
           {c.note && <li className="whitespace-pre-line text-faint">{c.note}</li>}
         </ul>
       )}
@@ -150,7 +151,7 @@ function birthday(s: string) {
   const m = s.match(/^(\d{4}|--)-?(\d{2})-?(\d{2})$/)
   if (!m) return s
   const d = new Date(m[1] === '--' ? 2000 : +m[1], +m[2] - 1, +m[3])
-  return d.toLocaleDateString(undefined, m[1] === '--' ? { day: 'numeric', month: 'long' } : { dateStyle: 'long' })
+  return d.toLocaleDateString(locale, m[1] === '--' ? { day: 'numeric', month: 'long' } : { dateStyle: 'long' })
 }
 
 // ---- Calendars ----
@@ -169,13 +170,13 @@ export function CalendarView({ text }: { text: string }) {
     const f = fold(q.trim())
     return events.filter((e) => (all || (e.end ?? e.start) >= today) && (!f || fold([e.summary, e.location, e.description].join(' ')).includes(f)))
   }, [events, all, q, today])
-  if (parsed.error) return <Problem>This calendar couldn’t be read.</Problem>
-  if (!events.length) return <Problem>There are no events in this calendar.</Problem>
+  if (parsed.error) return <Problem>{tr('This calendar couldn’t be read.')}</Problem>
+  if (!events.length) return <Problem>{tr('There are no events in this calendar.')}</Problem>
   const upcoming = events.filter((e) => (e.end ?? e.start) >= today).length
   // Grouped by month, then by day.
   const months: { label: string; days: { date: Date; events: CalEvent[] }[] }[] = []
   for (const e of shown.slice(0, 2000)) {
-    const label = e.start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    const label = e.start.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
     let m = months[months.length - 1]
     if (!m || m.label !== label) months.push((m = { label, days: [] }))
     const d = m.days[m.days.length - 1]
@@ -188,20 +189,20 @@ export function CalendarView({ text }: { text: string }) {
         {parsed.value?.name && <h2 className="text-lg font-semibold text-ink">{parsed.value.name}</h2>}
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-48 flex-1">
-            <SearchBox value={q} onChange={setQ} placeholder="Search events" />
+            <SearchBox value={q} onChange={setQ} placeholder={tr('Search events')} />
           </div>
-          <Choice small tabs label="Which events" value={all} onChange={setAll} options={[[false, `Coming up (${upcoming})`], [true, `All (${events.length})`]]} />
+          <Choice small tabs label={tr('Which events')} value={all} onChange={setAll} options={[[false, tr('Coming up ({upcoming})', { upcoming })], [true, tr('All ({n})', { n: events.length })]]} />
         </div>
-        {!shown.length && <Problem>{upcoming === 0 && !all ? 'Nothing coming up: every event in this calendar is in the past.' : 'No events match.'}</Problem>}
+        {!shown.length && <Problem>{upcoming === 0 && !all ? tr('Nothing coming up: every event in this calendar is in the past.') : tr('No events match.')}</Problem>}
         {months.map((m) => (
           <section key={m.label}>
-            <h3 className="sticky -top-4 z-10 bg-ground/95 py-1 text-read font-semibold text-soft capitalize">{m.label}</h3>
+            <h3 className="sticky -top-4 z-10 bg-ground/95 py-1 text-read font-semibold text-soft first-letter:uppercase">{m.label}</h3>
             <ol className="space-y-2">
               {m.days.map((d) => (
                 <li key={d.date.toDateString()} className="flex gap-3">
                   <div className={cx('w-12 shrink-0 pt-1 text-center', d.date.toDateString() === today.toDateString() && 'text-accent')}>
                     <div className="text-xl leading-none font-semibold">{d.date.getDate()}</div>
-                    <div className="text-side text-faint">{d.date.toLocaleDateString(undefined, { weekday: 'short' })}</div>
+                    <div className="text-side text-faint">{d.date.toLocaleDateString(locale, { weekday: 'short' })}</div>
                   </div>
                   <ul className="min-w-0 flex-1 space-y-1.5">
                     {d.events.map((e, i) => (
@@ -220,10 +221,10 @@ export function CalendarView({ text }: { text: string }) {
 
 function EventRow({ e }: { e: CalEvent }) {
   const [open, setOpen] = useState(false)
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  let when = 'All day'
-  if (e.allDay && e.end && e.end.getTime() - e.start.getTime() > 86400000 * 1.5) when = `Until ${new Date(e.end.getTime() - 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
-  else if (!e.allDay) when = e.end ? `${time(e.start)}–${e.end.toDateString() === e.start.toDateString() ? time(e.end) : e.end.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : time(e.start)
+  const time = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  let when = tr('All day')
+  if (e.allDay && e.end && e.end.getTime() - e.start.getTime() > 86400000 * 1.5) when = tr('Until {x}', { x: new Date(e.end.getTime() - 86400000).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })
+  else if (!e.allDay) when = e.end ? `${time(e.start)}–${e.end.toDateString() === e.start.toDateString() ? time(e.end) : e.end.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : time(e.start)
   const more = e.description || e.url
   return (
     <li className={cx('rounded-control border-l-4 bg-raised/70 px-3 py-2 text-read', e.cancelled ? 'border-edge opacity-60' : 'border-accent')}>
@@ -261,17 +262,17 @@ function EventRow({ e }: { e: CalEvent }) {
 
 // ---- GPS tracks ----
 
-const km = (m: number) => (m >= 1000 ? `${(m / 1000).toLocaleString(undefined, { maximumFractionDigits: m >= 100000 ? 0 : 1 })} km` : `${Math.round(m)} m`)
+const km = (m: number) => (m >= 1000 ? `${(m / 1000).toLocaleString(locale, { maximumFractionDigits: m >= 100000 ? 0 : 1 })} km` : `${Math.round(m)} m`)
 const hours = (ms: number) => {
   const m = Math.round(ms / 60000)
-  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`
+  return m >= 60 ? tr('{x} h {x2} min', { x: Math.floor(m / 60), x2: String(m % 60).padStart(2, '0') }) : tr('{x} min', { x: m })
 }
 
 export function TrackView({ text, name }: { text: string; name: string }) {
   const parsed = useParsed(() => parseGeo(name, text), [text, name])
-  if (parsed.error) return <Problem>This file couldn’t be read as a track.</Problem>
+  if (parsed.error) return <Problem>{tr('This file couldn’t be read as a track.')}</Problem>
   const geo = parsed.value!
-  if (!geo.tracks.length && !geo.places.length) return <Problem>There are no tracks or places in this file.</Problem>
+  if (!geo.tracks.length && !geo.places.length) return <Problem>{tr('There are no tracks or places in this file.')}</Problem>
   return <TrackBody geo={geo} />
 }
 
@@ -293,12 +294,12 @@ function TrackBody({ geo }: { geo: Geo }) {
   const center = { lat: (minLat + maxLat) / 2, lon: (minLon + maxLon) / 2 }
   const duration = s.start && s.end ? s.end - s.start : undefined
   const facts: [string, string][] = []
-  if (points.length > 1) facts.push(['Distance', km(s.distance)])
-  if (duration) facts.push(['Time', hours(duration)])
-  if (s.moving && duration && s.moving < duration * 0.95) facts.push(['Moving', hours(s.moving)])
-  if (duration && s.distance) facts.push(['Speed', `${((s.distance / ((s.moving ?? duration) / 1000)) * 3.6).toFixed(1)} km/h`])
-  if (s.gain !== undefined) facts.push(['Climb', `↑${Math.round(s.gain)} ↓${Math.round(s.loss ?? 0)} m`])
-  if (s.minEle !== undefined) facts.push(['Height', `${Math.round(s.minEle)}–${Math.round(s.maxEle!)} m`])
+  if (points.length > 1) facts.push([tr('Distance'), km(s.distance)])
+  if (duration) facts.push([tr('Time'), hours(duration)])
+  if (s.moving && duration && s.moving < duration * 0.95) facts.push([tr('Moving'), hours(s.moving)])
+  if (duration && s.distance) facts.push([tr('Speed'), `${digits((s.distance / ((s.moving ?? duration) / 1000)) * 3.6, 1)} km/h`])
+  if (s.gain !== undefined) facts.push([tr('Climb'), `↑${Math.round(s.gain)} ↓${Math.round(s.loss ?? 0)} m`])
+  if (s.minEle !== undefined) facts.push([tr('Height'), `${Math.round(s.minEle)}–${Math.round(s.maxEle!)} m`])
   const zoom = Math.max(1, Math.min(17, Math.floor(Math.log2(360 / Math.max(maxLon - minLon, (maxLat - minLat) * 1.5, 0.002)))))
   // The hovered point of the height profile, shown on the map too.
   const at = hover !== null ? points[hover] : null
@@ -306,8 +307,8 @@ function TrackBody({ geo }: { geo: Geo }) {
     <div className="h-full w-full overflow-y-auto bg-ground p-4">
       <div className="mx-auto max-w-4xl space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold text-ink">{geo.name || geo.tracks[0]?.name || 'Track'}</h2>
-          {s.start && <span className="text-read text-faint">{new Date(s.start).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}</span>}
+          <h2 className="text-lg font-semibold text-ink">{geo.name || geo.tracks[0]?.name || tr('Track')}</h2>
+          {s.start && <span className="text-read text-faint">{new Date(s.start).toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' })}</span>}
         </div>
         {facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -321,22 +322,22 @@ function TrackBody({ geo }: { geo: Geo }) {
         )}
         <TrackMap geo={geo} box={[minLat, maxLat, minLon, maxLon]} at={at} />
         <p className="flex flex-wrap gap-x-4 text-side text-faint">
-          <span>Browsy draws no map underneath (it fetches nothing from other sites).</span>
+          <span>{tr('Browsy draws no map underneath (it fetches nothing from other sites).')}</span>
           <a href={`https://www.openstreetmap.org/?mlat=${center.lat.toFixed(5)}&mlon=${center.lon.toFixed(5)}#map=${zoom}/${center.lat.toFixed(5)}/${center.lon.toFixed(5)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-            Open the area in OpenStreetMap <ExternalLink className="h-3 w-3" />
+            {tr('Open the area in OpenStreetMap')} <ExternalLink className="h-3 w-3" />
           </a>
         </p>
         {points.some((p) => p.ele !== undefined) && <Profile points={points} onHover={setHover} hover={hover} />}
         {geo.places.length > 0 && (
           <section>
-            <h3 className="mb-1 text-read font-medium text-faint">Places</h3>
+            <h3 className="mb-1 text-read font-medium text-faint">{tr('Places')}</h3>
             <ul className="grid gap-1 text-read sm:grid-cols-2">
               {geo.places.slice(0, 500).map((p, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-mark bg-raised px-3 py-1.5">
                   <MapPin className="h-4 w-4 shrink-0 text-warn" />
                   <span className="min-w-0 flex-1 truncate text-soft">{p.name || `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`}</span>
                   <a href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer" className="text-side text-accent hover:underline">
-                    Map
+                    {tr('Map')}
                   </a>
                 </li>
               ))}
@@ -369,7 +370,7 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
   const nice = [1, 2, 5].flatMap((m) => [1, 10, 100, 1000, 10000, 100000].map((p) => m * p)).sort((a, b) => a - b)
   const bar = nice.filter((m) => m / metresPerUnit <= 160).pop() ?? 1
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-card border border-lift bg-ground" role="img" aria-label="The track drawn from above">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-card border border-lift bg-ground" role="img" aria-label={tr('The track drawn from above')}>
       <defs>
         <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
           <path d="M 50 0 L 0 0 0 50" fill="none" stroke="var(--color-lift)" strokeWidth="1" />
@@ -384,10 +385,10 @@ function TrackMap({ geo, box, at }: { geo: Geo; box: [number, number, number, nu
           <g key={i}>
             <path d={d} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
             <circle cx={x(first.lon)} cy={y(first.lat)} r="7" fill="#22c55e" stroke="var(--color-ground)" strokeWidth="2">
-              <title>Start</title>
+              <title>{tr('Start')}</title>
             </circle>
             <circle cx={x(last.lon)} cy={y(last.lat)} r="7" fill="#ef4444" stroke="var(--color-ground)" strokeWidth="2">
-              <title>End</title>
+              <title>{tr('End')}</title>
             </circle>
           </g>
         )
@@ -446,10 +447,10 @@ function Profile({ points, hover, onHover }: { points: Point[]; hover: number | 
   return (
     <figure>
       <figcaption className="mb-1 text-read font-medium text-faint">
-        Height
+        {tr('Height')}
         {cur && (
           <span className="ml-2 font-normal text-soft">
-            {Math.round(cur.e)} m at {km(cur.d)}
+            {tr('{e} m at {d}', { e: Math.round(cur.e), d: km(cur.d) })}
           </span>
         )}
       </figcaption>
@@ -487,7 +488,7 @@ function Profile({ points, hover, onHover }: { points: Point[]; hover: number | 
 export function DiffView({ text }: { text: string }) {
   const patch = useMemo(() => parsePatch(text), [text])
   const [closed, setClosed] = useState<Set<number>>(new Set())
-  if (!patch.files.length) return <Problem>No changes found in this file.</Problem>
+  if (!patch.files.length) return <Problem>{tr('No changes found in this file.')}</Problem>
   const added = patch.files.reduce((a, f) => a + f.added, 0)
   const removed = patch.files.reduce((a, f) => a + f.removed, 0)
   const toggle = (i: number) =>
@@ -502,7 +503,7 @@ export function DiffView({ text }: { text: string }) {
       <div className="mx-auto max-w-6xl space-y-3">
         {patch.preamble.length > 0 && <pre className="rounded-control bg-raised p-3 text-side whitespace-pre-wrap text-faint">{patch.preamble.join('\n').trim()}</pre>}
         <p className="text-read text-soft">
-          {patch.files.length} {patch.files.length === 1 ? 'file' : 'files'} changed · <span className="text-good">+{added}</span> <span className="text-bad">−{removed}</span>
+          {richn(patch.files.length, '{n} file changed · {x} {x2}', '{n} files changed · {x} {x2}', { x: <span className="text-good">+{added}</span>, x2: <span className="text-bad">−{removed}</span> })}
         </p>
         {patch.files.map((f, i) => (
           <FileDiff key={i} f={f} open={!closed.has(i)} onToggle={() => toggle(i)} />
@@ -514,7 +515,7 @@ export function DiffView({ text }: { text: string }) {
 
 function FileDiff({ f, open, onToggle }: { f: FilePatch; open: boolean; onToggle: () => void }) {
   const name = f.status === 'renamed' ? `${f.from} → ${f.to}` : f.to || f.from
-  const badge = { added: ['New', 'bg-good-wash text-good'], deleted: ['Deleted', 'bg-bad-wash text-bad'], renamed: ['Renamed', 'bg-warn-wash text-warn'], binary: ['Binary', 'bg-edge text-soft'], changed: null }[f.status]
+  const badge = { added: [tr('New'), 'bg-good-wash text-good'], deleted: [tr('Deleted'), 'bg-bad-wash text-bad'], renamed: [tr('Renamed'), 'bg-warn-wash text-warn'], binary: [tr('Binary'), 'bg-edge text-soft'], changed: null }[f.status]
   const total = f.added + f.removed
   return (
     <section className="overflow-hidden rounded-card border border-lift">
@@ -590,7 +591,7 @@ const LANG_EXT: Record<string, string> = { python: 'py', r: 'r', julia: 'jl', ja
 
 export function NotebookView({ text }: { text: string }) {
   const parsed = useParsed(() => JSON.parse(text) as { cells?: Cell[]; worksheets?: { cells: Cell[] }[]; metadata?: { kernelspec?: { language?: string; display_name?: string }; language_info?: { name?: string } } }, [text])
-  if (parsed.error) return <Problem>This notebook couldn’t be read{text.length >= 512 * 1024 ? ' (it may be too big to open whole)' : ''}.</Problem>
+  if (parsed.error) return <Problem>{tr('This notebook couldn’t be read')}{text.length >= 512 * 1024 ? tr(' (it may be too big to open whole)') : ''}.</Problem>
   const nb = parsed.value!
   const cells = nb.cells ?? nb.worksheets?.[0]?.cells ?? []
   const lang = (nb.metadata?.language_info?.name ?? nb.metadata?.kernelspec?.language ?? 'python').toLowerCase()
@@ -665,7 +666,7 @@ function CellOutput({ o }: { o: Output }) {
       </Suspense>
     )
   if (d['text/plain']) return <pre className="px-1 font-mono text-tiny whitespace-pre-wrap text-soft">{noAnsi(joined(d['text/plain']))}</pre>
-  if (Object.keys(d).length) return <p className="text-side text-faint">Output Browsy can’t show ({Object.keys(d).join(', ')}).</p>
+  if (Object.keys(d).length) return <p className="text-side text-faint">{tr('Output Browsy can’t show ({x}).', { x: Object.keys(d).join(', ') })}</p>
   return null
 }
 

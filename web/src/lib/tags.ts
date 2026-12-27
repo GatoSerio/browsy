@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { sharingApi, type ItemTags, type LabelColor } from '../api'
+import { tr } from './i18n'
 
 // Colour labels, in the order they are offered.
 export const LABELS: { color: LabelColor; name: string; dot: string; ring: string }[] = [
-  { color: 'red', name: 'Red', dot: 'bg-red-500', ring: 'ring-red-400' },
-  { color: 'orange', name: 'Orange', dot: 'bg-orange-500', ring: 'ring-orange-400' },
-  { color: 'yellow', name: 'Yellow', dot: 'bg-yellow-400', ring: 'ring-yellow-300' },
-  { color: 'green', name: 'Green', dot: 'bg-emerald-500', ring: 'ring-emerald-400' },
-  { color: 'blue', name: 'Blue', dot: 'bg-blue-500', ring: 'ring-blue-400' },
-  { color: 'purple', name: 'Purple', dot: 'bg-violet-500', ring: 'ring-violet-400' },
-  { color: 'gray', name: 'Gray', dot: 'bg-gray-400', ring: 'ring-gray-300' },
+  { color: 'red', name: tr('Red'), dot: 'bg-red-500', ring: 'ring-red-400' },
+  { color: 'orange', name: tr('Orange'), dot: 'bg-orange-500', ring: 'ring-orange-400' },
+  { color: 'yellow', name: tr('Yellow'), dot: 'bg-yellow-400', ring: 'ring-yellow-300' },
+  { color: 'green', name: tr('Green'), dot: 'bg-emerald-500', ring: 'ring-emerald-400' },
+  { color: 'blue', name: tr('Blue'), dot: 'bg-blue-500', ring: 'ring-blue-400' },
+  { color: 'purple', name: tr('Purple'), dot: 'bg-violet-500', ring: 'ring-violet-400' },
+  { color: 'gray', name: tr('Gray'), dot: 'bg-gray-400', ring: 'ring-gray-300' },
 ]
 
 export const labelDot = (c?: string) => LABELS.find((l) => l.color === c)?.dot

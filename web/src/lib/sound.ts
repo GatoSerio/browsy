@@ -1,6 +1,8 @@
 // How the player sounds: even volume, songs that blend into each other, and
 // an equaliser. All of it in this browser only.
 
+import { tr } from './i18n'
+
 // iPhones and iPads leave the volume to their own buttons, and go silent when
 // they lock if the sound passes through the page. So there, none of this.
 export const FIXED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -25,6 +27,22 @@ export const PRESETS: Record<string, number[]> = {
   Headphones: [3, 4, 2, 0, -1, 0, 1, -1, 2, 3],
   'Small speakers': [-6, -2, 4, 4, 2, 1, 1, 2, 3, 3],
   Night: [-6, -4, -2, 0, 1, 2, 2, 1, -1, -3],
+}
+
+// What they are called, for people; what is kept is the numbers.
+export const SOUND_NAMES: Record<string, string> = {
+  Flat: tr('Flat'),
+  Bass: tr('Bass'),
+  Treble: tr('Treble'),
+  Voice: tr('Voice'),
+  Loudness: tr('Loudness'),
+  Dance: tr('Dance'),
+  Electronic: tr('Electronic'),
+  Classical: tr('Classical'),
+  Acoustic: tr('Acoustic'),
+  Headphones: tr('Headphones'),
+  'Small speakers': tr('Small speakers'),
+  Night: tr('Night'),
 }
 
 // The equaliser had six bands once: what was set then, on today's.

@@ -15,14 +15,16 @@ import { formatBytes, formatDate } from '../lib/format'
 import PageHeader from '../components/PageHeader'
 import { Button, Field, Input, LoadError, Modal, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import Choice, { Chip } from '../components/Choice'
+import { count } from '../lib/counts'
+import { locale, rich, tr, trc, trServer, trn } from '../lib/i18n'
 
 const CLIENTS = [
-  ['all', 'Web app and apps'],
-  ['web', 'Web app only'],
-  ['apps', 'Apps only'],
+  ['all', tr('Web app and apps')],
+  ['web', tr('Web app only')],
+  ['apps', tr('Apps only')],
 ] as const
 
-const TABS = { users: 'Users & access', groups: 'Groups', spaces: 'Spaces', copies: 'Scheduled copies', index: 'Indexing', alerts: 'Alerts', audit: 'Activity log' }
+const TABS = { users: tr('Users & access'), groups: tr('Groups'), spaces: tr('Spaces'), copies: tr('Scheduled copies'), index: tr('Indexing'), alerts: tr('Alerts'), audit: tr('Activity log') }
 type Tab = keyof typeof TABS
 
 export default function Admin({ me }: { me: User }) {
@@ -39,10 +41,10 @@ export default function Admin({ me }: { me: User }) {
   const [adding, setAdding] = useState(false)
   return (
     <div>
-      <PageHeader title="Admin">
+      <PageHeader title={tr('Admin')}>
         {tab === 'users' && (
           <Button variant="primary" onClick={() => setAdding(true)}>
-            <UserPlus className="h-4 w-4" /> Add user
+            <UserPlus className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('Add user')}</span>
           </Button>
         )}
         {tab === 'groups' && <NewGroupButton />}
@@ -100,7 +102,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
     qc.invalidateQueries({ queryKey: ['users'] })
   }
   const setAccess = (disk: string, access: 'none' | Access) =>
-    act(() => api.setPermissions(user.id, { [disk]: access }), `${user.username}: ${disk} → ${access === 'none' ? 'no access' : access}`)
+    act(() => api.setPermissions(user.id, { [disk]: access }), `${user.username}: ${disk} → ${access === 'none' ? tr('no access') : access}`)
   // Changes to what someone can do ask first: one stray tap is enough otherwise.
   const ask = async (title: string, message: string, confirm: string, danger: boolean, fn: () => Promise<unknown>, ok: string) => {
     if (await dialogs.confirm({ title, message, confirm, danger })) void act(fn, ok)
@@ -120,19 +122,19 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
   return (
     <section className={cx('@container rounded-card border border-lift bg-raised p-4', user.disabled && 'opacity-60')}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <button type="button" className="rounded-full" onClick={() => setPicture(true)} aria-label={`Change ${user.username}’s picture`} title="Change picture">
+        <button type="button" className="rounded-full" onClick={() => setPicture(true)} aria-label={tr('Change {username}’s picture', { username: user.username })} title={tr('Change picture')}>
           <Avatar id={user.id} name={user.username} version={user.avatar} size={36} />
         </button>
         <h2 className="font-semibold">{user.username}</h2>
         <span className={cx('rounded-mark px-2 py-0.5 text-side', user.role === 'admin' ? 'bg-warn-wash text-warn' : 'bg-lift text-soft')}>
-          {user.role}
+          {user.role === 'admin' ? tr('admin') : tr('user')}
         </span>
-        {user.totpEnabled && <span className="rounded-mark bg-good-wash px-2 py-0.5 text-side text-good">2-step on</span>}
-        {user.disabled && <span className="rounded-mark bg-bad-wash px-2 py-0.5 text-side text-bad">disabled</span>}
-        {user.pending && <span className="rounded-mark bg-wash px-2 py-0.5 text-side text-accent">invited</span>}
-        {isMe && <span className="text-side text-faint">(you)</span>}
+        {user.totpEnabled && <span className="rounded-mark bg-good-wash px-2 py-0.5 text-side text-good">{tr('2-step on')}</span>}
+        {user.disabled && <span className="rounded-mark bg-bad-wash px-2 py-0.5 text-side text-bad">{tr('disabled')}</span>}
+        {user.pending && <span className="rounded-mark bg-wash px-2 py-0.5 text-side text-accent">{tr('invited')}</span>}
+        {isMe && <span className="text-side text-faint">{tr('(you)')}</span>}
         <span className="flex-1" />
-        <span className="text-side text-faint">since {formatDate(user.createdAt)}</span>
+        <span className="text-side text-faint">{tr('since {date}', { date: formatDate(user.createdAt) })}</span>
       </div>
       {(user.groups.length > 0 || user.home) && (
         <p className="-mt-1 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-side text-faint">
@@ -143,7 +145,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
           )}
           {user.home && (
             <Link to={filesUrl(user.home.split('/')[0], user.home.split('/').slice(1).join('/'))} className="text-accent hover:underline">
-              Home folder: {user.home}
+              {tr('Home folder: {home}', { home: user.home })}
             </Link>
           )}
         </p>
@@ -152,30 +154,30 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-read">
         <span className="flex items-center gap-1.5 text-soft">
           <Mail className="h-3.5 w-3.5 text-faint" />
-          {user.email || <span className="text-faint">No email</span>}
+          {user.email || <span className="text-faint">{tr('No email')}</span>}
         </span>
         <button
           type="button"
           className="text-side text-accent hover:underline"
           onClick={async () => {
-            const v = await dialogs.prompt({ title: `Email for ${user.username}`, label: 'Email address (empty for none)', value: user.email, confirm: 'Save', optional: true })
-            if (v !== null) act(() => api.updateUser(user.id, { email: v.trim() }), v.trim() ? 'Email saved' : 'Email removed')
+            const v = await dialogs.prompt({ title: tr('Email for {username}', { username: user.username }), label: tr('Email address (empty for none)'), value: user.email, confirm: tr('Save'), optional: true })
+            if (v !== null) act(() => api.updateUser(user.id, { email: v.trim() }), v.trim() ? tr('Email saved') : tr('Email removed'))
           }}
         >
-          Change
+          {tr('Change')}
         </button>
       </div>
       <div className="mb-3 space-y-2">
         <div className="flex items-end gap-3">
           {user.home ? <SpaceBar className="flex-1" compact space={{ used: user.used ?? 0, limit: user.effective.quota }} /> : <span className="flex-1" />}
           <button type="button" className="shrink-0 text-side text-accent hover:underline" onClick={() => setLimiting(true)}>
-            Limits…
+            {tr('Limits…')}
           </button>
         </div>
         <LimitsSummary eff={user.effective} skip={user.home ? ['quota'] : []} />
         {user.expiresAt > 0 && user.role !== 'admin' && (
           <p className={cx('text-side', user.expiresAt * 1000 < Date.now() ? 'text-bad' : 'text-faint')}>
-            {user.expiresAt * 1000 < Date.now() ? 'Account ended' : 'Account ends'} {formatDate(new Date(user.expiresAt * 1000).toISOString())}
+            {user.expiresAt * 1000 < Date.now() ? tr('Account ended') : tr('Account ends')} {formatDate(new Date(user.expiresAt * 1000).toISOString())}
           </p>
         )}
       </div>
@@ -184,28 +186,28 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
           <Link2 className="h-4 w-4 text-accent" />
           <span className="flex-1 text-soft">
             {user.link
-              ? `Invite link ${user.link.emailedTo ? `emailed to ${user.link.emailedTo}` : 'made'}, until ${formatDate(user.link.expiresAt)}. They haven’t chosen a password yet.`
-              : 'Their invite link has expired or was revoked: they can’t log in until they get a new one.'}
+              ? user.link.emailedTo ? tr('Invite link emailed to {emailedTo}, until {date}. They haven’t chosen a password yet.', { emailedTo: user.link.emailedTo, date: formatDate(user.link.expiresAt) }) : tr('Invite link made, until {date}. They haven’t chosen a password yet.', { date: formatDate(user.link.expiresAt) })
+              : tr('Their invite link has expired or was revoked: they can’t log in until they get a new one.')}
           </span>
-          <Button onClick={() => makeLink('invite')}>New invite link</Button>
+          <Button onClick={() => makeLink('invite')}>{tr('New invite link')}</Button>
           {user.link && (
-            <Button variant="ghost" onClick={() => act(() => api.revokeUserLink(user.id), 'Invite link revoked')}>
-              Revoke
+            <Button variant="ghost" onClick={() => act(() => api.revokeUserLink(user.id), tr('Invite link revoked'))}>
+              {tr('Revoke')}
             </Button>
           )}
         </div>
       )}
       {!user.pending && user.link && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-side text-faint">
-          Password reset link {user.link.emailedTo ? `emailed to ${user.link.emailedTo}` : 'made'}, until {formatDate(user.link.expiresAt)}.
-          <button type="button" className="text-accent hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), 'Reset link revoked')}>
-            Revoke
+          {user.link.emailedTo ? tr('Password reset link emailed to {emailedTo}, until {date}.', { emailedTo: user.link.emailedTo, date: formatDate(user.link.expiresAt) }) : tr('Password reset link made, until {date}.', { date: formatDate(user.link.expiresAt) })}
+          <button type="button" className="text-accent hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), tr('Reset link revoked'))}>
+            {tr('Revoke')}
           </button>
         </p>
       )}
       {picture && (
         <AvatarEditor
-          title={`Picture for ${user.username}`}
+          title={tr('Picture for {username}', { username: user.username })}
           current={{ id: user.id, name: user.username, version: user.avatar }}
           onSave={async (img) => {
             await api.setUserAvatar(user.id, img)
@@ -224,7 +226,7 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       {shown && <LinkDialog user={user} link={shown} onClose={() => setShown(null)} />}
 
       {user.role === 'admin' ? (
-        <p className="mb-3 text-read text-faint">Admins can read and write every disk.</p>
+        <p className="mb-3 text-read text-faint">{tr('Admins can read and write every disk.')}</p>
       ) : (
         <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 xl:@xl:grid-cols-2">
           {diskNames.map((d) => {
@@ -232,26 +234,26 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
             return (
               <div key={d} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
                 <span className="truncate text-read">{d}</span>
-                <Choice small label={`Access of ${user.username} to ${d}`} value={cur} onChange={(a) => setAccess(d, a)} options={[['none', user.groups.length ? 'Not set' : 'No access'], ['read', 'Read'], ['write', 'Read & write']]} />
+                <Choice small label={tr('Access of {username} to {x}', { username: user.username, x: d })} value={cur} onChange={(a) => setAccess(d, a)} options={[['none', user.groups.length ? tr('Not set') : tr('No access')], ['read', tr('Read')], ['write', tr('Read & write')]]} />
               </div>
             )
           })}
-          {diskNames.length === 0 && <p className="text-read text-faint">No disks found.</p>}
+          {diskNames.length === 0 && <p className="text-read text-faint">{tr('No disks found.')}</p>}
         </div>
       )}
-      {user.role !== 'admin' && user.folders.length > 0 && <GrantList grants={user.folders} who={{ userId: user.id }} title="Folders set for them" />}
+      {user.role !== 'admin' && user.folders.length > 0 && <GrantList grants={user.folders} who={{ userId: user.id }} title={tr('Folders set for them')} />}
       {user.role !== 'admin' && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-read">
-          <span className="text-soft">Can use</span>
-          <Choice small label={`What ${user.username} can use`} value={user.clients} onChange={(c) => act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${CLIENTS.find(([k]) => k === c)![1].toLowerCase()}`)} options={CLIENTS} />
+          <span className="text-soft">{tr('Can use')}</span>
+          <Choice small label={tr('What {username} can use', { username: user.username })} value={user.clients} onChange={(c) => act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${CLIENTS.find(([k]) => k === c)![1].toLowerCase()}`)} options={CLIENTS} />
           <span className="w-full text-side text-faint">
-            Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.
+            {tr('Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.')}
           </span>
         </div>
       )}
       {user.role !== 'admin' && (
         <p className="mb-3 text-side text-faint">
-          Whole disks here; for single folders, open the folder in Files and use “Who can use this folder”.{user.groups.length > 0 && ' Their groups can give more access.'}
+          {tr('Whole disks here; for single folders, open the folder in Files and use “Who can use this folder”.')}{user.groups.length > 0 && tr(' Their groups can give more access.')}
         </p>
       )}
 
@@ -260,55 +262,55 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
           <Button
             onClick={() =>
               user.role === 'admin'
-                ? ask(`Make ${user.username} a regular user?`, 'They keep only the disks and folders set for them or their groups, and can no longer manage Browsy.', 'Make regular user', true, () => api.updateUser(user.id, { role: 'user' }), 'Made regular user')
-                : ask(`Make ${user.username} an admin?`, 'Admins can read and change every file on every disk, and manage everyone’s accounts, yours included.', 'Make admin', true, () => api.updateUser(user.id, { role: 'admin' }), 'Made admin')
+                ? ask(tr('Make {username} a regular user?', { username: user.username }), tr('They keep only the disks and folders set for them or their groups, and can no longer manage Browsy.'), tr('Make regular user'), true, () => api.updateUser(user.id, { role: 'user' }), tr('Made regular user'))
+                : ask(tr('Make {username} an admin?', { username: user.username }), tr('Admins can read and change every file on every disk, and manage everyone’s accounts, yours included.'), tr('Make admin'), true, () => api.updateUser(user.id, { role: 'admin' }), tr('Made admin'))
             }
           >
-            {user.role === 'admin' ? 'Make regular user' : 'Make admin'}
+            {user.role === 'admin' ? tr('Make regular user') : tr('Make admin')}
           </Button>
-          {!user.pending && <Button onClick={() => makeLink('reset')}>Password reset link</Button>}
+          {!user.pending && <Button onClick={() => makeLink('reset')}>{tr('Password reset link')}</Button>}
           <Button
             onClick={async () => {
-              const pw = await dialogs.prompt({ title: `New password for ${user.username}`, label: 'Password (at least 8 characters)', confirm: 'Set password', minLength: 8 })
-              if (pw) act(() => api.updateUser(user.id, { password: pw }), 'Password changed; their sessions were ended')
+              const pw = await dialogs.prompt({ title: tr('New password for {username}', { username: user.username }), label: tr('Password (at least 8 characters)'), confirm: tr('Set password'), minLength: 8 })
+              if (pw) act(() => api.updateUser(user.id, { password: pw }), tr('Password changed; their sessions were ended'))
             }}
           >
-            Set password
+            {tr('Set password')}
           </Button>
           {user.totpEnabled && <Button
               onClick={() =>
                 ask(
-                  `Remove ${user.username}’s two-step login?`,
-                  'Their password alone will be enough to log in, until they set it up again. Only do this when they ask you themselves, for example after losing their phone.',
-                  'Remove',
+                  tr('Remove {username}’s two-step login?', { username: user.username }),
+                  tr('Their password alone will be enough to log in, until they set it up again. Only do this when they ask you themselves, for example after losing their phone.'),
+                  tr('Remove'),
                   true,
                   () => api.updateUser(user.id, { resetTotp: true }),
-                  'Two-step verification removed',
+                  tr('Two-step verification removed'),
                 )
               }
-            >Remove 2-step</Button>}
+            >{tr('Remove 2-step')}</Button>}
           <Button
             onClick={() =>
               user.disabled
-                ? act(() => api.updateUser(user.id, { disabled: false }), 'Enabled')
-                : ask(`Disable ${user.username}?`, 'They are logged out and can’t log in, in the web app or the apps, until you enable them again. Their files stay.', 'Disable', true, () => api.updateUser(user.id, { disabled: true }), 'Disabled')
+                ? act(() => api.updateUser(user.id, { disabled: false }), tr('Enabled'))
+                : ask(tr('Disable {username}?', { username: user.username }), tr('They are logged out and can’t log in, in the web app or the apps, until you enable them again. Their files stay.'), tr('Disable'), true, () => api.updateUser(user.id, { disabled: true }), tr('Disabled'))
             }
           >
-            {user.disabled ? 'Enable' : 'Disable'}
+            {user.disabled ? tr('Enable') : tr('Disable')}
           </Button>
           <Button
             variant="danger"
             onClick={async () => {
               const ok = await dialogs.confirm({
-                title: `Delete ${user.username}?`,
-                message: 'Their account and permissions are removed. Files are not touched.',
-                confirm: 'Delete user',
+                title: tr('Delete {username}?', { username: user.username }),
+                message: tr('Their account and permissions are removed. Files are not touched.'),
+                confirm: tr('Delete user'),
                 danger: true,
               })
-              if (ok) act(() => api.deleteUser(user.id), 'User deleted')
+              if (ok) act(() => api.deleteUser(user.id), tr('User deleted'))
             }}
           >
-            Delete
+            {tr('Delete')}
           </Button>
         </div>
       )}
@@ -328,15 +330,15 @@ function EndDate({ value, onChange }: { value: string; onChange: (v: string) => 
   return (
     <div className="rounded-control bg-ground p-3">
       <label className="flex flex-wrap items-center gap-2 text-read text-soft">
-        <span className="flex-1">Account ends after</span>
+        <span className="flex-1">{tr('Account ends after')}</span>
         <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="field" />
         {value && (
           <button type="button" className="text-side text-accent hover:underline" onClick={() => onChange('')}>
-            Never
+            {tr('Never')}
           </button>
         )}
       </label>
-      <p className="mt-1 text-side text-faint">After this day they can’t log in, and their apps and share links stop. Their files stay. Change the date to let them back.</p>
+      <p className="mt-1 text-side text-faint">{tr('After this day they can’t log in, and their apps and share links stop. Their files stay. Change the date to let them back.')}</p>
     </div>
   )
 }
@@ -349,7 +351,7 @@ function UserLimits({ user, onClose }: { user: AdminUser; onClose: () => void })
   const [end, setEnd] = useState(dayValue(user.expiresAt))
   return (
     <LimitsDialog
-      title={`Limits for ${user.username}`}
+      title={tr('Limits for {username}', { username: user.username })}
       limits={user.limits}
       eff={user.effective}
       admin={admin}
@@ -359,10 +361,10 @@ function UserLimits({ user, onClose }: { user: AdminUser; onClose: () => void })
           {user.home && <SpaceBar space={{ used: user.used ?? 0, limit: user.effective.quota }} />}
           <p className="text-side text-faint">
             {admin
-              ? 'Limits set here apply to this admin only.'
+              ? tr('Limits set here apply to this admin only.')
               : user.groups.length
-                ? `What you set here wins over their groups (${user.groups.join(', ')}). Not set: the most generous of their groups’ values applies.`
-                : 'Not set: no limit. You can also set defaults on a group.'}
+                ? tr('What you set here wins over their groups ({groups}). Not set: the most generous of their groups’ values applies.', { groups: user.groups.join(', ') })
+                : tr('Not set: no limit. You can also set defaults on a group.')}
           </p>
         </>
       }
@@ -371,7 +373,7 @@ function UserLimits({ user, onClose }: { user: AdminUser; onClose: () => void })
         const expiresAt = endOfDay(end)
         await api.updateUser(user.id, { limits, ...(expiresAt !== user.expiresAt ? { expiresAt } : {}) })
         qc.invalidateQueries({ queryKey: ['users'] })
-        toast(`Limits for ${user.username} saved`)
+        toast(tr('Limits for {username} saved', { username: user.username }))
       }}
       onClose={onClose}
     />
@@ -393,21 +395,21 @@ function AddUser({ onClose }: { onClose: () => void }) {
   const [role, setRole] = useState<'user' | 'admin'>('user')
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<{ id: number; link: AccountLink } | null>(null)
-  const toDisks = role === 'admin' ? '' : ' Now choose which disks they can use.'
+  const toDisks = role === 'admin' ? '' : tr(' Now choose which disks they can use.')
   if (made)
     return (
       <LinkDialog
         user={{ id: made.id, username, email: email.trim() }}
         link={made.link}
         onClose={() => {
-          toast(`Added ${username}.${toDisks}`)
+          toast(tr('Added {username}.{toDisks}', { username, toDisks }))
           onClose()
         }}
       />
     )
   const willSend = how === 'invite' && canMail && send && email.trim() !== ''
   return (
-    <Modal title="Add user" onClose={onClose} dirty={!!(username || email || password)}>
+    <Modal title={tr('Add user')} onClose={onClose} dirty={!!(username || email || password)}>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
@@ -431,7 +433,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
               setMade({ id: res.id, link: res.link })
               return
             }
-            toast(`Added ${username}.${toDisks}`)
+            toast(tr('Added {username}.{toDisks}', { username, toDisks }))
             onClose()
           } catch (err) {
             toast(errorText(err), 'error')
@@ -442,44 +444,44 @@ function AddUser({ onClose }: { onClose: () => void }) {
       >
         <div className="two space-y-3">
           <div className="space-y-3">
-            <Field label="Username">
+            <Field label={tr('Username')}>
               <Input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="off" autoFocus required />
             </Field>
             <div>
-              <span className="mb-1 block text-read text-soft">Their password</span>
-              <Choice fill label="How they get their password" value={how} onChange={setHow} options={[['invite', 'They choose it (invite link)'], ['password', 'I set it now']]} />
+              <span className="mb-1 block text-read text-soft">{tr('Their password')}</span>
+              <Choice fill label={tr('How they get their password')} value={how} onChange={setHow} options={[['invite', tr('They choose it (invite link)')], ['password', tr('I set it now')]]} />
             </div>
             {how === 'password' && (
-              <Field label="Password (at least 8 characters)">
+              <Field label={tr('Password (at least 8 characters)')}>
                 <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
               </Field>
             )}
-            <Field label={how === 'invite' ? 'Email (optional: to send the invite, and for password resets)' : 'Email (optional, for password resets)'}>
+            <Field label={how === 'invite' ? tr('Email (optional: to send the invite, and for password resets)') : tr('Email (optional, for password resets)')}>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
             </Field>
             {how === 'invite' &&
               (canMail ? (
                 <label className="flex items-center gap-2 text-read">
                   <input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
-                  Email the invite {email.trim() ? `to ${email.trim()}` : '(add their address)'}
+                  {email.trim() ? tr('Email the invite to {email}', { email: email.trim() }) : tr('Email the invite (add their address)')}
                 </label>
               ) : (
-                <p className="text-side text-faint">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent underline underline-offset-2">set up email under Alerts</Link>.</p>
+                <p className="text-side text-faint">{rich('You’ll get a link (and a QR code) to send them. To email it instead, <a>set up email under Alerts</a>.', { a: (x) => <Link to="/admin?tab=alerts" onClick={onClose} className="text-accent underline underline-offset-2">{x}</Link> })}</p>
               ))}
           </div>
           <div className="space-y-3">
-            <Field label="Space limit for their own files">
+            <Field label={tr('Space limit for their own files')}>
               <QuotaInput value={0} onChange={setQuota} />
             </Field>
-            <p className="-mt-1 text-side text-faint">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
+            <p className="-mt-1 text-side text-faint">{tr('Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.')}</p>
             <div>
-              <span className="mb-1 block text-read text-soft">Role</span>
-              <Choice fill label="Role" value={role} onChange={setRole} options={[['user', 'Regular user'], ['admin', 'Admin']]} />
+              <span className="mb-1 block text-read text-soft">{tr('Role')}</span>
+              <Choice fill label={tr('Role')} value={role} onChange={setRole} options={[['user', tr('Regular user')], ['admin', trc('person', 'Admin')]]} />
             </div>
             {role === 'user' && (
               <div>
-                <span className="mb-1 block text-read text-soft">Can use</span>
-                <Choice fill label="What they can use" value={clients} onChange={setClients} options={[['all', 'Web and apps'], ['web', 'Web only'], ['apps', 'Apps only']]} />
+                <span className="mb-1 block text-read text-soft">{tr('Can use')}</span>
+                <Choice fill label={tr('What they can use')} value={clients} onChange={setClients} options={[['all', tr('Web and apps')], ['web', tr('Web only')], ['apps', tr('Apps only')]]} />
               </div>
             )}
             {role === 'user' && <EndDate value={end} onChange={setEnd} />}
@@ -487,10 +489,10 @@ function AddUser({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy}>
-            {how === 'invite' ? (willSend ? 'Create and email invite' : 'Create and get link') : 'Create'}
+            {how === 'invite' ? (willSend ? tr('Create and email invite') : tr('Create and get link')) : tr('Create')}
           </Button>
         </div>
       </form>
@@ -499,94 +501,94 @@ function AddUser({ onClose }: { onClose: () => void }) {
 }
 
 const ACTION_LABEL: Record<string, string> = {
-  book_details_changed: 'Changed book details',
-  book_mailed: 'Sent a book by e-mail',
-  book_details_reset: 'Went back to a book’s own details',
-  books_settings_changed: 'Changed the Books settings',
-  books_folder_added: 'Added a library folder (Books)',
-  book_details_written: 'Wrote a book’s details to the disk',
-  book_duplicate_trashed: 'Moved a duplicate book to the trash',
-  music_edited: 'Corrected details of songs',
-  music_written: 'Wrote a song’s details inside its file',
-  music_copy_trashed: 'Moved a duplicate song to the trash',
-  music_lyrics: 'Saved a song’s lyrics',
-  books_joined: 'Joined files into one book',
-  books_tidied: 'Put a book file in its place',
-  books_folder_removed: 'Removed a library folder (Books)',
-  login: 'Logged in',
-  login_failed: 'Failed login',
-  login_refused_no_2fa: 'Login refused (no two-step login)',
-  setup: 'First setup',
-  user_created: 'User created',
-  user_updated: 'User changed',
-  user_deleted: 'User deleted',
-  account_link: 'Invite or reset link made',
-  account_link_used: 'Password chosen with a link',
-  password_reset_asked: 'Password reset asked for',
-  avatar_set: 'Picture changed',
-  email_changed: 'Email changed',
-  permissions_set: 'Disk access changed',
-  password_changed: 'Password changed',
-  backup_notice: 'Accepted that Browsy is not a backup',
-  totp_enabled: 'Two-factor turned on',
-  totp_disabled: 'Two-factor turned off',
-  passkey_added: 'Passkey added',
-  passkey_removed: 'Passkey removed',
-  share_created: 'Share link created',
-  share_updated: 'Share link changed',
-  share_deleted: 'Share link deleted',
-  index_rescan: 'Rescan started',
-  grant_set: 'Folder access changed',
-  grant_deleted: 'Folder access removed',
-  group_created: 'Group created',
-  group_updated: 'Group changed',
-  group_deleted: 'Group deleted',
-  copyjob_created: 'Scheduled copy created',
-  copyjob_updated: 'Scheduled copy changed',
-  copyjob_deleted: 'Scheduled copy deleted',
-  copyjob_run: 'Scheduled copy started',
-  copyjob_check: 'Scheduled copy checked',
-  edit: 'File edited',
-  newfile: 'File created',
-  upload: 'Uploaded',
-  mkdir: 'Folder created',
-  rename: 'Renamed',
-  copy: 'Copied',
-  move: 'Moved',
-  delete: 'Deleted',
-  compress: 'Compressed',
-  extract: 'Extracted',
-  restore: 'Restored from trash',
-  version_restore: 'Older version restored',
-  trash_purge: 'Deleted from trash for good',
-  trash_settings: 'Trash emptying changed',
-  trash_expired: 'Old trash emptied',
-  'dav.upload': 'Uploaded (app)',
-  'dav.mkdir': 'Folder created (app)',
-  'dav.move': 'Moved (app)',
-  'dav.copy': 'Copied (app)',
-  'dav.delete': 'Deleted (app)',
-  'sync.mkdir': 'Folder created (sync)',
-  'sync.move': 'Moved (sync)',
-  'sync.delete': 'Deleted (sync)',
-  'alerts.update': 'Alert settings changed',
-  'autocheck.set': 'Disk check schedule changed',
-  'health.check': 'Disk health checked',
-  'health.selftest': 'Disk self-test started',
-  'dupes.scan': 'Duplicate search started',
-  'dupes.trash': 'Duplicates moved to trash',
-  'similar.scan': 'Similar photo search started',
-  app_password_created: 'App connected',
-  app_password_revoked: 'App disconnected',
-  session_ended: 'Session ended',
-  people_share_set: 'Shared with someone',
-  people_share_deleted: 'Stopped sharing with someone',
-  upload_request_created: 'Upload request created',
-  upload_request_updated: 'Upload request changed',
-  upload_request_deleted: 'Upload request deleted',
-  space_created: 'Space created',
-  space_renamed: 'Space renamed',
-  space_deleted: 'Space deleted',
+  book_details_changed: tr('Changed book details'),
+  book_mailed: tr('Sent a book by e-mail'),
+  book_details_reset: tr('Went back to a book’s own details'),
+  books_settings_changed: tr('Changed the Books settings'),
+  books_folder_added: tr('Added a library folder (Books)'),
+  book_details_written: tr('Wrote a book’s details to the disk'),
+  book_duplicate_trashed: tr('Moved a duplicate book to the trash'),
+  music_edited: tr('Corrected details of songs'),
+  music_written: tr('Wrote a song’s details inside its file'),
+  music_copy_trashed: tr('Moved a duplicate song to the trash'),
+  music_lyrics: tr('Saved a song’s lyrics'),
+  books_joined: tr('Joined files into one book'),
+  books_tidied: tr('Put a book file in its place'),
+  books_folder_removed: tr('Removed a library folder (Books)'),
+  login: tr('Logged in'),
+  login_failed: tr('Failed login'),
+  login_refused_no_2fa: tr('Login refused (no two-step login)'),
+  setup: tr('First setup'),
+  user_created: tr('User created'),
+  user_updated: tr('User changed'),
+  user_deleted: tr('User deleted'),
+  account_link: tr('Invite or reset link made'),
+  account_link_used: tr('Password chosen with a link'),
+  password_reset_asked: tr('Password reset asked for'),
+  avatar_set: tr('Picture changed'),
+  email_changed: tr('Email changed'),
+  permissions_set: tr('Disk access changed'),
+  password_changed: tr('Password changed'),
+  backup_notice: tr('Accepted that Browsy is not a backup'),
+  totp_enabled: tr('Two-factor turned on'),
+  totp_disabled: tr('Two-factor turned off'),
+  passkey_added: tr('Passkey added'),
+  passkey_removed: tr('Passkey removed'),
+  share_created: tr('Share link created'),
+  share_updated: tr('Share link changed'),
+  share_deleted: tr('Share link deleted'),
+  index_rescan: tr('Rescan started'),
+  grant_set: tr('Folder access changed'),
+  grant_deleted: tr('Folder access removed'),
+  group_created: tr('Group created'),
+  group_updated: tr('Group changed'),
+  group_deleted: tr('Group deleted'),
+  copyjob_created: tr('Scheduled copy created'),
+  copyjob_updated: tr('Scheduled copy changed'),
+  copyjob_deleted: tr('Scheduled copy deleted'),
+  copyjob_run: tr('Scheduled copy started'),
+  copyjob_check: tr('Scheduled copy checked'),
+  edit: tr('File edited'),
+  newfile: tr('File created'),
+  upload: tr('Uploaded'),
+  mkdir: tr('Folder created'),
+  rename: tr('Renamed'),
+  copy: tr('Copied'),
+  move: tr('Moved'),
+  delete: tr('Deleted'),
+  compress: tr('Compressed'),
+  extract: tr('Extracted'),
+  restore: tr('Restored from trash'),
+  version_restore: tr('Older version restored'),
+  trash_purge: tr('Deleted from trash for good'),
+  trash_settings: tr('Trash emptying changed'),
+  trash_expired: tr('Old trash emptied'),
+  'dav.upload': tr('Uploaded (app)'),
+  'dav.mkdir': tr('Folder created (app)'),
+  'dav.move': tr('Moved (app)'),
+  'dav.copy': tr('Copied (app)'),
+  'dav.delete': tr('Deleted (app)'),
+  'sync.mkdir': tr('Folder created (sync)'),
+  'sync.move': tr('Moved (sync)'),
+  'sync.delete': tr('Deleted (sync)'),
+  'alerts.update': tr('Alert settings changed'),
+  'autocheck.set': tr('Disk check schedule changed'),
+  'health.check': tr('Disk health checked'),
+  'health.selftest': tr('Disk self-test started'),
+  'dupes.scan': tr('Duplicate search started'),
+  'dupes.trash': tr('Duplicates moved to trash'),
+  'similar.scan': tr('Similar photo search started'),
+  app_password_created: tr('App connected'),
+  app_password_revoked: tr('App disconnected'),
+  session_ended: tr('Session ended'),
+  people_share_set: tr('Shared with someone'),
+  people_share_deleted: tr('Stopped sharing with someone'),
+  upload_request_created: tr('Upload request created'),
+  upload_request_updated: tr('Upload request changed'),
+  upload_request_deleted: tr('Upload request deleted'),
+  space_created: tr('Space created'),
+  space_renamed: tr('Space renamed'),
+  space_deleted: tr('Space deleted'),
 }
 
 const actionLabel = (a: string) => ACTION_LABEL[a] ?? a.replace(/[_.]/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -601,7 +603,7 @@ function detailText(detail: string): string {
   }
   const say = (x: unknown): string => {
     if (x === null || x === undefined || x === '') return '—'
-    if (typeof x === 'boolean') return x ? 'yes' : 'no'
+    if (typeof x === 'boolean') return x ? tr('yes') : tr('no')
     if (Array.isArray(x)) return x.map(say).join(', ') || '—'
     if (typeof x === 'object') return Object.entries(x).filter(([, y]) => y !== null && y !== '').map(([k, y]) => `${words(k)}: ${say(y)}`).join(', ')
     return String(x)
@@ -612,10 +614,10 @@ function detailText(detail: string): string {
 }
 
 const RANGES = [
-  { label: 'Any time', days: 0 },
-  { label: 'Last 24 hours', days: 1 },
-  { label: 'Last 7 days', days: 7 },
-  { label: 'Last 30 days', days: 30 },
+  { label: tr('Any time'), days: 0 },
+  { label: tr('Last 24 hours'), days: 1 },
+  { label: tr('Last 7 days'), days: 7 },
+  { label: tr('Last 30 days'), days: 30 },
 ]
 
 function Audit() {
@@ -660,9 +662,9 @@ function Audit() {
         }}
       >
         <label className="flex flex-col gap-1 text-side text-faint">
-          Who
+          {tr('Who')}
           <select className={select} value={user} onChange={(e) => (setUser(e.target.value), reset())}>
-            <option value="">Everyone</option>
+            <option value="">{tr('Everyone')}</option>
             {users.data?.map((u) => (
               <option key={u.id} value={u.username}>
                 {u.username}
@@ -671,9 +673,9 @@ function Audit() {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-side text-faint">
-          Action
+          {tr('Action')}
           <select className={select} value={action} onChange={(e) => (setAction(e.target.value), reset())}>
-            <option value="">All actions</option>
+            <option value="">{tr('All actions')}</option>
             {actions.map((a) => (
               <option key={a} value={a}>
                 {actionLabel(a)}
@@ -682,9 +684,9 @@ function Audit() {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-side text-faint">
-          Disk
+          {tr('Disk')}
           <select className={select} value={disk} onChange={(e) => (setDisk(e.target.value), reset())}>
-            <option value="">All disks</option>
+            <option value="">{tr('All disks')}</option>
             {disks.data?.map((d) => (
               <option key={d.name} value={d.name}>
                 {d.name}
@@ -693,7 +695,7 @@ function Audit() {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-side text-faint">
-          When
+          {tr('When')}
           <select className={select} value={days} onChange={(e) => (setDays(Number(e.target.value)), reset())}>
             {RANGES.map((r) => (
               <option key={r.days} value={r.days}>
@@ -703,12 +705,12 @@ function Audit() {
           </select>
         </label>
         <label className="flex min-w-48 flex-1 flex-col gap-1 text-side text-faint">
-          Path or detail contains
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Photos/2024" />
+          {tr('Path or detail contains')}
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('e.g. Photos/2024')} />
         </label>
-        <Button type="submit">Filter</Button>
+        <Button type="submit">{tr('Filter')}</Button>
         <a href={api.auditCsvUrl(filter)} className="rounded-control px-3 py-2 text-read text-accent hover:bg-lift" download>
-          Export CSV
+          {tr('Export CSV')}
         </a>
       </form>
 
@@ -717,16 +719,16 @@ function Audit() {
       ) : last?.isError && entries.length === 0 ? (
         <LoadError query={last} />
       ) : entries.length === 0 ? (
-        <p className="py-8 text-center text-faint">Nothing matches these filters.</p>
+        <p className="py-8 text-center text-faint">{tr('Nothing matches these filters.')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-read">
             <thead className="text-side text-faint">
               <tr>
-                <th className="py-2 pr-4 font-medium">When</th>
-                <th className="py-2 pr-4 font-medium">Who</th>
-                <th className="py-2 pr-4 font-medium">Action</th>
-                <th className="py-2 font-medium">Where</th>
+                <th className="py-2 pr-4 font-medium">{tr('When')}</th>
+                <th className="py-2 pr-4 font-medium">{tr('Who')}</th>
+                <th className="py-2 pr-4 font-medium">{tr('Action')}</th>
+                <th className="py-2 font-medium">{tr('Where')}</th>
               </tr>
             </thead>
             <tbody>
@@ -748,7 +750,7 @@ function Audit() {
           {last?.data?.more && (
             <div className="mt-4 text-center">
               <Button disabled={last.isFetching} onClick={() => setPages((p) => [...p, entries[entries.length - 1].id])}>
-                {last.isFetching ? 'Loading…' : 'Load more'}
+                {last.isFetching ? tr('Loading…') : tr('Load more')}
               </Button>
             </div>
           )}
@@ -772,33 +774,30 @@ function IndexPanel() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0 xl:px-6">
       <section className="rounded-card bg-raised p-4 text-read">
-        <h2 className="mb-1 font-semibold">Live updates</h2>
+        <h2 className="mb-1 font-semibold">{tr('Live updates')}</h2>
         {d.watching ? (
           <p className="text-faint">
-            Watching {d.watchedFolders.toLocaleString()} folders, so changes made outside Browsy (Samba, rsync…) show up in search within seconds. Every disk
-            is also fully rescanned once a day.
+            {tr('Watching {watchedFolders} folders, so changes made outside Browsy (Samba, rsync…) show up in search within seconds. Every disk is also fully rescanned once a day.', { watchedFolders: d.watchedFolders.toLocaleString(locale) })}
           </p>
         ) : (
-          <p className="text-warn">File watching is not available. Search updates after Browsy’s own changes and in the daily rescan.</p>
+          <p className="text-warn">{tr('File watching is not available. Search updates after Browsy’s own changes and in the daily rescan.')}</p>
         )}
         {d.watchLimitReached && (
           <p className="mt-2 text-warn">
-            The system limit on watched folders was reached, so some folders only update in the daily rescan. Raise
-            <code className="mx-1 rounded-mark bg-ground px-1">fs.inotify.max_user_watches</code> on the server (see host setup guide).
+            {rich('The system limit on watched folders was reached, so some folders only update in the daily rescan. Raise<code>fs.inotify.max_user_watches</code> on the server (see host setup guide).', { code: (x) => <code className="mx-1 rounded-mark bg-ground px-1">{x}</code> })}
           </p>
         )}
       </section>
       <section className="rounded-card bg-raised p-4 text-read">
-        <h2 className="mb-1 font-semibold">Search inside files</h2>
+        <h2 className="mb-1 font-semibold">{tr('Search inside files')}</h2>
         {!d.content.enabled ? (
-          <p className="text-faint">Turned off (BROWSY_CONTENT_SEARCH=false).</p>
+          <p className="text-faint">{tr('Turned off (BROWSY_CONTENT_SEARCH=false).')}</p>
         ) : d.content.pending > 0 ? (
           <p className="text-faint">
-            Reading text from {d.content.files.toLocaleString()} text files, PDFs and Office documents: {d.content.pending.toLocaleString()} to go. This
-            runs slowly in the background so the disks stay responsive.
+            {tr('Reading text from {files} text files, PDFs and Office documents: {pending} to go. This runs slowly in the background so the disks stay responsive.', { files: d.content.files.toLocaleString(locale), pending: d.content.pending.toLocaleString(locale) })}
           </p>
         ) : (
-          <p className="text-faint">The text of {d.content.files.toLocaleString()} text files, PDFs and Office documents is searchable.</p>
+          <p className="text-faint">{tr('The text of {files} text files, PDFs and Office documents is searchable.', { files: d.content.files.toLocaleString(locale) })}</p>
         )}
       </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:col-span-full xl:grid-cols-3 2xl:grid-cols-4">
@@ -812,34 +811,34 @@ function IndexPanel() {
                   s.status === 'scanning' ? 'bg-wash text-accent' : s.status === 'failed' ? 'bg-bad-wash text-bad' : 'bg-good-wash text-good',
                 )}
               >
-                {s.status === 'scanning' ? 'indexing…' : s.status === 'failed' ? 'failed' : 'up to date'}
+                {s.status === 'scanning' ? tr('indexing…') : s.status === 'failed' ? tr('failed') : tr('up to date')}
               </span>
             </div>
             <p className="text-faint">
-              {s.files.toLocaleString()} files · {s.dirs.toLocaleString()} folders · {formatBytes(s.bytes)}
+              {`${count(s.files, 'file')} · ${count(s.dirs, 'folder')} · ${formatBytes(s.bytes)}`}
             </p>
             <p className="text-side text-faint">
-              {s.status === 'scanning' && s.startedAt ? `Started ${formatDate(s.startedAt)}` : s.finishedAt ? `Last full scan ${formatDate(s.finishedAt)}` : 'Never scanned'}
+              {s.status === 'scanning' && s.startedAt ? tr('Started {date}', { date: formatDate(s.startedAt) }) : s.finishedAt ? tr('Last full scan {date}', { date: formatDate(s.finishedAt) }) : tr('Never scanned')}
             </p>
-            {s.error && <p className="mt-1 text-side text-bad">{s.error}</p>}
+            {s.error && <p className="mt-1 text-side text-bad">{trServer(s.error)}</p>}
             <Button
               className="mt-3"
               disabled={s.status === 'scanning'}
               onClick={async () => {
                 try {
                   await api.rescan(s.disk)
-                  toast(`Rescanning ${s.disk}`)
+                  toast(tr('Rescanning {disk}', { disk: s.disk }))
                   setTimeout(() => qc.invalidateQueries({ queryKey: ['index'] }), 300)
                 } catch (e) {
                   toast(errorText(e), 'error')
                 }
               }}
             >
-              Rescan now
+              {tr('Rescan now')}
             </Button>
           </section>
         ))}
-        {d.disks.length === 0 && <p className="text-read text-faint">No disk has been indexed yet.</p>}
+        {d.disks.length === 0 && <p className="text-read text-faint">{tr('No disk has been indexed yet.')}</p>}
       </div>
     </div>
   )
@@ -882,14 +881,14 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
         <Input
           type="password"
           value={s[k] === '-' ? '' : (s[k] ?? '')}
-          placeholder={s[k] === '-' ? 'Removed when you save' : isSet ? 'Saved (leave empty to keep)' : ''}
+          placeholder={s[k] === '-' ? tr('Removed when you save') : isSet ? tr('Saved (leave empty to keep)') : ''}
           autoComplete="new-password"
           onChange={(e) => set(k, e.target.value)}
         />
         {isSet && (
           // "-" tells the server to forget it.
           <button type="button" className="mt-1 text-side text-accent hover:underline" onClick={() => set(k, s[k] === '-' ? '' : '-')}>
-            {s[k] === '-' ? 'Keep it' : 'Remove the saved one'}
+            {s[k] === '-' ? tr('Keep it') : tr('Remove the saved one')}
           </button>
         )}
       </Field>
@@ -920,10 +919,10 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
         setS(blank(now))
         setSaved(blank(now))
         setNumbers({})
-        toast('Alert settings saved')
+        toast(tr('Alert settings saved'))
       } else {
         const r = await api.testAlerts(s)
-        toast(`Test alert sent by ${r.sent.join(', ')}`)
+        toast(tr('Test alert sent by {sent}', { sent: r.sent.join(', ') }))
       }
     } catch (e) {
       toast(errorText(e), 'error')
@@ -942,64 +941,63 @@ function AlertsForm({ initial }: { initial: AlertSettings }) {
       }}
     >
       <p className="text-read text-faint xl:col-span-full">
-        Browsy checks the disks every hour and sends an alert when a disk starts failing, runs hot, fills up or disconnects, and again when it recovers. Set up
-        at least one channel.
+        {tr('Browsy checks the disks every hour and sends an alert when a disk starts failing, runs hot, fills up or disconnects, and again when it recovers. Set up at least one channel.')}
       </p>
       <section className={box}>
-        <h2 className="font-semibold">ntfy (phone push)</h2>
+        <h2 className="font-semibold">{tr('ntfy (phone push)')}</h2>
         <p className="text-side text-faint">
-          Install the ntfy app, subscribe to a hard-to-guess topic, and paste its URL. Works with ntfy.sh or your own server.
+          {tr('Install the ntfy app, subscribe to a hard-to-guess topic, and paste its URL. Works with ntfy.sh or your own server.')}
         </p>
-        {text('ntfyUrl', 'Topic URL', 'https://ntfy.sh/browsy-…')}
-        {secret('ntfyToken', 'Access token (optional)')}
+        {text('ntfyUrl', tr('Topic URL'), 'https://ntfy.sh/browsy-…')}
+        {secret('ntfyToken', tr('Access token (optional)'))}
       </section>
       <section className={box}>
-        <h2 className="font-semibold">Telegram</h2>
-        <p className="text-side text-faint">Create a bot with @BotFather, send it a message, then use your chat ID.</p>
+        <h2 className="font-semibold">{tr('Telegram')}</h2>
+        <p className="text-side text-faint">{tr('Create a bot with @BotFather, send it a message, then use your chat ID.')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          {secret('telegramToken', 'Bot token')}
-          {text('telegramChat', 'Chat ID')}
+          {secret('telegramToken', tr('Bot token'))}
+          {text('telegramChat', tr('Chat ID'))}
         </div>
       </section>
       <section className={box}>
-        <h2 className="font-semibold">Email</h2>
+        <h2 className="font-semibold">{tr('Email')}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          {text('smtpHost', 'SMTP server', 'smtp.gmail.com')}
-          {num('smtpPort', 'Port (587 or 465)', 65535)}
-          {text('smtpUser', 'User name')}
-          {secret('smtpPass', 'Password or app password')}
-          {text('mailFrom', 'From (optional)')}
-          {text('mailTo', 'Send to (comma-separated)')}
+          {text('smtpHost', tr('SMTP server'), 'smtp.gmail.com')}
+          {num('smtpPort', tr('Port (587 or 465)'), 65535)}
+          {text('smtpUser', tr('User name'))}
+          {secret('smtpPass', tr('Password or app password'))}
+          {text('mailFrom', tr('From (optional)'))}
+          {text('mailTo', tr('Send to (comma-separated)'))}
         </div>
       </section>
       <section className={box}>
-        <h2 className="font-semibold">Thresholds</h2>
+        <h2 className="font-semibold">{tr('Thresholds')}</h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          {num('usageWarn', 'Warn when full (%)', 100)}
-          {num('usageCrit', 'Critical when full (%)', 100)}
-          {num('tempWarn', 'Too hot from (°C)', 120)}
+          {num('usageWarn', tr('Warn when full (%)'), 100)}
+          {num('usageCrit', tr('Critical when full (%)'), 100)}
+          {num('tempWarn', tr('Too hot from (°C)'), 120)}
         </div>
         {upsideDown && (
           <p className="text-read text-warn" role="alert">
-            Critical must be at least as full as the warning.
+            {tr('Critical must be at least as full as the warning.')}
           </p>
         )}
       </section>
       <div className="flex flex-wrap gap-2 xl:col-span-full">
         <Button type="submit" variant="primary" busy={busy === 'save'} disabled={upsideDown}>
-          Save
+          {tr('Save')}
         </Button>
         <Button type="button" busy={busy === 'test'} onClick={() => run('test')}>
-          Send a test alert
+          {tr('Send a test alert')}
         </Button>
-        {dirty && <span className="self-center text-side text-warn">Not saved yet</span>}
-        {initial.channels && initial.channels.length > 0 && <span className="self-center text-side text-faint">Active: {initial.channels.join(', ')}</span>}
+        {dirty && <span className="self-center text-side text-warn">{tr('Not saved yet')}</span>}
+        {initial.channels && initial.channels.length > 0 && <span className="self-center text-side text-faint">{tr('Active: {channels}', { channels: initial.channels.join(', ') })}</span>}
       </div>
     </form>
   )
 }
 
-const accessText = { none: 'No access', read: 'Read', write: 'Read & write' } as const
+const accessText = { none: tr('No access'), read: tr('Read'), write: tr('Read & write') } as const
 
 function GrantList({ grants, who, title }: { grants: Grant[]; who: { userId?: number; groupId?: number }; title: string }) {
   const qc = useQueryClient()
@@ -1019,10 +1017,10 @@ function GrantList({ grants, who, title }: { grants: Grant[]; who: { userId?: nu
       () => api.deleteGrant(g.id),
       () =>
         toast(
-          `Removed: ${g.disk}/${g.path}`,
+          tr('Removed: {disk}/{path}', { disk: g.disk, path: g.path }),
           'info',
           // One a person shared would come back as set by an admin.
-          g.sharedBy ? undefined : { label: 'Undo', run: () => void act(() => api.setGrant(who, g.disk, g.path, g.access), () => toast('Access is back')) },
+          g.sharedBy ? undefined : { label: tr('Undo'), run: () => void act(() => api.setGrant(who, g.disk, g.path, g.access), () => toast(tr('Access is back'))) },
         ),
     )
   return (
@@ -1034,11 +1032,11 @@ function GrantList({ grants, who, title }: { grants: Grant[]; who: { userId?: nu
             <Link to={filesUrl(g.disk, g.path)} className="min-w-0 flex-1 truncate hover:underline">
               {g.disk}/{g.path}
             </Link>
-            {g.sharedBy && <span className="shrink-0 text-side text-faint">shared by {g.sharedBy}</span>}
+            {g.sharedBy && <span className="shrink-0 text-side text-faint">{tr('shared by {sharedBy}', { sharedBy: g.sharedBy })}</span>}
             <span className={cx('shrink-0 rounded-mark px-2 py-0.5 text-side', g.access === 'none' ? 'bg-lift text-faint' : g.access === 'read' ? 'bg-wash text-accent' : 'bg-good-wash text-good')}>
               {accessText[g.access]}
             </span>
-            <button onClick={() => remove(g)} aria-label={`Remove access setting on ${g.disk}/${g.path}`} className="rounded-mark p-1.5 text-faint hover:bg-lift hover:text-soft">
+            <button onClick={() => remove(g)} aria-label={tr('Remove access setting on {disk}/{path}', { disk: g.disk, path: g.path })} className="rounded-mark p-1.5 text-faint hover:bg-lift hover:text-soft">
               <X className="h-4 w-4" />
             </button>
           </li>
@@ -1056,18 +1054,18 @@ function NewGroupButton() {
     <Button
       variant="primary"
       onClick={async () => {
-        const name = await dialogs.prompt({ title: 'New group', label: 'Name (for example “Family” or “Kids”)', confirm: 'Create' })
+        const name = await dialogs.prompt({ title: tr('New group'), label: tr('Name (for example “Family” or “Kids”)'), confirm: tr('Create') })
         if (!name?.trim()) return
         try {
           await api.createGroup(name.trim())
-          toast(`Created ${name.trim()}. Add people, then give it disks or folders.`)
+          toast(tr('Created {name}. Add people, then give it disks or folders.', { name: name.trim() }))
         } catch (e) {
           toast(errorText(e), 'error')
         }
         qc.invalidateQueries({ queryKey: ['groups'] })
       }}
     >
-      <Plus className="h-4 w-4" /> New group
+      <Plus className="h-4 w-4" /> {tr('New group')}
     </Button>
   )
 }
@@ -1081,9 +1079,9 @@ function Groups() {
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
       <p className="text-read text-faint xl:[column-span:all]">
-        Groups give the same access to several people at once. A person’s own setting on a folder wins over their groups’; between groups, the most access wins.
+        {tr('Groups give the same access to several people at once. A person’s own setting on a folder wins over their groups’; between groups, the most access wins.')}
       </p>
-      {groups.data?.length === 0 && <p className="rounded-card border xl:[column-span:all] xl:col-span-full border-dashed border-edge p-6 text-center text-faint">No groups yet.</p>}
+      {groups.data?.length === 0 && <p className="rounded-card border xl:[column-span:all] xl:col-span-full border-dashed border-edge p-6 text-center text-faint">{tr('No groups yet.')}</p>}
       {groups.data?.map((g) => (
         <GroupCard key={g.id} group={g} users={users.data ?? []} diskNames={(disks.data ?? []).map((d) => d.name)} />
       ))}
@@ -1108,7 +1106,7 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
   const members = new Set(group.members)
   const toggle = (u: AdminUser) => {
     const next = members.has(u.id) ? group.members.filter((id) => id !== u.id) : [...group.members, u.id]
-    act(() => api.updateGroup(group.id, { members: next }), members.has(u.id) ? `${u.username} left ${group.name}` : `${u.username} joined ${group.name}`)
+    act(() => api.updateGroup(group.id, { members: next }), members.has(u.id) ? tr('{username} left {name}', { username: u.username, name: group.name }) : tr('{username} joined {name}', { username: u.username, name: group.name }))
   }
   const diskAccess = (d: string) => group.grants.find((g) => g.disk === d && g.path === '')?.access
   const folders = group.grants.filter((g) => g.path !== '')
@@ -1121,85 +1119,85 @@ function GroupCard({ group, users, diskNames }: { group: Group; users: AdminUser
         <UsersIcon className="h-5 w-5 text-accent" />
         <h2 className="font-semibold">{group.name}</h2>
         <span className="text-side text-faint">
-          {group.members.length} {group.members.length === 1 ? 'person' : 'people'}
+          {group.members.length} {trn(group.members.length, 'person', 'people')}
         </span>
         <span className="flex-1" />
         <Button
           onClick={async () => {
-            const name = await dialogs.prompt({ title: `Rename ${group.name}`, label: 'Name', value: group.name, confirm: 'Rename' })
-            if (name?.trim() && name.trim() !== group.name) act(() => api.updateGroup(group.id, { name: name.trim() }), 'Renamed')
+            const name = await dialogs.prompt({ title: tr('Rename {name}', { name: group.name }), label: tr('Name'), value: group.name, confirm: tr('Rename') })
+            if (name?.trim() && name.trim() !== group.name) act(() => api.updateGroup(group.id, { name: name.trim() }), tr('Renamed'))
           }}
         >
-          Rename
+          {tr('Rename')}
         </Button>
         <Button
           variant="danger"
           onClick={async () => {
             const ok = await dialogs.confirm({
-              title: `Delete ${group.name}?`,
-              message: 'Its members lose the access the group gave them. Files are not touched.',
-              confirm: 'Delete group',
+              title: tr('Delete {name}?', { name: group.name }),
+              message: tr('Its members lose the access the group gave them. Files are not touched.'),
+              confirm: tr('Delete group'),
               danger: true,
             })
-            if (ok) act(() => api.deleteGroup(group.id), 'Group deleted')
+            if (ok) act(() => api.deleteGroup(group.id), tr('Group deleted'))
           }}
         >
-          Delete
+          {tr('Delete')}
         </Button>
       </div>
 
-      <p className="mb-1 text-side text-faint font-medium">Members</p>
+      <p className="mb-1 text-side text-faint font-medium">{tr('Members')}</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {regular.map((u) => (
           <Chip key={u.id} on={members.has(u.id)} onClick={() => toggle(u)}>
             {u.username}
           </Chip>
         ))}
-        {regular.length === 0 && <span className="text-read text-faint">No regular users yet (admins don’t need groups).</span>}
+        {regular.length === 0 && <span className="text-read text-faint">{tr('No regular users yet (admins don’t need groups).')}</span>}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <p className="text-side text-faint font-medium">Limits for members</p>
+        <p className="text-side text-faint font-medium">{tr('Limits for members')}</p>
         <button type="button" className="text-side text-accent hover:underline" onClick={() => setLimiting(true)}>
-          {Object.keys(group.limits).length ? 'Change' : 'Set'}
+          {Object.keys(group.limits).length ? tr('Change') : tr('Set')}
         </button>
         <LimitsSummary eff={withDefaults(group.limits)} className="w-full" />
-        {Object.keys(group.limits).length === 0 && <p className="w-full text-side text-faint">None. Limits set here apply to members unless set on the person.</p>}
+        {Object.keys(group.limits).length === 0 && <p className="w-full text-side text-faint">{tr('None. Limits set here apply to members unless set on the person.')}</p>}
       </div>
       {limiting && (
         <LimitsDialog
-          title={`Limits for members of ${group.name}`}
+          title={tr('Limits for members of {name}', { name: group.name })}
           group
           limits={group.limits}
           intro={
             <p className="text-side text-faint">
-              Defaults for everyone in {group.name}. A limit set on a person wins; someone in several groups gets the most generous value. Admins are not limited by groups.
+              {tr('Defaults for everyone in {name}. A limit set on a person wins; someone in several groups gets the most generous value. Admins are not limited by groups.', { name: group.name })}
             </p>
           }
           onSave={async (limits) => {
             await api.updateGroup(group.id, { limits })
             qc.invalidateQueries({ queryKey: ['groups'] })
             qc.invalidateQueries({ queryKey: ['users'] })
-            toast(`Limits for ${group.name} saved`)
+            toast(tr('Limits for {name} saved', { name: group.name }))
           }}
           onClose={() => setLimiting(false)}
         />
       )}
 
-      <p className="mb-1 text-side text-faint font-medium">Whole disks</p>
+      <p className="mb-1 text-side text-faint font-medium">{tr('Whole disks')}</p>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 xl:@xl:grid-cols-2">
         {diskNames.map((d) => {
           const cur = diskAccess(d) ?? 'inherit'
           return (
             <div key={d} className="flex items-center justify-between gap-2 rounded-control bg-ground px-3 py-2">
               <span className="truncate text-read">{d}</span>
-              <Choice small label={`Access of ${group.name} to ${d}`} value={cur} onChange={(a) => act(() => api.setGrant({ groupId: group.id }, d, '', a), `${group.name}: ${d} → ${a === 'inherit' ? 'not set' : accessText[a]}`)} options={[['inherit', 'Not set'], ['read', accessText.read], ['write', accessText.write]]} />
+              <Choice small label={tr('Access of {name} to {x}', { name: group.name, x: d })} value={cur} onChange={(a) => act(() => api.setGrant({ groupId: group.id }, d, '', a), `${group.name}: ${d} → ${a === 'inherit' ? tr('not set') : accessText[a]}`)} options={[['inherit', tr('Not set')], ['read', accessText.read], ['write', accessText.write]]} />
             </div>
           )
         })}
       </div>
-      {folders.length > 0 && <GrantList grants={folders} who={{ groupId: group.id }} title="Folders" />}
-      <p className="text-side text-faint">For single folders, open the folder in Files and use “Who can use this folder”.</p>
+      {folders.length > 0 && <GrantList grants={folders} who={{ groupId: group.id }} title={tr('Folders')} />}
+      <p className="text-side text-faint">{tr('For single folders, open the folder in Files and use “Who can use this folder”.')}</p>
     </section>
   )
 }

@@ -12,6 +12,7 @@ import SongInfo from './SongInfo'
 import EditDialog, { WordsDialog, useEdits } from './Edit'
 import { Chosen } from '../../components/Dock'
 import { useSlidingList } from '../../lib/slide'
+import { tr, trc, trn } from '../../lib/i18n'
 
 // Playing from the library, and the rows and tiles its pages are made of.
 
@@ -43,7 +44,7 @@ export async function playRadio(id: string) {
 export function RadioButton({ id }: { id: string }) {
   const run = useRun()
   return (
-    <IconButton label="Radio: play songs like these" onClick={() => run(() => playRadio(id))}>
+    <IconButton label={tr('Radio: play songs like these')} onClick={() => run(() => playRadio(id))}>
       <Radio className="h-5 w-5" />
     </IconButton>
   )
@@ -73,8 +74,8 @@ export function Star({ id, className }: { id: string; className?: string }) {
   const on = !!all && [...all.songs, ...all.albums, ...all.artists].some((x) => x.id === id)
   return (
     <button
-      aria-label="Favourite"
-      title={on ? 'Take out of favourites' : 'Add to favourites'}
+      aria-label={tr('Favourite')}
+      title={on ? tr('Take out of favourites') : tr('Add to favourites')}
       aria-pressed={on}
       data-favourite
       className={cx('shrink-0 rounded-full p-2 hover:bg-lift', on ? 'text-rose-400' : 'text-faint', className)}
@@ -96,10 +97,10 @@ export function PlayBoth({ get, id, children }: { get: () => Promise<Song[]> | S
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="primary" onClick={() => run(async () => playSongs(id, await get(), { shuffle: false }))}>
-        <Play className="h-4 w-4 fill-current" /> Play
+        <Play className="h-4 w-4 fill-current" /> {tr('Play')}
       </Button>
       <Button onClick={() => run(async () => playSongs(id, await get(), { shuffle: true }))}>
-        <Shuffle className="h-4 w-4" /> Shuffle
+        <Shuffle className="h-4 w-4" /> {tr('Shuffle')}
       </Button>
       {children}
     </div>
@@ -119,7 +120,7 @@ export function AlbumTile({ a, by = true }: { a: Album; by?: boolean }) {
       </Link>
       <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
         <button
-          aria-label={`Play ${a.name}`}
+          aria-label={tr('Play {name}', { name: a.name })}
           onClick={() => run(async () => playSongs(a.id, (await musicApi.album(a.id)).song ?? [], { shuffle: false }))}
           className="keep-dark pointer-events-auto absolute right-2 bottom-2 rounded-full bg-black/70 p-2.5 text-white press transition hover:bg-black focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
         >
@@ -151,7 +152,7 @@ export function ArtistGrid({ artists }: { artists: Artist[] }) {
             <Artwork src={coverUrl(a.coverArt)} fly={`artist:${a.id}`} lazy className="aspect-square w-full rounded-full [&>img]:object-[50%_25%]" />
             <span className="mt-2 line-clamp-2 text-read font-medium group-hover:text-accent">{a.name}</span>
             <span className="text-side text-faint">
-              {a.albumCount} {a.albumCount === 1 ? 'album' : 'albums'}
+              {a.albumCount} {trn(a.albumCount, 'album', 'albums')}
             </span>
           </Link>
         </li>
@@ -193,16 +194,16 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
       {picked && (
         <Chosen count={chosen.length} onClear={() => setPicked(null)}>
           <Button variant="ghost" onClick={() => setPicked(new Set(chosen.length === songs.length ? [] : songs.map((x) => x.id)))}>
-            {chosen.length === songs.length ? 'None' : 'All'}
+            {chosen.length === songs.length ? trc('songs', 'None') : trc('songs', 'All')}
           </Button>
-          <IconButton label="Play them" disabled={!chosen.length} onClick={() => playSongs(id, chosen)}>
+          <IconButton label={tr('Play them')} disabled={!chosen.length} onClick={() => playSongs(id, chosen)}>
             <Play className="h-5 w-5" />
           </IconButton>
-          <IconButton label="Add them to a playlist" disabled={!chosen.length} onClick={() => setAdding(chosen)}>
+          <IconButton label={tr('Add them to a playlist')} disabled={!chosen.length} onClick={() => setAdding(chosen)}>
             <ListPlus className="h-5 w-5" />
           </IconButton>
           {edits && (
-            <IconButton label="Edit them" disabled={!chosen.length} onClick={() => setEditing(chosen.map((x) => x.id))}>
+            <IconButton label={tr('Edit them')} disabled={!chosen.length} onClick={() => setEditing(chosen.map((x) => x.id))}>
               <Pencil className="h-5 w-5" />
             </IconButton>
           )}
@@ -214,16 +215,16 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           const on = now === `music:${x.id}`
           return (
             <li key={`${i} ${x.id}`} className="[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]">
-              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-side font-medium text-faint">Disc {x.discNumber ?? 1}</p>}
+              {discs && (i === 0 || songs[i - 1].discNumber !== x.discNumber) && <p className="px-2 pt-4 pb-1 text-side font-medium text-faint">{tr('Disc {discNumber}', { discNumber: x.discNumber ?? 1 })}</p>}
               <div className={cx('flex items-center rounded-control', mark ? 'bg-wash' : on ? 'bg-wash' : 'hover:bg-raised')} onContextMenu={(e) => (e.preventDefault(), setMenu({ i, x: e.clientX, y: e.clientY }))}>
                 <div className="relative flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2">
                   {picked ? (
                     <>
-                      <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={`Choose ${x.title}`} className="absolute inset-0 z-10 rounded-control select-none" />
+                      <button role="checkbox" aria-checked={mark} onClick={(e) => pick(i, e.shiftKey)} aria-label={tr('Choose {title}', { title: x.title })} className="absolute inset-0 z-10 rounded-control select-none" />
                       <Tick on={!!mark} />
                     </>
                   ) : (
-                    <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={`Play ${x.title}`} className="absolute inset-0 rounded-control" />
+                    <button onClick={() => playSongs(id, songs, { at: i })} aria-current={on || undefined} aria-label={tr('Play {title}', { title: x.title })} className="absolute inset-0 rounded-control" />
                   )}
                   {numbers ? <span className={cx('w-7 shrink-0 text-right text-read tabular-nums', on ? 'text-accent' : 'text-faint')}>{x.track || i + 1}</span> : <Artwork src={coverUrl(x.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded-mark" />}
                   <span className="min-w-0 flex-1">
@@ -241,7 +242,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
                 </div>
                 <Star id={x.id} className="max-sm:hidden" />
                 <IconButton
-                  label={`More for ${x.title}`}
+                  label={tr('More for {title}', { title: x.title })}
                   onClick={(e) => {
                     const r = e.currentTarget.getBoundingClientRect()
                     setMenu({ i, x: r.right, y: r.bottom })
@@ -257,46 +258,46 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
       {menu && m && (
         <Menu label={m.title} at={menu} onClose={close} className="w-60">
           <MenuItem icon={<ListStart className="h-4 w-4" />} onClick={() => (queue([m], 'next'), close())}>
-            Play next
+            {tr('Play next')}
           </MenuItem>
           <MenuItem icon={<ListEnd className="h-4 w-4" />} onClick={() => (queue([m], 'last'), close())}>
-            Play last
+            {tr('Play last')}
           </MenuItem>
           <MenuItem icon={<Radio className="h-4 w-4" />} onClick={() => (run(() => playRadio(m.id)), close())}>
-            Start a radio
+            {tr('Start a radio')}
           </MenuItem>
           <MenuItem icon={<ListPlus className="h-4 w-4" />} onClick={() => (setAdding([m]), close())}>
-            Add to a playlist
+            {tr('Add to a playlist')}
           </MenuItem>
           <StarItem id={m.id} onDone={close} />
           <Link role="menuitem" tabIndex={-1} to={albumLink(m.albumId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
-            <Disc3 className="h-4 w-4" /> Go to the album
+            <Disc3 className="h-4 w-4" /> {tr('Go to the album')}
           </Link>
           <Link role="menuitem" tabIndex={-1} to={artistLink(m.artistId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
-            <Person className="h-4 w-4" /> Go to the artist
+            <Person className="h-4 w-4" /> {tr('Go to the artist')}
           </Link>
           <MenuItem icon={<Info className="h-4 w-4" />} onClick={() => (setAbout(m.id), close())}>
-            All about this file
+            {tr('All about this file')}
           </MenuItem>
           {edits && (
             <>
               <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => (setEditing([m.id]), close())}>
-                Edit details
+                {tr('Edit details')}
               </MenuItem>
               <MenuItem icon={<MicVocal className="h-4 w-4" />} onClick={() => (setWords(m.id), close())}>
-                Lyrics
+                {tr('Lyrics')}
               </MenuItem>
             </>
           )}
           <MenuItem icon={<ListChecks className="h-4 w-4" />} onClick={() => (setPicked(new Set([m.id])), (last.current = menu.i), close())}>
-            Select
+            {tr('Select')}
           </MenuItem>
           <a role="menuitem" tabIndex={-1} href={songUrl(m.id)} download onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
-            <Download className="h-4 w-4" /> Download
+            <Download className="h-4 w-4" /> {tr('Download')}
           </a>
           {onTakeOut && (
             <MenuItem danger icon={<ListX className="h-4 w-4" />} onClick={() => (onTakeOut(menu.i), close())}>
-              Take out of the playlist
+              {tr('Take out of the playlist')}
             </MenuItem>
           )}
         </Menu>
@@ -323,7 +324,7 @@ function AboutSong({ t }: { t: Track }) {
   return (
     <>
       <RadioButton id={idOf(t)} />
-      <IconButton label="All about this file" onClick={() => setOpen(true)}>
+      <IconButton label={tr('All about this file')} onClick={() => setOpen(true)}>
         <Info className="h-5 w-5" />
       </IconButton>
       {open && <SongInfo id={idOf(t)} onClose={() => setOpen(false)} />}
@@ -346,7 +347,7 @@ function StarItem({ id, onDone }: { id: string; onDone: () => void }) {
         })
       }}
     >
-      {on ? 'Take out of favourites' : 'Add to favourites'}
+      {on ? tr('Take out of favourites') : tr('Add to favourites')}
     </MenuItem>
   )
 }
@@ -356,7 +357,7 @@ function SaveList({ tracks }: { tracks: Track[] }) {
   const [open, setOpen] = useState<{ id: string }[] | null>(null)
   return (
     <>
-      <IconButton label="Save the list as a playlist" onClick={() => setOpen(tracks.map((t) => ({ id: idOf(t) })))}>
+      <IconButton label={tr('Save the list as a playlist')} onClick={() => setOpen(tracks.map((t) => ({ id: idOf(t) })))}>
         <ListPlus className="h-5 w-5" />
       </IconButton>
       {open && <AddToPlaylist songs={open} onClose={() => setOpen(null)} />}
@@ -375,11 +376,11 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
       await f()
       qc.invalidateQueries({ queryKey: ['music', 'playlists'] })
       qc.invalidateQueries({ queryKey: ['music', 'playlist'] })
-    }, `Added to ${to}`)
+    }, tr('Added to {to}', { to }))
   }
   const ids = songs.map((s) => s.id)
   return (
-    <Modal title="Add to a playlist" onClose={onClose}>
+    <Modal title={tr('Add to a playlist')} onClose={onClose}>
       {lists.isLoading && <Spinner className="m-3" />}
       <ul className="mb-4">
         {lists.data
@@ -400,9 +401,9 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
           if (name.trim()) add(() => musicApi.createPlaylist(name.trim(), ids), name.trim())
         }}
       >
-        <Input aria-label="Name of a new playlist" placeholder="New playlist" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input aria-label={tr('Name of a new playlist')} placeholder={tr('New playlist')} value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" disabled={!name.trim()}>
-          <Plus className="h-4 w-4" /> Create
+          <Plus className="h-4 w-4" /> {tr('Create')}
         </Button>
       </form>
     </Modal>

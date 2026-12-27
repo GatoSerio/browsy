@@ -65,13 +65,15 @@ const PdfTools = lazy(() => import('../components/PdfTools'))
 import { QuickSwitcher, useNotesShortcut, type DocsHost } from '../components/Notes'
 import { Chosen } from '../components/Dock'
 import Person from '../components/Person'
+import { locale, tr, trn } from '../lib/i18n'
+import { count } from '../lib/counts'
 const isPdf = (name: string) => /\.pdf$/i.test(name)
 const PhotoLibrary = lazy(() => import('../components/PhotoLibrary'))
 
 type SortKey = 'name' | 'size' | 'mtime'
 type Sort = { key: SortKey; dir: 1 | -1 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
 
 export function filesUrl(disk: string, path: string) {
   const p = path ? '/' + path.split('/').map(encodeURIComponent).join('/') : ''
@@ -91,7 +93,7 @@ function loadSort(): Sort {
 // still get My files for their own.
 function viewBase(disk: string, path: string, user: User, shared: SharedFolder[]): { path: string; label: string } {
   const inside = (p: string) => path === p || path.startsWith(p + '/')
-  if (user.home && user.home.disk === disk && inside(user.home.path)) return { path: user.home.path, label: 'My files' }
+  if (user.home && user.home.disk === disk && inside(user.home.path)) return { path: user.home.path, label: tr('My files') }
   for (const f of shared) if (f.isDir && !f.hidden && f.disk === disk && inside(f.path)) return { path: f.path, label: f.name }
   return { path: '', label: disk }
 }
@@ -292,19 +294,19 @@ export default function Browser({ user }: { user: User }) {
   }
 
   const newFolder = async () => {
-    const name = await dialogs.prompt({ title: 'New folder', label: 'Folder name', confirm: 'Create' })
+    const name = await dialogs.prompt({ title: tr('New folder'), label: tr('Folder name'), confirm: tr('Create') })
     if (name) run(() => api.mkdir(disk, path, name))
   }
 
   // A new text file opens straight in the editor.
   const newFile = async () => {
     const name = await dialogs.prompt({
-      title: 'New text file',
-      label: 'File name',
+      title: tr('New text file'),
+      label: tr('File name'),
       value: 'Notes.md',
-      confirm: 'Create',
+      confirm: tr('Create'),
       selectStem: true,
-      message: 'End the name with .md for Markdown, or .cook for a recipe.',
+      message: tr('End the name with .md for Markdown, or .cook for a recipe.'),
     })
     if (!name) return
     try {
@@ -318,7 +320,7 @@ export default function Browser({ user }: { user: User }) {
   }
 
   const rename = async (name: string) => {
-    const to = await dialogs.prompt({ title: 'Rename', label: 'New name', value: name, confirm: 'Rename', selectStem: true })
+    const to = await dialogs.prompt({ title: tr('Rename'), label: tr('New name'), value: name, confirm: tr('Rename'), selectStem: true })
     if (to && to !== name)
       run(async () => {
         await api.rename(disk, path, name, to)
@@ -327,11 +329,11 @@ export default function Browser({ user }: { user: User }) {
   }
 
   const remove = async (names: string[]) => {
-    const what = names.length === 1 ? `“${names[0]}”` : `${names.length} items`
+    const what = names.length === 1 ? `“${names[0]}”` : tr('{n} items', { n: names.length })
     const ok = await dialogs.confirm({
-      title: 'Move to trash?',
-      message: <>{what} will be moved to the trash. You can restore it from the Trash page.</>,
-      confirm: 'Move to trash',
+      title: tr('Move to trash?'),
+      message: <>{tr('{what} will be moved to the trash. You can restore it from the Trash page.', { what })}</>,
+      confirm: tr('Move to trash'),
       danger: true,
       undoable: true,
     })
@@ -341,7 +343,7 @@ export default function Browser({ user }: { user: User }) {
       const { trashIds } = await api.remove(disk, path, names)
       done = true
       setSelected(new Set())
-      toast(names.length === 1 ? 'Moved to trash' : `${names.length} items moved to trash`, 'info', { label: 'Undo', run: () => undo(trashIds) })
+      toast(names.length === 1 ? tr('Moved to trash') : tr('{n} items moved to trash', { n: names.length }), 'info', { label: tr('Undo'), run: () => undo(trashIds) })
     })
     return done
   }
@@ -349,7 +351,7 @@ export default function Browser({ user }: { user: User }) {
   const undo = async (ids: string[]) => {
     try {
       const { restored } = await api.restore(ids)
-      toast(restored.length === 1 ? 'Put back' : `${restored.length} items put back`)
+      toast(restored.length === 1 ? tr('Put back') : tr('{n} items put back', { n: restored.length }))
     } catch (e) {
       toast(errorText(e), 'error')
     }
@@ -369,7 +371,7 @@ export default function Browser({ user }: { user: User }) {
   const extract = (name: string) =>
     run(async () => {
       const r = await api.archiveExtract(disk, joinPath(path, name))
-      toast(`Extracting to “${r.folder}”… see Activity for progress`)
+      toast(tr('Extracting to “{folder}”… see Activity for progress', { folder: r.folder }))
     })
 
   // A copy in the same folder, named "name (1).ext".
@@ -377,7 +379,7 @@ export default function Browser({ user }: { user: User }) {
     run(async () => {
       await api.transfer({ op: 'copy', disk, dir: path, names, destDisk: disk, destDir: path, conflict: 'rename' })
       setSelected(new Set())
-    }, 'Duplicating… see Activity for progress')
+    }, tr('Duplicating… see Activity for progress'))
 
   const download = (names: string[]) => {
     const one = entries.find((e) => e.name === names[0])
@@ -392,7 +394,7 @@ export default function Browser({ user }: { user: User }) {
 
   const startUpload = (files: { file: File; name: string }[]) => {
     if (!files.length) return
-    if (!canWrite) return toast(list.data?.readOnly ? 'This disk is mounted read-only' : 'You have read-only access to this disk', 'error')
+    if (!canWrite) return toast(list.data?.readOnly ? tr('This disk is mounted read-only') : tr('You have read-only access to this disk'), 'error')
     const existing = new Set(list.data?.entries.map((e) => e.name))
     const clashes = [...new Set(files.map((f) => f.name.split('/')[0]).filter((n) => existing.has(n)))]
     if (clashes.length) setUploadConflict({ files, clashes })
@@ -444,7 +446,7 @@ export default function Browser({ user }: { user: User }) {
   const crumbs = inner ? inner.split('/') : []
   const title = crumbs.length ? crumbs[crumbs.length - 1] : base.label
   useTitle(viewing || editing ? undefined : title)
-  const sortLabel = { name: 'Name', size: 'Size', mtime: 'Date' }[sort.key]
+  const sortLabel = { name: tr('Name'), size: tr('Size'), mtime: tr('Date') }[sort.key]
 
   return (
     <div
@@ -461,11 +463,11 @@ export default function Browser({ user }: { user: User }) {
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-lift bg-ground/95 pt-[env(safe-area-inset-top)] backdrop-blur">
           <div className="flex h-14 items-center gap-1 px-2">
-            <IconButton label="Up" onClick={up} className="md:hidden">
+            <IconButton label={tr('Up')} onClick={up} className="md:hidden">
               <ArrowLeft className="h-5 w-5" />
             </IconButton>
             <h1 className="min-w-0 flex-1 truncate px-1 text-base font-semibold md:hidden">{title}</h1>
-            <nav aria-label="Breadcrumbs" className="hidden min-w-0 flex-1 items-center text-read md:flex">
+            <nav aria-label={tr('Breadcrumbs')} className="hidden min-w-0 flex-1 items-center text-read md:flex">
               <Link to={filesUrl(disk, base.path)} className="shrink-0 rounded-mark px-2 py-1 font-medium hover:bg-lift">
                 {base.label}
               </Link>
@@ -478,88 +480,88 @@ export default function Browser({ user }: { user: User }) {
                 </span>
               ))}
             </nav>
-            <IconButton label="Filter this folder" aria-pressed={showFilter} onClick={toggleFilter} className="max-sm:hidden">
+            <IconButton label={tr('Filter this folder')} aria-pressed={showFilter} onClick={toggleFilter} className="max-sm:hidden">
               <ListFilter className="h-5 w-5" />
             </IconButton>
-            <IconButton label={isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites'} onClick={() => toggleFavorite(disk, path, title, true)} className="max-sm:hidden">
+            <IconButton label={isFavorite(disk, path) ? tr('Remove from favorites') : tr('Add to favorites')} onClick={() => toggleFavorite(disk, path, title, true)} className="max-sm:hidden">
               <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />
             </IconButton>
             <SortMenu sort={sort} setSort={setSort} label={sortLabel} />
             {hasNotes && (
-              <IconButton label="Find a note (Ctrl+K)" onClick={() => setSwitcher(true)} className="max-[23rem]:hidden">
+              <IconButton label={tr('Find a note (Ctrl+K)')} onClick={() => setSwitcher(true)} className="max-[23rem]:hidden">
                 <NotebookText className="h-5 w-5" />
               </IconButton>
             )}
             {recipeFolder && (
-              <IconButton label={libraryOn ? 'Show files' : 'Show as a recipe library'} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))} className="max-[23rem]:hidden">
+              <IconButton label={libraryOn ? tr('Show files') : tr('Show as a recipe library')} aria-pressed={libraryOn} onClick={() => (photosOn && setSearch({}), setLibrary(!libraryOn))} className="max-[23rem]:hidden">
                 <ChefHat className={cx('h-5 w-5', libraryOn && 'text-accent')} />
               </IconButton>
             )}
             {photoFolder && (
-              <IconButton label={photosOn ? 'Show files' : 'Show photos by date and on a map'} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })} className="max-[23rem]:hidden">
+              <IconButton label={photosOn ? tr('Show files') : tr('Show photos by date and on a map')} aria-pressed={photosOn} onClick={() => setSearch(photosOn ? {} : { photos: '1' })} className="max-[23rem]:hidden">
                 <Images className={cx('h-5 w-5', photosOn && 'text-accent')} />
               </IconButton>
             )}
-            <IconButton label={view === 'grid' ? 'List view' : 'Grid view'} onClick={() => (setLibrary(false), photosOn && setSearch({}), setView(view === 'grid' ? 'list' : 'grid'))} className="max-sm:hidden">
+            <IconButton label={view === 'grid' ? tr('List view') : tr('Grid view')} onClick={() => (setLibrary(false), photosOn && setSearch({}), setView(view === 'grid' ? 'list' : 'grid'))} className="max-sm:hidden">
               {view === 'grid' ? <ListIcon className="h-5 w-5" /> : <LayoutGrid className="h-5 w-5" />}
             </IconButton>
             {user.role === 'admin' && (
-              <IconButton label="Who can use this folder" onClick={() => setAccessOf(path)} className="max-sm:hidden">
+              <IconButton label={tr('Who can use this folder')} onClick={() => setAccessOf(path)} className="max-sm:hidden">
                 <ShieldCheck className="h-5 w-5" />
               </IconButton>
             )}
-            <IconButton label={details ? 'Hide details' : 'Show details'} aria-pressed={details} onClick={toggleDetails} className="max-lg:hidden">
+            <IconButton label={details ? tr('Hide details') : tr('Show details')} aria-pressed={details} onClick={toggleDetails} className="max-lg:hidden">
               <PanelRight className={cx('h-5 w-5', details && 'text-accent')} />
             </IconButton>
-            <IconButton label="Refresh" onClick={refresh} className="max-sm:hidden">
+            <IconButton label={tr('Refresh')} onClick={refresh} className="max-sm:hidden">
               <RefreshCw className={cx('h-5 w-5', list.isFetching && 'animate-spin')} />
             </IconButton>
             {canWrite && (
               <>
-                <IconButton label="New folder" onClick={newFolder} className="max-sm:hidden">
+                <IconButton label={tr('New folder')} onClick={newFolder} className="max-sm:hidden">
                   <FolderPlus className="h-5 w-5" />
                 </IconButton>
-                <IconButton label="New text file" onClick={newFile} className="max-sm:hidden">
+                <IconButton label={tr('New text file')} onClick={newFile} className="max-sm:hidden">
                   <FilePlus className="h-5 w-5" />
                 </IconButton>
-                <IconButton label="Upload folder" onClick={() => folderInput.current?.click()} className="max-sm:hidden">
+                <IconButton label={tr('Upload folder')} onClick={() => folderInput.current?.click()} className="max-sm:hidden">
                   <FolderUp className="h-5 w-5" />
                 </IconButton>
                 <Button variant="primary" className="ml-1 max-sm:hidden" onClick={() => fileInput.current?.click()}>
-                  <Upload className="h-4 w-4" /> Upload
+                  <Upload className="h-4 w-4" /> {tr('Upload')}
                 </Button>
               </>
             )}
             {/* Phones: what doesn't fit in the bar beside the folder's own views. */}
             <div className="relative sm:hidden">
-              <IconButton label="More for this folder" aria-expanded={folderMore} onClick={() => setFolderMore((v) => !v)}>
+              <IconButton label={tr('More for this folder')} aria-expanded={folderMore} onClick={() => setFolderMore((v) => !v)}>
                 <MoreVertical className="h-5 w-5" />
               </IconButton>
               {folderMore && (
-                  <Menu label="More for this folder" onClose={() => setFolderMore(false)} className="top-11 right-0 w-56">
+                  <Menu label={tr('More for this folder')} onClose={() => setFolderMore(false)} className="top-11 right-0 w-56">
                     {(
                       [
-                        ['Filter this folder', <ListFilter className="h-5 w-5" />, toggleFilter],
-                        ...(hasNotes ? [['Find a note', <NotebookText className="h-5 w-5" />, () => setSwitcher(true)]] : []),
-                        ...(recipeFolder ? [[libraryOn ? 'Show files' : 'Show as a recipe library', <ChefHat className="h-5 w-5" />, () => (photosOn && setSearch({}), setLibrary(!libraryOn))]] : []),
-                        ...(photoFolder ? [[photosOn ? 'Show files' : 'Photos by date and on a map', <Images className="h-5 w-5" />, () => setSearch(photosOn ? {} : { photos: '1' })]] : []),
+                        [tr('Filter this folder'), <ListFilter className="h-5 w-5" />, toggleFilter],
+                        ...(hasNotes ? [[tr('Find a note'), <NotebookText className="h-5 w-5" />, () => setSwitcher(true)]] : []),
+                        ...(recipeFolder ? [[libraryOn ? tr('Show files') : tr('Show as a recipe library'), <ChefHat className="h-5 w-5" />, () => (photosOn && setSearch({}), setLibrary(!libraryOn))]] : []),
+                        ...(photoFolder ? [[photosOn ? tr('Show files') : tr('Photos by date and on a map'), <Images className="h-5 w-5" />, () => setSearch(photosOn ? {} : { photos: '1' })]] : []),
                         [
-                          isFavorite(disk, path) ? 'Remove from favorites' : 'Add to favorites',
+                          isFavorite(disk, path) ? tr('Remove from favorites') : tr('Add to favorites'),
                           <Star className={cx('h-5 w-5', isFavorite(disk, path) && 'fill-warn text-warn')} />,
                           () => toggleFavorite(disk, path, title, true),
                         ],
                         [
-                          view === 'grid' ? 'List view' : 'Grid view',
+                          view === 'grid' ? tr('List view') : tr('Grid view'),
                           view === 'grid' ? <ListIcon className="h-5 w-5" /> : <LayoutGrid className="h-5 w-5" />,
                           () => (setLibrary(false), photosOn && setSearch({}), setView(view === 'grid' ? 'list' : 'grid')),
                         ],
                         ...(canWrite
                           ? [
-                              ['New folder', <FolderPlus className="h-5 w-5" />, newFolder],
-                              ['New text file', <FilePlus className="h-5 w-5" />, newFile],
+                              [tr('New folder'), <FolderPlus className="h-5 w-5" />, newFolder],
+                              [tr('New text file'), <FilePlus className="h-5 w-5" />, newFile],
                             ]
                           : []),
-                        ...(user.role === 'admin' ? [['Who can use this folder', <ShieldCheck className="h-5 w-5" />, () => setAccessOf(path)]] : []),
+                        ...(user.role === 'admin' ? [[tr('Who can use this folder'), <ShieldCheck className="h-5 w-5" />, () => setAccessOf(path)]] : []),
                       ] as [string, React.ReactNode, () => void][]
                     ).map(([label, icon, run]) => (
                       <MenuItem key={label} icon={icon} onClick={() => (setFolderMore(false), run())}>
@@ -578,8 +580,8 @@ export default function Browser({ user }: { user: User }) {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && toggleFilter()}
-              placeholder="Filter by name…"
-              aria-label="Filter by name"
+              placeholder={tr('Filter by name…')}
+              aria-label={tr('Filter by name')}
               className="field w-full"
             />
           </div>
@@ -593,36 +595,36 @@ export default function Browser({ user }: { user: User }) {
             const pair = selNames.length === 2 ? selNames.map((n) => entries.find((e) => e.name === n)) : []
             const [x, y] = pair
             const actions: { label: string; icon: React.ReactNode; run: () => void; main?: boolean; danger?: boolean }[] = [
-              { label: 'Select all', icon: <SquareCheck className="h-5 w-5" />, run: () => setSelected(new Set(entries.map((e) => e.name))) },
-              { label: 'Download', icon: <Download className="h-5 w-5" />, run: () => download(selNames), main: true },
+              { label: tr('Select all'), icon: <SquareCheck className="h-5 w-5" />, run: () => setSelected(new Set(entries.map((e) => e.name))) },
+              { label: tr('Download'), icon: <Download className="h-5 w-5" />, run: () => download(selNames), main: true },
               ...(x && y && x.isDir === y.isDir
                 ? [
                     {
-                      label: 'Compare',
+                      label: tr('Compare'),
                       icon: <ArrowLeftRight className="h-5 w-5" />,
                       run: () => navigate(compareUrl(x.isDir ? 'dir' : 'file', { disk, path: joinPath(path, x.name) }, { disk, path: joinPath(path, y.name) })),
                     },
                   ]
                 : []),
               ...(selNames.length >= 2 && selNames.every(isPdf)
-                ? [{ label: 'Merge PDFs', icon: <Merge className="h-5 w-5" />, run: () => setPdfTools(selNames) }]
+                ? [{ label: tr('Merge PDFs'), icon: <Merge className="h-5 w-5" />, run: () => setPdfTools(selNames) }]
                 : []),
               ...(selNames.length === 1
-                ? [{ label: 'Share', icon: <Link2 className="h-5 w-5" />, run: () => setSharing(entries.find((e) => e.name === selNames[0]) ?? null), main: true }]
+                ? [{ label: tr('Share'), icon: <Link2 className="h-5 w-5" />, run: () => setSharing(entries.find((e) => e.name === selNames[0]) ?? null), main: true }]
                 : []),
-              { label: 'Tags…', icon: <Tag className="h-5 w-5" />, run: () => setTagging(selNames) },
-              { label: 'Copy to…', icon: <Copy className="h-5 w-5" />, run: () => setPicker({ op: 'copy', names: selNames }) },
-              ...(selNames.length === 1 ? [{ label: 'Properties', icon: <Info className="h-5 w-5" />, run: () => setProps(selNames[0]) }] : []),
+              { label: tr('Tags…'), icon: <Tag className="h-5 w-5" />, run: () => setTagging(selNames) },
+              { label: tr('Copy to…'), icon: <Copy className="h-5 w-5" />, run: () => setPicker({ op: 'copy', names: selNames }) },
+              ...(selNames.length === 1 ? [{ label: tr('Properties'), icon: <Info className="h-5 w-5" />, run: () => setProps(selNames[0]) }] : []),
               ...(canWrite
                 ? [
                     ...(selNames.length === 1 && canOpenArchive(selNames[0]) && !entries.find((e) => e.name === selNames[0])?.isDir
-                      ? [{ label: 'Extract here', icon: <FolderOutput className="h-5 w-5" />, run: () => extract(selNames[0]) }]
+                      ? [{ label: tr('Extract here'), icon: <FolderOutput className="h-5 w-5" />, run: () => extract(selNames[0]) }]
                       : []),
-                    { label: 'Compress…', icon: <Archive className="h-5 w-5" />, run: () => setCompressing(selNames) },
-                    { label: 'Duplicate', icon: <CopyPlus className="h-5 w-5" />, run: () => duplicate(selNames) },
-                    { label: 'Move to…', icon: <FolderInput className="h-5 w-5" />, run: () => setPicker({ op: 'move', names: selNames }) },
-                    ...(selNames.length === 1 ? [{ label: 'Rename', icon: <Pencil className="h-5 w-5" />, run: () => rename(selNames[0]) }] : []),
-                    { label: 'Move to trash', icon: <Trash2 className="h-5 w-5 text-bad" />, run: () => remove(selNames), main: true, danger: true },
+                    { label: tr('Compress…'), icon: <Archive className="h-5 w-5" />, run: () => setCompressing(selNames) },
+                    { label: tr('Duplicate'), icon: <CopyPlus className="h-5 w-5" />, run: () => duplicate(selNames) },
+                    { label: tr('Move to…'), icon: <FolderInput className="h-5 w-5" />, run: () => setPicker({ op: 'move', names: selNames }) },
+                    ...(selNames.length === 1 ? [{ label: tr('Rename'), icon: <Pencil className="h-5 w-5" />, run: () => rename(selNames[0]) }] : []),
+                    { label: tr('Move to trash'), icon: <Trash2 className="h-5 w-5 text-bad" />, run: () => remove(selNames), main: true, danger: true },
                   ]
                 : []),
             ]
@@ -635,11 +637,11 @@ export default function Browser({ user }: { user: User }) {
                   </IconButton>
                 ))}
                 <div className="relative lg:hidden">
-                  <IconButton label="More for selection" aria-expanded={selMore} onClick={() => setSelMore((v) => !v)}>
+                  <IconButton label={tr('More for selection')} aria-expanded={selMore} onClick={() => setSelMore((v) => !v)}>
                     <MoreVertical className="h-5 w-5" />
                   </IconButton>
                   {selMore && (
-                    <Menu label="More for selection" onClose={() => setSelMore(false)} className="right-0 bottom-12 w-52">
+                    <Menu label={tr('More for selection')} onClose={() => setSelMore(false)} className="right-0 bottom-12 w-52">
                       {more.map((a) => (
                         <MenuItem key={a.label} icon={a.icon} danger={a.danger} onClick={() => (setSelMore(false), a.run())}>
                           {a.label}
@@ -669,32 +671,32 @@ export default function Browser({ user }: { user: User }) {
           {list.isLoading && (
             <Waiting
               className="p-10"
-              label="Reading the folder…"
-              hint={list.failureCount > 0 ? 'The server didn’t answer; trying again.' : 'A disk that was asleep can take up to half a minute to wake up, and a folder with many files takes longer the first time.'}
+              label={tr('Reading the folder…')}
+              hint={list.failureCount > 0 ? tr('The server didn’t answer; trying again.') : tr('A disk that was asleep can take up to half a minute to wake up, and a folder with many files takes longer the first time.')}
             />
           )}
           {list.isError && (
             <div className="p-6 text-center">
               {list.error instanceof ApiError && list.error.status === 404 ? (
                 <>
-                  <p className="font-medium">This folder isn’t here</p>
-                  <p className="mt-1 text-read text-faint">It may have been moved, renamed or deleted, or its disk isn’t connected.</p>
+                  <p className="font-medium">{tr('This folder isn’t here')}</p>
+                  <p className="mt-1 text-read text-faint">{tr('It may have been moved, renamed or deleted, or its disk isn’t connected.')}</p>
                   <Button className="mt-4" onClick={up}>
-                    {path && path !== base.path ? 'Go to the folder above' : 'Go to all disks'}
+                    {path && path !== base.path ? tr('Go to the folder above') : tr('Go to all disks')}
                   </Button>
                 </>
               ) : (
                 <>
                   <p className="text-bad">{errorText(list.error)}</p>
                   <Button className="mt-4" onClick={() => list.refetch()} busy={list.isFetching}>
-                    Try again
+                    {tr('Try again')}
                   </Button>
                 </>
               )}
             </div>
           )}
           {list.data?.passThrough && (
-            <p className="mx-3 mt-2 rounded-control bg-raised px-3 py-2 text-side text-faint">Only the folders shared with you are shown here.</p>
+            <p className="mx-3 mt-2 rounded-control bg-raised px-3 py-2 text-side text-faint">{tr('Only the folders shared with you are shown here.')}</p>
           )}
           {list.data && libraryOn && (
             <Suspense
@@ -729,7 +731,7 @@ export default function Browser({ user }: { user: User }) {
             </Suspense>
           )}
           {list.data && !libraryOn && !photosOn && entries.length === 0 && (
-            <p className="p-10 text-center text-faint">{filter ? 'No matches in this folder.' : 'This folder is empty.'}</p>
+            <p className="p-10 text-center text-faint">{filter ? tr('No matches in this folder.') : tr('This folder is empty.')}</p>
           )}
           {list.data && !libraryOn && !photosOn && entries.length > 0 && (
             <FilesView
@@ -777,9 +779,9 @@ export default function Browser({ user }: { user: User }) {
           )}
           {list.data && (
             <p className="px-4 py-6 text-center text-side text-faint">
-              {plural(list.data.entries.filter((e) => e.isDir).length, 'folder')} · {plural(list.data.entries.filter((e) => !e.isDir).length, 'file')} ·{' '}
+              {count(list.data.entries.filter((e) => e.isDir).length, 'folder')} · {count(list.data.entries.filter((e) => !e.isDir).length, 'file')} ·{' '}
               {formatBytes(list.data.entries.reduce((s, e) => s + e.size, 0))}
-              {!canWrite && !list.data.passThrough && (list.data?.readOnly ? ' · mounted read-only' : ' · read-only')}
+              {!canWrite && !list.data.passThrough && (list.data?.readOnly ? tr(' · mounted read-only') : tr(' · read-only'))}
             </p>
           )}
         </div>
@@ -803,7 +805,7 @@ export default function Browser({ user }: { user: User }) {
       {canWrite && !selecting && (
         <button
           onClick={() => fileInput.current?.click()}
-          aria-label="Upload"
+          aria-label={tr('Upload')}
           className="press fixed right-4 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--dock-h,0px)+1rem)] z-30 flex h-14 w-14 items-center justify-center rounded-window bg-main text-white shadow-lg sm:hidden"
         >
           <Upload className="h-6 w-6" />
@@ -812,7 +814,7 @@ export default function Browser({ user }: { user: User }) {
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 m-3 flex items-center justify-center rounded-window border-2 border-dashed border-accent bg-wash">
-          <p className="rounded-control bg-raised px-4 py-2 text-lg">Drop to upload to {title}</p>
+          <p className="rounded-control bg-raised px-4 py-2 text-lg">{tr('Drop to upload to {title}', { title })}</p>
         </div>
       )}
 
@@ -828,14 +830,14 @@ export default function Browser({ user }: { user: User }) {
             await run(async () => {
               await api.transfer({ op: picker.op, disk, dir: path, names: picker.names, destDisk, destDir, conflict })
               setSelected(new Set())
-            }, picker.op === 'copy' ? 'Copying… see Activity for progress' : 'Moving… see Activity for progress')
+            }, picker.op === 'copy' ? tr('Copying… see Activity for progress') : tr('Moving… see Activity for progress'))
           }}
         />
       )}
 
       {comparing && (
         <PathPicker
-          title={`Compare “${comparing.name}” with…`}
+          title={tr('Compare “{name}” with…', { name: comparing.name })}
           mode={comparing.isDir ? 'folder' : 'file'}
           initial={{ disk, path }}
           onClose={() => setComparing(null)}
@@ -847,17 +849,16 @@ export default function Browser({ user }: { user: User }) {
       )}
 
       {uploadConflict && (
-        <Modal title="Some items already exist" onClose={() => setUploadConflict(null)}>
+        <Modal title={tr('Some items already exist')} onClose={() => setUploadConflict(null)}>
           <p className="mb-2 text-read text-soft">
-            {uploadConflict.clashes.length === 1 ? `“${uploadConflict.clashes[0]}” already exists` : `${uploadConflict.clashes.length} items already exist`}{' '}
-            in this folder. What should happen?
+            {trn(uploadConflict.clashes.length, '“{clashes}” already exists in this folder. What should happen?', '{n} items already exist in this folder. What should happen?', { clashes: uploadConflict.clashes[0] })}
           </p>
           <div className="mt-4 grid gap-2">
             {(
               [
-                ['rename', 'Keep both', 'Uploaded copies get a number, like “photo (1).jpg”'],
-                ['overwrite', 'Replace', 'Existing files go to the trash'],
-                ['skip', 'Skip', 'Upload only the new items'],
+                ['rename', tr('Keep both'), tr('Uploaded copies get a number, like “photo (1).jpg”')],
+                ['overwrite', tr('Replace'), tr('Existing files go to the trash')],
+                ['skip', tr('Skip'), tr('Upload only the new items')],
               ] as [Conflict, string, string][]
             ).map(([c, label, hint]) => (
               <button
@@ -957,17 +958,16 @@ export default function Browser({ user }: { user: User }) {
   )
 }
 
-const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 
 function SortMenu({ sort, setSort, label }: { sort: Sort; setSort: (s: Sort) => void; label: string }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">
-      <IconButton label={`Sort: ${label}`} onClick={() => setOpen((o) => !o)}>
+      <IconButton label={tr('Sort: {label}', { label })} onClick={() => setOpen((o) => !o)}>
         <ArrowDownAZ className="h-5 w-5" />
       </IconButton>
       {open && (
-          <Menu label="Sort by" onClose={() => setOpen(false)} className="right-0 mt-1 w-44">
+          <Menu label={tr('Sort by')} onClose={() => setOpen(false)} className="right-0 mt-1 w-44">
             {(['name', 'mtime', 'size'] as SortKey[]).map((k) => (
               <MenuItem
                 key={k}
@@ -977,7 +977,7 @@ function SortMenu({ sort, setSort, label }: { sort: Sort; setSort: (s: Sort) => 
                 }}
                 className={cx('justify-between', sort.key === k && 'text-accent')}
               >
-                {{ name: 'Name', size: 'Size', mtime: 'Date modified' }[k]}
+                {{ name: tr('Name'), size: tr('Size'), mtime: tr('Date modified') }[k]}
                 {sort.key === k && <span>{sort.dir === 1 ? '↑' : '↓'}</span>}
               </MenuItem>
             ))}

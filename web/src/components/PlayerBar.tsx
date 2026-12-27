@@ -15,6 +15,7 @@ import { Panel } from './Dock'
 import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, SkipButton, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, overRow } from './playerParts'
 import { TimerList } from './Timers'
+import { locale, tr, trn } from '../lib/i18n'
 
 const NowPlaying = lazy(() => import('./NowPlaying'))
 const MiniPlayer = lazy(() => import('./MiniPlayer'))
@@ -54,12 +55,12 @@ export default function PlayerBar() {
   if (!t && !busy && !waiting) return null
   return (
     <>
-      <Panel off={off} label="What goes on" style={glow} className={cx(t ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
+      <Panel off={off} label={tr('What goes on')} style={glow} className={cx(t ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
         {t && (
-          <section aria-label="Player" data-player className="flex w-full min-w-0 flex-1 items-center gap-1 sm:gap-2">
+          <section aria-label={tr('Player')} data-player className="flex w-full min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <Line />
             <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
-              <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? 'Show it' : 'Show what plays'} aria-label={`${t.page ? 'Show it' : 'Show what plays'}: ${t.title}`} className="absolute inset-0 rounded-control" />
+              <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? tr('Show it') : tr('Show what plays')} aria-label={`${t.page ? tr('Show it') : tr('Show what plays')}: ${t.title}`} className="absolute inset-0 rounded-control" />
               <Artwork src={t.cover} fly="playing" className="h-11 w-11 shrink-0 rounded-mark" />
               <span className="min-w-0 flex-1" aria-live="polite">
                 <span className="block truncate text-read font-medium">{t.title}</span>
@@ -80,17 +81,17 @@ export default function PlayerBar() {
               </span>
               <PlayPause small />
               <NextButton />
-              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={30} /> : <RepeatButton again="all of it" />}</span>
+              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={30} /> : <RepeatButton again={tr('all of it')} />}</span>
             </span>
             <SeekBar className="max-w-xl flex-1 max-lg:hidden" />
             <VolumeControl className="max-xl:hidden" />
             {canMini && (
-              <IconButton label={mini ? 'Close the small player' : 'Small player'} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast('The browser didn’t allow another window.', 'error'))}>
+              <IconButton label={mini ? tr('Close the small player') : tr('Small player')} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error'))}>
                 <PictureInPicture2 className="h-5 w-5" />
               </IconButton>
             )}
             {busy > 0 && <OnItsWay small />}
-            <IconButton label="Stop and close the player" title="Stop" onClick={stop}>
+            <IconButton label={tr('Stop and close the player')} title={tr('Stop')} onClick={stop}>
               <X className="h-5 w-5" />
             </IconButton>
           </section>
@@ -127,11 +128,11 @@ function OnItsWay({ small }: { small?: boolean }) {
   for (const j of live) if (j.bytesTotal) (done += j.bytesDone), (of += j.bytesTotal)
   const part = of ? Math.min(1, done / of) : 0
   const n = sending.length + live.length
-  const what = !live.length ? `Uploading ${sending.length === 1 ? '1 file' : `${sending.length.toLocaleString()} files`}` : !sending.length && live.length === 1 ? live[0].title : `${n.toLocaleString()} things on their way`
+  const what = !live.length ? trn(sending.length, 'Uploading 1 file', 'Uploading {n} files') : !sending.length && live.length === 1 ? live[0].title : tr('{n} things on their way', { n: n.toLocaleString(locale) })
   const percent = of ? `${Math.floor(part * 100)}%` : ''
   if (small)
     return (
-      <button onClick={() => showActivity(true)} title={[what, percent].filter(Boolean).join(', ')} aria-label={`${[what, percent].filter(Boolean).join(', ')}. Show it`} className="press relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tiny font-semibold hover:bg-lift">
+      <button onClick={() => showActivity(true)} title={[what, percent].filter(Boolean).join(', ')} aria-label={tr('{x}. Show it', { x: [what, percent].filter(Boolean).join(', ') })} className="press relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tiny font-semibold hover:bg-lift">
         <svg viewBox="0 0 36 36" aria-hidden className="absolute inset-1 -rotate-90">
           <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" className="stroke-lift" />
           <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={100} strokeDasharray={`${part * 100} 100`} className="stroke-accent transition-[stroke-dasharray]" />

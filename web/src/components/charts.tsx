@@ -2,6 +2,7 @@
 // the dark slate surface.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cx } from './ui'
+import { tr } from '../lib/i18n'
 
 export const COLORS = {
   series: '#338ced', // blue: the one series in line charts, folders in the treemap
@@ -92,7 +93,7 @@ export function LineChart({
     }
   }, [points, w, h, zeroBased, yMin, yMax])
 
-  if (points.length === 0) return <p className="py-6 text-center text-read text-faint">No data yet.</p>
+  if (points.length === 0) return <p className="py-6 text-center text-read text-faint">{tr('No data yet.')}</p>
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')
   const area = `${line}L${sx(points[points.length - 1].x).toFixed(1)},${h}L${sx(points[0].x).toFixed(1)},${h}Z`
@@ -119,7 +120,7 @@ export function LineChart({
             width={width}
             height={height}
             role="img"
-            aria-label={`${label}: latest ${yFormat(last.y)}`}
+            aria-label={tr('{label}: latest {y}', { label, y: yFormat(last.y) })}
             tabIndex={0}
             className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-accent"
             onPointerMove={(e) => setHover(nearest(e.clientX, e.currentTarget))}
@@ -183,7 +184,7 @@ export function LineChart({
         )}
       </div>
       <details className="mt-1 text-side text-faint">
-        <summary className="cursor-pointer select-none">Show as table</summary>
+        <summary className="cursor-pointer select-none">{tr('Show as table')}</summary>
         <div className="mt-2 max-h-48 overflow-y-auto">
           <table className="w-full tabular-nums">
             <tbody>
@@ -334,7 +335,7 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
     <figure className="m-0">
       <div
         role="img"
-        aria-label={top < 0 ? label : `${label}. Most: ${rows[top].long}, ${format(max)}`}
+        aria-label={top < 0 ? label : tr('{label}. Most: {long}, {max}', { label, long: rows[top].long, max: format(max) })}
         tabIndex={0}
         className="rounded-mark outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onPointerLeave={() => setOn(null)}
@@ -369,7 +370,7 @@ export function Columns({ label, rows, format, height = 120, every = 1 }: { labe
         </div>
       </div>
       <details className="mt-1 text-side text-faint">
-        <summary className="cursor-pointer select-none">Show as table</summary>
+        <summary className="cursor-pointer select-none">{tr('Show as table')}</summary>
         <table className="mt-2 w-full tabular-nums">
           <tbody>
             {rows.map((r, i) => (

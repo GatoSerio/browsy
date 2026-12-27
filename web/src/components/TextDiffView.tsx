@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { hunks, type DiffLine } from '../lib/diff'
 import { cx } from './ui'
 import Choice from './Choice'
+import { locale, rich, tr } from '../lib/i18n'
 
 // A line diff (lib/diff.ts) shown unified (one column, two line numbers) or
 // side by side (before on the left, after on the right). Unchanged stretches
@@ -59,9 +60,9 @@ export default function TextDiffView({ lines, before = 'A', after = 'B' }: { lin
     <section className="overflow-hidden rounded-card bg-raised">
       <div className="flex flex-wrap items-center gap-2 border-b border-lift px-3 py-2 text-side text-faint">
         <span className="flex-1">
-          <span className="text-good">+{added}</span> lines only in {after} · <span className="text-bad">−{removed}</span> lines only in {before}
+          {rich('{x} lines only in {after} · {x2} lines only in {before}', { x: <span className="text-good">+{added}</span>, after, x2: <span className="text-bad">−{removed}</span>, before })}
         </span>
-        <Choice small label="Diff layout" value={mode} onChange={setMode} options={[['split', 'Side by side'], ['unified', 'Unified']]} />
+        <Choice small label={tr('Diff layout')} value={mode} onChange={setMode} options={[['split', tr('Side by side')], ['unified', tr('Unified')]]} />
       </div>
       {mode === 'split' && (
         <div className="grid grid-cols-2 border-b border-lift text-side text-faint">
@@ -77,7 +78,7 @@ export default function TextDiffView({ lines, before = 'A', after = 'B' }: { lin
             shown(lines.slice(h.from, h.from + h.skipped), String(i))
           ) : (
             <button key={i} onClick={() => setOpen(new Set(open).add(i))} className="block w-full bg-ground/60 px-3 py-1 text-left text-accent hover:bg-lift">
-              ⋯ Show {h.skipped.toLocaleString()} unchanged lines
+              {tr('⋯ Show {skipped} unchanged lines', { skipped: h.skipped.toLocaleString(locale) })}
             </button>
           ),
         )}

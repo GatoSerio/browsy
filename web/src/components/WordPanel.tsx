@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import type { PlaceKeeper } from '../lib/place'
 import { IconButton, Spinner, errorText } from './ui'
 import Choice from './Choice'
+import { rich, tr } from '../lib/i18n'
 
 type Lang = 'en' | 'pt'
 const KEY = 'browsy.dictionary'
@@ -37,13 +38,13 @@ export default function WordPanel({ word: asked, language, ask, onClose }: { wor
   }
   return (
     <section
-      aria-label={`Meaning of ${word}`}
+      aria-label={tr('Meaning of {word}', { word })}
       className="enter-rise absolute inset-x-0 bottom-0 z-20 flex max-h-[60%] flex-col rounded-t-card border-t border-edge bg-raised text-read text-soft shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-card sm:border"
     >
       <div className="flex items-center gap-2 border-b border-lift py-1 pr-1 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{q.data?.[0]?.word ?? word}</h2>
-        <Choice small label="Explain in" value={lang} onChange={pick} options={[['en', 'English'], ['pt', 'Português']]} />
-        <IconButton label="Close" onClick={onClose}>
+        <Choice small label={tr('Explain in')} value={lang} onChange={pick} options={[['en', tr('English')], ['pt', tr('Português')]]} />
+        <IconButton label={tr('Close')} onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
       </div>
@@ -70,7 +71,7 @@ export default function WordPanel({ word: asked, language, ask, onClose }: { wor
             ))}
             {e.base && e.base !== e.word && (
               <button className="text-accent hover:underline" onClick={() => setWord(e.base!)}>
-                Look up “{e.base}”
+                {tr('Look up “{base}”', { base: e.base })}
               </button>
             )}
           </div>
@@ -78,14 +79,10 @@ export default function WordPanel({ word: asked, language, ask, onClose }: { wor
         <p className="mt-2 text-side text-faint">
           {q.data?.[0] ? (
             <>
-              From{' '}
-              <a className="underline" href={q.data[0].page} target="_blank" rel="noopener noreferrer">
-                Wiktionary
-              </a>
-              , CC BY-SA 4.0. Nothing else of the book was sent.
+              {rich('From <a>Wiktionary</a>, CC BY-SA 4.0. Nothing else of the book was sent.', { a: (x) => <a className="underline" href={q.data[0].page} target="_blank" rel="noopener noreferrer">{x}</a> })}
             </>
           ) : (
-            'Of the book, only the word is sent to Wiktionary.'
+            tr('Of the book, only the word is sent to Wiktionary.')
           )}
         </p>
       </div>

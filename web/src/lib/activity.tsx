@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, request, type Conflict, type Job } from '../api'
 import { useToast } from '../components/ui'
+import { tr, trServer } from './i18n'
 
 const CHUNK = 8 * 1024 * 1024
 const PARALLEL = 2
@@ -84,8 +85,8 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
           qc.setQueryData<Job[]>(['jobs'], (old = []) => {
             const prev = old.find((j) => j.id === job.id)
             if (prev && prev.status !== job.status) {
-              if (job.status === 'done') toast(`Done: ${job.title}`)
-              if (job.status === 'failed') toast(`Failed: ${job.title} — ${job.error}`, 'error')
+              if (job.status === 'done') toast(tr('Done: {title}', { title: trServer(job.title) }))
+              if (job.status === 'failed') toast(tr('Failed: {title} — {error}', { title: trServer(job.title), error: trServer(job.error) }), 'error')
             }
             return prev ? old.map((j) => (j.id === job.id ? job : j)) : [job, ...old]
           })
@@ -210,7 +211,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
             const st = await request<{ offset: number }>('GET', `/api/uploads/${t.serverId}`).catch(() => null)
             if (st) offset = st.offset
           }
-          if (failures > 8) throw new Error('upload keeps failing, giving up')
+          if (failures > 8) throw new Error(tr('upload keeps failing, giving up'))
           t.sent = offset
           sync()
         }
@@ -223,7 +224,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
         } else {
           t.status = 'failed'
           t.error = e instanceof Error ? e.message : String(e)
-          toast(`Upload failed: ${t.name} — ${t.error}`, 'error')
+          toast(tr('Upload failed: {name} — {error}', { name: t.name, error: t.error }), 'error')
         }
       } finally {
         controllers.current.delete(t.key)

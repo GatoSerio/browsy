@@ -6,6 +6,7 @@ import type { Bars } from '../lib/bars'
 import { loadPlace, savePlace, type PlaceKeeper } from '../lib/place'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Spinner, cx } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -64,7 +65,7 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
       keep()
     }
   }, [doc, url, place])
-  if (error) return <p className="p-6 text-center text-bad">{/password/i.test(error) ? 'This PDF is protected with a password. Download it to open it with a PDF app.' : `Could not open this PDF: ${error}`}</p>
+  if (error) return <p className="p-6 text-center text-bad">{/password/i.test(error) ? tr('This PDF is protected with a password. Download it to open it with a PDF app.') : tr('Could not open this PDF: {error}', { error })}</p>
   if (!doc) return <Spinner className="h-8 w-8" />
   const pages = (
     <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-y-auto bg-lift py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
@@ -80,18 +81,18 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
     <div className="relative flex h-full w-full flex-col">
       <div className={cx('flex items-center gap-1 border-b border-lift bg-ground px-2 py-1 text-side', bars?.hidden && 'hidden')}>
         <button className={cx(tool, list && 'bg-lift')} aria-expanded={list} onClick={() => setList((l) => !l)}>
-          <List className="h-4 w-4" /> Bookmarks{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
+          <List className="h-4 w-4" /> {tr('Bookmarks')}{bookmarks.marks.length > 0 && ` (${bookmarks.marks.length})`}
         </button>
         <span className="flex-1 text-center text-faint tabular-nums">
-          {page} of {doc.numPages}
+          {tr('{page} of {numPages}', { page, numPages: doc.numPages })}
         </span>
         <button
           className={cx(tool, marked.length > 0 && 'text-accent')}
           aria-pressed={marked.length > 0}
-          aria-label="Bookmark this page"
-          title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'}
+          aria-label={tr('Bookmark this page')}
+          title={marked.length ? tr('Remove the bookmark') : tr('Bookmark this page')}
           onClick={() => {
-            if (!marked.length) bookmarks.add({ at: page, frac: 0, label: `Page ${page}` })
+            if (!marked.length) bookmarks.add({ at: page, frac: 0, label: tr('Page {page}', { page }) })
             else if (marked.length === 1 && !marked[0].note) bookmarks.remove(marked[0].id)
             else setList(true)
           }}
@@ -103,10 +104,10 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
         {pages}
         {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
-          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-lift bg-ground p-2 shadow-xl">
+          <nav aria-label={tr('Bookmarks')} className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-lift bg-ground p-2 shadow-xl">
             <BookmarkList
               bookmarks={bookmarks}
-              where={(m) => new Date(m.created * 1000).toLocaleDateString()}
+              where={(m) => new Date(m.created * 1000).toLocaleDateString(locale)}
               onGo={(m) => {
                 scroller.current?.children[m.at - 1]?.scrollIntoView()
                 setList(false)
@@ -165,7 +166,7 @@ function Page({ doc, num, ratio }: { doc: pdfjs.PDFDocumentProxy; num: number; r
     }
   }, [doc, num, near, width])
   return (
-    <div ref={box} className="mb-4 flex justify-center px-2" aria-label={`Page ${num} of ${doc.numPages}`} role="img">
+    <div ref={box} className="mb-4 flex justify-center px-2" aria-label={tr('Page {num} of {numPages}', { num, numPages: doc.numPages })} role="img">
       <div className="bg-white shadow-lg" style={{ width: width || '100%', aspectRatio: size ? `${size.width} / ${size.height}` : ratio }}>
         {near && <canvas ref={ref} className="block h-full w-full" />}
       </div>

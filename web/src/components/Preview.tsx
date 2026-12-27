@@ -17,6 +17,7 @@ import { openLayer } from '../lib/layers'
 import { useTitle } from '../lib/useTitle'
 import { NotesButton, NoteView, type DocsHost } from './Notes'
 import Choice from './Choice'
+import { locale, tr } from '../lib/i18n'
 
 const PdfView = lazy(() => import('./PdfView'))
 const OfficeView = lazy(() => import('./OfficeView'))
@@ -116,8 +117,8 @@ export default function Preview(props: {
   if (!file) {
     return (
       <div className="keep-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black">
-        <p className="text-soft">“{name}” is no longer in this folder.</p>
-        <Button onClick={onClose}>Close</Button>
+        <p className="text-soft">{tr('“{name}” is no longer in this folder.', { name })}</p>
+        <Button onClick={onClose}>{tr('Close')}</Button>
       </div>
     )
   }
@@ -131,7 +132,7 @@ export default function Preview(props: {
     <div
       ref={box}
       role="dialog"
-      aria-label={`Preview of ${file.name}`}
+      aria-label={tr('Preview of {name}', { name: file.name })}
       tabIndex={-1}
       className="enter-fade fixed inset-0 z-50 flex flex-col bg-black outline-none"
       onPointerDownCapture={(e) => (finger.current = e.pointerType === 'touch' || e.pointerType === 'pen')}
@@ -151,8 +152,8 @@ export default function Preview(props: {
     >
       {bars.hidden && (
         <button
-          aria-label="Show the buttons"
-          title="Leave full screen (Esc)"
+          aria-label={tr('Show the buttons')}
+          title={tr('Leave full screen (Esc)')}
           onClick={leave}
           className="keep-dark absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-30 rounded-full bg-black/60 p-2 text-white opacity-30 hover:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only"
         >
@@ -160,50 +161,50 @@ export default function Preview(props: {
         </button>
       )}
       <header className={cx('keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-ink', bars.hidden && 'hidden')}>
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label={tr('Close')} onClick={onClose}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1">
           <p className="truncate text-read font-medium">{file.name}</p>
           <p className="text-side text-faint">
-            {idx + 1} of {files.length} · {formatBytes(file.size)}
+            {tr('{idx} of {n} · {size}', { idx: idx + 1, n: files.length, size: formatBytes(file.size) })}
           </p>
         </div>
         {onEdit && kind === 'text' && (
-          <IconButton label="Edit" onClick={() => onEdit(file.name)}>
+          <IconButton label={tr('Edit')} onClick={() => onEdit(file.name)}>
             <Pencil className="h-5 w-5" />
           </IconButton>
         )}
         {reads && (
           <button
-            aria-label={native ? 'Leave full screen' : 'Full screen'}
-            title={`${native ? 'Leave full screen' : 'Full screen'} (F)`}
+            aria-label={native ? tr('Leave full screen') : tr('Full screen')}
+            title={`${native ? tr('Leave full screen') : tr('Full screen')} (F)`}
             onClick={native ? leave : enter}
             className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-control px-2 text-read text-soft hover:bg-lift"
           >
             {native ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-            <span className="max-sm:hidden">{native ? 'Leave full screen' : 'Full screen'}</span>
+            <span className="max-sm:hidden">{native ? tr('Leave full screen') : tr('Full screen')}</span>
           </button>
         )}
         {docs?.pdfTools && kind === 'pdf' && (
-          <IconButton label="PDF tools" onClick={() => docs.pdfTools!(file.name)}>
+          <IconButton label={tr('PDF tools')} onClick={() => docs.pdfTools!(file.name)}>
             <FileCog className="h-5 w-5" />
           </IconButton>
         )}
         {onShare && (
-          <IconButton label="Share" onClick={() => onShare(file.name)}>
+          <IconButton label={tr('Share')} onClick={() => onShare(file.name)}>
             <Link2 className="h-5 w-5" />
           </IconButton>
         )}
         {onDelete && (
-          <IconButton label="Move to trash" onClick={() => onDelete(file.name)}>
+          <IconButton label={tr('Move to trash')} onClick={() => onDelete(file.name)}>
             <Trash2 className="h-5 w-5" />
           </IconButton>
         )}
-        <IconButton label="Details" onClick={() => setShowInfo((s) => !s)}>
+        <IconButton label={tr('Details')} onClick={() => setShowInfo((s) => !s)}>
           <Info className="h-5 w-5" />
         </IconButton>
-        <IconButton label="Download" onClick={() => onDownload(file.name)}>
+        <IconButton label={tr('Download')} onClick={() => onDownload(file.name)}>
           <Download className="h-5 w-5" />
         </IconButton>
       </header>
@@ -239,7 +240,7 @@ export default function Preview(props: {
         />
         {prev && !bars.hidden && (
           <button
-            aria-label="Previous"
+            aria-label={tr('Previous')}
             onClick={() => onNavigate(prev.name)}
             className="absolute top-1/2 left-2 hidden -translate-y-1/2 rounded-full bg-black/60 p-2 text-white hover:bg-black/80 sm:block"
           >
@@ -248,7 +249,7 @@ export default function Preview(props: {
         )}
         {next && !bars.hidden && (
           <button
-            aria-label="Next"
+            aria-label={tr('Next')}
             onClick={() => onNavigate(next.name)}
             className="absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-full bg-black/60 p-2 text-white hover:bg-black/80 sm:block"
           >
@@ -259,15 +260,15 @@ export default function Preview(props: {
         {showInfo && (
           <div className="absolute right-2 bottom-2 left-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-card bg-raised/95 p-4 text-read sm:left-auto sm:w-80">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="text-faint">Name</dt>
+              <dt className="text-faint">{tr('Name')}</dt>
               <dd className="break-all">{file.name}</dd>
-              <dt className="text-faint">Size</dt>
+              <dt className="text-faint">{tr('Size')}</dt>
               <dd>
-                {formatBytes(file.size)} ({file.size.toLocaleString()} bytes)
+                {tr('{size} ({size2} bytes)', { size: formatBytes(file.size), size2: file.size.toLocaleString(locale) })}
               </dd>
-              <dt className="text-faint">Modified</dt>
+              <dt className="text-faint">{tr('Modified')}</dt>
               <dd>{formatDate(file.mtime)}</dd>
-              <dt className="text-faint">Location</dt>
+              <dt className="text-faint">{tr('Location')}</dt>
               <dd className="break-all">{location}</dd>
             </dl>
             {kind === 'audio' && (
@@ -328,13 +329,13 @@ function Body({
     return (
       <div className="flex flex-col items-center gap-4 p-6 text-center">
         <img src={big} alt="" className="max-h-[50dvh] max-w-full rounded-mark" onError={(e) => (e.currentTarget.style.display = 'none')} />
-        <p className="text-soft">Your browser can’t play this video format.</p>
+        <p className="text-soft">{tr('Your browser can’t play this video format.')}</p>
         <button onClick={onDownload} className="rounded-control bg-main px-4 py-2 text-read text-white">
-          Download ({formatBytes(file.size)})
+          {tr('Download ({size})', { size: formatBytes(file.size) })}
         </button>
       </div>
     )
-  if (failed) return <NoPreview file={file} onDownload={onDownload} reason="Your browser can’t show this format." />
+  if (failed) return <NoPreview file={file} onDownload={onDownload} reason={tr('Your browser can’t show this format.')} />
   const reader = readerFor(file.name, place)
   if (reader) {
     const Reader = reader
@@ -387,9 +388,9 @@ function Body({
     case 'text':
       return <TextView url={url} size={file.size} name={file.name} markdown={isMarkdown(file.name) && !isMealPlan(file.name)} resolve={resolve} recipeImages={recipeImages} docs={docs} mtime={file.mtime} folder={media} kitchen={kitchen} />
     case 'archive':
-      return archiveView ?? <NoPreview file={file} onDownload={onDownload} reason={canOpenArchive(file.name) ? undefined : 'Browsy can look inside zip and tar archives, not this kind.'} />
+      return archiveView ?? <NoPreview file={file} onDownload={onDownload} reason={canOpenArchive(file.name) ? undefined : tr('Browsy can look inside zip and tar archives, not this kind.')} />
     case 'document':
-      if (!officePreview(file.name)) return <NoPreview file={file} onDownload={onDownload} reason="Older Office formats can’t be previewed." />
+      if (!officePreview(file.name)) return <NoPreview file={file} onDownload={onDownload} reason={tr('Older Office formats can’t be previewed.')} />
       return (
         <Suspense fallback={<Spinner className="h-8 w-8" />}>
           <OfficeView url={officeUrl} onDownload={onDownload} />
@@ -404,10 +405,10 @@ function NoPreview({ file, onDownload, reason }: { file: Entry; onDownload: () =
   return (
     <div className="flex flex-col items-center gap-4 p-6 text-center">
       <FileIcon kind={kindOf(file.name)} className="h-20 w-20" />
-      <p className="text-soft">{reason ?? 'No preview for this kind of file.'}</p>
-      {maybeUnsupported(file.name) && <p className="text-read text-faint">This format often needs a dedicated app.</p>}
+      <p className="text-soft">{reason ?? tr('No preview for this kind of file.')}</p>
+      {maybeUnsupported(file.name) && <p className="text-read text-faint">{tr('This format often needs a dedicated app.')}</p>}
       <Button variant="primary" onClick={onDownload}>
-        <Download className="h-4 w-4" /> Download ({formatBytes(file.size)})
+        <Download className="h-4 w-4" /> {tr('Download ({size})', { size: formatBytes(file.size) })}
       </Button>
     </div>
   )
@@ -418,15 +419,15 @@ function NoPreview({ file, onDownload, reason }: { file: Entry; onDownload: () =
 type Rich = { kind: 'csv' | 'cook' | 'mealplan' | 'pantry' | 'contacts' | 'calendar' | 'track' | 'diff' | 'notebook'; label: string; textLabel?: string }
 function richFor(name: string): Rich | null {
   const e = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
-  if (isCsv(name)) return { kind: 'csv', label: 'Table' }
-  if (isCook(name)) return { kind: 'cook', label: 'Recipe', textLabel: 'Code' }
-  if (isMealPlan(name)) return { kind: 'mealplan', label: 'Meal plan' }
-  if (isPantry(name)) return { kind: 'pantry', label: 'Pantry' }
-  if (['vcf', 'vcard'].includes(e)) return { kind: 'contacts', label: 'Contacts' }
-  if (['ics', 'ical', 'ifb'].includes(e)) return { kind: 'calendar', label: 'Calendar' }
-  if (['gpx', 'kml', 'geojson'].includes(e)) return { kind: 'track', label: 'Map' }
-  if (['diff', 'patch'].includes(e)) return { kind: 'diff', label: 'Changes' }
-  if (e === 'ipynb') return { kind: 'notebook', label: 'Notebook' }
+  if (isCsv(name)) return { kind: 'csv', label: tr('Table') }
+  if (isCook(name)) return { kind: 'cook', label: tr('Recipe'), textLabel: tr('Code') }
+  if (isMealPlan(name)) return { kind: 'mealplan', label: tr('Meal plan') }
+  if (isPantry(name)) return { kind: 'pantry', label: tr('Pantry') }
+  if (['vcf', 'vcard'].includes(e)) return { kind: 'contacts', label: tr('Contacts') }
+  if (['ics', 'ical', 'ifb'].includes(e)) return { kind: 'calendar', label: tr('Calendar') }
+  if (['gpx', 'kml', 'geojson'].includes(e)) return { kind: 'track', label: tr('Map') }
+  if (['diff', 'patch'].includes(e)) return { kind: 'diff', label: tr('Changes') }
+  if (e === 'ipynb') return { kind: 'notebook', label: tr('Notebook') }
   return null
 }
 // Those that need the whole file to make sense are read further.
@@ -477,23 +478,23 @@ function TextView({
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex items-center gap-3 border-b border-lift bg-ground px-3 py-1 text-side text-faint">
-        {rich && <ViewTabs value={formatted} onChange={setFormatted} labels={[rich.label, rich.textLabel ?? 'Text']} />}
+        {rich && <ViewTabs value={formatted} onChange={setFormatted} labels={[rich.label, rich.textLabel ?? tr('Text')]} />}
         {markdown && (
           <label className="flex items-center gap-1">
-            <input type="checkbox" checked={formatted} onChange={(e) => setFormatted(e.target.checked)} /> Formatted
+            <input type="checkbox" checked={formatted} onChange={(e) => setFormatted(e.target.checked)} /> {tr('Formatted')}
           </label>
         )}
         {asText && (
           <label className="flex items-center gap-1">
-            <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Wrap lines
+            <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> {tr('Wrap lines')}
           </label>
         )}
         {truncated && (
           <span>
-            Showing the first {formatBytes(limit)} of {formatBytes(size)}
+            {tr('Showing the first {size} of {size2}', { size: formatBytes(limit), size2: formatBytes(size) })}
           </span>
         )}
-        {asText && langOf(name) && <span className="ml-auto max-sm:hidden">Ctrl+F to search</span>}
+        {asText && langOf(name) && <span className="ml-auto max-sm:hidden">{tr('Ctrl+F to search')}</span>}
         {markdown && docs && <NotesButton host={docs} from={joinPath(docs.dir, name)} className="ml-auto" />}
       </div>
       <Suspense fallback={<Spinner className="h-6 w-6" />}>
@@ -589,6 +590,6 @@ function recipeImages(files: Entry[], name: string, url: (name: string) => strin
 // Two views of one file: formatted (a recipe, a table) or as written.
 function ViewTabs({ value, onChange, labels }: { value: boolean; onChange: (v: boolean) => void; labels: [string, string] }) {
   return (
-    <Choice small tabs label="View" value={value} onChange={onChange} options={[[true, labels[0]], [false, labels[1]]]} />
+    <Choice small tabs label={tr('View')} value={value} onChange={onChange} options={[[true, labels[0]], [false, labels[1]]]} />
   )
 }

@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from 'react'
 import { LibraryBig, Music } from 'lucide-react'
 import type { User } from '../api'
+import { tr } from '../lib/i18n'
 
 // The web side of Browsy's optional parts (docs/modules.md). One shows in
 // the menu, at /<id>, when the server has it on (BROWSY_MODULES); its code
@@ -16,8 +17,8 @@ export type WebModule = {
 }
 
 export const MODULES: WebModule[] = [
-  { id: 'books', label: 'Books', Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
-  { id: 'music', label: 'Music', Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')) },
+  { id: 'books', label: tr('Books'), Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
+  { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')) },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

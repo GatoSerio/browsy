@@ -1,5 +1,6 @@
 import { api, ApiError } from '../api'
 import { useDialogs } from '../components/ui'
+import { tr } from './i18n'
 
 // Adding a way to log in (passkey, app password, authenticator, an app)
 // needs the password given in the last few minutes. useConfirmed wraps such
@@ -13,16 +14,16 @@ export function useConfirmed() {
     } catch (e) {
       if (!(e instanceof ApiError && e.data.reauth)) throw e
     }
-    let message = 'For your security, enter your password to continue.'
+    let message = tr('For your security, enter your password to continue.')
     for (;;) {
-      const pw = await dialogs.prompt({ title: 'Confirm it’s you', message, label: 'Password', password: true, confirm: 'Continue' })
-      if (pw === null) throw new DOMException('Cancelled', 'AbortError')
+      const pw = await dialogs.prompt({ title: tr('Confirm it’s you'), message, label: tr('Password'), password: true, confirm: tr('Continue') })
+      if (pw === null) throw new DOMException(tr('Cancelled'), 'AbortError')
       try {
         await api.confirmPassword(pw)
         break
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 400)) throw e
-        message = 'That password is wrong. Try again.'
+        message = tr('That password is wrong. Try again.')
       }
     }
     return fn()

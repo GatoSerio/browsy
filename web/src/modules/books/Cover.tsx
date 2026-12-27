@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Bookmark, BookOpen, Check, Headphones } from 'lucide-react'
 import { cx } from '../../components/ui'
 import { chosenCover, currentFile, fileCover, isAudio, leftOf, type Book } from './api'
+import { tr } from '../../lib/i18n'
 
 // A book's cover, from its best file that has one; without any, its title.
 // `plain` is without what it says about the book: where it is small.
@@ -44,23 +45,23 @@ export function Cover({ book, large, plain }: { book: Book; large?: boolean; pla
       )}
       <span className={cx('absolute right-1.5 bottom-2 flex gap-1', plain && 'hidden')}>
         {want && (
-          <span title="To read" className="keep-dark rounded-mark bg-black/70 p-1 text-white">
-            <Bookmark className="h-3.5 w-3.5 fill-current" aria-label="To read" />
+          <span title={tr('To read')} className="keep-dark rounded-mark bg-black/70 p-1 text-white">
+            <Bookmark className="h-3.5 w-3.5 fill-current" aria-label={tr('To read')} />
           </span>
         )}
         {finished && (
-          <span title="Finished" className="keep-dark rounded-mark bg-black/70 p-1 text-white">
-            <Check className="h-3.5 w-3.5" aria-label="Finished" />
+          <span title={tr('Finished')} className="keep-dark rounded-mark bg-black/70 p-1 text-white">
+            <Check className="h-3.5 w-3.5" aria-label={tr('Finished')} />
           </span>
         )}
         {audio && (
-          <span title="Audiobook" className="keep-dark rounded-mark bg-black/70 p-1 text-white">
-            <Headphones className="h-3.5 w-3.5" aria-label="Audiobook" />
+          <span title={tr('Audiobook')} className="keep-dark rounded-mark bg-black/70 p-1 text-white">
+            <Headphones className="h-3.5 w-3.5" aria-label={tr('Audiobook')} />
           </span>
         )}
         {audio && text && (
-          <span title="Also to read" className="keep-dark rounded-mark bg-black/70 p-1 text-white">
-            <BookOpen className="h-3.5 w-3.5" aria-label="Also to read" />
+          <span title={tr('Also to read')} className="keep-dark rounded-mark bg-black/70 p-1 text-white">
+            <BookOpen className="h-3.5 w-3.5" aria-label={tr('Also to read')} />
           </span>
         )}
       </span>

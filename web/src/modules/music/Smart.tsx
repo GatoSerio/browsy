@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { Button, Input, Modal, cx, errorText, selectCls } from '../../components/ui'
-import { count } from '../../components/Listing'
 import { form, lasts, musicApi, type Params } from './api'
 import { BPM_SORTS, QUALITY, SONG_SORTS, type Choice } from './choices'
 import { chip } from '../../components/Choice'
+import { tr } from '../../lib/i18n'
+import { count } from '../../lib/counts'
 
 // Playlists that choose their own songs. Their rules are what the song
 // finder takes, written as in an address.
@@ -25,53 +26,53 @@ export function useSmart() {
 }
 
 const HEARD: Choice = [
-  ['played=never', 'Never heard'],
-  ['played=yes', 'Heard before'],
-  ['lately=30', 'Heard in the last month'],
-  ['notLately=30', 'Not heard for a month'],
-  ['notLately=90', 'Not heard for 3 months'],
-  ['notLately=365', 'Not heard for a year'],
+  ['played=never', tr('Never heard')],
+  ['played=yes', tr('Heard before')],
+  ['lately=30', tr('Heard in the last month')],
+  ['notLately=30', tr('Not heard for a month')],
+  ['notLately=90', tr('Not heard for 3 months')],
+  ['notLately=365', tr('Not heard for a year')],
 ]
 const ADDED: Choice = [
-  ['7', 'New this week'],
-  ['30', 'New this month'],
-  ['90', 'New in 3 months'],
-  ['365', 'New this year'],
+  ['7', tr('New this week')],
+  ['30', tr('New this month')],
+  ['90', tr('New in 3 months')],
+  ['365', tr('New this year')],
 ]
 const RATING: Choice = [
-  ['3', '3 stars or more'],
-  ['4', '4 stars or more'],
-  ['5', '5 stars'],
+  ['3', tr('3 stars or more')],
+  ['4', tr('4 stars or more')],
+  ['5', tr('5 stars')],
 ]
-const SORTS: Choice = [['random', 'Any, others each day'], ...SONG_SORTS]
+const SORTS: Choice = [['random', tr('Any, others each day')], ...SONG_SORTS]
 const SIZES = [25, 50, 100, 200, 500, 1000]
 const IDEAS = [
-  ['Forgotten favourites', 'starred=1&notLately=90&sort=random&size=50'],
-  ['Never heard', 'played=never&sort=random&size=50'],
-  ['New here', 'added=30&sort=newest&size=100'],
-  ['For running', 'bpmFrom=150&bpmTo=180&sort=random&size=50'],
-  ['Most played', 'played=yes&sort=frequent&size=50'],
+  [tr('Forgotten favourites'), 'starred=1&notLately=90&sort=random&size=50'],
+  [tr('Never heard'), 'played=never&sort=random&size=50'],
+  [tr('New here'), 'added=30&sort=newest&size=100'],
+  [tr('For running'), 'bpmFrom=150&bpmTo=180&sort=random&size=50'],
+  [tr('Most played'), 'played=yes&sort=frequent&size=50'],
 ] as const
 
 const heardOf = (r: Rules) => (r.played ? `played=${r.played}` : r.lately ? `lately=${r.lately}` : r.notLately ? `notLately=${r.notLately}` : '')
 const named = (all: Choice, v: string, other: string) => all.find(([k]) => k === v)?.[1] ?? other
-const span = (a: string | undefined, b: string | undefined, unit = '') => (a && b ? (a === b ? a : `${a} to ${b}`) : a ? `from ${a}` : `up to ${b}`) + unit
+const span = (a: string | undefined, b: string | undefined, unit = '') => (a && b ? (a === b ? a : tr('{from} to {to}', { from: a, to: b })) : a ? tr('from {from}', { from: a }) : tr('up to {size}', { size: b })) + unit
 
 // What the rules say, in a line.
 export function described(rules: string) {
   const r = read(rules)
   const heard = heardOf(r)
   return [
-    r.genre && r.genre.split(SEP).join(' or '),
+    r.genre && r.genre.split(SEP).join(tr(' or ')),
     (r.from || r.to) && span(r.from, r.to),
     (r.bpmFrom || r.bpmTo) && span(r.bpmFrom, r.bpmTo, ' BPM'),
     r.quality && named(QUALITY, r.quality, r.quality),
-    r.starred && 'Favourites',
-    r.rating && named(RATING, r.rating, `${r.rating} stars or more`),
-    heard && named(HEARD, heard, r.lately ? `Heard in the last ${r.lately} days` : `Not heard for ${r.notLately} days`),
-    r.added && named(ADDED, r.added, `New in ${r.added} days`),
-    r.sort && r.sort !== 'random' && `by ${named([...SORTS, ...BPM_SORTS], r.sort, r.sort).toLowerCase()}`,
-    r.size && `up to ${r.size}`,
+    r.starred && tr('Favourites'),
+    r.rating && named(RATING, r.rating, tr('{rating} stars or more', { rating: r.rating })),
+    heard && named(HEARD, heard, r.lately ? tr('Heard in the last {lately} days', { lately: r.lately }) : tr('Not heard for {notLately} days', { notLately: r.notLately })),
+    r.added && named(ADDED, r.added, tr('New in {added} days', { added: r.added })),
+    r.sort && r.sort !== 'random' && tr('sorted: {by}', { by: named([...SORTS, ...BPM_SORTS], r.sort, r.sort).toLowerCase() }),
+    r.size && tr('up to {size}', { size: r.size }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -117,7 +118,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
   const text = write(r)
   const now = useQuery({ queryKey: ['music', 'songs', 'smart', text], queryFn: () => musicApi.findSongs(params(r), 0, Number(r.size)), placeholderData: keepPreviousData })
   const set = (more: Record<string, string>) => setR((old) => ({ ...old, ...more }) as Rules)
-  const number = (k: string, label: string, most: number) => <Input type="number" inputMode="numeric" min={1} max={most} aria-label={label} placeholder={label.includes('from') ? 'From' : 'To'} value={r[k] ?? ''} onChange={(e) => set({ [k]: e.target.value.replace(/\D/g, '').slice(0, String(most).length) })} />
+  const number = (k: string, label: string, most: number) => <Input type="number" inputMode="numeric" min={1} max={most} aria-label={label} placeholder={/from$/i.test(k) ? tr('From') : tr('To')} value={r[k] ?? ''} onChange={(e) => set({ [k]: e.target.value.replace(/\D/g, '').slice(0, String(most).length) })} />
   const picked = r.genre ? r.genre.split(SEP) : []
   const save = async () => {
     setBusy(true)
@@ -133,23 +134,23 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
     }
   }
   return (
-    <Modal title={list ? `What songs “${list.name}” has` : 'New smart playlist'} dirty={text !== start || !!name.trim()} onClose={onClose}>
+    <Modal title={list ? tr('What songs “{name}” has', { name: list.name }) : tr('New smart playlist')} dirty={text !== start || !!name.trim()} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           if (list || name.trim()) save()
         }}
       >
-        <p className="mb-4 text-read text-faint">Say what songs it has. It keeps itself up to date, here and in your music apps.</p>
+        <p className="mb-4 text-read text-faint">{tr('Say what songs it has. It keeps itself up to date, here and in your music apps.')}</p>
         <div className="two space-y-4">
           <div className="space-y-4">
             {!list && (
-              <Row label="Name">
-                <Input aria-label="Name" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+              <Row label={tr('Name')}>
+                <Input aria-label={tr('Name')} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
               </Row>
             )}
             {!list && first === undefined && (
-              <div role="group" aria-label="Ideas" className="flex flex-wrap gap-2">
+              <div role="group" aria-label={tr('Ideas')} className="flex flex-wrap gap-2">
                 {IDEAS.filter(([, x]) => by?.bpm || !x.includes('bpm')).map(([n, x]) => (
                   <button
                     key={n}
@@ -166,40 +167,40 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
                 ))}
               </div>
             )}
-            <Row label="Genre">
-              <Pick label="Add a genre" any={picked.length ? 'Or also…' : 'Any'} all={(genres ?? []).filter((g) => !picked.includes(g.value)).map((g) => [g.value, g.value] as const)} value="" onPick={(v) => v && set({ genre: [...picked, v].join(SEP) })} />
+            <Row label={tr('Genre')}>
+              <Pick label={tr('Add a genre')} any={picked.length ? tr('Or also…') : tr('Any')} all={(genres ?? []).filter((g) => !picked.includes(g.value)).map((g) => [g.value, g.value] as const)} value="" onPick={(v) => v && set({ genre: [...picked, v].join(SEP) })} />
             </Row>
             {picked.length > 0 && (
               <ul className="-mt-2 flex flex-wrap gap-2">
                 {picked.map((g) => (
                   <li key={g}>
-                    <button type="button" aria-label={`Without ${g}`} className={chip(true)} onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
+                    <button type="button" aria-label={tr('Without {x}', { x: g })} className={chip(true)} onClick={() => set({ genre: picked.filter((x) => x !== g).join(SEP) })}>
                       {g} <X className="h-3.5 w-3.5" />
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <Row label="Year">
-              {number('from', 'Year from', 9999)}
-              {number('to', 'Year to', 9999)}
+            <Row label={tr('Year')}>
+              {number('from', tr('Year from'), 9999)}
+              {number('to', tr('Year to'), 9999)}
             </Row>
             {(by?.bpm || r.bpmFrom || r.bpmTo) && (
-              <Row label="Beats per minute">
-                {number('bpmFrom', 'Beats per minute, from', 999)}
-                {number('bpmTo', 'Beats per minute, to', 999)}
+              <Row label={tr('Beats per minute')}>
+                {number('bpmFrom', tr('Beats per minute, from'), 999)}
+                {number('bpmTo', tr('Beats per minute, to'), 999)}
               </Row>
             )}
           </div>
           <div className="space-y-4">
-            <Row label="Yours">
-              <Pick label="Favourites" any="Favourite or not" all={[['1', 'Favourites']]} value={r.starred ?? ''} onPick={(v) => set({ starred: v })} />
-              <Pick label="Stars" any="Any stars" all={RATING} value={r.rating ?? ''} onPick={(v) => set({ rating: v })} />
+            <Row label={tr('Yours')}>
+              <Pick label={tr('Favourites')} any={tr('Favourite or not')} all={[['1', tr('Favourites')]]} value={r.starred ?? ''} onPick={(v) => set({ starred: v })} />
+              <Pick label={tr('Stars')} any={tr('Any stars')} all={RATING} value={r.rating ?? ''} onPick={(v) => set({ rating: v })} />
             </Row>
-            <Row label="Heard">
+            <Row label={tr('Heard')}>
               <Pick
-                label="Heard"
-                any="Heard or not"
+                label={tr('Heard')}
+                any={tr('Heard or not')}
                 all={HEARD}
                 value={heardOf(r)}
                 onPick={(v) => {
@@ -208,14 +209,14 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
                 }}
               />
             </Row>
-            <Row label="In the library">
-              <Pick label="Since when" any="Since ever" all={ADDED} value={r.added ?? ''} onPick={(v) => set({ added: v })} />
-              <Pick label="Quality" any="Any quality" all={QUALITY} value={r.quality ?? ''} onPick={(v) => set({ quality: v })} />
+            <Row label={tr('In the library')}>
+              <Pick label={tr('Since when')} any={tr('Since ever')} all={ADDED} value={r.added ?? ''} onPick={(v) => set({ added: v })} />
+              <Pick label={tr('Quality')} any={tr('Any quality')} all={QUALITY} value={r.quality ?? ''} onPick={(v) => set({ quality: v })} />
             </Row>
-            <Row label="Which first, and how many at most">
-              <Pick label="Which first" all={[...SORTS, ...(by?.bpm ? BPM_SORTS : [])]} value={r.sort} onPick={(v) => set({ sort: v })} />
+            <Row label={tr('Which first, and how many at most')}>
+              <Pick label={tr('Which first')} all={[...SORTS, ...(by?.bpm ? BPM_SORTS : [])]} value={r.sort} onPick={(v) => set({ sort: v })} />
               <div className="w-28 shrink-0">
-                <Pick label="How many at most" all={SIZES.map((n) => [String(n), String(n)] as const)} value={r.size} onPick={(v) => set({ size: v })} />
+                <Pick label={tr('How many at most')} all={SIZES.map((n) => [String(n), String(n)] as const)} value={r.size} onPick={(v) => set({ size: v })} />
               </div>
             </Row>
           </div>
@@ -226,7 +227,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
           ) : (
             now.data && (
               <>
-                {now.data.length ? `Now: ${count(now.data.length, 'song')}, ${lasts(now.data.reduce((s, x) => s + x.duration, 0))}` : 'No song is like that now.'}
+                {now.data.length ? tr('Now: {n}, {x}', { n: count(now.data.length, 'song'), x: lasts(now.data.reduce((s, x) => s + x.duration, 0)) }) : tr('No song is like that now.')}
                 <span className="line-clamp-1 text-side text-faint">{now.data.slice(0, 6).map((x) => x.title).join(' · ')}</span>
               </>
             )
@@ -243,7 +244,7 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
               type="button"
               variant="ghost"
               className="mr-auto"
-              title="It keeps the songs it has now, and you change them by hand"
+              title={tr('It keeps the songs it has now, and you change them by hand')}
               onClick={async () => {
                 setBusy(true)
                 try {
@@ -256,14 +257,14 @@ export default function SmartDialog({ list, rules, onClose, onDone }: { list?: {
                 }
               }}
             >
-              Make it a normal playlist
+              {tr('Make it a normal playlist')}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!list && !name.trim()}>
-            {list ? 'Save' : 'Create'}
+            {list ? tr('Save') : tr('Create')}
           </Button>
         </div>
       </form>

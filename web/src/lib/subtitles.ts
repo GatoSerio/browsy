@@ -1,3 +1,5 @@
+import { locale, tr } from './i18n'
+
 // Subtitles and lyrics next to a video or song: Movie.srt, Movie.en.vtt,
 // Movie.pt-BR.ass for Movie.mkv; Song.lrc for Song.mp3. Browsers only show
 // WebVTT, so SubRip and SubStation Alpha are turned into it.
@@ -21,7 +23,7 @@ export function subtitlesFor(video: string, names: string[]): SubtitleFile[] {
     const forced = tags.some((t) => /^forced$/i.test(t))
     const words = tags.filter((t) => !/^(forced|sdh|cc|hi|default)$/i.test(t))
     const lang = words.find((t) => /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/i.test(t) && languageName(t))
-    const label = [lang ? languageName(lang) : words.join(' ') || 'Subtitles', forced && 'forced', tags.some((t) => /^(sdh|cc|hi)$/i.test(t)) && 'SDH']
+    const label = [lang ? languageName(lang) : words.join(' ') || tr('Subtitles'), forced && tr('forced'), tags.some((t) => /^(sdh|cc|hi)$/i.test(t)) && 'SDH']
       .filter(Boolean)
       .join(' · ')
     out.push({ name, lang, label, forced })
@@ -31,7 +33,7 @@ export function subtitlesFor(video: string, names: string[]): SubtitleFile[] {
 
 function languageName(code: string): string | undefined {
   try {
-    const n = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' }).of(code)
+    const n = new Intl.DisplayNames([locale], { type: 'language' }).of(code)
     return n && n.toLowerCase() !== code.toLowerCase() ? n : undefined
   } catch {
     return undefined

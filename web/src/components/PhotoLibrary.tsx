@@ -10,6 +10,7 @@ import PhotoMap from './PhotoMap'
 import Preview from './Preview'
 import { Spinner, errorText } from './ui'
 import Choice from './Choice'
+import { locale, rich, tr } from '../lib/i18n'
 
 // The photos in a folder and the folders inside it: by date taken, grouped
 // into events and days, or on a map.
@@ -51,35 +52,35 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
   if (q.isError) return <p className="p-6 text-center text-bad">{errorText(q.error)}</p>
   const data = q.data!
 
-  const n = (many: number) => <span className="text-side text-faint tabular-nums">{many.toLocaleString()}</span>
+  const n = (many: number) => <span className="text-side text-faint tabular-nums">{many.toLocaleString(locale)}</span>
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-2 pb-1">
         <Choice
           tabs
-          label="Show photos"
+          label={tr('Show photos')}
           value={mode}
           onChange={setMode}
           options={[
-            ['timeline', <>Timeline {n(photos.length)}</>, <CalendarDays className="h-4 w-4" />],
-            ['map', <>Map {n(placed.length)}</>, <MapIcon className="h-4 w-4" />],
+            ['timeline', <>{rich('Timeline {n}', { n: n(photos.length) })}</>, <CalendarDays className="h-4 w-4" />],
+            ['map', <>{rich('Map {n}', { n: n(placed.length) })}</>, <MapIcon className="h-4 w-4" />],
           ]}
         />
         <p className="text-side text-faint">
           {data.pending > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <Spinner className="h-3 w-3" /> Reading when and where photos were taken… {data.pending.toLocaleString()} to go
+              <Spinner className="h-3 w-3" /> {tr('Reading when and where photos were taken… {pending} to go', { pending: data.pending.toLocaleString(locale) })}
             </span>
           ) : data.more ? (
-            `The newest ${photos.length.toLocaleString()} photos in this folder and the folders inside it.`
+            tr('The newest {n} photos in this folder and the folders inside it.', { n: photos.length.toLocaleString(locale) })
           ) : (
-            'Photos in this folder and the folders inside it.'
+            tr('Photos in this folder and the folders inside it.')
           )}
         </p>
       </div>
       {photos.length === 0 ? (
-        <p className="p-10 text-center text-faint">There are no photos in this folder or the folders inside it.</p>
+        <p className="p-10 text-center text-faint">{tr('There are no photos in this folder or the folders inside it.')}</p>
       ) : mode === 'timeline' ? (
         <TimelineGrid disk={disk} path={path} data={data} onOpen={setOpen} />
       ) : (
@@ -129,9 +130,9 @@ function TimelineGrid({ disk, path, data, onOpen }: { disk: string; path: string
   const rows = useMemo(() => {
     const out: Row[] = []
     for (const ev of data.events) {
-      const n = ev.count === 1 ? '1 photo' : `${ev.count.toLocaleString()} photos`
+      const n = ev.count === 1 ? tr('1 photo') : tr('{count} photos', { count: ev.count.toLocaleString(locale) })
       const oneDay = ev.days.length === 1
-      out.push({ kind: 'event', label: oneDay ? dayLabel(ev.days[0].date) : spanLabel(ev.from, ev.to), sub: oneDay ? n : `${n} · ${ev.days.length} days` })
+      out.push({ kind: 'event', label: oneDay ? dayLabel(ev.days[0].date) : spanLabel(ev.from, ev.to), sub: oneDay ? n : tr('{n} · {n2} days', { n, n2: ev.days.length }) })
       for (const d of ev.days) {
         if (!oneDay) out.push({ kind: 'day', label: dayLabel(d.date) })
         for (let i = d.start; i < d.start + d.count; i += cols) out.push({ kind: 'photos', from: i, to: Math.min(i + cols, d.start + d.count) })
@@ -179,7 +180,7 @@ function Tile({ disk, path, photo, size, onOpen }: { disk: string; path: string;
   // Without a thumbnail (no image tools on the server), the photo itself
   // when the browser can show it.
   const [src, setSrc] = useState<'thumb' | 'raw' | 'none'>('thumb')
-  const title = `${photo.name}\n${photo.exact ? 'Taken' : 'Saved'} ${dayLabel(photo.taken.slice(0, 10))}, ${timeLabel(photo.taken)}`
+  const title = `${photo.name}\n${photo.exact ? tr('Taken') : tr('Saved')} ${dayLabel(photo.taken.slice(0, 10))}, ${timeLabel(photo.taken)}`
   return (
     <button onClick={onOpen} title={title} aria-label={photo.name} className="overflow-hidden rounded-mark bg-raised outline-accent hover:opacity-90 focus-visible:outline-2" style={{ width: size, height: size }}>
       {src === 'none' ? (

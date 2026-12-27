@@ -14,6 +14,7 @@ import Browser from './pages/Browser'
 import Files from './pages/Files'
 import Trash from './pages/Trash'
 import Search from './pages/Search'
+import { rich, tr } from './lib/i18n'
 const CalendarPage = lazy(() => import('./pages/Calendar'))
 
 const Admin = lazy(() => import('./pages/Admin'))
@@ -67,14 +68,14 @@ function LoggedIn() {
     return (
       <FullScreen>
         <Waiting
-          label={setup.isLoading ? 'Connecting to Browsy…' : 'Loading your account…'}
+          label={setup.isLoading ? tr('Connecting to Browsy…') : tr('Loading your account…')}
           hint={setup.isLoading
-            ? (setup.failureCount > 0 ? 'The server didn’t answer; trying again.' : 'The server or the connection to it is slow to answer.')
-            : 'The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.'}
+            ? (setup.failureCount > 0 ? tr('The server didn’t answer; trying again.') : tr('The server or the connection to it is slow to answer.'))
+            : tr('The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.')}
         />
       </FullScreen>
     )
-  if (setup.isError) return <FullScreen><p className="text-bad">Cannot reach the Browsy server.</p></FullScreen>
+  if (setup.isError) return <FullScreen><p className="text-bad">{tr('Cannot reach the Browsy server.')}</p></FullScreen>
   if (setup.data?.needed) return <Setup />
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />
   if (!me.data) return <FullScreen><p className="text-bad">{String(me.error)}</p></FullScreen>
@@ -122,7 +123,7 @@ function AppsOnly({ user }: { user: User }) {
       <header className="flex items-center gap-3 border-b border-lift px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
-          <span className="text-lg font-semibold">Browsy</span>
+          <span className="text-lg font-semibold">{tr('Browsy')}</span>
         </Link>
         <span className="flex-1" />
         <Link to="/account" className="text-read text-soft hover:text-ink">
@@ -139,17 +140,12 @@ function AppsOnly({ user }: { user: User }) {
             path="*"
             element={
               <div className="mx-auto max-w-xl space-y-4 p-6 text-read text-soft">
-                <h1 className="text-xl font-semibold text-ink">Use the Nextcloud apps</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr('Use the Nextcloud apps')}</h1>
                 <p>
-                  Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the
-                  app with this address, <span className="font-mono text-ink">{window.location.origin}</span>, and approve it here when asked.
+                  {rich('Your account uses the apps only: open your files with the Nextcloud app on your phone or computer. To connect a new one, log in in the app with this address, {origin}, and approve it here when asked.', { origin: <span className="font-mono text-ink">{window.location.origin}</span> })}
                 </p>
                 <p>
-                  Other apps (a network drive, WebDAV apps) log in with an app password, made in{' '}
-                  <Link to="/account" className="text-accent underline">
-                    Account
-                  </Link>
-                  .
+                  {rich('Other apps (a network drive, WebDAV apps) log in with an app password, made in <a>Account</a>.', { a: (x) => <Link to="/account" className="text-accent underline">{x}</Link> })}
                 </p>
               </div>
             }

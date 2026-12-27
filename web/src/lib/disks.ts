@@ -1,5 +1,6 @@
 import type { Disk, DiskType } from '../api'
 import { formatBytes } from './format'
+import { tr } from './i18n'
 
 export const diskType = (d: Disk): DiskType => d.type ?? 'usb'
 
@@ -12,28 +13,28 @@ export const isFolder = (d: Disk) => diskType(d) === 'folder' || diskType(d) ===
 export const isSpace = (d: Disk) => diskType(d) === 'space'
 
 export const TYPE_LABEL: Record<DiskType, string> = {
-  usb: 'USB disk',
-  drive: 'Drive',
-  folder: 'Folder',
-  network: 'Network share',
-  space: 'Space',
+  usb: tr('USB disk'),
+  drive: tr('Drive'),
+  folder: tr('Folder'),
+  network: tr('Network share'),
+  space: tr('Space'),
 }
 
 // Spaces, then disks, then "Folders & shares"; empty groups are dropped.
 export function groupDisks(list: Disk[]): [string, Disk[]][] {
   const groups: [string, Disk[]][] = [
-    ['Spaces', list.filter(isSpace)],
-    ['Disks', list.filter(isDrive)],
-    ['Folders & shares', list.filter((d) => !isDrive(d) && !isSpace(d))],
+    [tr('Spaces'), list.filter(isSpace)],
+    [tr('Disks'), list.filter(isDrive)],
+    [tr('Folders & shares'), list.filter((d) => !isDrive(d) && !isSpace(d))],
   ]
   return groups.filter(([, l]) => l.length > 0)
 }
 
 export function spaceText(d: Disk) {
-  if (!d.mounted) return 'Not connected'
-  if (isSpace(d)) return `${formatBytes(d.freeBytes)} free`
-  if (isFolder(d)) return `${formatBytes(d.freeBytes)} free on the host’s drive`
-  return `${formatBytes(d.freeBytes)} free of ${formatBytes(d.totalBytes)}`
+  if (!d.mounted) return tr('Not connected')
+  if (isSpace(d)) return tr('{size} free', { size: formatBytes(d.freeBytes) })
+  if (isFolder(d)) return tr('{size} free on the host’s drive', { size: formatBytes(d.freeBytes) })
+  return tr('{size} free of {size2}', { size: formatBytes(d.freeBytes), size2: formatBytes(d.totalBytes) })
 }
 
 // The disks to list at the user's top level, as the server decides: whole

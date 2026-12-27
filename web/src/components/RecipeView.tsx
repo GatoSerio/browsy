@@ -38,6 +38,7 @@ import { startTimer, useTimersShown } from '../lib/timers'
 import { TimerBar } from './Timers'
 import { cx, useToast } from './ui'
 import Choice from './Choice'
+import { locale, rich, tr, trc, trn } from '../lib/i18n'
 
 const RecipeSchedule = lazy(() => import('./RecipeSchedule'))
 
@@ -60,9 +61,9 @@ function readTicks(key?: string): { have: string[]; unhave: string[]; done: numb
   return { have: arr(v.have), unhave: arr(v.unhave), done: arr(v.done) }
 }
 const SYSTEMS: [UnitSystem, string][] = [
-  ['original', 'As written'],
-  ['metric', 'Metric'],
-  ['us', 'US'],
+  ['original', tr('As written')],
+  ['metric', tr('Metric')],
+  ['us', trc('units', 'US')],
 ]
 // Keys shown in their own place, not under "More details".
 const SHOWN = new Set(['title', 'description', 'introduction', 'tags', 'servings', 'serves', 'source', 'source.url', 'url', 'author', 'image', 'images', 'picture'])
@@ -165,7 +166,7 @@ export default function RecipeView({
   const description = metaString(recipe.meta, 'description', 'introduction')
   const metaImage = metaString(recipe.meta, 'image', 'picture')
   const image = images?.main ?? (metaImage && resolve && !/^[a-z]+:/i.test(metaImage) ? resolve(metaImage) : undefined)
-  const servingsText = base ? servingsLabel(base.range.lo * k, base.range.hi * k, base.unit || 'servings') : ''
+  const servingsText = base ? servingsLabel(base.range.lo * k, base.range.hi * k, base.unit || trn(base.range.hi * k, 'serving', 'servings')) : ''
   const extra = Object.entries(recipe.meta).filter(([key]) => !SHOWN.has(key) && !TIME_KEYS.test(key) && !key.startsWith('x-'))
   // Steps numbered through the whole recipe, as kitchen mode walks them.
   const steps = useMemo(() => numberSteps(recipe), [recipe])
@@ -176,7 +177,7 @@ export default function RecipeView({
     u.searchParams.delete('units')
     if (k !== 1) u.searchParams.set('servings', formatPlain(base ? base.range.lo * k : k))
     if (sys !== 'original') u.searchParams.set('units', sys)
-    void copyText(u.toString()).then((ok) => (ok ? toast(k !== 1 || sys !== 'original' ? 'Link copied, at these servings and units' : 'Link copied') : toast('Copying was not allowed', 'error')))
+    void copyText(u.toString()).then((ok) => (ok ? toast(k !== 1 || sys !== 'original' ? tr('Link copied, at these servings and units') : tr('Link copied')) : toast(tr('Copying was not allowed'), 'error')))
   }
 
   const pantryOf = (e: ListEntry) => inPantry(pantry?.items, e.name)
@@ -185,7 +186,7 @@ export default function RecipeView({
   const hasTimers = steps.some((st) => st.item.tokens.some((x) => x.t === 'tm' && timerSeconds(x.qty, x.unit) > 0))
 
   const copyList = () =>
-    void copyText(shoppingText(title, list.filter((e) => !isHad(e)), servingsText)).then((ok) => (ok ? toast(list.some(isHad) ? 'Copied what you don’t have yet' : 'Shopping list copied') : toast('Copying was not allowed', 'error')))
+    void copyText(shoppingText(title, list.filter((e) => !isHad(e)), servingsText)).then((ok) => (ok ? toast(list.some(isHad) ? tr('Copied what you don’t have yet') : tr('Shopping list copied')) : toast(tr('Copying was not allowed'), 'error')))
 
   useEffect(() => {
     if (!printing) return
@@ -209,19 +210,19 @@ export default function RecipeView({
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-read text-faint">
         {t.total !== null && (
-          <span className="flex items-center gap-1.5" title={t.fromTimers ? 'The timers in the steps, added up' : undefined}>
+          <span className="flex items-center gap-1.5" title={t.fromTimers ? tr('The timers in the steps, added up') : undefined}>
             <Clock className="h-4 w-4" />
-            {t.prep !== null && t.cook !== null ? `${formatMinutes(t.prep)} prep · ${formatMinutes(t.cook)} cooking` : `${t.fromTimers ? 'Timers: ' : ''}${formatMinutes(t.total)}`}
+            {t.prep !== null && t.cook !== null ? tr('{time} prep · {time2} cooking', { time: formatMinutes(t.prep), time2: formatMinutes(t.cook) }) : `${t.fromTimers ? tr('Timers: ') : ''}${formatMinutes(t.total)}`}
           </span>
         )}
-        {author && <span>By {author}</span>}
+        {author && <span>{tr('By {author}', { author })}</span>}
         {src &&
           (src.url ? (
             <a href={src.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-accent hover:underline">
               {src.label} <ExternalLink className="h-3.5 w-3.5" />
             </a>
           ) : (
-            <span>From {src.label}</span>
+            <span>{tr('From {label}', { label: src.label })}</span>
           ))}
       </div>
       {tags.length > 0 && (
@@ -235,16 +236,16 @@ export default function RecipeView({
       )}
 
       {empty ? (
-        <p className="mt-8 text-faint">This recipe is empty. Write steps with @ingredients{'{}'}, #cookware{'{}'} and ~timers{'{}'}.</p>
+        <p className="mt-8 text-faint">{tr('This recipe is empty. Write steps with @ingredients{}, #cookware{} and ~timers{}.')}</p>
       ) : (
         <>
           {/* Controls */}
           <div className="sticky top-0 z-10 -mx-4 mt-5 flex flex-wrap items-center gap-2 border-y border-lift bg-ground/95 px-4 py-2 backdrop-blur print:hidden">
             {base ? (
               <Stepper
-                label="Servings"
+                label={tr('Servings')}
                 icon={<Users className="h-4 w-4" />}
-                value={servingsLabel(base.range.lo * k, base.range.hi * k, base.unit || 'servings')}
+                value={servingsLabel(base.range.lo * k, base.range.hi * k, base.unit || trn(base.range.hi * k, 'serving', 'servings'))}
                 onMinus={() => setServes((s) => Math.max(1, Math.ceil((s ?? 1) - 1)))}
                 onPlus={() => setServes((s) => Math.floor((s ?? 0) + 1))}
                 minusDisabled={(serves ?? 1) <= 1}
@@ -252,7 +253,7 @@ export default function RecipeView({
               />
             ) : (
               <Stepper
-                label="Amounts"
+                label={tr('Amounts')}
                 value={`× ${formatNumber(mult)}`}
                 onMinus={() => setMult((m) => (m > 1 ? m - 0.5 : m / 2))}
                 onPlus={() => setMult((m) => (m >= 1 ? m + 0.5 : m * 2))}
@@ -260,29 +261,29 @@ export default function RecipeView({
                 reset={mult !== 1 ? () => setMult(1) : undefined}
               />
             )}
-            <Choice small label="Units" value={sys} onChange={chooseSys} options={SYSTEMS} />
+            <Choice small label={tr('Units')} value={sys} onChange={chooseSys} options={SYSTEMS} />
             <div className="ml-auto flex gap-1">
-              {(have.size > 0 || unhave.size > 0 || done.size > 0) && <ToolButton label="Untick all" title="Start over: no ingredient or step ticked" onClick={startOver} icon={<RotateCcw className="h-4 w-4" />} />}
-              <ToolButton label="Copy list" title="Copy the shopping list (without what you ticked)" onClick={copyList} icon={<Copy className="h-4 w-4" />} />
-              <ToolButton label="Link" title="Copy a link that opens the recipe at these servings and units" onClick={copyLink} icon={<Link2 className="h-4 w-4" />} />
-              <ToolButton label="Cook" title="One big step at a time, with the screen kept on" onClick={() => setKitchen(0)} icon={<ChefHat className="h-4 w-4" />} disabled={!steps.length} />
-              {hasTimers && <ToolButton label="Schedule" title="Work back from when it should be ready: when to start each step" onClick={() => setScheduling(true)} icon={<CalendarClock className="h-4 w-4" />} />}
-              <ToolButton label="Print" title="Print at these servings and units" onClick={() => setPrinting(true)} icon={<Printer className="h-4 w-4" />} />
+              {(have.size > 0 || unhave.size > 0 || done.size > 0) && <ToolButton label={tr('Untick all')} title={tr('Start over: no ingredient or step ticked')} onClick={startOver} icon={<RotateCcw className="h-4 w-4" />} />}
+              <ToolButton label={tr('Copy list')} title={tr('Copy the shopping list (without what you ticked)')} onClick={copyList} icon={<Copy className="h-4 w-4" />} />
+              <ToolButton label={tr('Link')} title={tr('Copy a link that opens the recipe at these servings and units')} onClick={copyLink} icon={<Link2 className="h-4 w-4" />} />
+              <ToolButton label={tr('Cook')} title={tr('One big step at a time, with the screen kept on')} onClick={() => setKitchen(0)} icon={<ChefHat className="h-4 w-4" />} disabled={!steps.length} />
+              {hasTimers && <ToolButton label={tr('Schedule')} title={tr('Work back from when it should be ready: when to start each step')} onClick={() => setScheduling(true)} icon={<CalendarClock className="h-4 w-4" />} />}
+              <ToolButton label={tr('Print')} title={tr('Print at these servings and units')} onClick={() => setPrinting(true)} icon={<Printer className="h-4 w-4" />} />
             </div>
           </div>
 
           <div className="mt-5 grid gap-8 md:grid-cols-[minmax(14rem,18rem)_1fr]">
             <aside className="min-w-0">
               <div className="mb-2 flex items-center gap-2">
-                <h2 className="flex-1 text-lg font-semibold text-ink">Ingredients</h2>
+                <h2 className="flex-1 text-lg font-semibold text-ink">{tr('Ingredients')}</h2>
                 {baker && (
                   <button
                     onClick={togglePct}
                     aria-pressed={showPct}
-                    title="Baker’s percentages: each ingredient as a share of the flour’s weight"
+                    title={tr('Baker’s percentages: each ingredient as a share of the flour’s weight')}
                     className={cx('flex h-7 items-center gap-1 rounded-mark border px-2 text-side print:hidden', showPct ? 'border-accent bg-wash text-accent' : 'border-edge text-faint hover:text-soft')}
                   >
-                    <Percent className="h-3.5 w-3.5" /> Baker’s
+                    <Percent className="h-3.5 w-3.5" /> {tr('Baker’s')}
                   </button>
                 )}
               </div>
@@ -302,12 +303,12 @@ export default function RecipeView({
                   ))}
                 </ul>
               ) : (
-                <p className="text-read text-faint">None marked with @.</p>
+                <p className="text-read text-faint">{tr('None marked with @.')}</p>
               )}
-              {sys !== 'original' && <p className="mt-2 text-side text-faint">Weights stay weights and volumes stay volumes. Hover an amount to see it as written.</p>}
+              {sys !== 'original' && <p className="mt-2 text-side text-faint">{tr('Weights stay weights and volumes stay volumes. Hover an amount to see it as written.')}</p>}
               {tools.length > 0 && (
                 <>
-                  <h2 className="mt-6 mb-2 text-lg font-semibold text-ink">Cookware</h2>
+                  <h2 className="mt-6 mb-2 text-lg font-semibold text-ink">{tr('Cookware')}</h2>
                   <ul className="space-y-1 text-read">
                     {tools.map((c) => (
                       <li key={c.name} className="flex items-center gap-2">
@@ -323,7 +324,7 @@ export default function RecipeView({
               )}
               {extra.length > 0 && (
                 <details className="mt-6 text-read">
-                  <summary className="cursor-pointer text-faint hover:text-soft">More details</summary>
+                  <summary className="cursor-pointer text-faint hover:text-soft">{tr('More details')}</summary>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                     {extra.map(([key, v]) => (
                       <Fragment key={key}>
@@ -337,7 +338,7 @@ export default function RecipeView({
             </aside>
 
             <section className="min-w-0">
-              <h2 className="mb-2 text-lg font-semibold text-ink">Steps</h2>
+              <h2 className="mb-2 text-lg font-semibold text-ink">{tr('Steps')}</h2>
               {recipe.sections.map((sec, si) => (
                 <div key={si} className={si ? 'mt-6' : ''}>
                   {sec.name && <h3 className="mb-2 font-semibold text-warn">{sec.name}</h3>}
@@ -355,7 +356,7 @@ export default function RecipeView({
                         <li key={ii} className={cx('flex gap-3 transition-opacity', done.has(n) && 'opacity-45')}>
                           <button
                             onClick={() => setDone((s) => toggle(s, n))}
-                            aria-label={done.has(n) ? `Step ${n + 1}: done` : `Mark step ${n + 1} done`}
+                            aria-label={done.has(n) ? tr('Step {n}: done', { n: n + 1 }) : tr('Mark step {n} done', { n: n + 1 })}
                             aria-pressed={done.has(n)}
                             className={cx(
                               'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-read font-semibold',
@@ -413,7 +414,7 @@ function linkedState(): { servings: number | null; units: UnitSystem | null } {
 
 const formatPlain = (n: number) => String(Math.round(n * 100) / 100)
 
-const pctFormat = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString() + '%'
+const pctFormat = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString(locale) + '%'
 
 function pctOf(b: Bakers, name: string): string {
   const g = b.grams.get(name.toLowerCase())
@@ -431,26 +432,26 @@ function BakersBox({ b, k, onFlour }: { b: Bakers; k: number; onFlour: (g: numbe
     <div className="mb-3 rounded-control border border-lift bg-raised/60 p-2.5 text-read print:hidden">
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <span>
-          Flour <b className="text-ink">100%</b>
+          {rich('Flour {x}', { x: <b className="text-ink">100%</b> })}
         </span>
         {b.hydration !== null && (
-          <span title="The liquids’ weight as a share of the flour’s">
-            Hydration <b className="text-ink">{pctFormat(b.hydration * 100)}</b>
+          <span title={tr('The liquids’ weight as a share of the flour’s')}>
+            {rich('Hydration {hydration}', { hydration: <b className="text-ink">{pctFormat(b.hydration * 100)}</b> })}
           </span>
         )}
       </div>
       <label className="mt-2 flex items-center gap-2 text-side text-faint">
-        Scale to
+        {tr('Scale to')}
         <input
           inputMode="decimal"
           value={draft ?? String(flour)}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
-          aria-label="Grams of flour"
+          aria-label={tr('Grams of flour')}
           className="field h-7 w-20 px-2 text-right tabular-nums"
         />
-        g of flour
+        {tr('g of flour')}
       </label>
     </div>
   )
@@ -489,19 +490,19 @@ function numberSteps(r: Recipe): NumberedStep[] {
 function Stepper(props: { label: string; icon?: React.ReactNode; value: string; onMinus: () => void; onPlus: () => void; minusDisabled?: boolean; reset?: () => void }) {
   return (
     <div className="flex items-center gap-1" role="group" aria-label={props.label}>
-      <button aria-label="Fewer" disabled={props.minusDisabled} onClick={props.onMinus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift disabled:opacity-40">
+      <button aria-label={tr('Fewer')} disabled={props.minusDisabled} onClick={props.onMinus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift disabled:opacity-40">
         <Minus className="h-4 w-4" />
       </button>
       <span className="flex min-w-24 items-center justify-center gap-1.5 px-1 text-read whitespace-nowrap" aria-live="polite">
         {props.icon}
         {props.value}
       </span>
-      <button aria-label="More" onClick={props.onPlus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift">
+      <button aria-label={tr('More')} onClick={props.onPlus} className="flex h-8 w-8 items-center justify-center rounded-mark border border-edge hover:bg-lift">
         <Plus className="h-4 w-4" />
       </button>
       {props.reset && (
         <button onClick={props.reset} className="ml-1 text-side text-accent hover:underline">
-          Reset
+          {tr('Reset')}
         </button>
       )}
     </div>
@@ -548,16 +549,16 @@ export function IngredientRow({
         <input type="checkbox" checked={have} onChange={onToggle} className="translate-y-0.5 accent-good" />
         <span className="min-w-0">
           {e.amount && (
-            <span className={cx('font-medium', !have && 'text-warn')} title={e.amount.converted ? `As written: ${e.amount.original}` : undefined}>
+            <span className={cx('font-medium', !have && 'text-warn')} title={e.amount.converted ? tr('As written: {original}', { original: e.amount.original }) : undefined}>
               {e.amount.text}{' '}
             </span>
           )}
           {e.name}
-          {e.optional && <span className="text-faint"> (optional)</span>}
+          {e.optional && <span className="text-faint"> {tr('(optional)')}</span>}
           {e.notes.length > 0 && <span className="text-faint">, {e.notes.join(', ')}</span>}
           {pantry && (
-            <span className="ml-1.5 inline-flex items-center gap-1 rounded-mark bg-good-wash px-1.5 text-side text-good no-underline" title={pantry.section ? `In the pantry file, under ${pantry.section}` : undefined}>
-              <Package className="h-3 w-3" /> in the pantry
+            <span className="ml-1.5 inline-flex items-center gap-1 rounded-mark bg-good-wash px-1.5 text-side text-good no-underline" title={pantry.section ? tr('In the pantry file, under {section}', { section: pantry.section }) : undefined}>
+              <Package className="h-3 w-3" /> {tr('in the pantry')}
             </span>
           )}
           {e.from && e.from.length > 0 && <span className="block text-side text-faint">{e.from.join(' · ')}</span>}
@@ -565,8 +566,8 @@ export function IngredientRow({
       </label>
       {onPantry && (
         <button
-          title={`Add ${e.name} to the pantry`}
-          aria-label={`Add ${e.name} to the pantry`}
+          title={tr('Add {name} to the pantry', { name: e.name })}
+          aria-label={tr('Add {name} to the pantry', { name: e.name })}
           disabled={adding}
           onClick={() => {
             setAdding(true)
@@ -598,7 +599,7 @@ function StepText({ tokens, ctx, big }: { tokens: Token[]; ctx: StepCtx; big?: b
             <span key={i} className="font-medium text-warn">
               {t.name}
               {a && (
-                <span className="ml-1 rounded-mark bg-warn-wash px-1 text-[0.85em] font-normal text-warn" title={a.converted ? `As written: ${a.original}` : undefined}>
+                <span className="ml-1 rounded-mark bg-warn-wash px-1 text-[0.85em] font-normal text-warn" title={a.converted ? tr('As written: {original}', { original: a.original }) : undefined}>
                   {a.text}
                 </span>
               )}
@@ -618,7 +619,7 @@ function StepText({ tokens, ctx, big }: { tokens: Token[]; ctx: StepCtx; big?: b
           <button
             key={i}
             onClick={() => ctx.onTimer(t.name || label, secs)}
-            title="Start a timer"
+            title={tr('Start a timer')}
             className="inline-flex items-center gap-1 rounded-mark bg-violet-950 px-1.5 align-baseline font-medium text-violet-200 hover:bg-violet-900"
           >
             <Timer className="h-[0.9em] w-[0.9em]" />
@@ -680,15 +681,15 @@ function KitchenMode({
 
   const used = step.item.tokens.filter((t): t is Extract<Token, { t: 'ing' }> => t.t === 'ing')
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={`Cooking ${title}`} className="enter-fade outline-none fixed inset-0 z-[60] flex flex-col bg-ground text-ink">
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={tr('Cooking {title}', { title })} className="enter-fade outline-none fixed inset-0 z-[60] flex flex-col bg-ground text-ink">
       <header className="flex items-center gap-2 border-b border-lift px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <button aria-label="Leave cooking mode" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-lift">
+        <button aria-label={tr('Leave cooking mode')} onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-lift">
           <X className="h-5 w-5" />
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{title}</p>
           <p className="text-side text-faint">
-            Step {at + 1} of {steps.length}
+            {tr('Step {at} of {n}', { at: at + 1, n: steps.length })}
             {step.section ? ` · ${step.section}` : ''}
           </p>
         </div>
@@ -716,15 +717,15 @@ function KitchenMode({
       </div>
       <footer className="grid grid-cols-2 gap-3 border-t border-lift p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <button disabled={at === 0} onClick={() => setAt(at - 1)} className="flex h-14 items-center justify-center gap-2 rounded-card bg-lift text-lg disabled:opacity-40">
-          <ChevronLeft className="h-6 w-6" /> Back
+          <ChevronLeft className="h-6 w-6" /> {tr('Back')}
         </button>
         {at < steps.length - 1 ? (
           <button onClick={() => setAt(at + 1)} className="flex h-14 items-center justify-center gap-2 rounded-card bg-main text-lg text-white">
-            Next <ChevronRight className="h-6 w-6" />
+            {tr('Next')} <ChevronRight className="h-6 w-6" />
           </button>
         ) : (
           <button onClick={onClose} className="flex h-14 items-center justify-center gap-2 rounded-card bg-good-main text-lg text-white">
-            Done
+            {tr('Done')}
           </button>
         )}
       </footer>
@@ -754,22 +755,22 @@ function PrintSheet(props: {
     <div id="recipe-print">
       <h1>{title}</h1>
       <p className="meta">
-        {[servings, t.total !== null && !t.fromTimers ? formatMinutes(t.total) : '', author && `By ${author}`, src && (src.url ?? src.label)].filter(Boolean).join(' · ')}
+        {[servings, t.total !== null && !t.fromTimers ? formatMinutes(t.total) : '', author && tr('By {author}', { author }), src && (src.url ?? src.label)].filter(Boolean).join(' · ')}
       </p>
       {description && <p>{description}</p>}
       {image && <img src={image} alt="" />}
-      <h2>Ingredients</h2>
+      <h2>{tr('Ingredients')}</h2>
       <ul className="ingredients">
         {list.map((e) => (
           <li key={e.key}>
             {e.amount && <b>{e.amount.text} </b>}
             {e.name}
-            {e.optional ? ' (optional)' : ''}
+            {e.optional ? tr(' (optional)') : ''}
             {e.notes.length ? `, ${e.notes.join(', ')}` : ''}
           </li>
         ))}
       </ul>
-      <h2>Steps</h2>
+      <h2>{tr('Steps')}</h2>
       {recipe.sections.map((sec, si) => (
         <div key={si}>
           {sec.name && <h3>{sec.name}</h3>}

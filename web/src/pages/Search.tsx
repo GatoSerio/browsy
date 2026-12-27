@@ -12,28 +12,29 @@ import { TagChips } from '../components/Tags'
 import { Button, IconButton, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import Choice, { Chip, chip } from '../components/Choice'
+import { locale, rich, tr, trc, trn } from '../lib/i18n'
 
 const PAGE = 100
 
 const KINDS: [string, string][] = [
-  ['', 'All'],
-  ['folder', 'Folders'],
-  ['image', 'Images'],
-  ['video', 'Videos'],
-  ['audio', 'Audio'],
-  ['pdf', 'PDFs'],
-  ['text', 'Text'],
-  ['document', 'Documents'],
-  ['archive', 'Archives'],
+  ['', tr('All')],
+  ['folder', tr('Folders')],
+  ['image', tr('Images')],
+  ['video', tr('Videos')],
+  ['audio', tr('Audio')],
+  ['pdf', tr('PDFs')],
+  ['text', tr('Text')],
+  ['document', tr('Documents')],
+  ['archive', tr('Archives')],
 ]
 // Sizes: a number is the smallest size (min), "<n" the largest (max).
 const SIZES: [string, string][] = [
-  ['', 'Any size'],
-  ['<1048576', 'Under 1 MB'],
-  ['<10485760', 'Under 10 MB'],
-  ['10485760', 'Over 10 MB'],
-  ['104857600', 'Over 100 MB'],
-  ['1073741824', 'Over 1 GB'],
+  ['', tr('Any size')],
+  ['<1048576', tr('Under 1 MB')],
+  ['<10485760', tr('Under 10 MB')],
+  ['10485760', tr('Over 10 MB')],
+  ['104857600', tr('Over 100 MB')],
+  ['1073741824', tr('Over 1 GB')],
 ]
 // The filters a saved search keeps (savedsearch.go lists the same).
 const SAVED_KEYS = ['q', 'in', 'kind', 'disk', 'min', 'max', 'days', 'year', 'from', 'to', 'sort', 'tag', 'label']
@@ -56,18 +57,18 @@ function timeRange(p: { days?: string; year?: string; from?: string; to?: string
   return { after: '', before: '' }
 }
 const DATES: [string, string][] = [
-  ['', 'Any time'],
-  ['1', 'Last 24 hours'],
-  ['7', 'Last 7 days'],
-  ['30', 'Last 30 days'],
-  ['365', 'Last year'],
+  ['', tr('Any time')],
+  ['1', tr('Last 24 hours')],
+  ['7', tr('Last 7 days')],
+  ['30', tr('Last 30 days')],
+  ['365', tr('Last year')],
 ]
 const SORTS: [string, string][] = [
-  ['', 'Best match'],
-  ['-mtime', 'Newest'],
-  ['mtime', 'Oldest'],
-  ['-size', 'Largest'],
-  ['name', 'Name'],
+  ['', tr('Best match')],
+  ['-mtime', tr('Newest')],
+  ['mtime', tr('Oldest')],
+  ['-size', tr('Largest')],
+  ['name', tr('Name')],
 ]
 
 export default function Search() {
@@ -143,13 +144,13 @@ export default function Search() {
   const dialogs = useDialogs()
   const toast = useToast()
   const saveSearch = async () => {
-    const name = await dialogs.prompt({ title: 'Save this search', label: 'Name', value: suggestName(current), confirm: 'Save', message: 'It shows in the sidebar as a smart folder, with what matches at the time you open it.' })
+    const name = await dialogs.prompt({ title: tr('Save this search'), label: tr('Name'), value: suggestName(current), confirm: tr('Save'), message: tr('It shows in the sidebar as a smart folder, with what matches at the time you open it.') })
     if (!name) return
     try {
       const ss = await sharingApi.saveSearch(name, current)
       qc.invalidateQueries({ queryKey: ['saved-searches'] })
       setMany({ saved: String(ss.id) })
-      toast(`Saved “${ss.name}”`)
+      toast(tr('Saved “{name}”', { name: ss.name }))
     } catch (e) {
       toast(errorText(e), 'error')
     }
@@ -174,7 +175,7 @@ export default function Search() {
     else navigate(`${filesUrl(h.disk, h.parent)}?view=${encodeURIComponent(h.name)}`)
   }
 
-  useTitle(q ? `“${q}”` : 'Search')
+  useTitle(q ? `“${q}”` : tr('Search'))
   const indexed = info.data?.disks.reduce((n, d) => n + d.files, 0) ?? 0
   const content = info.data?.content
   const scanning = info.data?.disks.filter((d) => d.status === 'scanning') ?? []
@@ -199,19 +200,19 @@ export default function Search() {
               autoFocus={!q}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={inContent ? 'Search inside documents…' : 'Search all disks…'}
-              aria-label={inContent ? 'Search inside documents' : 'Search all disks'}
+              placeholder={inContent ? tr('Search inside documents…') : tr('Search all disks…')}
+              aria-label={inContent ? tr('Search inside documents') : tr('Search all disks')}
               className="field w-full pr-10 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
             />
             {text && (
-              <button type="button" aria-label="Clear" onClick={() => (setText(''), set('q', ''))} className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
+              <button type="button" aria-label={tr('Clear')} onClick={() => (setText(''), set('q', ''))} className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
                 <X className="h-5 w-5" />
               </button>
             )}
           </div>
           <Person search={false} />
           {content?.enabled && (
-            <Choice fill label="Search in" className="shrink-0 max-sm:w-full" value={inContent ? 'content' : ''} onChange={(v) => set('in', v)} options={[['', 'Names'], ['content', 'Contents']]} />
+            <Choice fill label={tr('Search in')} className="shrink-0 max-sm:w-full" value={inContent ? 'content' : ''} onChange={(v) => set('in', v)} options={[['', tr('Names')], ['content', trc('search', 'Contents')]]} />
           )}
         </form>
         <div className="flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]">
@@ -222,10 +223,10 @@ export default function Search() {
           ))}
         </div>
         <div className="flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]">
-          <Select label="Disk" value={disk} onChange={(v) => set('disk', v)} options={[['', 'All disks'], ...(disks.data ?? []).map((d) => [d.name, d.name] as [string, string])]} />
-          <Select label="Size" value={sizeValue} onChange={(v) => setMany(v.startsWith('<') ? { min: '', max: v.slice(1) } : { min: v, max: '' })} options={SIZES} />
+          <Select label={tr('Disk')} value={disk} onChange={(v) => set('disk', v)} options={[['', tr('All disks')], ...(disks.data ?? []).map((d) => [d.name, d.name] as [string, string])]} />
+          <Select label={tr('Size')} value={sizeValue} onChange={(v) => setMany(v.startsWith('<') ? { min: '', max: v.slice(1) } : { min: v, max: '' })} options={SIZES} />
           <Select
-            label="Modified"
+            label={tr('Modified')}
             value={when}
             onChange={(v) =>
               setMany(
@@ -236,27 +237,27 @@ export default function Search() {
                     : { days: v, year: '', from: '', to: '' },
               )
             }
-            options={[...DATES, ...YEARS, ['range', 'Between dates…']]}
+            options={[...DATES, ...YEARS, ['range', tr('Between dates…')]]}
           />
           {(tags.data?.length ?? 0) > 0 && (
-            <Select label="Tag" value={tag} onChange={(v) => set('tag', v)} options={[['', 'Any tag'], ...tags.data!.map((t) => [t.tag, `#${t.tag}`] as [string, string])]} />
+            <Select label={tr('Tag')} value={tag} onChange={(v) => set('tag', v)} options={[['', tr('Any tag')], ...tags.data!.map((t) => [t.tag, `#${t.tag}`] as [string, string])]} />
           )}
-          <Select label="Colour" value={label} onChange={(v) => set('label', v)} options={[['', 'Any colour'], ...LABELS.map((l) => [l.color, l.name] as [string, string])]} />
-          <Select label="Sort" value={sort} onChange={(v) => set('sort', v)} options={SORTS} />
+          <Select label={tr('Colour')} value={label} onChange={(v) => set('label', v)} options={[['', tr('Any colour')], ...LABELS.map((l) => [l.color, l.name] as [string, string])]} />
+          <Select label={tr('Sort')} value={sort} onChange={(v) => set('sort', v)} options={SORTS} />
           {active && !smart && (
             <Chip on={false} onClick={saveSearch} className="ml-auto">
-              <Bookmark className="h-4 w-4" /> Save search
+              <Bookmark className="h-4 w-4" /> {tr('Save search')}
             </Chip>
           )}
         </div>
         {when === 'range' && (
           <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-read text-soft">
             <label className="flex items-center gap-2">
-              From
+              {tr('From')}
               <input type="date" value={from} max={to || undefined} onChange={(e) => set('from', e.target.value)} className="field" />
             </label>
             <label className="flex items-center gap-2">
-              to
+              {tr('to')}
               <input type="date" value={to} min={from || undefined} onChange={(e) => set('to', e.target.value)} className="field" />
             </label>
           </div>
@@ -272,17 +273,17 @@ export default function Search() {
                 onClick={async () => {
                   await sharingApi.updateSavedSearch(smart.id, { params: current }).catch((e) => toast(errorText(e), 'error'))
                   qc.invalidateQueries({ queryKey: ['saved-searches'] })
-                  toast('Saved the new filters')
+                  toast(tr('Saved the new filters'))
                 }}
               >
-                Save changes
+                {tr('Save changes')}
               </Button>
             )}
             <IconButton
-              label="Rename saved search"
+              label={tr('Rename saved search')}
               className="h-8 w-8"
               onClick={async () => {
-                const name = await dialogs.prompt({ title: 'Rename saved search', label: 'Name', value: smart.name, confirm: 'Rename' })
+                const name = await dialogs.prompt({ title: tr('Rename saved search'), label: tr('Name'), value: smart.name, confirm: tr('Rename') })
                 if (!name) return
                 await sharingApi.updateSavedSearch(smart.id, { name }).catch((e) => toast(errorText(e), 'error'))
                 qc.invalidateQueries({ queryKey: ['saved-searches'] })
@@ -291,10 +292,10 @@ export default function Search() {
               <Pencil className="h-4 w-4" />
             </IconButton>
             <IconButton
-              label="Delete saved search"
+              label={tr('Delete saved search')}
               className="h-8 w-8"
               onClick={async () => {
-                const ok = await dialogs.confirm({ title: `Delete “${smart.name}”?`, message: 'Only the saved search goes; no files are touched.', confirm: 'Delete', danger: true })
+                const ok = await dialogs.confirm({ title: tr('Delete “{name}”?', { name: smart.name }), message: tr('Only the saved search goes; no files are touched.'), confirm: tr('Delete'), danger: true })
                 if (!ok) return
                 await sharingApi.deleteSavedSearch(smart.id).catch((e) => toast(errorText(e), 'error'))
                 qc.invalidateQueries({ queryKey: ['saved-searches'] })
@@ -309,31 +310,31 @@ export default function Search() {
 
       {!active && inContent && (
         <div className="mx-auto max-w-lg p-6 text-center text-read text-faint">
-          <p>Search the text inside {content ? content.files.toLocaleString() : ''} text files, PDFs and Office documents.</p>
+          <p>{tr('Search the text inside {x} text files, PDFs and Office documents.', { x: content ? content.files.toLocaleString(locale) : '' })}</p>
           {content && content.pending > 0 && (
             <p className="mt-1">
-              Still reading {content.pending.toLocaleString()} of them; results grow as that finishes.
+              {tr('Still reading {pending} of them; results grow as that finishes.', { pending: content.pending.toLocaleString(locale) })}
             </p>
           )}
-          <p className="mt-1">Only the first 256 KB of text of each file is searched. Scanned PDFs without a text layer can’t be searched.</p>
+          <p className="mt-1">{tr('Only the first 256 KB of text of each file is searched. Scanned PDFs without a text layer can’t be searched.')}</p>
         </div>
       )}
       {!active && !inContent && (
         <div className="mx-auto max-w-lg p-6 text-center text-read text-faint">
           <p>
-            Search names and folders across {indexed.toLocaleString()} indexed files{scanning.length > 0 && ' (indexing in progress…)'}.
+            {tr('Search names and folders across {indexed} indexed files', { indexed: indexed.toLocaleString(locale) })}{scanning.length > 0 && tr(' (indexing in progress…)')}.
           </p>
-          <p className="mt-1">Every word must match the start of a word: “holi 2023” finds “Holidays 2023”.</p>
+          <p className="mt-1">{tr('Every word must match the start of a word: “holi 2023” finds “Holidays 2023”.')}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button onClick={() => setParams({ sort: '-mtime' })}>Recent files</Button>
-            <Button onClick={() => setParams({ sort: '-size', min: '104857600' })}>Largest files</Button>
-            <Button onClick={() => setParams({ kind: 'video', sort: '-size' })}>Videos</Button>
-            <Button onClick={() => setParams({ kind: 'image', sort: '-mtime' })}>Latest photos</Button>
-            <Button onClick={() => setParams({ kind: 'image', year: String(thisYear) })}>Photos from {thisYear}</Button>
-            <Button onClick={() => setParams({ kind: 'pdf', min: '10485760' })}>PDFs over 10 MB</Button>
+            <Button onClick={() => setParams({ sort: '-mtime' })}>{tr('Recent files')}</Button>
+            <Button onClick={() => setParams({ sort: '-size', min: '104857600' })}>{tr('Largest files')}</Button>
+            <Button onClick={() => setParams({ kind: 'video', sort: '-size' })}>{tr('Videos')}</Button>
+            <Button onClick={() => setParams({ kind: 'image', sort: '-mtime' })}>{tr('Latest photos')}</Button>
+            <Button onClick={() => setParams({ kind: 'image', year: String(thisYear) })}>{tr('Photos from {thisYear}', { thisYear })}</Button>
+            <Button onClick={() => setParams({ kind: 'pdf', min: '10485760' })}>{tr('PDFs over 10 MB')}</Button>
           </div>
           <p className="mt-4">
-            Type <span className="font-mono text-soft">tag:holidays</span> to find what you tagged, or <span className="font-mono whitespace-nowrap text-soft">tag:"summer trip"</span> for a tag with spaces. Save a search to keep it in the sidebar as a smart folder.
+            {rich('Type <s>tag:holidays</s> to find what you tagged, or <s2>tag:"summer trip"</s2> for a tag with spaces. Save a search to keep it in the sidebar as a smart folder.', { s: (x) => <span className="font-mono text-soft">{x}</span>, s2: (x) => <span className="font-mono whitespace-nowrap text-soft">{x}</span> })}
           </p>
         </div>
       )}
@@ -342,8 +343,8 @@ export default function Search() {
       {results.isError && <p className="p-6 text-bad">{errorText(results.error)}</p>}
       {active && first && (
         <p className="px-4 pt-3 pb-1 text-side text-faint">
-          {first.total === 0 ? 'No results' : `${first.more ? 'More than ' : ''}${first.total.toLocaleString()} result${first.total === 1 ? '' : 's'}`} · {first.tookMs} ms
-          {scanning.length > 0 && ` · still indexing ${scanning.map((s) => s.disk).join(', ')}`}
+          {first.total === 0 ? tr('No results') : trn(first.total, '{x}{n} result', '{x}{n} results', { x: first.more ? tr('More than ') : '' })} · {first.tookMs} ms
+          {scanning.length > 0 && tr(' · still indexing {scanning}', { scanning: scanning.map((s) => s.disk).join(', ') })}
         </p>
       )}
       <ul className={cx(results.isPlaceholderData && 'opacity-60')}>
@@ -375,7 +376,7 @@ export default function Search() {
       {results.hasNextPage && (
         <div className="flex justify-center p-4">
           <Button busy={results.isFetchingNextPage} onClick={() => results.fetchNextPage()}>
-            Show more
+            {tr('Show more')}
           </Button>
         </div>
       )}
@@ -459,15 +460,15 @@ function Snippet({ text }: { text: string }) {
 
 // A name for a search being saved, from its filters: "Photos from 2025", "PDFs over 10 MB".
 function suggestName(p: Record<string, string>): string {
-  const kinds: Record<string, string> = { folder: 'Folders', image: 'Photos', video: 'Videos', audio: 'Audio', pdf: 'PDFs', text: 'Text files', document: 'Documents', archive: 'Archives' }
-  const parts = [p.q ? `“${p.q}”` : '', p.kind ? kinds[p.kind] ?? p.kind : !p.q ? 'Files' : '']
-  if (p.tag) parts.push(`tagged ${p.tag}`)
-  if (p.label) parts.push(`in ${p.label}`)
-  if (p.min) parts.push(`over ${formatBytes(Number(p.min))}`)
-  if (p.max) parts.push(`under ${formatBytes(Number(p.max))}`)
-  if (p.year) parts.push(`from ${p.year}`)
-  if (p.days) parts.push(`from the last ${p.days === '1' ? 'day' : `${p.days} days`}`)
-  if (p.from || p.to) parts.push([p.from && `from ${p.from}`, p.to && `to ${p.to}`].filter(Boolean).join(' '))
-  if (p.disk) parts.push(`on ${p.disk}`)
+  const kinds: Record<string, string> = { folder: tr('Folders'), image: tr('Photos'), video: tr('Videos'), audio: tr('Audio'), pdf: tr('PDFs'), text: tr('Text files'), document: tr('Documents'), archive: tr('Archives') }
+  const parts = [p.q ? `“${p.q}”` : '', p.kind ? kinds[p.kind] ?? p.kind : !p.q ? tr('Files') : '']
+  if (p.tag) parts.push(tr('tagged {tag}', { tag: p.tag }))
+  if (p.label) parts.push(tr('in {label}', { label: p.label }))
+  if (p.min) parts.push(tr('over {size}', { size: formatBytes(Number(p.min)) }))
+  if (p.max) parts.push(tr('under {size}', { size: formatBytes(Number(p.max)) }))
+  if (p.year) parts.push(tr('from {year}', { year: p.year }))
+  if (p.days) parts.push(trn(Number(p.days), 'from the last day', 'from the last {n} days'))
+  if (p.from || p.to) parts.push([p.from && tr('from {from}', { from: p.from }), p.to && tr('to {to}', { to: p.to })].filter(Boolean).join(' '))
+  if (p.disk) parts.push(tr('on {disk}', { disk: p.disk }))
   return parts.filter(Boolean).join(' ').slice(0, 80)
 }

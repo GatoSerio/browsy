@@ -4,6 +4,7 @@ import { thumbUrl, type TimelinePhoto } from '../api'
 import { joinPath } from '../lib/format'
 import { clampZ, cluster, dayLabel, degrees, distanceLabel, fit, graticuleStep, project, scaleBar, unproject, type View } from '../lib/photos'
 import { IconButton } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // Where the photos were taken, drawn without a map underneath: Browsy
 // fetches nothing from map sites, so the photos sit on lines of latitude and
@@ -174,11 +175,11 @@ export default function PhotoMap({ disk, path, photos, total, onOpen }: { disk: 
           zoomAt(2, e.clientX - r.left, e.clientY - r.top)
         }}
         role="application"
-        aria-label="Map of where the photos were taken"
+        aria-label={tr('Map of where the photos were taken')}
       >
         {photos.length === 0 ? (
           <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-faint">
-            {total ? 'None of these photos says where it was taken.' : 'There are no photos here.'}
+            {total ? tr('None of these photos says where it was taken.') : tr('There are no photos here.')}
           </p>
         ) : (
           v &&
@@ -193,7 +194,7 @@ export default function PhotoMap({ disk, path, photos, total, onOpen }: { disk: 
               {clusters.map((c) => {
                 const first = c.items[0].p
                 const n = c.items.length
-                const label = n === 1 ? `${first.name}, ${dayLabel(first.taken.slice(0, 10))}` : `${n} photos here: zoom in`
+                const label = n === 1 ? `${first.name}, ${dayLabel(first.taken.slice(0, 10))}` : tr('{n} photos here: zoom in', { n })
                 return (
                   <g
                     key={`${first.name}`}
@@ -233,24 +234,24 @@ export default function PhotoMap({ disk, path, photos, total, onOpen }: { disk: 
           )
         )}
         <div className="absolute top-2 right-2 flex flex-col gap-1 rounded-control bg-raised/90 p-1 shadow">
-          <IconButton label="Zoom in" onClick={() => zoomAt(2, w / 2, h / 2)} className="h-9 w-9">
+          <IconButton label={tr('Zoom in')} onClick={() => zoomAt(2, w / 2, h / 2)} className="h-9 w-9">
             <Plus className="h-5 w-5" />
           </IconButton>
-          <IconButton label="Zoom out" onClick={() => zoomAt(0.5, w / 2, h / 2)} className="h-9 w-9">
+          <IconButton label={tr('Zoom out')} onClick={() => zoomAt(0.5, w / 2, h / 2)} className="h-9 w-9">
             <Minus className="h-5 w-5" />
           </IconButton>
-          <IconButton label="Show all the photos" onClick={showAll} className="h-9 w-9">
+          <IconButton label={tr('Show all the photos')} onClick={showAll} className="h-9 w-9">
             <Maximize2 className="h-4 w-4" />
           </IconButton>
         </div>
       </div>
       <p className="mt-2 flex flex-wrap gap-x-4 text-side text-faint">
         <span>
-          {photos.length.toLocaleString()} of {total.toLocaleString()} photos say where they were taken. Browsy draws no map underneath (it fetches nothing from other sites).
+          {tr('{n} of {total} photos say where they were taken. Browsy draws no map underneath (it fetches nothing from other sites).', { n: photos.length.toLocaleString(locale), total: total.toLocaleString(locale) })}
         </span>
         {photos.length > 0 && (
           <a href={osm} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-            Open this area in OpenStreetMap <ExternalLink className="h-3 w-3" />
+            {tr('Open this area in OpenStreetMap')} <ExternalLink className="h-3 w-3" />
           </a>
         )}
       </p>

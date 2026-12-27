@@ -15,6 +15,7 @@ import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, CoverArt, useWords } from './playerParts'
 import { SoundButtons, Visual } from './Visual'
 import { IconButton, Modal, Spinner, cx, useToast } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 const Stage = lazy(() => import('./Stage'))
 
@@ -71,31 +72,31 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
       data-player
       role="dialog"
       aria-modal="true"
-      aria-label="What plays"
+      aria-label={tr('What plays')}
       tabIndex={-1}
       style={glow}
       className="enter-rise keep-dark glow fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-ink outline-none"
     >
       <header className="flex items-center gap-1 px-2 py-1">
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label={tr('Close')} onClick={onClose}>
           <ChevronDown className="h-6 w-6" />
         </IconButton>
         <span className="flex-1" />
         {canMini && (
           <>
-            <IconButton label="Keys" onClick={() => setHelp(true)}>
+            <IconButton label={tr('Keys')} onClick={() => setHelp(true)}>
               <Keyboard className="h-5 w-5" />
             </IconButton>
-            <IconButton label="Small player" onClick={async () => !(await openMini()) && toast('The browser didn’t allow another window.', 'error')}>
+            <IconButton label={tr('Small player')} onClick={async () => !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error')}>
               <PictureInPicture2 className="h-5 w-5" />
             </IconButton>
           </>
         )}
-        <IconButton label="Full screen" onClick={() => setStage(true)}>
+        <IconButton label={tr('Full screen')} onClick={() => setStage(true)}>
           <Maximize className="h-5 w-5" />
         </IconButton>
-        {pick('queue', ListMusic, 'Next up')}
-        {t.lyrics && pick('lyrics', MicVocal, 'Lyrics')}
+        {pick('queue', ListMusic, tr('Next up'))}
+        {t.lyrics && pick('lyrics', MicVocal, tr('Lyrics'))}
       </header>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 px-4 lg:flex-row lg:items-stretch lg:gap-12 lg:px-10">
         {/* On a wide window the picture starts where the box beside it does. */}
@@ -123,18 +124,18 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
         </div>
         {shown && (
           <div data-side className="flex min-h-0 flex-1 flex-col rounded-card bg-black/30 lg:my-6">
-            {shown === 'queue' ? <Queue /> : words.loading ? <Spinner className="m-6" /> : words.any ? <Lyrics synced={words.synced} plain={words.plain} time={time} onSeek={seek} /> : <p className="p-6 text-center text-read text-soft">No lyrics in this song.</p>}
+            {shown === 'queue' ? <Queue /> : words.loading ? <Spinner className="m-6" /> : words.any ? <Lyrics synced={words.synced} plain={words.plain} time={time} onSeek={seek} /> : <p className="p-6 text-center text-read text-soft">{tr('No lyrics in this song.')}</p>}
           </div>
         )}
       </div>
       <div className="mx-auto w-full max-w-xl space-y-2 px-4 pt-3">
         <SeekBar />
         <div className="flex items-center justify-center gap-2 sm:gap-4">
-          <PlayButtons again="all of it" />
+          <PlayButtons again={tr('all of it')} />
         </div>
         <div className="flex items-center justify-center gap-2">
           <VolumeControl />
-          <SleepMenu chapters={false} trackLabel="the song" left={left} />
+          <SleepMenu chapters={false} trackLabel={tr('the song')} left={left} />
           <SoundButtons visual={visual} onVisual={setVisual} />
         </div>
       </div>
@@ -144,7 +145,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
         </Suspense>
       )}
       {help && (
-        <Modal title="Keys" onClose={() => setHelp(false)}>
+        <Modal title={tr('Keys')} onClose={() => setHelp(false)}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-read">
             {KEYS.map(([k, what]) => (
               <div key={k} className="contents">
@@ -155,7 +156,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-side text-faint">Space, M and Shift with the arrows also work on the pages of Music.</p>
+          <p className="mt-4 text-side text-faint">{tr('Space, M and Shift with the arrows also work on the pages of Music.')}</p>
         </Modal>
       )}
     </div>
@@ -222,14 +223,14 @@ function Queue() {
   return (
     <>
       <div className="flex min-h-11 items-center gap-1 border-b border-white/10 px-3 text-read text-soft">
-        <span className="flex-1">{(tracks.length - at - 1).toLocaleString()} to come</span>
+        <span className="flex-1">{tr('{n} to come', { n: (tracks.length - at - 1).toLocaleString(locale) })}</span>
         {source.save?.(tracks.slice(Math.max(0, at - 50), at + 950))}
         <IconButton
-          label="Empty the list"
+          label={tr('Empty the list')}
           disabled={tracks.length < 2}
           onClick={() => {
             const undo = clear()
-            if (undo) toast('Only this song is left', 'info', { label: 'Undo', run: undo })
+            if (undo) toast(tr('Only this song is left'), 'info', { label: tr('Undo'), run: undo })
           }}
         >
           <ListX className="h-5 w-5" />
@@ -246,8 +247,8 @@ function Queue() {
             >
               {i > at ? (
                 <button
-                  aria-label={`Move ${t.title}`}
-                  title="Drag, or use the up and down arrows"
+                  aria-label={tr('Move {title}', { title: t.title })}
+                  title={tr('Drag, or use the up and down arrows')}
                   data-grip={i}
                   onPointerDown={(e) => lift(e, i)}
                   onPointerMove={(e) => {
@@ -281,14 +282,14 @@ function Queue() {
                 {!!t.length && <span className="text-side font-normal text-faint tabular-nums">{clock(t.length)}</span>}
               </button>
               {i > at && (
-                <button aria-label={`Take ${t.title} out`} onClick={() => dequeue(i)} className="rounded-full p-2 text-faint hover:text-ink">
+                <button aria-label={tr('Take {title} out', { title: t.title })} onClick={() => dequeue(i)} className="rounded-full p-2 text-faint hover:text-ink">
                   <X className="h-4 w-4" />
                 </button>
               )}
             </li>
           )
         })}
-        {tracks.length > end && <li className="p-3 text-center text-side text-faint">and {(tracks.length - end).toLocaleString()} more</li>}
+        {tracks.length > end && <li className="p-3 text-center text-side text-faint">{tr('and {n} more', { n: (tracks.length - end).toLocaleString(locale) })}</li>}
       </ol>
     </>
   )

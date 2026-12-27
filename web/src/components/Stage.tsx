@@ -8,6 +8,7 @@ import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { SoundButtons, Visual } from './Visual'
 import { CoverArt, type useWords } from './playerParts'
 import { IconButton, cx } from './ui'
+import { tr } from '../lib/i18n'
 
 // The song over the whole screen: its words, large, or its picture. The
 // buttons leave when nobody moves.
@@ -72,16 +73,16 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
         )}
         <SeekBar />
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <PlayButtons again="all of it" />
+          <PlayButtons again={tr('all of it')} />
           <VolumeControl />
           {s.source.actions?.(t)}
           {words.any && (
-            <IconButton label="Lyrics" aria-pressed={lyrics} className={lyrics ? 'text-accent' : undefined} onClick={onLyrics}>
+            <IconButton label={tr('Lyrics')} aria-pressed={lyrics} className={lyrics ? 'text-accent' : undefined} onClick={onLyrics}>
               <MicVocal className="h-5 w-5" />
             </IconButton>
           )}
           <SoundButtons visual={visual} onVisual={onVisual} />
-          <IconButton label="Leave full screen" onClick={onLeave}>
+          <IconButton label={tr('Leave full screen')} onClick={onLeave}>
             <Minimize className="h-5 w-5" />
           </IconButton>
         </div>

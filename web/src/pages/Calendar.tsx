@@ -9,6 +9,8 @@ import { DAY_REMINDERS, HIDDEN_KEY, TIMED_REMINDERS, convertReminders, reminderT
 import PageHeader from '../components/PageHeader'
 import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorText, useDialogs, useToast } from '../components/ui'
 import Choice from '../components/Choice'
+import { shortDay } from '../lib/format'
+import { locale, rich, tr, trn } from '../lib/i18n'
 
 // One showing of an event: a repeat is one occurrence each time.
 type Occ = { ev: CalEvent; obj: CalObject; cal: Calendar; end: Date }
@@ -40,7 +42,7 @@ const inkOn = (hex: string) => {
   const [r, g, b] = m.slice(1).map((x) => (parseInt(x, 16) / 255) ** 2.2)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#000' : '#fff'
 }
-const timeText = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const timeText = (d: Date) => d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
 
 // Times as the clock shows them, kept as if they were UTC: moving an event by
 // days and hours never meets a clock change.
@@ -65,7 +67,7 @@ function movedInput(o: Occ, by: number, scope: 'one' | 'all'): EventInput | null
   return {
     name: o.obj.name,
     etag: o.obj.etag,
-    summary: alone ? o.ev.summary : form.summary || '(No title)',
+    summary: alone ? o.ev.summary : form.summary || tr('(No title)'),
     location: from.location ?? '',
     description: from.description ?? '',
     allDay,
@@ -81,15 +83,15 @@ function movedInput(o: Occ, by: number, scope: 'one' | 'all'): EventInput | null
 
 type View = 'month' | 'week' | 'day' | 'agenda'
 const VIEWS: [View, string, typeof List][] = [
-  ['month', 'Month', CalendarDays],
-  ['week', 'Week', Columns3],
-  ['day', 'Day', Square],
-  ['agenda', 'List', List],
+  ['month', tr('Month'), CalendarDays],
+  ['week', tr('Week'), Columns3],
+  ['day', tr('Day'), Square],
+  ['agenda', tr('List'), List],
 ]
 
 // "December 14 – 20, 2026" in the reader's own language.
 function weekTitle(a: Date, b: Date) {
-  const f = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  const f = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' })
   return f.formatRange(a, b)
 }
 
@@ -151,17 +153,17 @@ export default function CalendarPage({ user }: { user: User }) {
       const saved = await calendarsApi.saveEvent(o.cal.id, input)
       const to = new Date(`${d.toDay}T00:00`)
       if (d.toMin !== null) to.setHours(0, d.toMin)
-      const where = to.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', ...(d.toMin !== null ? { hour: 'numeric', minute: '2-digit' } : {}) })
-      toast(`“${o.ev.summary}” moved to ${where}`, 'info', {
-        label: 'Undo',
+      const where = to.toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(d.toMin !== null ? { hour: 'numeric', minute: '2-digit' } : {}) })
+      toast(tr('“{summary}” moved to {where}', { summary: o.ev.summary, where }), 'info', {
+        label: tr('Undo'),
         run: () =>
           void calendarsApi
             .saveEvent(o.cal.id, { ...back, etag: saved.etag })
-            .catch((err) => toast(err instanceof ApiError && err.status === 412 ? 'This event was changed since, so it stays where it is.' : errorText(err), 'error'))
+            .catch((err) => toast(err instanceof ApiError && err.status === 412 ? tr('This event was changed since, so it stays where it is.') : errorText(err), 'error'))
             .finally(() => qc.invalidateQueries({ queryKey: ['calendar-events'] })),
       })
     } catch (err) {
-      toast(err instanceof ApiError && err.status === 412 ? 'This event was changed elsewhere meanwhile, so it wasn’t moved.' : errorText(err), 'error')
+      toast(err instanceof ApiError && err.status === 412 ? tr('This event was changed elsewhere meanwhile, so it wasn’t moved.') : errorText(err), 'error')
     }
     await qc.invalidateQueries({ queryKey: ['calendar-events'] })
   })
@@ -208,49 +210,49 @@ export default function CalendarPage({ user }: { user: User }) {
   }
   const writable = (list.data?.calendars ?? []).filter((c) => c.access !== 'read')
   const title =
-    view === 'day' ? selected.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    view === 'day' ? selected.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : view === 'week' ? weekTitle(from, addDays(to, -1))
-    : cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-  const unit = view === 'week' ? 'week' : view === 'day' ? 'day' : 'month'
+    : cursor.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+  const steps = { week: [tr('Previous week'), tr('Next week')], day: [tr('Previous day'), tr('Next day')], month: [tr('Previous month'), tr('Next month')] }[view === 'week' || view === 'day' ? view : 'month']
   const newAt = writable.length ? (d: Date, timed = false) => setEditing({ day: d, timed }) : undefined
 
   return (
     <div>
-      <PageHeader title="Calendar">
-        <IconButton label="Connect your apps" title="Connect your apps" onClick={() => setConnect(true)}>
+      <PageHeader title={tr('Calendar')}>
+        <IconButton label={tr('Connect your apps')} title={tr('Connect your apps')} onClick={() => setConnect(true)}>
           <Smartphone className="h-5 w-5" />
         </IconButton>
-        <Button variant="primary" aria-label="New event" disabled={!writable.length} onClick={() => setEditing({ day: selected })}>
-          <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Event</span>
+        <Button variant="primary" aria-label={tr('New event')} disabled={!writable.length} onClick={() => setEditing({ day: selected })}>
+          <Plus className="h-4 w-4" /> <span className="hidden sm:inline">{tr('Event')}</span>
         </Button>
       </PageHeader>
 
       {list.isPending ? (
-        <Waiting label="Loading your calendars…" className="py-16" />
+        <Waiting label={tr('Loading your calendars…')} className="py-16" />
       ) : list.isError ? (
         <LoadError query={list} />
       ) : (
         <div className="flex flex-col gap-4 p-3 sm:p-4 lg:flex-row">
           <div ref={area} className="min-w-0 flex-1">
             <div className="mb-3 flex items-center gap-2">
-              <IconButton label={`Previous ${unit}`} onClick={() => move(-1)}>
+              <IconButton label={steps[0]} onClick={() => move(-1)}>
                 <ChevronLeft className="h-5 w-5" />
               </IconButton>
-              <IconButton label={`Next ${unit}`} onClick={() => move(1)}>
+              <IconButton label={steps[1]} onClick={() => move(1)}>
                 <ChevronRight className="h-5 w-5" />
               </IconButton>
               <h2 className="min-w-0 flex-1 truncate text-base font-semibold first-letter:uppercase sm:text-lg">{title}</h2>
-              {events.isFetching && <span className="hidden text-side text-faint sm:inline">Updating…</span>}
+              {events.isFetching && <span className="hidden text-side text-faint sm:inline">{tr('Updating…')}</span>}
               <Button variant="ghost" onClick={today}>
-                Today
+                {tr('Today')}
               </Button>
             </div>
-            <Choice tabs fill label="View" className="mb-3 sm:w-fit" value={view} onChange={setView} options={VIEWS.map(([k, label, Icon]) => [k, label, <Icon className="hidden h-4 w-4 sm:block" />] as const)} />
+            <Choice tabs fill label={tr('View')} className="mb-3 sm:w-fit" value={view} onChange={setView} options={VIEWS.map(([k, label, Icon]) => [k, label, <Icon className="hidden h-4 w-4 sm:block" />] as const)} />
             {events.isError && (
               <p className="mb-2 flex items-center gap-3 text-read text-bad">
                 {errorText(events.error)}
                 <button className="text-accent hover:underline" onClick={() => events.refetch()}>
-                  Try again
+                  {tr('Try again')}
                 </button>
               </p>
             )}
@@ -300,14 +302,14 @@ function MoveScope({ o, day, onAnswer }: { o: Occ; day: boolean; onAnswer: (s: '
   // first one to a Friday would contradict it.
   const fixed = day && readEvent(o.obj.data)?.repeat === 'KEEP'
   return (
-    <Modal title={`Move “${o.ev.summary}”`} onClose={() => onAnswer(null)}>
-      <p className="text-read text-soft">{o.ev.repeat ?? 'This event repeats'}.</p>
-      {fixed && <p className="mt-2 text-read text-faint">Its days are set by a rule from another app, so here only this one can move to another day.</p>}
+    <Modal title={tr('Move “{summary}”', { summary: o.ev.summary })} onClose={() => onAnswer(null)}>
+      <p className="text-read text-soft">{o.ev.repeat ?? tr('This event repeats')}.</p>
+      {fixed && <p className="mt-2 text-read text-faint">{tr('Its days are set by a rule from another app, so here only this one can move to another day.')}</p>}
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <Button onClick={() => onAnswer(null)}>Cancel</Button>
-        {!fixed && <Button onClick={() => onAnswer('all')}>Every repeat</Button>}
+        <Button onClick={() => onAnswer(null)}>{tr('Cancel')}</Button>
+        {!fixed && <Button onClick={() => onAnswer('all')}>{tr('Every repeat')}</Button>}
         <Button variant="primary" autoFocus onClick={() => onAnswer('one')}>
-          Only this one
+          {tr('Only this one')}
         </Button>
       </div>
     </Modal>
@@ -363,11 +365,11 @@ function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpe
   // The one the Tab key stops at.
   const stop = days.some((d) => sameDay(d, selected)) ? selected : days[0]
   return (
-    <div ref={box} role="grid" aria-label="Month" onKeyDown={go} className="overflow-hidden rounded-card border border-lift">
+    <div ref={box} role="grid" aria-label={tr('Month')} onKeyDown={go} className="overflow-hidden rounded-card border border-lift">
       <div role="row" className="grid grid-cols-7 border-b border-lift bg-raised text-center text-side text-faint">
         {days.slice(0, 7).map((d) => (
-          <div key={d.getDay()} role="columnheader" aria-label={d.toLocaleDateString(undefined, { weekday: 'long' })} className="py-1.5">
-            {d.toLocaleDateString(undefined, { weekday: 'short' })}
+          <div key={d.getDay()} role="columnheader" aria-label={d.toLocaleDateString(locale, { weekday: 'long' })} className="py-1.5">
+            {shortDay(d)}
           </div>
         ))}
       </div>
@@ -382,7 +384,7 @@ function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpe
                 data-cal-day={ymd(d)}
                 role="gridcell"
                 tabIndex={sameDay(d, stop) ? 0 : -1}
-                aria-label={d.toLocaleDateString(undefined, { dateStyle: 'full' }) + (list.length ? `, ${list.length} event${list.length === 1 ? '' : 's'}` : '')}
+                aria-label={d.toLocaleDateString(locale, { dateStyle: 'full' }) + (list.length ? trn(list.length, ', {n} event', ', {n} events') : '')}
                 aria-selected={isSel}
                 onClick={() => onSelect(d)}
                 onDoubleClick={() => onNew?.(d)}
@@ -392,8 +394,8 @@ function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpe
                 <button
                   type="button"
                   tabIndex={isSel ? 0 : -1}
-                  title="Open the day"
-                  aria-label={`Open ${d.toLocaleDateString(undefined, { dateStyle: 'long' })}`}
+                  title={tr('Open the day')}
+                  aria-label={tr('Open {x}', { x: d.toLocaleDateString(locale, { dateStyle: 'long' }) })}
                   onClick={(e) => {
                     e.stopPropagation()
                     onPickDay(d)
@@ -423,7 +425,7 @@ function MonthGrid({ drag, onGrab, from, month, selected, onDay, onSelect, onOpe
                     }}
                     className="block w-full rounded-mark px-1 text-left text-side text-faint hover:bg-lift hover:text-soft"
                   >
-                    {list.length - 3} more
+                    {tr('{n} more', { n: list.length - 3 })}
                   </button>
                 )}
               </div>
@@ -490,21 +492,21 @@ function TimeGrid({ drag, onGrab, days, onDay, onOpen, onNew, onPickDay }: { dra
     return { d, top: list.filter(isLong), timed: layout(list.filter((o) => !isLong(o)), d) }
   })
   const anyTop = perDay.some((x) => x.top.length)
-  const hourText = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })
+  const hourText = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(locale, { hour: 'numeric' })
   return (
     <div className="overflow-hidden rounded-card border border-lift">
       <div className="grid border-b border-lift bg-raised" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map((d) => (
           <button key={d.getTime()} onClick={() => onPickDay(d)} disabled={days.length === 1} className="flex flex-col items-center py-1.5 text-side text-faint enabled:hover:text-soft">
-            <span>{d.toLocaleDateString(undefined, { weekday: days.length > 1 ? 'short' : 'long' })}</span>
+            <span>{days.length > 1 ? shortDay(d) : d.toLocaleDateString(locale, { weekday: 'long' })}</span>
             <span className={cx('mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-read', sameDay(d, now) ? 'bg-main font-semibold text-white' : 'text-soft')}>{d.getDate()}</span>
           </button>
         ))}
       </div>
       {anyTop && (
         <div className="grid border-b border-lift" style={{ gridTemplateColumns: cols }}>
-          <div className="py-1 pr-1 text-right text-tiny text-faint">all day</div>
+          <div className="py-1 pr-1 text-right text-tiny text-faint">{tr('all day')}</div>
           {perDay.map(({ d, top }) => (
             <div key={d.getTime()} data-cal-day={ymd(d)} className="min-w-0 space-y-0.5 border-l border-lift p-0.5">
               {drag?.startMin === null && drag.toDay === ymd(d) && <ChipGhost o={drag.item} />}
@@ -531,7 +533,7 @@ function TimeGrid({ drag, onGrab, days, onDay, onOpen, onNew, onPickDay }: { dra
                   key={h}
                   type="button"
                   tabIndex={-1}
-                  aria-label={onNew ? `New event at ${hourText(h)}` : undefined}
+                  aria-label={onNew ? tr('New event at {x}', { x: hourText(h) }) : undefined}
                   disabled={!onNew}
                   onClick={() => onNew?.(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h), true)}
                   className="absolute inset-x-0 border-t border-lift/70 enabled:hover:bg-lift/30"
@@ -574,11 +576,11 @@ function TimeGrid({ drag, onGrab, days, onDay, onOpen, onNew, onPickDay }: { dra
 
 function OccRow({ o, day, onOpen }: { o: Occ; day: Date; onOpen: (o: Occ) => void }) {
   const multi = !sameDay(o.ev.start, new Date(o.end.getTime() - 1))
-  let when = 'All day'
+  let when = tr('All day')
   if (!o.ev.allDay) {
     if (!multi) when = `${timeText(o.ev.start)} – ${timeText(o.end)}`
-    else if (sameDay(o.ev.start, day)) when = `From ${timeText(o.ev.start)}`
-    else if (sameDay(o.end, day)) when = `Until ${timeText(o.end)}`
+    else if (sameDay(o.ev.start, day)) when = tr('From {start}', { start: timeText(o.ev.start) })
+    else if (sameDay(o.end, day)) when = tr('Until {end}', { end: timeText(o.end) })
   }
   return (
     <li>
@@ -602,7 +604,7 @@ function OccRow({ o, day, onOpen }: { o: Occ; day: Date; onOpen: (o: Occ) => voi
 function DayList({ day, occs, onOpen }: { day: Date; occs: Occ[]; onOpen: (o: Occ) => void }) {
   return (
     <section className="mt-4">
-      <h3 className="mb-1 px-2 text-read font-medium text-soft first-letter:uppercase">{day.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+      <h3 className="mb-1 px-2 text-read font-medium text-soft first-letter:uppercase">{day.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
       {occs.length ? (
         <ul>
           {occs.map((o, i) => (
@@ -610,7 +612,7 @@ function DayList({ day, occs, onOpen }: { day: Date; occs: Occ[]; onOpen: (o: Oc
           ))}
         </ul>
       ) : (
-        <p className="px-2 text-read text-faint">Nothing on this day.</p>
+        <p className="px-2 text-read text-faint">{tr('Nothing on this day.')}</p>
       )}
     </section>
   )
@@ -623,13 +625,13 @@ function Agenda({ from, to, onDay, onOpen }: { from: Date; to: Date; onDay: (d: 
   useEffect(() => {
     document.getElementById(`day-${ymd(new Date())}`)?.scrollIntoView({ block: 'start' })
   }, [from.getTime()])
-  if (!shown.length) return <p className="py-8 text-center text-faint">Nothing this month.</p>
+  if (!shown.length) return <p className="py-8 text-center text-faint">{tr('Nothing this month.')}</p>
   return (
     <div className="space-y-4">
       {shown.map(([d, list]) => (
         <section key={d.getTime()} id={`day-${ymd(d)}`} className="scroll-mt-16">
           <h3 className={cx('mb-1 px-2 text-read font-medium first-letter:uppercase', sameDay(d, new Date()) ? 'text-accent' : 'text-soft')}>
-            {d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            {d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}
           </h3>
           <ul>
             {list.map((o, i) => (
@@ -658,8 +660,8 @@ function RemindHere() {
         className="mt-0.5 h-4 w-4 shrink-0"
       />
       <span>
-        Remind me in this browser
-        <span className="block text-side text-faint">Of events in the calendars ticked above, while Browsy is open.</span>
+        {tr('Remind me in this browser')}
+        <span className="block text-side text-faint">{tr('Of events in the calendars ticked above, while Browsy is open.')}</span>
       </span>
     </label>
   )
@@ -679,10 +681,10 @@ function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: Calend
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 hover:bg-lift/60">
         <input type="checkbox" checked={!hidden.has(c.id)} onChange={() => toggle(c.id)}  style={{ accentColor: c.color || COLORS[0] }} />
         <span className="min-w-0 flex-1 truncate text-read">{c.name}</span>
-        {c.access === 'read' && <Lock className="h-3.5 w-3.5 shrink-0 text-faint" aria-label="Read only" />}
-        {c.access === 'owner' && (c.shares?.length || c.link) ? <Users className="h-3.5 w-3.5 shrink-0 text-faint" aria-label="Shared" /> : null}
+        {c.access === 'read' && <Lock className="h-3.5 w-3.5 shrink-0 text-faint" aria-label={tr('Read only')} />}
+        {c.access === 'owner' && (c.shares?.length || c.link) ? <Users className="h-3.5 w-3.5 shrink-0 text-faint" aria-label={tr('Shared')} /> : null}
       </label>
-      <IconButton label={`Settings for ${c.name}`} onClick={() => onSettings(c)}>
+      <IconButton label={tr('Settings for {name}', { name: c.name })} onClick={() => onSettings(c)}>
         <Settings className="h-4 w-4" />
       </IconButton>
     </li>
@@ -691,15 +693,15 @@ function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: Calend
     <aside className="lg:w-64 lg:shrink-0">
       <div className="rounded-card bg-raised p-2">
         <div className="mb-1 flex items-center px-2">
-          <h3 className="flex-1 text-read font-medium text-soft">My calendars</h3>
-          <IconButton label="New calendar" onClick={() => onSettings('new')}>
+          <h3 className="flex-1 text-read font-medium text-soft">{tr('My calendars')}</h3>
+          <IconButton label={tr('New calendar')} onClick={() => onSettings('new')}>
             <Plus className="h-4 w-4" />
           </IconButton>
         </div>
         <ul>{mine.map(row)}</ul>
         {shared.length > 0 && (
           <>
-            <h3 className="mt-3 mb-1 px-2 text-read font-medium text-soft">Shared with me</h3>
+            <h3 className="mt-3 mb-1 px-2 text-read font-medium text-soft">{tr('Shared with me')}</h3>
             <ul>{shared.map(row)}</ul>
           </>
         )}
@@ -718,12 +720,12 @@ function ReminderList({ value, allDay, onChange }: { value: number[]; allDay: bo
   const next = [...(allDay ? [900, -540] : [30, 1440]), ...usual].find((m) => !value.includes(m))
   return (
     <div>
-      <span className="mb-1 block text-read text-faint">Reminders</span>
+      <span className="mb-1 block text-read text-faint">{tr('Reminders')}</span>
       {value.map((m, i) => (
         <div key={m} className="mb-1.5 flex items-center gap-1">
           <select
             value={m}
-            aria-label={`Reminder ${i + 1}`}
+            aria-label={tr('Reminder {x}', { x: i + 1 })}
             onChange={(e) => onChange(value.map((x) => (x === m ? Number(e.target.value) : x)))}
             className="field min-w-0 flex-1"
           >
@@ -736,17 +738,17 @@ function ReminderList({ value, allDay, onChange }: { value: number[]; allDay: bo
                 </option>
               ))}
           </select>
-          <IconButton label={`Remove the reminder: ${reminderText(m, allDay)}`} onClick={() => onChange(value.filter((x) => x !== m))}>
+          <IconButton label={tr('Remove the reminder: {x}', { x: reminderText(m, allDay) })} onClick={() => onChange(value.filter((x) => x !== m))}>
             <X className="h-4 w-4" />
           </IconButton>
         </div>
       ))}
       {next !== undefined && value.length < 5 && (
         <button type="button" onClick={() => onChange([...value, next])} className="flex items-center gap-1.5 py-1 text-read text-accent hover:underline">
-          <Bell className="h-4 w-4" /> {value.length ? 'Add another' : 'Add a reminder'}
+          <Bell className="h-4 w-4" /> {value.length ? tr('Add another') : tr('Add a reminder')}
         </button>
       )}
-      {value.length > 0 && <p className="mt-1 text-side text-faint">Phones and apps that sync this calendar remind you. This browser can too: see “Remind me in this browser” on the Calendar page.</p>}
+      {value.length > 0 && <p className="mt-1 text-side text-faint">{tr('Phones and apps that sync this calendar remind you. This browser can too: see “Remind me in this browser” on the Calendar page.')}</p>}
     </div>
   )
 }
@@ -842,7 +844,7 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
   }
   const failed = (err: unknown) => {
     if (err instanceof ApiError && err.status === 412) {
-      toast('This event was changed elsewhere meanwhile. Open it again to see the changes.', 'error')
+      toast(tr('This event was changed elsewhere meanwhile. Open it again to see the changes.'), 'error')
       refresh()
       onClose()
     } else toast(errorText(err), 'error')
@@ -885,11 +887,11 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
     const alone = scope === 'one' && one
     const title = occ.ev.summary
     const message = alone
-      ? `Delete “${title}” on ${occ.ev.start.toLocaleDateString(undefined, { dateStyle: 'full' })}? The other repeats stay.`
+      ? tr('Delete “{title}” on {start}? The other repeats stay.', { title, start: occ.ev.start.toLocaleDateString(locale, { dateStyle: 'full' }) })
       : one
-        ? `Delete “${title}” and every repeat of it, past ones too?`
-        : `Delete “${title}”?`
-    if (!(await dialogs.confirm({ title: alone ? 'Delete this one' : 'Delete event', message, confirm: 'Delete', danger: true }))) return
+        ? tr('Delete “{title}” and every repeat of it, past ones too?', { title })
+        : tr('Delete “{title}”?', { title })
+    if (!(await dialogs.confirm({ title: alone ? tr('Delete this one') : tr('Delete event'), message, confirm: tr('Delete'), danger: true }))) return
     setBusy(true)
     try {
       await calendarsApi.deleteEvent(occ.cal.id, occ.obj.name, occ.obj.etag, alone || undefined, TZ)
@@ -904,8 +906,8 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
 
   if (occ && !form) {
     return (
-      <Modal title="Event" onClose={onClose}>
-        <p className="text-read text-faint">This event can't be read here. It's still kept as it is, and apps that made it can show it.</p>
+      <Modal title={tr('Event')} onClose={onClose}>
+        <p className="text-read text-faint">{tr("This event can't be read here. It's still kept as it is, and apps that made it can show it.")}</p>
       </Modal>
     )
   }
@@ -915,26 +917,26 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
       <Modal title={occ.ev.summary} onClose={onClose}>
         <dl className="space-y-2 text-read">
           <div>
-            <dt className="text-faint">When</dt>
-            <dd>{new Intl.DateTimeFormat(undefined, occ.ev.allDay ? { dateStyle: 'full' } : { dateStyle: 'full', timeStyle: 'short' }).formatRange(occ.ev.start, occ.ev.allDay ? addDays(occ.end, -1) : occ.end)}</dd>
+            <dt className="text-faint">{tr('When')}</dt>
+            <dd>{new Intl.DateTimeFormat(locale, occ.ev.allDay ? { dateStyle: 'full' } : { dateStyle: 'full', timeStyle: 'short' }).formatRange(occ.ev.start, occ.ev.allDay ? addDays(occ.end, -1) : occ.end)}</dd>
             {occ.ev.repeat && <dd className="text-faint">{occ.ev.repeat}</dd>}
           </div>
           {occ.ev.location && (
             <div>
-              <dt className="text-faint">Where</dt>
+              <dt className="text-faint">{tr('Where')}</dt>
               <dd>{occ.ev.location}</dd>
             </div>
           )}
           {occ.ev.description && (
             <div>
-              <dt className="text-faint">Notes</dt>
+              <dt className="text-faint">{tr('Notes')}</dt>
               <dd className="whitespace-pre-wrap">{occ.ev.description}</dd>
             </div>
           )}
           <div>
-            <dt className="text-faint">Calendar</dt>
+            <dt className="text-faint">{tr('Calendar')}</dt>
             <dd>
-              {occ.cal.name}, shared by {occ.cal.owner} to read only
+              {tr('{name}, shared by {owner} to read only', { name: occ.cal.name, owner: occ.cal.owner })}
             </dd>
           </div>
         </dl>
@@ -943,70 +945,70 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
   }
 
   return (
-    <Modal title={occ ? 'Edit event' : 'New event'} onClose={onClose} dirty={dirty}>
+    <Modal title={occ ? tr('Edit event') : tr('New event')} onClose={onClose} dirty={dirty}>
       <form onSubmit={save} className="space-y-3">
         {one && (
           <div>
-            <Choice fill label="What to change" value={scope} onChange={pickScope} options={[['one', 'Only this one'], ['all', 'Every repeat']]} />
-            <p className="mt-1 text-side text-faint">{scope === 'one' ? 'Changes and deleting are for this day only.' : 'The dates are those of the first one; changes apply to all of them.'}</p>
+            <Choice fill label={tr('What to change')} value={scope} onChange={pickScope} options={[['one', tr('Only this one')], ['all', tr('Every repeat')]]} />
+            <p className="mt-1 text-side text-faint">{scope === 'one' ? tr('Changes and deleting are for this day only.') : tr('The dates are those of the first one; changes apply to all of them.')}</p>
           </div>
         )}
         <div className="two space-y-3">
           <div className="space-y-3">
-            <Field label="Title">
+            <Field label={tr('Title')}>
               <Input value={f.summary} onChange={(e) => set({ summary: e.target.value })} required maxLength={500} autoFocus={!occ} />
             </Field>
             <label className="flex items-center gap-2 text-read">
-              <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)}  /> All day
+              <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)}  /> {tr('All day')}
             </label>
             <div className="grid grid-cols-[1fr_auto] gap-2">
-              <Field label="Starts">
+              <Field label={tr('Starts')}>
                 <Input type="date" value={f.startDate} onChange={(e) => e.target.value && setStart(e.target.value, f.startTime)} required />
               </Field>
               {!f.allDay && (
-                <Field label="At">
+                <Field label={tr('At')}>
                   <Input type="time" value={f.startTime} onChange={(e) => e.target.value && setStart(f.startDate, e.target.value)} required />
                 </Field>
               )}
-              <Field label="Ends">
+              <Field label={tr('Ends')}>
                 <Input type="date" value={f.endDate} min={f.startDate} onChange={(e) => e.target.value && set({ endDate: e.target.value })} required />
               </Field>
               {!f.allDay && (
-                <Field label="At">
+                <Field label={tr('At')}>
                   <Input type="time" value={f.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} required />
                 </Field>
               )}
             </div>
             {backwards && (
               <p className="text-read text-warn" role="alert">
-                It ends before it starts.
+                {tr('It ends before it starts.')}
               </p>
             )}
             {scope === 'all' && (
               <>
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label="Repeats">
+                  <Field label={tr('Repeats')}>
                     <select value={f.repeat} onChange={(e) => set({ repeat: e.target.value as EventInput['repeat'] })} className="field w-full">
-                      <option value="">Doesn't repeat</option>
-                      <option value="DAILY">Every day</option>
-                      <option value="WEEKLY">Every week</option>
-                      <option value="MONTHLY">Every month</option>
-                      <option value="YEARLY">Every year</option>
-                      {form?.repeat === 'KEEP' && <option value="KEEP">As set in another app</option>}
+                      <option value="">{tr("Doesn't repeat")}</option>
+                      <option value="DAILY">{tr('Every day')}</option>
+                      <option value="WEEKLY">{tr('Every week')}</option>
+                      <option value="MONTHLY">{tr('Every month')}</option>
+                      <option value="YEARLY">{tr('Every year')}</option>
+                      {form?.repeat === 'KEEP' && <option value="KEEP">{tr('As set in another app')}</option>}
                     </select>
                   </Field>
                   {f.repeat && f.repeat !== 'KEEP' && (
-                    <Field label="Every">
+                    <Field label={tr('Every')}>
                       <div className="flex items-center gap-2">
                         <Input type="number" min={1} max={999} value={f.interval} onChange={(e) => set({ interval: Math.max(1, Number(e.target.value) || 1) })} className="w-20" />
-                        <span className="text-read text-faint">{{ DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years' }[f.repeat]}</span>
+                        <span className="text-read text-faint">{{ DAILY: tr('days'), WEEKLY: tr('weeks'), MONTHLY: tr('months'), YEARLY: tr('years') }[f.repeat]}</span>
                       </div>
                     </Field>
                   )}
                 </div>
-                {f.repeat === 'KEEP' && <p className="text-read text-faint">{form?.repeatText}. Change it in the app that set it, or choose another repeat here.</p>}
+                {f.repeat === 'KEEP' && <p className="text-read text-faint">{tr('{repeatText}. Change it in the app that set it, or choose another repeat here.', { repeatText: form?.repeatText })}</p>}
                 {f.repeat && f.repeat !== 'KEEP' && (
-                  <Field label="Until (leave empty to go on)">
+                  <Field label={tr('Until (leave empty to go on)')}>
                     <Input type="date" value={f.until} min={f.startDate} onChange={(e) => set({ until: e.target.value })} />
                   </Field>
                 )}
@@ -1015,19 +1017,19 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
           </div>
           <div className="space-y-3">
             <ReminderList value={f.reminders} allDay={f.allDay} onChange={(reminders) => set({ reminders })} />
-            <Field label="Where">
+            <Field label={tr('Where')}>
               <Input value={f.location} onChange={(e) => set({ location: e.target.value })} maxLength={500} />
             </Field>
-            <Field label="Notes">
+            <Field label={tr('Notes')}>
               <textarea value={f.description} onChange={(e) => set({ description: e.target.value })} rows={3} maxLength={20000} className="field w-full" />
             </Field>
             {occ ? (
               <p className="text-read text-faint">
-                In <span className="text-soft">{occ.cal.name}</span>
-                {occ.cal.access !== 'owner' && `, shared by ${occ.cal.owner}`}
+                {rich('In {name}', { name: <span className="text-soft">{occ.cal.name}</span> })}
+                {occ.cal.access !== 'owner' && tr(', shared by {owner}', { owner: occ.cal.owner })}
               </p>
             ) : (
-              <Field label="Calendar">
+              <Field label={tr('Calendar')}>
                 <select value={calId} onChange={(e) => setCalId(Number(e.target.value))} className="field w-full">
                   {calendars.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1043,15 +1045,15 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
         <div className="flex items-center gap-2 pt-2">
           {occ && (
             <Button type="button" variant="ghost" onClick={remove} disabled={busy} className="text-bad">
-              <Trash2 className="h-4 w-4" /> Delete
+              <Trash2 className="h-4 w-4" /> {tr('Delete')}
             </Button>
           )}
           <span className="flex-1" />
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={backwards}>
-            Save
+            {tr('Save')}
           </Button>
         </div>
       </form>
@@ -1068,7 +1070,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
       <div className="mb-1 text-read text-faint">{label}</div>
       <div className="flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded-control border border-lift bg-ground px-2 py-2 text-side">{value}</code>
-        <IconButton label={`Copy ${label.toLowerCase()}`} onClick={async () => toast((await copyText(value)) ? 'Copied' : "Couldn't copy", 'info')}>
+        <IconButton label={tr('Copy {label}', { label: label.toLowerCase() })} onClick={async () => toast((await copyText(value)) ? tr('Copied') : tr("Couldn't copy"), 'info')}>
           <Copy className="h-4 w-4" />
         </IconButton>
       </div>
@@ -1104,7 +1106,7 @@ function CalendarSettings({ cal, user, onClose }: { cal?: Calendar; user: User; 
   const remove = async () => {
     if (!cal) return
     const n = cal.events
-    if (!(await dialogs.confirm({ title: 'Delete calendar', message: `Delete “${cal.name}”${n ? ` and its ${n} event${n === 1 ? '' : 's'}` : ''}? Apps that sync it lose it too. This can't be undone.`, confirm: 'Delete', danger: true }))) return
+    if (!(await dialogs.confirm({ title: tr('Delete calendar'), message: tr("Delete “{name}”{x}? Apps that sync it lose it too. This can't be undone.", { name: cal.name, x: n ? trn(n, ' and its {n} event', ' and its {n} events') : '' }), confirm: tr('Delete'), danger: true }))) return
     setBusy(true)
     try {
       await calendarsApi.remove(cal.id)
@@ -1122,32 +1124,32 @@ function CalendarSettings({ cal, user, onClose }: { cal?: Calendar; user: User; 
     return (
       <Modal title={cal.name} onClose={onClose}>
         <p className="mb-4 text-read text-soft">
-          Shared with you by <span className="font-medium">{cal.owner}</span>, {cal.access === 'write' ? 'to read and change' : 'to read only'}.
+          {rich('Shared with you by {owner}, {x}.', { owner: <span className="font-medium">{cal.owner}</span>, x: cal.access === 'write' ? tr('to read and change') : tr('to read only') })}
         </p>
-        <CopyRow label="Address for apps" value={cal.caldav} />
+        <CopyRow label={tr('Address for apps')} value={cal.caldav} />
       </Modal>
     )
   }
 
   return (
-    <Modal title={cal ? 'Calendar settings' : 'New calendar'} onClose={onClose}>
+    <Modal title={cal ? tr('Calendar settings') : tr('New calendar')} onClose={onClose}>
       <div className="two">
         <form onSubmit={save} className="space-y-3">
-          <Field label="Name">
+          <Field label={tr('Name')}>
             <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus={!cal} />
           </Field>
           <div>
-            <div className="mb-1 text-read text-faint">Colour</div>
+            <div className="mb-1 text-read text-faint">{tr('Colour')}</div>
             <div className="flex flex-wrap items-center gap-2">
               {COLORS.map((c) => (
-                <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cx('h-8 w-8 rounded-full border-2', color === c ? 'border-ink' : 'border-transparent')} style={{ background: c }} />
+                <button key={c} type="button" aria-label={tr('Colour {x}', { x: c })} aria-pressed={color === c} onClick={() => setColor(c)} className={cx('h-8 w-8 rounded-full border-2', color === c ? 'border-ink' : 'border-transparent')} style={{ background: c }} />
               ))}
-              <input type="color" aria-label="Another colour" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded-mark bg-transparent" />
+              <input type="color" aria-label={tr('Another colour')} value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded-mark bg-transparent" />
             </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="submit" variant="primary" busy={busy}>
-              {cal ? 'Save' : 'Create'}
+              {cal ? tr('Save') : tr('Create')}
             </Button>
           </div>
         </form>
@@ -1156,11 +1158,11 @@ function CalendarSettings({ cal, user, onClose }: { cal?: Calendar; user: User; 
             <CalendarShares cal={cal} user={user} />
             <CalendarLink cal={cal} user={user} />
             <section className="mt-5 border-t border-lift pt-4">
-              <CopyRow label="Address for apps" value={cal.caldav} />
+              <CopyRow label={tr('Address for apps')} value={cal.caldav} />
             </section>
             <section className="mt-5 border-t border-lift pt-4">
               <Button variant="ghost" className="text-bad" onClick={remove} disabled={busy}>
-                <Trash2 className="h-4 w-4" /> Delete calendar
+                <Trash2 className="h-4 w-4" /> {tr('Delete calendar')}
               </Button>
             </section>
           </div>
@@ -1198,22 +1200,22 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
   const groups = (people.data?.groups ?? []).filter((g) => !taken.has(`g${g.id}`))
   return (
     <section className="mt-5 border-t border-lift pt-4">
-      <h3 className="mb-1 text-read font-medium text-soft">Share with people</h3>
-      <p className="mb-3 text-read text-faint">They see it in Browsy and in their calendar apps.</p>
+      <h3 className="mb-1 text-read font-medium text-soft">{tr('Share with people')}</h3>
+      <p className="mb-3 text-read text-faint">{tr('They see it in Browsy and in their calendar apps.')}</p>
       {shares.length > 0 && (
         <ul className="mb-3 space-y-2">
           {shares.map((s) => (
             <li key={s.id} className="flex items-center gap-2 text-read">
-              {s.groupId ? <Users className="h-4 w-4 text-faint" aria-label="Group" /> : <span className="w-4" />}
+              {s.groupId ? <Users className="h-4 w-4 text-faint" aria-label={tr('Group')} /> : <span className="w-4" />}
               <span className="min-w-0 flex-1 truncate">{s.name}</span>
-              <select aria-label={`Access for ${s.name}`} value={s.access} disabled={busy || !allowed} onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')} className="field">
-                <option value="read">Can see</option>
-                <option value="write">Can change</option>
+              <select aria-label={tr('Access for {name}', { name: s.name })} value={s.access} disabled={busy || !allowed} onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')} className="field">
+                <option value="read">{tr('Can see')}</option>
+                <option value="write">{tr('Can change')}</option>
               </select>
               <button
                 type="button"
-                aria-label={`Stop sharing with ${s.name}`}
-                title="Stop sharing"
+                aria-label={tr('Stop sharing with {name}', { name: s.name })}
+                title={tr('Stop sharing')}
                 className="rounded-mark p-1.5 text-faint hover:bg-lift"
                 onClick={async () => {
                   await calendarsApi.unshare(cal.id, s.id).catch((err) => toast(errorText(err), 'error'))
@@ -1227,7 +1229,7 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
         </ul>
       )}
       {!allowed ? (
-        <p className="text-read text-warn">Sharing with people is turned off for your account. You can still stop these shares.</p>
+        <p className="text-read text-warn">{tr('Sharing with people is turned off for your account. You can still stop these shares.')}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -1238,10 +1240,10 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
           }}
           className="flex flex-wrap items-center gap-2"
         >
-          <select aria-label="Person or group" value={who} onChange={(e) => setWho(e.target.value)} className="field min-w-0 flex-1">
-            <option value="">Choose a person or group…</option>
+          <select aria-label={tr('Person or group')} value={who} onChange={(e) => setWho(e.target.value)} className="field min-w-0 flex-1">
+            <option value="">{tr('Choose a person or group…')}</option>
             {others.length > 0 && (
-              <optgroup label="People">
+              <optgroup label={tr('People')}>
                 {others.map((p) => (
                   <option key={p.id} value={`u${p.id}`}>
                     {p.name}
@@ -1250,7 +1252,7 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
               </optgroup>
             )}
             {groups.length > 0 && (
-              <optgroup label="Groups">
+              <optgroup label={tr('Groups')}>
                 {groups.map((g) => (
                   <option key={g.id} value={`g${g.id}`}>
                     {g.name}
@@ -1259,12 +1261,12 @@ function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
               </optgroup>
             )}
           </select>
-          <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="field">
-            <option value="read">Can see</option>
-            <option value="write">Can change</option>
+          <select aria-label={tr('Access')} value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="field">
+            <option value="read">{tr('Can see')}</option>
+            <option value="write">{tr('Can change')}</option>
           </select>
           <Button type="submit" variant="primary" busy={busy} disabled={!who}>
-            Share
+            {tr('Share')}
           </Button>
         </form>
       )}
@@ -1292,29 +1294,29 @@ function CalendarLink({ cal, user }: { cal: Calendar; user: User }) {
   }
   return (
     <section className="mt-5 border-t border-lift pt-4">
-      <h3 className="mb-1 text-read font-medium text-soft">Subscription link</h3>
-      <p className="mb-3 text-read text-faint">Anyone with the link can see this calendar, read only, in any calendar app (Outlook: Add calendar, From the internet). Apps check it every few hours.</p>
+      <h3 className="mb-1 text-read font-medium text-soft">{tr('Subscription link')}</h3>
+      <p className="mb-3 text-read text-faint">{tr('Anyone with the link can see this calendar, read only, in any calendar app (Outlook: Add calendar, From the internet). Apps check it every few hours.')}</p>
       {cal.link ? (
         <div className="space-y-2">
-          <CopyRow label="Link" value={cal.link} />
+          <CopyRow label={tr('Link')} value={cal.link} />
           <div className="flex gap-2">
             <Button
               variant="ghost"
               busy={busy}
               onClick={async () => {
-                if (await dialogs.confirm({ title: 'New link', message: 'The old link stops working. Apps that use it need the new one.', confirm: 'Make a new link' })) run(() => calendarsApi.makeLink(cal.id))
+                if (await dialogs.confirm({ title: tr('New link'), message: tr('The old link stops working. Apps that use it need the new one.'), confirm: tr('Make a new link') })) run(() => calendarsApi.makeLink(cal.id))
               }}
             >
-              New link
+              {tr('New link')}
             </Button>
             <Button variant="ghost" className="text-bad" busy={busy} onClick={() => run(() => calendarsApi.removeLink(cal.id))}>
-              Turn off
+              {tr('Turn off')}
             </Button>
           </div>
         </div>
       ) : (
         <Button busy={busy} onClick={() => run(() => calendarsApi.makeLink(cal.id))}>
-          Make a link
+          {tr('Make a link')}
         </Button>
       )}
     </section>
@@ -1332,7 +1334,7 @@ function ConnectApps({ list, onClose }: { list: CalendarList; onClose: () => voi
   const make = async () => {
     setBusy(true)
     try {
-      setPw((await api.createAppPassword('Calendar app')).password)
+      setPw((await api.createAppPassword(tr('Calendar app'))).password)
     } catch (err) {
       toast(errorText(err), 'error')
     } finally {
@@ -1340,46 +1342,46 @@ function ConnectApps({ list, onClose }: { list: CalendarList; onClose: () => voi
     }
   }
   return (
-    <Modal title="Connect your calendar apps" onClose={onClose} wide>
+    <Modal title={tr('Connect your calendar apps')} onClose={onClose} wide>
       {!list.apps ? (
-        <p className="text-read text-warn">Your account may only use the web app. Ask your admin to let you use apps.</p>
+        <p className="text-read text-warn">{tr('Your account may only use the web app. Ask your admin to let you use apps.')}</p>
       ) : (
         <div className="two space-y-4 text-read">
           <div className="space-y-4">
-            <p className="text-soft">Calendar apps sync with Browsy over CalDAV, both ways. Each app signs in with your username and an app password, never your own password.</p>
-            <CopyRow label="Server" value={list.caldav} />
-            <CopyRow label="Username" value={list.username} />
+            <p className="text-soft">{tr('Calendar apps sync with Browsy over CalDAV, both ways. Each app signs in with your username and an app password, never your own password.')}</p>
+            <CopyRow label={tr('Server')} value={list.caldav} />
+            <CopyRow label={tr('Username')} value={list.username} />
             {pw ? (
               <div>
-                <CopyRow label="App password (shown once)" value={pw} />
-                <p className="mt-1 text-side text-faint">You can remove it later in Account, App passwords.</p>
+                <CopyRow label={tr('App password (shown once)')} value={pw} />
+                <p className="mt-1 text-side text-faint">{tr('You can remove it later in Account, App passwords.')}</p>
               </div>
             ) : (
               <Button onClick={make} busy={busy}>
-                Make an app password
+                {tr('Make an app password')}
               </Button>
             )}
           </div>
           <dl className="tall space-y-3">
             <div>
-              <dt className="font-medium">iPhone and iPad</dt>
-              <dd className="text-faint">Settings, Apps, Calendar, Calendar Accounts, Add Account, Other, Add CalDAV Account. Server: {host}.</dd>
+              <dt className="font-medium">{tr('iPhone and iPad')}</dt>
+              <dd className="text-faint">{tr('Settings, Apps, Calendar, Calendar Accounts, Add Account, Other, Add CalDAV Account. Server: {host}.', { host })}</dd>
             </div>
             <div>
-              <dt className="font-medium">Mac</dt>
-              <dd className="text-faint">Calendar, Settings, Accounts, +, Other CalDAV Account, Account type Manual. Server address: {server}.</dd>
+              <dt className="font-medium">{tr('Mac')}</dt>
+              <dd className="text-faint">{tr('Calendar, Settings, Accounts, +, Other CalDAV Account, Account type Manual. Server address: {server}.', { server })}</dd>
             </div>
             <div>
-              <dt className="font-medium">Android</dt>
-              <dd className="text-faint">Install DAVx⁵ (free on F-Droid, paid on Google Play), choose Login with URL and user name, and give the server above. Your calendars then show in the phone's own calendar app.</dd>
+              <dt className="font-medium">{tr('Android')}</dt>
+              <dd className="text-faint">{tr("Install DAVx⁵ (free on F-Droid, paid on Google Play), choose Login with URL and user name, and give the server above. Your calendars then show in the phone's own calendar app.")}</dd>
             </div>
             <div>
-              <dt className="font-medium">eM Client, Thunderbird</dt>
-              <dd className="text-faint">Add a CalDAV account or a new network calendar with the server above; they find your calendars.</dd>
+              <dt className="font-medium">{tr('eM Client, Thunderbird')}</dt>
+              <dd className="text-faint">{tr('Add a CalDAV account or a new network calendar with the server above; they find your calendars.')}</dd>
             </div>
             <div>
-              <dt className="font-medium">Outlook</dt>
-              <dd className="text-faint">Outlook can't sync CalDAV by itself. To see a calendar, read only, give it the calendar's subscription link (calendar settings). To change events from Outlook on Windows, add the free CalDav Synchronizer add-in, with the calendar's own address.</dd>
+              <dt className="font-medium">{tr('Outlook')}</dt>
+              <dd className="text-faint">{tr("Outlook can't sync CalDAV by itself. To see a calendar, read only, give it the calendar's subscription link (calendar settings). To change events from Outlook on Windows, add the free CalDav Synchronizer add-in, with the calendar's own address.")}</dd>
             </div>
           </dl>
         </div>

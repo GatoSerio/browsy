@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Pencil, Trash2 } from 'lucide-react'
 import { COLOURS, type Colour, type Mark, type MarkChange, type MarkKeeper, type NewMark } from '../lib/place'
 import { IconButton, LoadError, Spinner, cx, errorText, useToast } from './ui'
+import { tr } from '../lib/i18n'
 
 const NONE: Mark[] = []
 
@@ -43,9 +44,9 @@ export const INK: Record<Colour, string> = { yellow: '#facc15', green: '#4ade80'
 
 export function Colours({ value, onPick }: { value?: Colour; onPick: (c: Colour) => void }) {
   return (
-    <span role="group" aria-label="Highlight" className="flex shrink-0">
+    <span role="group" aria-label={tr('Highlight')} className="flex shrink-0">
       {COLOURS.map((c) => (
-        <button key={c} type="button" aria-label={`Highlight in ${c}`} aria-pressed={value === c} title={`Highlight in ${c}`} onClick={() => onPick(c)} className="flex h-10 w-9 items-center justify-center rounded-control hover:bg-lift">
+        <button key={c} type="button" aria-label={tr('Highlight in {x}', { x: c })} aria-pressed={value === c} title={tr('Highlight in {x}', { x: c })} onClick={() => onPick(c)} className="flex h-10 w-9 items-center justify-center rounded-control hover:bg-lift">
           <span className={cx('h-5 w-5 rounded-full', value === c && 'ring-2 ring-ink ring-offset-2 ring-offset-raised')} style={{ background: INK[c] }} />
         </button>
       ))}
@@ -65,7 +66,7 @@ function save(title: string, marks: Mark[], where: (m: Mark) => string) {
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([lines.join('\n\n') + '\n'], { type: 'text/markdown' }))
-  a.download = `${title.replace(/[/\\:*?"<>|]+/g, ' ').trim() || 'Book'} - notes.md`
+  a.download = `${title.replace(/[/\\:*?"<>|]+/g, ' ').trim() || tr('Book')} - notes.md`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
@@ -75,12 +76,12 @@ export function BookmarkList({ bookmarks, where, title, onGo, className }: { boo
   const { query, marks } = bookmarks
   if (query.isLoading) return <Spinner className="m-4" />
   if (query.isError && !marks.length) return <LoadError query={query} />
-  if (!marks.length) return <p className={cx('p-3 text-read text-faint', className)}>Nothing marked yet. Only you see yours, on any device.</p>
+  if (!marks.length) return <p className={cx('p-3 text-read text-faint', className)}>{tr('Nothing marked yet. Only you see yours, on any device.')}</p>
   return (
     <div className={className}>
       {title !== undefined && (
         <button onClick={() => save(title, marks, where)} className="mb-1 flex min-h-9 items-center gap-2 rounded-mark px-2 text-read text-soft hover:bg-lift">
-          <Download className="h-4 w-4" /> Save them as a text file
+          <Download className="h-4 w-4" /> {tr('Save them as a text file')}
         </button>
       )}
       <ul className="space-y-1 text-read">
@@ -104,10 +105,10 @@ function Row({ mark, where, bookmarks, onGo }: { mark: Mark; where: string; book
           </span>
           {mark.note && text === null && <span className="mt-0.5 block break-words whitespace-pre-wrap text-accent">{mark.note}</span>}
         </button>
-        <IconButton label="Write a note" onClick={() => setText(text === null ? (mark.note ?? '') : null)}>
+        <IconButton label={tr('Write a note')} onClick={() => setText(text === null ? (mark.note ?? '') : null)}>
           <Pencil className="h-4 w-4" />
         </IconButton>
-        <IconButton label={mark.colour ? 'Remove this highlight' : 'Remove this bookmark'} onClick={() => bookmarks.remove(mark.id)}>
+        <IconButton label={mark.colour ? tr('Remove this highlight') : tr('Remove this bookmark')} onClick={() => bookmarks.remove(mark.id)}>
           <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
@@ -119,9 +120,9 @@ function Row({ mark, where, bookmarks, onGo }: { mark: Mark; where: string; book
             if (await bookmarks.change(mark.id, { note: text.trim() })) setText(null)
           }}
         >
-          <textarea autoFocus aria-label="Note" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="field w-full" />
+          <textarea autoFocus aria-label={tr('Note')} rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="field w-full" />
           <div className="flex items-center justify-between">
-            <button className="rounded-mark bg-main px-3 py-1 text-white">Save note</button>
+            <button className="rounded-mark bg-main px-3 py-1 text-white">{tr('Save note')}</button>
             {mark.colour && <Colours value={mark.colour} onPick={(colour) => bookmarks.change(mark.id, { colour })} />}
           </div>
         </form>

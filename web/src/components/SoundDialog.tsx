@@ -1,8 +1,9 @@
 import { useState, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
-import { BANDS, PRESETS, getSound, onSound, setSound } from '../lib/sound'
+import { BANDS, PRESETS, SOUND_NAMES, getSound, onSound, setSound } from '../lib/sound'
 import { Button, Input, Modal, cx } from './ui'
 import { chip } from './Choice'
+import { tr } from '../lib/i18n'
 
 const FADES = [0, 2, 4, 6, 8, 12]
 
@@ -14,36 +15,36 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
   const own = Object.entries(s.own)
   const mine = !Object.values(PRESETS).some(same) && !own.some(([, p]) => same(p)) // set by hand
   return (
-    <Modal title="Sound" onClose={onClose}>
+    <Modal title={tr('Sound')} onClose={onClose}>
       <div className="two space-y-6 text-read" data-sound>
         <div className="space-y-6">
           <label className="flex items-start gap-3">
             <input type="checkbox" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
             <span>
-              <span className="font-medium">Same volume for all songs</span>
-              <span className="block text-faint">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
+              <span className="font-medium">{tr('Same volume for all songs')}</span>
+              <span className="block text-faint">{tr('Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.')}</span>
             </span>
           </label>
           <label className="flex items-center justify-between gap-3">
             <span>
-              <span className="font-medium">Blend songs into each other</span>
-              <span className="block text-faint">The next starts as this one goes quiet.</span>
+              <span className="font-medium">{tr('Blend songs into each other')}</span>
+              <span className="block text-faint">{tr('The next starts as this one goes quiet.')}</span>
             </span>
             <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="field shrink-0">
               {FADES.map((n) => (
                 <option key={n} value={n}>
-                  {n ? `${n} seconds` : 'Off'}
+                  {n ? tr('{n} seconds', { n }) : tr('Off')}
                 </option>
               ))}
             </select>
           </label>
         </div>
-        <div role="group" aria-label="Equaliser" className="tall">
-          <p className="mb-2 font-medium">Equaliser</p>
+        <div role="group" aria-label={tr('Equaliser')} className="tall">
+          <p className="mb-2 font-medium">{tr('Equaliser')}</p>
           <div className="mb-4 flex flex-wrap gap-2">
             {Object.entries(PRESETS).map(([k, p]) => (
               <button key={k} aria-pressed={same(p)} onClick={() => setSound({ eq: k === 'Flat' ? null : p })} className={chip(same(p))}>
-                {k}
+                {SOUND_NAMES[k] ?? k}
               </button>
             ))}
             {own.map(([k, p]) => (
@@ -51,7 +52,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
                 <button aria-pressed={same(p)} onClick={() => setSound({ eq: p })} className="min-h-9">
                   {k}
                 </button>
-                <button aria-label={`Remove ${k}`} title={`Remove ${k}`} onClick={() => setSound({ own: Object.fromEntries(own.filter(([x]) => x !== k)) })} className="p-2 text-faint hover:text-ink">
+                <button aria-label={tr('Remove {x}', { x: k })} title={tr('Remove {x}', { x: k })} onClick={() => setSound({ own: Object.fromEntries(own.filter(([x]) => x !== k)) })} className="p-2 text-faint hover:text-ink">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
@@ -74,7 +75,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
                     max={12}
                     step={1}
                     value={eq[i]}
-                    aria-valuetext={`${eq[i]} dB`}
+                    aria-valuetext={tr('{eq} dB', { eq: eq[i] })}
                     onChange={(e) => setSound({ eq: eq.map((v, j) => (j === i ? +e.target.value : v)) })}
                     onDoubleClick={() => setSound({ eq: eq.map((v, j) => (j === i ? 0 : v)) })}
                     className="h-40 w-full max-w-9 cursor-pointer touch-none accent-accent [direction:rtl] [writing-mode:vertical-lr]"
@@ -95,14 +96,14 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
                 setName('')
               }}
             >
-              <Input aria-label="Name for this sound" placeholder="Keep it, as…" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
+              <Input aria-label={tr('Name for this sound')} placeholder={tr('Keep it, as…')} maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
               <Button type="submit" disabled={!name.trim()}>
-                Save
+                {tr('Save')}
               </Button>
             </form>
           )}
         </div>
-        <p className="text-side text-faint">Kept in this browser.</p>
+        <p className="text-side text-faint">{tr('Kept in this browser.')}</p>
       </div>
     </Modal>
   )

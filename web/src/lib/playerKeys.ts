@@ -1,20 +1,21 @@
 import { back, next, playerState, playerTime, seek, setRepeat, setShuffle, setVolume, toggle, volume } from './player'
 import { FIXED } from './sound'
+import { tr } from './i18n'
 
 // The player's keys. On a page (page: true) only those that nothing else
 // there uses.
 export const KEYS: [string, string][] = [
-  ['Space', 'Play or pause'],
-  ['← →', 'Back or on 5 seconds'],
-  ['Shift ← →', 'The song before or after'],
-  ['↑ ↓', 'Louder or quieter'],
-  ['M', 'No sound'],
-  ['H', 'Favourite'],
-  ['S', 'Shuffle'],
-  ['R', 'Repeat'],
-  ['L', 'Lyrics'],
-  ['F', 'Full screen'],
-  ['Esc', 'Close'],
+  [tr('Space'), tr('Play or pause')],
+  ['← →', tr('Back or on 5 seconds')],
+  [tr('Shift ← →'), tr('The song before or after')],
+  ['↑ ↓', tr('Louder or quieter')],
+  ['M', tr('No sound')],
+  ['H', tr('Favourite')],
+  ['S', tr('Shuffle')],
+  ['R', tr('Repeat')],
+  ['L', tr('Lyrics')],
+  ['F', tr('Full screen')],
+  [tr('Esc'), tr('Close')],
 ]
 
 // Whether the keyboard goes about with Tab, or a mouse pressed what has it.

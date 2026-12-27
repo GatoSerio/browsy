@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { Prec, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { fuzzy } from './wikilinks'
@@ -59,7 +60,7 @@ export function wikiComplete(names: () => string[]): Extension {
             const dom = document.createElement('div')
             dom.className = 'cm-wiki-complete'
             dom.setAttribute('role', 'listbox')
-            dom.setAttribute('aria-label', 'Notes')
+            dom.setAttribute('aria-label', tr('Notes'))
             o.items.forEach((n, i) => {
               const el = document.createElement('div')
               el.textContent = n

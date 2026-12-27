@@ -13,6 +13,7 @@ import { useEditorNotes } from './Notes'
 import { wikiComplete } from '../lib/wikiComplete'
 import { Button, IconButton, Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
 import Choice from './Choice'
+import { tr, trc, trServer } from '../lib/i18n'
 
 const Markdown = lazy(() => import('./Markdown'))
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -137,7 +138,7 @@ export default function TextEditor({
         const r = await api.textSave(disk, path, text, doc.etag, force)
         setDoc({ ...doc, etag: r.etag, saved: text })
         setConflict(false)
-        toast('Saved')
+        toast(tr('Saved'))
       } catch (e) {
         if (e instanceof ApiError && e.status === 409 && e.data.conflict) setConflict(true)
         else toast(errorText(e), 'error')
@@ -153,13 +154,13 @@ export default function TextEditor({
     const stem = dot > 0 ? name.slice(0, dot) : name
     const ext = dot > 0 ? name.slice(dot) : ''
     for (let i = 1; i < 100; i++) {
-      const copy = `${stem} (my copy${i > 1 ? ' ' + i : ''})${ext}`
+      const copy = `${stem} (${tr('my copy')}${i > 1 ? ' ' + i : ''})${ext}`
       try {
         await api.newFile(disk, dir, copy, content)
         setConflict(false)
         setUnsent(null)
         setDoc(doc && { ...doc, saved: text }) // nothing unsaved any more
-        toast(`Saved as “${copy}”`)
+        toast(tr('Saved as “{copy}”', { copy }))
         return
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) return toast(errorText(e), 'error')
@@ -170,7 +171,7 @@ export default function TextEditor({
   const close = useCallback(async () => {
     // Live: give what was just typed a moment to reach the server, which saves it.
     for (let i = 0; live && i < 30 && livePending(cm.current); i++) await new Promise((r) => setTimeout(r, 100))
-    if ((live ? livePending(cm.current) : dirty) && !(await dialogs.confirm({ title: 'Discard changes?', message: 'Your changes to this file are not saved.', confirm: 'Discard', danger: true }))) return
+    if ((live ? livePending(cm.current) : dirty) && !(await dialogs.confirm({ title: tr('Discard changes?'), message: tr('Your changes to this file are not saved.'), confirm: tr('Discard'), danger: true }))) return
     onClose()
   }, [live, dirty, dialogs, onClose])
 
@@ -178,8 +179,8 @@ export default function TextEditor({
     if (!live) return save()
     try {
       const r = await api.liveSave(live.target, live.session, client.current)
-      if (r.status === 'error') toast(r.note || 'Not saved', 'error')
-      else toast('Saved')
+      if (r.status === 'error') toast(trServer(r.note) || tr('Not saved'), 'error')
+      else toast(tr('Saved'))
     } catch (e) {
       toast(errorText(e), 'error')
     }
@@ -197,11 +198,11 @@ export default function TextEditor({
       const before = v.state.doc.toString()
       const after = await formatCode(name, before)
       // Someone typed meanwhile (live editing): don't format over it.
-      if (v.state.doc.toString() !== before) return toast('The file changed while formatting. Try again.', 'error')
+      if (v.state.doc.toString() !== before) return toast(tr('The file changed while formatting. Try again.'), 'error')
       const change = minimalChange(before, after)
-      if (!change) return toast('Already tidy')
+      if (!change) return toast(tr('Already tidy'))
       v.dispatch({ changes: change, scrollIntoView: true, userEvent: 'format' })
-      toast('Formatted')
+      toast(tr('Formatted'))
     } catch (e) {
       toast(e instanceof FormatError ? e.message : errorText(e), 'error')
     } finally {
@@ -260,7 +261,7 @@ export default function TextEditor({
     if (kind === 'bold') wrap('**')
     if (kind === 'italic') wrap('_')
     if (kind === 'code') sel.includes('\n') ? wrap('```\n', '\n```', 'code') : wrap('`', '`', 'code')
-    if (kind === 'link') wrap('[', '](https://)', 'link text')
+    if (kind === 'link') wrap('[', '](https://)', tr('link text'))
     if (kind === 'h') prefix(() => '## ')
     if (kind === 'ul') prefix(() => '- ')
     if (kind === 'ol') prefix((i) => `${i + 1}. `)
@@ -284,7 +285,7 @@ export default function TextEditor({
     }
     if (kind === 'section') {
       from = value.lastIndexOf('\n', a - 1) + 1
-      insert = `== ${value.slice(from, b).trim() || 'Section'} ==`
+      insert = `== ${value.slice(from, b).trim() || tr('Section')} ==`
       cursorA = from + 3
       cursorB = cursorA + insert.length - 6
     }
@@ -315,24 +316,24 @@ export default function TextEditor({
 
   const readOnly = live ? !info?.canWrite : !doc?.canWrite
   const status = !doc
-    ? 'Opening…'
+    ? tr('Opening…')
     : live && info
       ? info.offline
-        ? 'Reconnecting…'
+        ? tr('Reconnecting…')
         : info.status === 'error'
-          ? 'Not saved'
+          ? tr('Not saved')
           : readOnly
-            ? 'Read-only'
+            ? tr('Read-only')
             : info.pending || info.unsaved
-              ? 'Saving…'
-              : 'Saved'
+              ? tr('Saving…')
+              : tr('Saved')
       : readOnly
-        ? 'Read-only'
+        ? tr('Read-only')
         : saving
-          ? 'Saving…'
+          ? tr('Saving…')
           : dirty
-            ? 'Unsaved changes'
-            : 'Saved'
+            ? tr('Unsaved changes')
+            : tr('Saved')
   // The others here, once each (someone may have it open twice).
   const others: LivePerson[] = []
   for (const p of info?.people ?? []) {
@@ -345,30 +346,30 @@ export default function TextEditor({
   const showEdit = mode !== 'preview'
   const showPreview = previewable && mode !== 'edit'
   const cookTools: [Tool, string, React.ReactNode][] = [
-    ['ing', 'Ingredient (@)', <Carrot className="h-4 w-4" />],
-    ['cw', 'Cookware (#)', <CookingPot className="h-4 w-4" />],
-    ['tm', 'Timer (~)', <Timer className="h-4 w-4" />],
-    ['section', 'Section (==)', <Heading className="h-4 w-4" />],
-    ['note', 'Note (>)', <StickyNote className="h-4 w-4" />],
-    ['comment', 'Comment (--)', <MessageSquare className="h-4 w-4" />],
-    ['meta', 'Title, servings and tags', <FileCog className="h-4 w-4" />],
+    ['ing', tr('Ingredient (@)'), <Carrot className="h-4 w-4" />],
+    ['cw', tr('Cookware (#)'), <CookingPot className="h-4 w-4" />],
+    ['tm', tr('Timer (~)'), <Timer className="h-4 w-4" />],
+    ['section', tr('Section (==)'), <Heading className="h-4 w-4" />],
+    ['note', tr('Note (>)'), <StickyNote className="h-4 w-4" />],
+    ['comment', tr('Comment (--)'), <MessageSquare className="h-4 w-4" />],
+    ['meta', tr('Title, servings and tags'), <FileCog className="h-4 w-4" />],
   ]
   const mdTools: [Tool, string, React.ReactNode][] = [
-    ['h', 'Heading', <Heading className="h-4 w-4" />],
-    ['bold', 'Bold', <Bold className="h-4 w-4" />],
-    ['italic', 'Italic', <Italic className="h-4 w-4" />],
-    ['ul', 'Bulleted list', <List className="h-4 w-4" />],
-    ['ol', 'Numbered list', <ListOrdered className="h-4 w-4" />],
-    ['task', 'Checklist', <ListChecks className="h-4 w-4" />],
-    ['quote', 'Quote', <Quote className="h-4 w-4" />],
-    ['code', 'Code', <Code className="h-4 w-4" />],
-    ['link', 'Link', <Link2 className="h-4 w-4" />],
+    ['h', tr('Heading'), <Heading className="h-4 w-4" />],
+    ['bold', tr('Bold'), <Bold className="h-4 w-4" />],
+    ['italic', tr('Italic'), <Italic className="h-4 w-4" />],
+    ['ul', tr('Bulleted list'), <List className="h-4 w-4" />],
+    ['ol', tr('Numbered list'), <ListOrdered className="h-4 w-4" />],
+    ['task', tr('Checklist'), <ListChecks className="h-4 w-4" />],
+    ['quote', tr('Quote'), <Quote className="h-4 w-4" />],
+    ['code', tr('Code'), <Code className="h-4 w-4" />],
+    ['link', tr('Link'), <Link2 className="h-4 w-4" />],
   ]
 
   return (
-    <div role="dialog" aria-label={`Editing ${name}`} className="enter-fade fixed inset-0 z-50 flex flex-col bg-ground text-left">
+    <div role="dialog" aria-label={tr('Editing {name}', { name })} className="enter-fade fixed inset-0 z-50 flex flex-col bg-ground text-left">
       <header className="flex items-center gap-1 border-b border-lift px-2 pt-[env(safe-area-inset-top)]">
-        <IconButton label="Close editor" onClick={close}>
+        <IconButton label={tr('Close editor')} onClick={close}>
           <X className="h-5 w-5" />
         </IconButton>
         <div className="min-w-0 flex-1 px-1 py-2">
@@ -376,9 +377,9 @@ export default function TextEditor({
           <p className={cx('text-side', info?.status === 'error' || info?.offline ? 'text-warn' : 'text-faint')}>{status}</p>
         </div>
         {others.length > 0 && (
-          <div className="mr-1 flex items-center -space-x-2" aria-label={`Also here: ${others.map((p) => p.name).join(', ')}`}>
+          <div className="mr-1 flex items-center -space-x-2" aria-label={tr('Also here: {others}', { others: others.map((p) => p.name).join(', ') })}>
             {others.slice(0, 4).map((p) => (
-              <span key={p.userId} title={`${p.name}${p.guest ? ' (guest)' : ''} is here${p.canWrite ? '' : ', viewing'}`}>
+              <span key={p.userId} title={tr('{name}{x} is here{x2}', { name: p.name, x: p.guest ? tr(' (guest)') : '', x2: p.canWrite ? '' : tr(', viewing') })}>
                 <Avatar id={p.userId} name={p.name} version={p.avatar} size={28} className="ring-2 ring-ground" />
               </span>
             ))}
@@ -386,36 +387,36 @@ export default function TextEditor({
           </div>
         )}
         {formattable && !readOnly && doc && mode !== 'preview' && (
-          <Button className="mr-1" busy={formatting} onClick={tidy} title="Tidy the layout of the whole file (Shift+Alt+F)">
-            <WandSparkles className="h-4 w-4" /> <span className="max-sm:hidden">Format</span>
+          <Button className="mr-1" busy={formatting} onClick={tidy} title={tr('Tidy the layout of the whole file (Shift+Alt+F)')}>
+            <WandSparkles className="h-4 w-4" /> <span className="max-sm:hidden">{trc('editor', 'Format')}</span>
           </Button>
         )}
         {previewable && (
           <Choice
             tabs
             icons
-            label="View"
+            label={tr('View')}
             value={mode}
             onChange={setMode}
             options={[
-              ['edit', 'Edit', <Pencil className="h-4 w-4" />],
-              ...(wide ? [['split', 'Side by side', <Columns2 className="h-4 w-4" />] as const] : []),
-              ['preview', 'Preview', <Eye className="h-4 w-4" />],
+              ['edit', tr('Edit'), <Pencil className="h-4 w-4" />],
+              ...(wide ? [['split', tr('Side by side'), <Columns2 className="h-4 w-4" />] as const] : []),
+              ['preview', tr('Preview'), <Eye className="h-4 w-4" />],
             ]}
           />
         )}
         {!readOnly && !live && (
           <Button variant="primary" className="ml-1" busy={saving} disabled={!dirty} onClick={() => save()}>
-            <Save className="h-4 w-4" /> <span className="max-sm:hidden">Save</span>
+            <Save className="h-4 w-4" /> <span className="max-sm:hidden">{tr('Save')}</span>
           </Button>
         )}
       </header>
 
       {note && (
         <div role="status" className={cx('flex items-start gap-2 border-b px-3 py-2 text-read', info?.status === 'error' ? 'border-warn/40 bg-warn-wash text-warn' : 'border-accent bg-wash text-accent')}>
-          <p className="flex-1">{note}</p>
+          <p className="flex-1">{trServer(note)}</p>
           {info?.status !== 'error' && (
-            <button aria-label="Dismiss" onClick={() => setHiddenNote(note)} className="text-faint hover:text-soft">
+            <button aria-label={tr('Dismiss')} onClick={() => setHiddenNote(note)} className="text-faint hover:text-soft">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -423,7 +424,7 @@ export default function TextEditor({
       )}
 
       {(md || cook) && showEdit && !readOnly && (
-        <div className="flex gap-0.5 overflow-x-auto border-b border-lift px-2 py-1" role="toolbar" aria-label="Formatting">
+        <div className="flex gap-0.5 overflow-x-auto border-b border-lift px-2 py-1" role="toolbar" aria-label={tr('Formatting')}>
           {(cook ? cookTools : mdTools).map(([k, label, icon]) => (
             <button key={k} aria-label={label} title={label} onClick={() => format(k)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-mark text-soft hover:bg-lift">
               {icon}
@@ -435,7 +436,7 @@ export default function TextEditor({
       {loadError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
           <p className="text-bad">{loadError}</p>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{tr('Close')}</Button>
         </div>
       ) : !doc ? (
         <div className="flex flex-1 items-center justify-center">
@@ -497,41 +498,40 @@ export default function TextEditor({
       )}
 
       {unsent !== null && (
-        <Modal title="Your last changes didn’t get through" onClose={() => setUnsent(null)}>
+        <Modal title={tr('Your last changes didn’t get through')} onClose={() => setUnsent(null)}>
           <p className="text-read text-soft">
-            “{name}” was opened again (it changed somewhere else, or the connection to Browsy was reset) before what you typed last reached it. The file now shows the
-            latest saved text.
+            {tr('“{name}” was opened again (it changed somewhere else, or the connection to Browsy was reset) before what you typed last reached it. The file now shows the latest saved text.', { name })}
           </p>
           <div className="mt-4 grid gap-2">
             {link ? (
               <ChoiceButton
-                title="Copy mine"
-                hint="Your text goes to the clipboard, to paste where you like"
+                title={tr('Copy mine')}
+                hint={tr('Your text goes to the clipboard, to paste where you like')}
                 onClick={() =>
                   void copyText(unsent).then((ok) => {
-                    if (!ok) return toast('Copying was not allowed', 'error')
+                    if (!ok) return toast(tr('Copying was not allowed'), 'error')
                     setUnsent(null)
-                    toast('Copied')
+                    toast(tr('Copied'))
                   })
                 }
               />
             ) : (
-              <ChoiceButton title="Save mine as a copy" hint="Your text goes in a new file next to this one" onClick={() => saveCopy(unsent)} />
+              <ChoiceButton title={tr('Save mine as a copy')} hint={tr('Your text goes in a new file next to this one')} onClick={() => saveCopy(unsent)} />
             )}
-            <ChoiceButton title="Discard mine" hint="Keep the file as it is now" onClick={() => setUnsent(null)} />
+            <ChoiceButton title={tr('Discard mine')} hint={tr('Keep the file as it is now')} onClick={() => setUnsent(null)} />
           </div>
         </Modal>
       )}
 
       {conflict && (
-        <Modal title="The file changed meanwhile" onClose={() => setConflict(false)}>
-          <p className="text-read text-soft">Someone (or another device) saved “{name}” after you opened it. What should happen to your version?</p>
+        <Modal title={tr('The file changed meanwhile')} onClose={() => setConflict(false)}>
+          <p className="text-read text-soft">{tr('Someone (or another device) saved “{name}” after you opened it. What should happen to your version?', { name })}</p>
           <div className="mt-4 grid gap-2">
-            <ChoiceButton title="Save mine as a copy" hint="Both versions are kept" onClick={() => saveCopy()} />
-            <ChoiceButton title="Replace theirs with mine" hint="Their changes are lost" onClick={() => save(true)} />
+            <ChoiceButton title={tr('Save mine as a copy')} hint={tr('Both versions are kept')} onClick={() => saveCopy()} />
+            <ChoiceButton title={tr('Replace theirs with mine')} hint={tr('Their changes are lost')} onClick={() => save(true)} />
             <ChoiceButton
-              title="Discard mine and reload"
-              hint="Your changes are lost"
+              title={tr('Discard mine and reload')}
+              hint={tr('Your changes are lost')}
               onClick={() => {
                 setConflict(false)
                 setDoc(null)

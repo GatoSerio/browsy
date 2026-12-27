@@ -36,12 +36,15 @@ import {
   type MealPlan,
   type PlanMeal,
   type PlanWeek,
+  WEEKDAYS,
+  type PlanDay,
 } from '../lib/mealplan'
 import RecipeView, { IngredientRow, type PantryProp, type RecipeImages } from './RecipeView'
 import { load as loadRecipes, type Card } from './RecipeLibrary'
 import { fold } from '../lib/fold'
 import { Modal, Spinner, cx, errorText, useDialogs, useToast } from './ui'
 import Choice from './Choice'
+import { locale, tr, trc, trn } from '../lib/i18n'
 
 // Recipes with what's around them in the folder: the pantry (pantry.conf),
 // which ticks off shopping lists, and the meal plan (Meal plan.md), a week of
@@ -136,7 +139,7 @@ export function usePantry(folder: Folder, kitchen?: KitchenCtx): PantryProp & { 
             if (!(e instanceof ApiError && e.status === 409) || attempt >= 2) throw e
           }
         }
-        toast(`Added ${name} to the pantry`)
+        toast(tr('Added {name} to the pantry', { name }))
         await qc.invalidateQueries({ queryKey: ['pantry-path', scope] })
         await qc.invalidateQueries({ queryKey: ['pantry', scope] })
         kitchen.onChanged()
@@ -169,13 +172,13 @@ export function PantryView({ text }: { text: string }) {
     <div className="h-full overflow-auto bg-ground px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-soft">
       <div className="mx-auto max-w-3xl pt-4">
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-ink">
-          <Package className="h-6 w-6 text-good" /> Pantry
+          <Package className="h-6 w-6 text-good" /> {tr('Pantry')}
         </h1>
-        <p className="mt-1 text-read text-faint">What’s at home. Shopping lists of the recipes in this folder tick these off. Edit the file to change it.</p>
-        {!items.length && <p className="mt-8 text-faint">Nothing in the pantry yet. Add things from a recipe’s shopping list, or write them in the file.</p>}
+        <p className="mt-1 text-read text-faint">{tr('What’s at home. Shopping lists of the recipes in this folder tick these off. Edit the file to change it.')}</p>
+        {!items.length && <p className="mt-8 text-faint">{tr('Nothing in the pantry yet. Add things from a recipe’s shopping list, or write them in the file.')}</p>}
         {sections.map(([sec, list]) => (
           <section key={sec} className="mt-5">
-            <h2 className="mb-2 text-lg font-semibold text-warn capitalize">{sec || 'Pantry'}</h2>
+            <h2 className="mb-2 text-lg font-semibold text-warn first-letter:uppercase">{sec || tr('Pantry')}</h2>
             <ul className="grid gap-1 sm:grid-cols-2">
               {list.map((it, i) => {
                 const none = /^0+([.,]0*)?$/.test(it.quantity.split('%')[0].trim())
@@ -184,7 +187,7 @@ export function PantryView({ text }: { text: string }) {
                   <li key={i} className="flex items-baseline gap-2 rounded-control bg-raised px-3 py-2">
                     <span className={cx('min-w-0 flex-1', none && 'text-faint line-through')}>{it.name.replace(/_/g, ' ')}</span>
                     {it.quantity && <span className="text-read text-warn tabular-nums">{pantryAmount(it.quantity)}</span>}
-                    {it.expire && <span className={cx('text-side', expired ? 'text-bad' : 'text-faint')}>{expired ? 'expired ' : 'until '}{it.expire}</span>}
+                    {it.expire && <span className={cx('text-side', expired ? 'text-bad' : 'text-faint')}>{expired ? tr('expired ') : tr('until ')}{it.expire}</span>}
                   </li>
                 )
               })}
@@ -208,8 +211,10 @@ function readTicks(k: string): { have: string[]; unhave: string[] } {
   }
 }
 
-const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-const weekLabel = (w: PlanWeek) => (w.start ? `Week of ${fromIso(w.start).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : w.heading || 'This week')
+const shortDate = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+// The file names its days in English; people read theirs.
+const dayLabel = (d?: PlanDay) => (d && WEEKDAYS[d.weekday ?? -1] === d.heading ? new Date(2024, 0, 1 + d.weekday!).toLocaleDateString(locale, { weekday: 'long' }).replace(/^./, (c) => c.toLocaleUpperCase(locale)) : (d?.heading ?? ''))
+const weekLabel = (w: PlanWeek) => (w.start ? tr('Week of {start}', { start: fromIso(w.start).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }) : w.heading || tr('This week'))
 const normalize = (p: MealPlan): MealPlan => ({ ...p, weeks: (p.weeks.length ? p.weeks : [newWeek(mondayOf(new Date()))]).map(fullWeek) })
 
 function currentWeek(weeks: PlanWeek[], monday: string): number {
@@ -337,9 +342,9 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
     const arr = ticks[k].includes(e.key) ? ticks[k].filter((x) => x !== e.key) : [...ticks[k], e.key]
     saveTicks({ ...ticks, [k]: arr })
   }
-  const listLabel = listFor === 'all' ? 'All weeks' : weekLabel(chosen[0])
+  const listLabel = listFor === 'all' ? tr('All weeks') : weekLabel(chosen[0])
   const copyList = () =>
-    void copyText(shoppingText('Shopping list', list.filter((e) => !had(e)), listLabel)).then((ok) => (ok ? toast(list.some(had) ? 'Copied what you don’t have yet' : 'Shopping list copied') : toast('Copying was not allowed', 'error')))
+    void copyText(shoppingText(tr('Shopping list'), list.filter((e) => !had(e)), listLabel)).then((ok) => (ok ? toast(list.some(had) ? tr('Copied what you don’t have yet') : tr('Shopping list copied')) : toast(tr('Copying was not allowed'), 'error')))
 
   const [adding, setAdding] = useState<{ w: number; d: number } | null>(null)
   const openRecipe = (p: string) => {
@@ -369,9 +374,9 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
     <div className="h-full overflow-auto bg-ground px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-soft">
       <div className="mx-auto max-w-6xl pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="flex-1 text-2xl font-semibold text-ink">{plan.title || 'Meal plan'}</h1>
+          <h1 className="flex-1 text-2xl font-semibold text-ink">{!plan.title || plan.title === 'Meal plan' ? tr('Meal plan') : plan.title}</h1>
           {saving && <Spinner className="h-4 w-4" />}
-          {kitchen && !canWrite && <span className="text-side text-faint">Read only</span>}
+          {kitchen && !canWrite && <span className="text-side text-faint">{tr('Read only')}</span>}
         </div>
         {plan.head.length > 0 && <p className="mt-1 text-read whitespace-pre-line text-faint">{plan.head.join('\n')}</p>}
 
@@ -384,10 +389,10 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                 <h2 className="flex-1 text-lg font-semibold text-ink">{weekLabel(w)}</h2>
                 {canWrite && plan.weeks.length > 1 && (
                   <button
-                    title="Remove this week from the plan"
-                    aria-label={`Remove ${weekLabel(w)}`}
+                    title={tr('Remove this week from the plan')}
+                    aria-label={tr('Remove {x}', { x: weekLabel(w) })}
                     onClick={async () => {
-                      if (hasMeals && !(await dialogs.confirm({ title: 'Remove this week?', message: `${weekLabel(w)} and its meals leave the plan.`, confirm: 'Remove', danger: true }))) return
+                      if (hasMeals && !(await dialogs.confirm({ title: tr('Remove this week?'), message: tr('{x} and its meals leave the plan.', { x: weekLabel(w) }), confirm: tr('Remove'), danger: true }))) return
                       change((p) => ({ ...p, weeks: p.weeks.filter((_, i) => i !== wi) }))
                     }}
                     className="rounded-mark p-1.5 text-faint hover:bg-lift hover:text-soft"
@@ -403,7 +408,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                   return (
                     <div key={di} className={cx('flex min-w-0 flex-col rounded-card border bg-raised p-2', today ? 'border-accent' : 'border-lift')}>
                       <p className="mb-1 flex items-baseline gap-1.5 px-1 text-read">
-                        <span className={cx('font-semibold', today ? 'text-accent' : 'text-soft')}>{d.heading}</span>
+                        <span className={cx('font-semibold', today ? 'text-accent' : 'text-soft')}>{dayLabel(d)}</span>
                         {date && <span className="text-side text-faint">{shortDate(date)}</span>}
                       </p>
                       <ul className="flex-1 space-y-1">
@@ -440,10 +445,10 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                       {canWrite && (
                         <button
                           onClick={() => setAdding({ w: wi, d: di })}
-                          aria-label={`Add a recipe on ${d.heading}`}
+                          aria-label={tr('Add a recipe on {heading}', { heading: dayLabel(d) })}
                           className="mt-1 flex items-center justify-center gap-1 rounded-control border border-dashed border-edge py-1 text-side text-faint hover:border-faint hover:text-soft"
                         >
-                          <Plus className="h-3.5 w-3.5" /> Add
+                          <Plus className="h-3.5 w-3.5" /> {tr('Add')}
                         </button>
                       )}
                     </div>
@@ -454,8 +459,8 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                 <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                   {/* After a break, this week rather than one long gone. */}
                   {(isoDate(addDays(monday, 7)) < thisMonday
-                    ? [{ label: 'Plan this week', at: fromIso(thisMonday) }]
-                    : [{ label: isoDate(addDays(monday, 7)) === thisMonday ? 'Plan this week' : 'Plan the next week', at: addDays(monday, 7) }]
+                    ? [{ label: tr('Plan this week'), at: fromIso(thisMonday) }]
+                    : [{ label: isoDate(addDays(monday, 7)) === thisMonday ? tr('Plan this week') : tr('Plan the next week'), at: addDays(monday, 7) }]
                   ).map(({ label, at }) => (
                     <button key={label} onClick={() => change((p) => ({ ...p, weeks: [...p.weeks, newWeek(at)] }))} className="flex items-center gap-1.5 text-read text-accent hover:underline">
                       <CalendarPlus className="h-4 w-4" /> {label}
@@ -467,14 +472,14 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
           )
         })}
 
-        <section className="mt-8 max-w-2xl" aria-label="Shopping list">
+        <section className="mt-8 max-w-2xl" aria-label={tr('Shopping list')}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="flex-1 text-lg font-semibold text-ink">Shopping list</h2>
+            <h2 className="flex-1 text-lg font-semibold text-ink">{tr('Shopping list')}</h2>
             {plan.weeks.length > 1 && (
               <select
                 value={listFor === null ? String(defaultWeek) : String(listFor)}
                 onChange={(e) => setListFor(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                aria-label="Shopping list for"
+                aria-label={tr('Shopping list for')}
                 className="field"
               >
                 {plan.weeks.map((w, i) => (
@@ -482,27 +487,27 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
                     {weekLabel(w)}
                   </option>
                 ))}
-                <option value="all">All weeks</option>
+                <option value="all">{tr('All weeks')}</option>
               </select>
             )}
-            <Choice small label="Units" value={sys} onChange={chooseSys} options={[['original', 'As written'], ['metric', 'Metric'], ['us', 'US']]} />
-            <button onClick={copyList} disabled={!list.length} title="Copy the shopping list (without what you ticked)" className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40">
-              <Copy className="h-4 w-4" /> Copy list
+            <Choice small label={tr('Units')} value={sys} onChange={chooseSys} options={[['original', tr('As written')], ['metric', tr('Metric')], ['us', trc('units', 'US')]]} />
+            <button onClick={copyList} disabled={!list.length} title={tr('Copy the shopping list (without what you ticked)')} className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40">
+              <Copy className="h-4 w-4" /> {tr('Copy list')}
             </button>
           </div>
           {meals.length === 0 ? (
-            <p className="text-read text-faint">Add recipes to the days above, and what they need adds up here.</p>
+            <p className="text-read text-faint">{tr('Add recipes to the days above, and what they need adds up here.')}</p>
           ) : (
             <>
               <p className="mb-2 text-side text-faint">
-                {meals.length} {meals.length === 1 ? 'meal' : 'meals'}, at their servings. {pantry.items ? 'What’s in the pantry is ticked already.' : ''}
+                {trn(meals.length, '{n} meal, at their servings.', '{n} meals, at their servings.')} {pantry.items ? tr('What’s in the pantry is ticked already.') : ''}
               </p>
               <ul className="space-y-0.5">
                 {list.map((e) => (
                   <IngredientRow key={e.key} e={e} have={had(e)} onToggle={() => flip(e)} pantry={pantryOf(e)} onPantry={pantry.add && !pantryOf(e) ? () => pantry.add!(e.name) : undefined} />
                 ))}
               </ul>
-              {missing.length > 0 && <p className="mt-2 text-side text-bad">Not found, so not on the list: {[...new Set(missing.map((m) => m.title || m.path))].join(', ')}</p>}
+              {missing.length > 0 && <p className="mt-2 text-side text-bad">{tr('Not found, so not on the list: {x}', { x: [...new Set(missing.map((m) => m.title || m.path))].join(', ') })}</p>}
             </>
           )}
         </section>
@@ -512,7 +517,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
         <RecipePicker
           disk={kitchen.disk}
           dir={folder.dir}
-          day={plan.weeks[adding.w]?.days[adding.d]?.heading ?? ''}
+          day={dayLabel(plan.weeks[adding.w]?.days[adding.d])}
           onClose={() => setAdding(null)}
           onPick={(c) => {
             const at = adding
@@ -537,29 +542,29 @@ function MealRow({ meal, loaded, canWrite, onOpen, onServings, onRemove }: { mea
       <button onClick={onOpen} className="block w-full text-left font-medium text-ink hover:text-accent hover:underline">
         {meal.title || loaded?.title || meal.path}
       </button>
-      {loaded === null && <p className="text-side text-bad">Recipe not found: {meal.path}</p>}
+      {loaded === null && <p className="text-side text-bad">{tr('Recipe not found: {path}', { path: meal.path })}</p>}
       <div className="mt-1 flex items-center gap-1 text-side text-faint">
         {canWrite && n !== null ? (
           <>
-            <button aria-label="Fewer servings" disabled={n <= 1} onClick={() => onServings(Math.max(1, Math.ceil(n - 1)))} className="flex h-6 w-6 items-center justify-center rounded-mark border border-edge hover:bg-edge disabled:opacity-40">
+            <button aria-label={tr('Fewer servings')} disabled={n <= 1} onClick={() => onServings(Math.max(1, Math.ceil(n - 1)))} className="flex h-6 w-6 items-center justify-center rounded-mark border border-edge hover:bg-edge disabled:opacity-40">
               <Minus className="h-3 w-3" />
             </button>
             <span className="min-w-[4.5rem] text-center tabular-nums">
-              {n} {base?.unit || (n === 1 ? 'serving' : 'servings')}
+              {n} {base?.unit || (trn(n, 'serving', 'servings'))}
             </span>
-            <button aria-label="More servings" onClick={() => onServings(Math.floor(n + 1))} className="flex h-6 w-6 items-center justify-center rounded-mark border border-edge hover:bg-edge">
+            <button aria-label={tr('More servings')} onClick={() => onServings(Math.floor(n + 1))} className="flex h-6 w-6 items-center justify-center rounded-mark border border-edge hover:bg-edge">
               <Plus className="h-3 w-3" />
             </button>
           </>
         ) : (
           n !== null && (
             <span>
-              {n} {base?.unit || (n === 1 ? 'serving' : 'servings')}
+              {n} {base?.unit || (trn(n, 'serving', 'servings'))}
             </span>
           )
         )}
         {canWrite && (
-          <button aria-label={`Remove ${meal.title || meal.path}`} onClick={onRemove} className="ml-auto rounded-mark p-1 text-faint hover:bg-edge hover:text-soft">
+          <button aria-label={tr('Remove {title}', { title: meal.title || meal.path })} onClick={onRemove} className="ml-auto rounded-mark p-1 text-faint hover:bg-edge hover:text-soft">
             <X className="h-3.5 w-3.5" />
           </button>
         )}
@@ -578,21 +583,21 @@ function RecipePicker({ disk, dir, day, onClose, onPick }: { disk: string; dir: 
   const words = fold(text).split(/\s+/).filter(Boolean)
   const shown = (q.data ?? []).filter((c) => words.every((w) => c.words.includes(w)))
   return (
-    <Modal title={day ? `Add a recipe on ${day}` : 'Add a recipe'} onClose={onClose}>
+    <Modal title={day ? tr('Add a recipe on {day}', { day }) : tr('Add a recipe')} onClose={onClose}>
       <label className="relative block">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Find by name, tag or ingredient…"
-          aria-label="Find recipes"
+          placeholder={tr('Find by name, tag or ingredient…')}
+          aria-label={tr('Find recipes')}
           className="field w-full pr-3 pl-9"
         />
       </label>
       {q.isLoading && <Spinner className="mx-auto mt-6 h-6 w-6" />}
       {q.isError && <p className="mt-4 text-read text-bad">{errorText(q.error)}</p>}
-      {q.data && !shown.length && <p className="mt-4 text-read text-faint">{q.data.length ? 'No recipe matches.' : 'No recipes (.cook files) in this folder or the folders inside it.'}</p>}
+      {q.data && !shown.length && <p className="mt-4 text-read text-faint">{q.data.length ? tr('No recipe matches.') : tr('No recipes (.cook files) in this folder or the folders inside it.')}</p>}
       <ul className="mt-3 max-h-[55dvh] space-y-1 overflow-y-auto">
         {shown.map((c) => (
           <li key={`${c.dir}/${c.name}`}>

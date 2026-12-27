@@ -12,6 +12,7 @@ import { musicApi } from './api'
 import { useRun } from './parts'
 import { WikipediaSettings } from './Artist'
 import { PlacesSettings } from './Edit'
+import { rich, tr } from '../../lib/i18n'
 
 const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['music'] })
 
@@ -31,7 +32,7 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
     return (
       <FolderPicker
         op="choose"
-        title="Choose a folder with music"
+        title={tr('Choose a folder with music')}
         count={1}
         initialDisk=""
         initialPath=""
@@ -43,11 +44,11 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
       />
     )
   return (
-    <Modal title="Music folders" onClose={onClose}>
+    <Modal title={tr('Music folders')} onClose={onClose}>
       <div className="two">
         {admin && (
           <div>
-            <p className="mb-3 text-read text-faint">The songs in these folders, and the folders inside them, are the library. Each person hears those they can open in Files, so a folder of their own is given in Admin, Users.</p>
+            <p className="mb-3 text-read text-faint">{tr('The songs in these folders, and the folders inside them, are the library. Each person hears those they can open in Files, so a folder of their own is given in Admin, Users.')}</p>
             {list.isLoading && <Spinner className="m-3" />}
             {list.isError && <LoadError query={list} />}
             <ul className="mb-3">
@@ -55,7 +56,7 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
                 <li key={f.id} className="flex items-center gap-3 border-b border-lift py-1 text-read">
                   <Folder className="h-5 w-5 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 break-words">{[f.disk, f.path].filter(Boolean).join('/')}</span>
-                  <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => change(() => musicApi.removeFolder(f.id))}>
+                  <IconButton label={tr('Take {path} out of the library', { path: f.path || f.disk })} title={tr('Take out of the library; its files are not touched')} onClick={() => change(() => musicApi.removeFolder(f.id))}>
                     <X className="h-4 w-4" />
                   </IconButton>
                 </li>
@@ -63,11 +64,11 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
             </ul>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => setPicking(true)}>
-                <FolderPlus className="h-4 w-4" /> Add folder
+                <FolderPlus className="h-4 w-4" /> {tr('Add folder')}
               </Button>
               {!!list.data?.length && (
-                <Button title="Changes show by themselves; this looks at every file now" onClick={() => change(musicApi.scan)}>
-                  Look for changes
+                <Button title={tr('Changes show by themselves; this looks at every file now')} onClick={() => change(musicApi.scan)}>
+                  {tr('Look for changes')}
                 </Button>
               )}
             </div>
@@ -82,9 +83,9 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
         {!!mine.data?.length && (
           <section aria-labelledby="mine" className="mt-6">
             <h3 id="mine" className="mb-1 font-medium">
-              In your library
+              {tr('In your library')}
             </h3>
-            <p className="mb-2 text-read text-faint">Untick a folder to leave it out of your own library, here and in your apps.</p>
+            <p className="mb-2 text-read text-faint">{tr('Untick a folder to leave it out of your own library, here and in your apps.')}</p>
             {mine.data.map((f) => (
               <label key={f.id} className="flex min-h-10 items-center gap-3 text-read">
                 <input type="checkbox" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
@@ -96,7 +97,7 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
       </div>
       <div className="mt-6 flex justify-end">
         <Button variant="primary" onClick={onClose}>
-          Done
+          {tr('Done')}
         </Button>
       </div>
     </Modal>
@@ -109,7 +110,7 @@ function Copied({ label, text }: { label: string; text: string }) {
       <p className="mb-1 text-faint">{label}</p>
       <div className="flex items-center gap-2 rounded-control bg-ground px-3 py-2">
         <span className="min-w-0 flex-1 font-mono text-base break-all">{text}</span>
-        <CopyButton text={text} label="Copy" />
+        <CopyButton text={text} label={tr('Copy')} />
       </div>
     </div>
   )
@@ -122,15 +123,15 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
   const confirmed = useConfirmed()
   const qc = useQueryClient()
   return (
-    <Modal title="Music apps" onClose={onClose}>
+    <Modal title={tr('Music apps')} onClose={onClose}>
       <div className="two space-y-4 text-read">
         <div className="space-y-4">
-          <p className="text-faint">Listen on your phone, TV or computer with any Subsonic app, such as Symfonium, Amperfy, Feishin or play:Sub. Where it asks for the kind of server, choose OpenSubsonic or Subsonic.</p>
-          <Copied label="Server address" text={location.origin} />
-          <Copied label="Username" text={login?.username ?? user.username} />
+          <p className="text-faint">{tr('Listen on your phone, TV or computer with any Subsonic app, such as Symfonium, Amperfy, Feishin or play:Sub. Where it asks for the kind of server, choose OpenSubsonic or Subsonic.')}</p>
+          <Copied label={tr('Server address')} text={location.origin} />
+          <Copied label={tr('Username')} text={login?.username ?? user.username} />
           {login ? (
             <div className="rounded-control bg-good-wash p-3">
-              <Copied label="Password. Copy it now: it will not be shown again." text={login.password} />
+              <Copied label={tr('Password. Copy it now: it will not be shown again.')} text={login.password} />
             </div>
           ) : (
             <Button
@@ -139,7 +140,7 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
                 setBusy(true)
                 setError('')
                 try {
-                  setLogin(await confirmed(() => musicApi.app('Music app')))
+                  setLogin(await confirmed(() => musicApi.app(tr('Music app'))))
                   qc.invalidateQueries({ queryKey: ['app-passwords'] })
                 } catch (e) {
                   if (!cancelled(e)) setError(errorText(e))
@@ -147,7 +148,7 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
                 setBusy(false)
               }}
             >
-              Make a password for it
+              {tr('Make a password for it')}
             </Button>
           )}
           {error && (
@@ -157,11 +158,7 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
           )}
         </div>
         <p className="text-faint">
-          Your Browsy password doesn’t work there. This one opens your music and nothing else. Make one for each app;{' '}
-          <Link to="/account" className="text-accent underline">
-            Account
-          </Link>{' '}
-          lists them under app passwords, to disconnect one. Programs that look after the music, such as taggers, connect the same way.
+          {rich('Your Browsy password doesn’t work there. This one opens your music and nothing else. Make one for each app; <a>Account</a> lists them under app passwords, to disconnect one. Programs that look after the music, such as taggers, connect the same way.', { a: (x) => <Link to="/account" className="text-accent underline">{x}</Link> })}
         </p>
       </div>
     </Modal>

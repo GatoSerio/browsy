@@ -9,6 +9,7 @@ import { formatBytes, kindOf, parentOf } from '../lib/format'
 import FileIcon from './FileIcon'
 import { HomeSmartFolders, SidebarSmartFolders } from './SmartFolders'
 import { IconButton, cx, errorText, useDialogs, useToast } from './ui'
+import { locale, tr } from '../lib/i18n'
 
 // Where a favorite or recent item opens: a folder itself, a file in its folder's viewer.
 export function placeUrl(p: { disk: string; path: string; isDir: boolean }) {
@@ -19,7 +20,7 @@ export function placeUrl(p: { disk: string; path: string; isDir: boolean }) {
 
 const where = (p: { disk: string; path: string }) => [p.disk, parentOf(p.path)].filter(Boolean).join('/')
 
-const rel = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+const rel = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
 function ago(iso: string) {
   const s = (new Date(iso).getTime() - Date.now()) / 1000
   for (const [unit, n] of [
@@ -35,7 +36,7 @@ function ago(iso: string) {
   return rel.format(0, 'second')
 }
 
-const actionLabel = { opened: 'Opened', uploaded: 'Uploaded', edited: 'Edited' }
+const actionLabel = { opened: tr('Opened'), uploaded: tr('Uploaded'), edited: tr('Edited') }
 
 // Sidebar: shared folders (for people who aren't admins) and favorite folders.
 export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: { isActive: boolean }) => string }) {
@@ -47,7 +48,7 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
     <>
       {shown.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">Shared with me</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">{tr('Shared with me')}</div>
           {shown.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={placeUrl(f)} className={linkClass} title={sharedFrom(f)}>
               <Users className="h-4 w-4" />
@@ -58,7 +59,7 @@ export function SidebarPlaces({ user, linkClass }: { user: User; linkClass: (a: 
       )}
       {folders.length > 0 && (
         <>
-          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">Favorites</div>
+          <div className="mt-3 mb-1 px-3 text-side font-medium text-faint">{tr('Favorites')}</div>
           {folders.map((f) => (
             <NavLink key={f.disk + '/' + f.path} to={filesUrl(f.disk, f.path)} className={linkClass} title={[f.disk, f.path].filter(Boolean).join('/')}>
               <Star className="h-4 w-4 text-warn" />
@@ -90,11 +91,11 @@ export function HomePlaces({ user }: { user: User }) {
     <>
       <SharedWithMe user={user} />
       {favorites.length > 0 && (
-        <Section title="Favorites">
+        <Section title={tr('Favorites')}>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {favorites.slice(0, 12).map((f) => (
               <li key={f.disk + '/' + f.path}>
-                <PlaceRow item={f} sub={where(f) || 'Disk'} />
+                <PlaceRow item={f} sub={where(f) || tr('Disk')} />
               </li>
             ))}
           </ul>
@@ -103,10 +104,10 @@ export function HomePlaces({ user }: { user: User }) {
       <HomeSmartFolders Section={Section} />
       {(recent.data ?? []).length > 0 && (
         <Section
-          title="Recent"
+          title={tr('Recent')}
           action={
             <button onClick={clear} className="text-side text-faint hover:text-soft">
-              Clear
+              {tr('Clear')}
             </button>
           }
         >
@@ -125,11 +126,11 @@ export function HomePlaces({ user }: { user: User }) {
 
 // Where a shared folder came from, in a few words.
 function sharedFrom(f: SharedFolder) {
-  if (f.sharedBy && f.from) return `${f.sharedBy}, with “${f.from}”`
-  if (f.from) return `Group “${f.from}”`
-  if (f.sharedBy) return `Shared by ${f.sharedBy}`
-  if (f.owner) return `From ${f.owner}’s files`
-  return `On ${f.disk}`
+  if (f.sharedBy && f.from) return tr('{sharedBy}, with “{from}”', { sharedBy: f.sharedBy, from: f.from })
+  if (f.from) return tr('Group “{from}”', { from: f.from })
+  if (f.sharedBy) return tr('Shared by {sharedBy}', { sharedBy: f.sharedBy })
+  if (f.owner) return tr('From {owner}’s files', { owner: f.owner })
+  return tr('On {disk}', { disk: f.disk })
 }
 
 // Shared with me: each one also at the top level of the Nextcloud apps, under
@@ -149,16 +150,16 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
     qc.invalidateQueries({ queryKey: ['shared-with-me'] })
   }
   const rename = async (f: SharedFolder) => {
-    const name = await dialogs.prompt({ title: 'Rename for you', label: 'Name at your top level (only you see it)', value: f.name, confirm: 'Rename' })
+    const name = await dialogs.prompt({ title: tr('Rename for you'), label: tr('Name at your top level (only you see it)'), value: f.name, confirm: tr('Rename') })
     if (name && name !== f.name) change(f, { name })
   }
   return (
     <Section
-      title="Shared with me"
+      title={tr('Shared with me')}
       action={
         hidden.length > 0 && (
           <button onClick={() => setShowHidden(!showHidden)} className="text-side text-faint hover:text-soft">
-            {showHidden ? 'Hide the hidden ones' : `${hidden.length} hidden`}
+            {showHidden ? tr('Hide the hidden ones') : tr('{n} hidden', { n: hidden.length })}
           </button>
         )
       }
@@ -173,20 +174,20 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{f.name}</span>
                   <span className="block truncate text-side text-faint">
-                    {sharedFrom(f)} · {f.access === 'write' ? 'can change' : 'can look'}
+                    {sharedFrom(f)} · {f.access === 'write' ? tr('can change') : tr('can look')}
                   </span>
                 </span>
               </Link>
               {f.hidden ? (
                 <button onClick={() => change(f, { hidden: false })} className="mr-2 rounded-mark px-2 py-1 text-side text-accent hover:bg-lift">
-                  Show again
+                  {tr('Show again')}
                 </button>
               ) : (
                 <>
-                  <IconButton label={`Rename ${f.name} for you`} onClick={() => rename(f)}>
+                  <IconButton label={tr('Rename {name} for you', { name: f.name })} onClick={() => rename(f)}>
                     <Pencil className="h-4 w-4" />
                   </IconButton>
-                  <IconButton label={`Hide ${f.name} from your top level`} onClick={() => change(f, { hidden: true })}>
+                  <IconButton label={tr('Hide {name} from your top level', { name: f.name })} onClick={() => change(f, { hidden: true })}>
                     <EyeOff className="h-4 w-4" />
                   </IconButton>
                 </>
