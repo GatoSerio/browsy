@@ -7,13 +7,13 @@ import { cx } from './ui'
 
 // The buttons of Browsy's player, in its bar and on the page of a song.
 
-const round = (on = false) => cx('shrink-0 rounded-full p-2 transition disabled:opacity-40', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
+const round = (on = false) => cx('press shrink-0 rounded-full p-2 disabled:opacity-40', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
 
 export function PlayPause({ className, small }: { className?: string; small?: boolean }) {
   const { playing } = usePlayer()
   const Icon = playing ? Pause : Play
   return (
-    <button aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'} onClick={toggle} className={cx('shrink-0 rounded-full bg-slate-100 text-slate-950 transition hover:bg-white', small ? 'p-2.5' : 'p-3.5', className)}>
+    <button aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'} onClick={toggle} className={cx('press shrink-0 rounded-full bg-slate-100 text-slate-950 hover:bg-white', small ? 'p-2.5' : 'p-3.5', className)}>
       <Icon className={cx('fill-current', small ? 'h-5 w-5' : 'h-7 w-7')} />
     </button>
   )

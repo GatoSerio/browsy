@@ -178,7 +178,7 @@ export function AudioPlayer({
   // Wait for the tags, which say whether the song has its own cover.
   const coverUrl = tagsQ.isPending ? null : cover === 0 ? source.thumb(path, 1600) : cover === 1 && folderCover ? source.raw(joinPath(dir, folderCover.name)) : null
 
-  const btn = (on: boolean) => cx('rounded-full p-2 transition', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
+  const btn = (on: boolean) => cx('press rounded-full p-2', on ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')
 
   return (
     <div className="flex h-full w-full max-w-5xl flex-col gap-6 overflow-y-auto p-4 md:flex-row md:items-center md:justify-center md:p-8">

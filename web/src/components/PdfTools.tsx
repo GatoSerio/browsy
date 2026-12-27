@@ -207,7 +207,7 @@ export default function PdfTools({
       tabIndex={-1}
       role="dialog"
       aria-label="PDF tools"
-      className="fixed inset-0 z-50 flex flex-col bg-slate-950 outline-none"
+      className="enter-fade fixed inset-0 z-50 flex flex-col bg-slate-950 outline-none"
     >
       <header className="flex items-center gap-1 border-b border-slate-800 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close" onClick={leave}>

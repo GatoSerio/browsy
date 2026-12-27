@@ -473,7 +473,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           />
         )}
         {side && (
-          <nav aria-label={side === 'contents' ? 'Contents' : 'Bookmarks'} className="absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-slate-800 bg-slate-950 text-sm shadow-xl lg:static lg:shadow-none">
+          <nav aria-label={side === 'contents' ? 'Contents' : 'Bookmarks'} className="enter-left absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85%] shrink-0 flex-col border-r border-slate-800 bg-slate-950 text-sm shadow-xl lg:static lg:shadow-none">
             {tabs.length > 1 && (
               <div className="flex gap-1 border-b border-slate-800 p-1" role="tablist">
                 {tabs.map((t) => (
@@ -579,7 +579,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {picked && !word && (term || place?.marks) && (
             <div className="absolute inset-x-0 bottom-[calc(2.5rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-3">
               {/* The selection must outlive the press. */}
-              <div className="flex max-w-full items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm text-slate-100 shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
+              <div className="enter-rise flex max-w-full items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm text-slate-100 shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
                 {term && (
                   <button className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800" onClick={() => setWord(term)}>
                     <BookOpenText className="h-4 w-4 shrink-0 text-sky-400" /> <span className="truncate">Meaning of “{term}”</span>

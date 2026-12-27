@@ -37,7 +37,7 @@ export default function WordPanel({ word: asked, language, ask, onClose }: { wor
   return (
     <section
       aria-label={`Meaning of ${word}`}
-      className="absolute inset-x-0 bottom-0 z-20 flex max-h-[60%] flex-col rounded-t-xl border-t border-slate-700 bg-slate-900 text-sm text-slate-200 shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-xl sm:border"
+      className="enter-rise absolute inset-x-0 bottom-0 z-20 flex max-h-[60%] flex-col rounded-t-xl border-t border-slate-700 bg-slate-900 text-sm text-slate-200 shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:w-96 sm:rounded-xl sm:border"
     >
       <div className="flex items-center gap-2 border-b border-slate-800 py-1 pr-1 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{q.data?.[0]?.word ?? word}</h2>

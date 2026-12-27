@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { LoaderCircle, X } from 'lucide-react'
 import { lockScroll, openLayer } from '../lib/layers'
+import { useSoftLeave } from '../lib/soft'
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
@@ -18,7 +19,7 @@ export function Button({ variant = 'default', busy, className, children, disable
   return (
     <button
       className={cx(
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50',
+        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 press text-sm font-medium disabled:opacity-50',
         styles,
         className,
       )}
@@ -36,7 +37,7 @@ export function IconButton({ label, className, children, ...rest }: React.Button
     <button
       aria-label={label}
       title={label}
-      className={cx('inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40', className)}
+      className={cx('press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40', className)}
       {...rest}
     >
       {children}
@@ -116,6 +117,8 @@ export function LoadError({ query, className }: { query: { error: unknown; refet
 // buttons asks first: a tap beside a form must not throw it away.
 export function Modal({ title, onClose, children, wide, dirty }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | 'full'; dirty?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
+  const all = useRef<HTMLDivElement>(null)
+  useSoftLeave(all)
   const dialogs = useContext(DialogCtx)
   const leave = async () => {
     if (dirty && !(await dialogs.confirm({ title: 'Discard your changes?', message: 'What you entered here isn’t saved yet.', confirm: 'Discard', danger: true }))) return
@@ -154,7 +157,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
     }
   }, [from])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && leave()}>
+    <div ref={all} className="enter-fade fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && leave()}>
       <div
         ref={box}
         role="dialog"
@@ -162,7 +165,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
         aria-label={title}
         tabIndex={-1}
         className={cx(
-          'max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
+          'enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           wide === 'full' && 'lg:max-w-5xl',
         )}
@@ -186,6 +189,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
 // window, moved and scrolled to fit; without, where `className` places it.
 export function Menu({ onClose, label, at, className, children }: { onClose: () => void; label: string; at?: { x: number; y: number }; className?: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
+  useSoftLeave(box)
   const close = useRef(onClose)
   close.current = onClose
   const [from] = useState(() => document.activeElement)
@@ -231,7 +235,7 @@ export function Menu({ onClose, label, at, className, children }: { onClose: () 
         ref={box}
         role="menu"
         aria-label={label}
-        className={cx('z-50 overflow-y-auto overscroll-contain rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
+        className={cx('enter-menu z-50 overflow-y-auto overscroll-contain rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl', at ? 'fixed max-h-[calc(100dvh-1rem)]' : 'absolute max-h-[calc(100dvh-5rem)]', className)}
         style={at && (pos ?? { left: 0, top: 0, visibility: 'hidden' })}
       >
         {children}
@@ -283,11 +287,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--player-h,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--player-h,0px))]">
         {toasts.map((t) => (
-          <div
+          <Soft
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
             className={cx(
-              'pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-lg px-4 py-2 text-sm shadow-lg',
+              'enter-rise pointer-events-auto flex max-w-md items-center gap-3 break-words rounded-lg px-4 py-2 text-sm shadow-lg',
               t.kind === 'error' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-900',
             )}
           >
@@ -300,11 +304,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {t.action.label}
               </button>
             )}
-          </div>
+          </Soft>
         ))}
       </div>
     </ToastCtx.Provider>
   )
+}
+
+function Soft(props: React.HTMLAttributes<HTMLDivElement>) {
+  const box = useRef<HTMLDivElement>(null)
+  useSoftLeave(box)
+  return <div ref={box} {...props} />
 }
 
 export const useToast = () => useContext(ToastCtx)

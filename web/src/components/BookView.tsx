@@ -159,7 +159,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
       <div className="relative flex min-h-0 flex-1 flex-col">
         {list && <div aria-hidden className="absolute inset-0 z-10" onClick={() => setList(false)} />}
         {list && (
-          <nav aria-label="Bookmarks" className="absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
+          <nav aria-label="Bookmarks" className="enter-left absolute inset-y-0 left-0 z-10 w-80 max-w-[85%] overflow-y-auto border-r border-slate-800 bg-slate-950 p-2 shadow-xl">
             <BookmarkList
               bookmarks={bookmarks}
               where={(m) => new Date(m.created * 1000).toLocaleDateString()}

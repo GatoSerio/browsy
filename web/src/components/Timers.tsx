@@ -52,5 +52,5 @@ export function TimerBar({ inline }: { inline?: boolean }) {
 export function TimerDock() {
   const { list, shownHere } = useTimers()
   if (!list.length || shownHere) return null
-  return <TimerList className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] left-1/2 z-[70] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 justify-center rounded-xl border border-slate-700 bg-slate-950/95 p-2 text-slate-100 shadow-xl md:bottom-[calc(1rem+var(--player-h,0px))]" />
+  return <TimerList className="enter-rise fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h,0px))] left-1/2 z-[70] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 justify-center rounded-xl border border-slate-700 bg-slate-950/95 p-2 text-slate-100 shadow-xl md:bottom-[calc(1rem+var(--player-h,0px))]" />
 }

@@ -3,6 +3,7 @@ import { ChevronDown, GripVertical, Keyboard, ListMusic, ListX, Maximize, MicVoc
 import { openLayer, lockScroll } from '../lib/layers'
 import { canMini, openMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
+import { useSoftLeave } from '../lib/soft'
 import { clear, dequeue, jump, move, nowPlaying, seek, usePlayer, usePlayerTime } from '../lib/player'
 import { KEYS, playerKey } from '../lib/playerKeys'
 import { clock } from '../lib/subtitles'
@@ -34,6 +35,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
   const words = useWords(t)
   const toast = useToast()
   const box = useRef<HTMLDivElement>(null)
+  useSoftLeave(box, 'down')
   const shown = tab ?? (wide ? 'queue' : null)
   const onKeys = useRef<(e: KeyboardEvent) => void>(() => {})
   onKeys.current = (e) => {
@@ -72,7 +74,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
       aria-label="What plays"
       tabIndex={-1}
       style={glow}
-      className="keep-dark glow fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-slate-100 outline-none"
+      className="enter-rise keep-dark glow fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-slate-100 outline-none"
     >
       <header className="flex items-center gap-1 px-2 py-1">
         <IconButton label="Close" onClick={onClose}>

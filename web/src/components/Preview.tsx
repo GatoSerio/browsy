@@ -132,7 +132,7 @@ export default function Preview(props: {
       role="dialog"
       aria-label={`Preview of ${file.name}`}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex flex-col bg-black outline-none"
+      className="enter-fade fixed inset-0 z-50 flex flex-col bg-black outline-none"
       onPointerDownCapture={(e) => (finger.current = e.pointerType === 'touch' || e.pointerType === 'pen')}
       onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {

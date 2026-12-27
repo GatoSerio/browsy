@@ -168,7 +168,7 @@ function EntryViewer({ disk, path, entry, onClose }: { disk: string; path: strin
     )
 
   return (
-    <div role="dialog" aria-label={`Preview of ${name}`} className="keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-slate-100">
+    <div role="dialog" aria-label={`Preview of ${name}`} className="enter-fade keep-dark fixed inset-0 z-[60] flex flex-col bg-black text-slate-100">
       <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Back to the archive" onClick={onClose}>
           <X className="h-5 w-5" />
