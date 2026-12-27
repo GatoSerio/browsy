@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { Button, Field, Input, errorText } from '../components/ui'
+import { BackupText, BackupTick } from '../components/BackupNotice'
 import { FullScreen } from '../App'
 
 // Making the first admin always asks for the setup code Browsy prints in its
@@ -12,6 +13,7 @@ export default function Setup() {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [code, setCode] = useState('')
+  const [understood, setUnderstood] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -21,7 +23,7 @@ export default function Setup() {
     setBusy(true)
     setError('')
     try {
-      await api.setup(username, password, code)
+      await api.setup(username, password, code, understood)
       await qc.resetQueries()
     } catch (err) {
       setError(errorText(err))
@@ -53,6 +55,13 @@ export default function Setup() {
         <Field label="Repeat password">
           <Input name="repeat-password" type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />
         </Field>
+        <section aria-labelledby="no-backup" className="space-y-3 pt-2">
+          <h2 id="no-backup" className="text-base font-semibold">
+            Browsy is not a backup
+          </h2>
+          <BackupText />
+          <BackupTick on={understood} onChange={setUnderstood} />
+        </section>
         {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
           Create admin account

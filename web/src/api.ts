@@ -17,6 +17,7 @@ export type User = {
   space?: SpaceUse // their home folder's use
   limits: Effective
   modules: string[] // the optional parts that are on (src/modules)
+  backupNotice: boolean // has read that Browsy is not a backup
 }
 
 export type SpaceUse = { used: number; limit: number }
@@ -668,7 +669,7 @@ export const api = {
   accountLink: (token: string) => get<{ kind: 'invite' | 'reset'; username: string; passkeys?: number }>(`/api/account-link/${encodeURIComponent(token)}`),
   useAccountLink: (token: string, password: string, removePasskeys = false) =>
     post<{ username: string; totp: boolean }>(`/api/account-link/${encodeURIComponent(token)}`, { password, removePasskeys }),
-  setup: (username: string, password: string, code = '') => post('/api/setup', { username, password, code }),
+  setup: (username: string, password: string, code: string, backupNotice: boolean) => post('/api/setup', { username, password, code, backupNotice }),
   login: (username: string, password: string, code?: string) => post('/api/auth/login', { username, password, code: code ?? '' }),
   logout: () => post('/api/auth/logout'),
   me: () => get<User>('/api/me'),
@@ -692,6 +693,7 @@ export const api = {
   clearRecent: () => request('DELETE', '/api/recent'),
   sharedWithMe: () => get<SharedFolder[]>('/api/shared-with-me'),
   updateShared: (b: { disk: string; path: string; name?: string; hidden?: boolean }) => request('PATCH', '/api/shared-with-me', b),
+  acceptBackupNotice: () => post('/api/me/backup-notice'),
   meSettings: (b: { showHomes?: boolean; email?: string }) => request('PATCH', '/api/me/settings', b),
   setMyAvatar: (img: Blob) => request('PUT', '/api/me/avatar', img, { 'Content-Type': img.type }),
   deleteMyAvatar: () => request('DELETE', '/api/me/avatar'),

@@ -36,7 +36,8 @@ Never test on the real install with family files. Use a separate test install.
 - [ ] **1.1 Health.** `docker ps` shows Browsy as `healthy` within a minute.
 - [ ] **1.2 Setup code.** Open Browsy. Setup asks for a code. `docker logs browsy 2>&1 | grep "setup code"` shows it.
 - [ ] **1.3 Wrong code.** A wrong code is refused. Many wrong codes are slowed down, but the right code still works afterwards.
-- [ ] **1.4 Create the admin.** Enter the right code and create the admin. You land on the home page.
+- [ ] **1.4 Create the admin.** Enter the right code and create the admin. It asks you to tick that backups are up to you: without the tick it doesn't go on. You land on the home page, and are not asked again. The activity log has it.
+- [ ] **1.4b Not a backup, after an update.** An admin from before 1.37.0 is asked once, in a window. **Later** closes it until Browsy is opened again; after **Continue** it stays away, on every device. Someone who isn't an admin sees one line on the first page instead, until they close it.
 - [ ] **1.5 Setup closed.** Opening `/setup` again just says Browsy is set up.
 - [ ] **1.6 Install as an app.** Install Browsy as an app from the browser and from a phone's home screen. The icon looks right and the app opens without the browser bar.
 - [ ] **1.7 About.** **About** shows the version, commit and build date; as admin, also the machine and records. **What's new** shows the changelog.
@@ -291,6 +292,7 @@ These steps need a real USB disk and the mount helper ([host-setup.md](../deploy
 - [ ] **11.7 Scheduled copy.** In **Admin → Scheduled copies**, copy `media/Photos` to `backup`.
   - It runs at its time.
   - A changed file is copied again; a removed file (mirror) goes to backup's trash.
+- [ ] **11.7b Reminder.** Without a scheduled copy that is on, every tab of **Admin** says so. With one it is gone, and it is back when a copy fails (unplug the disk and run it).
 - [ ] **11.8 Backup check.** **Check now** reports no differences. Change a byte in a file on the copy: the next check reports it.
 - [ ] **11.9 Remove an old folder.** An old empty mount folder can be removed from the list.
 

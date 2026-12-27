@@ -8,6 +8,7 @@ import { LimitsDialog, LimitsSummary, withDefaults } from '../components/Limits'
 import { LinkDialog, useCanMail } from '../components/AccountLinks'
 import { filesUrl } from './Browser'
 import { Link, useSearchParams } from 'react-router'
+import { BackupReminder } from '../components/BackupNotice'
 import CopyJobs from '../components/CopyJobs'
 import Spaces from '../components/Spaces'
 import { formatBytes, formatDate } from '../lib/format'
@@ -59,6 +60,7 @@ export default function Admin({ me }: { me: User }) {
           </button>
         ))}
       </div>
+      <BackupReminder />
       {tab === 'users' ? <Users me={me} /> : tab === 'groups' ? <Groups /> : tab === 'spaces' ? <Spaces /> : tab === 'copies' ? <CopyJobs /> : tab === 'index' ? <IndexPanel /> : tab === 'audit' ? <Audit /> : null}
       {(tab === 'alerts' || alertsSeen) && (
         <div className={tab === 'alerts' ? undefined : 'hidden'}>
@@ -525,6 +527,7 @@ const ACTION_LABEL: Record<string, string> = {
   email_changed: 'Email changed',
   permissions_set: 'Disk access changed',
   password_changed: 'Password changed',
+  backup_notice: 'Accepted that Browsy is not a backup',
   totp_enabled: 'Two-factor turned on',
   totp_disabled: 'Two-factor turned off',
   passkey_added: 'Passkey added',

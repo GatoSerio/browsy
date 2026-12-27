@@ -17,6 +17,7 @@ import { SidebarPlaces } from './Places'
 import SidebarGroup from './SidebarGroup'
 import DiskIcon from './DiskIcon'
 import Avatar from './Avatar'
+import { BackupWindow } from './BackupNotice'
 import { useLogout } from './Person'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
 
@@ -161,6 +162,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         ))}
       </nav>
 
+      <BackupWindow user={user} />
       {activityShown && <ActivityPanel onClose={() => showActivity(false)} />}
     </div>
   )

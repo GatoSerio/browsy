@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeftRight, CalendarDays, Copy, Gauge, HeartPulse, Link2, X } from 'lucide-react'
 import type { User } from '../api'
+import { BackupLine } from '../components/BackupNotice'
 import Person from '../components/Person'
 import { HomePlaces } from '../components/Places'
 import YourDisks, { MyFiles } from '../components/YourDisks'
@@ -19,6 +20,7 @@ export default function Home({ user }: { user: User }) {
         <Person />
       </header>
       <UpdateBanner />
+      <BackupLine user={user} />
       <section aria-label="Carry on" className="mb-6 hidden has-[li]:block">
         <h2 className="mb-3 text-base font-semibold text-ink">Carry on</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

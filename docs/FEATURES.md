@@ -49,6 +49,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - only new and changed files are copied
   - replaced and removed files go to that disk's trash
   - never writes to an unplugged disk
+- **Browsy is not a backup:** admins confirm that once, everyone else is told once, and **Admin** has a reminder while no scheduled copy is on or when the last one didn't work.
 - **Backup check:** each scheduled copy is checked weekly against its original: every file is looked for, and a sample is compared byte for byte. The report is emailed; **Check now** runs it at once.
 - **Alerts** by ntfy, Telegram or email when a disk:
   - starts failing
