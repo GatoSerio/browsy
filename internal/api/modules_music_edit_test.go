@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -168,8 +169,13 @@ func TestMusicOwnCover(t *testing.T) {
 		t.Fatalf("%+v", x)
 	}
 	put("file", 200, purr.ID)
-	if x := m.rita.all()["Purr"]; x.CoverArt == "" || isGreen(x.CoverArt) {
-		t.Fatalf("%+v", x)
+	back := m.rita.all()["Purr"]
+	if e := m.admin.editLook(map[string]any{"songs": []string{purr.ID}}); back.CoverArt == "" || back.CoverArt == now["Purr"].CoverArt || e[0].OwnCover {
+		t.Fatalf("%+v %+v", back, e)
+	}
+	// The files' own pictures are made smaller by ffmpeg, which may not be here.
+	if _, err := exec.LookPath("ffmpeg"); err == nil && isGreen(back.CoverArt) {
+		t.Fatalf("%+v", back)
 	}
 	put("own:"+strings.Repeat("0", 40), 400, purr.ID)
 	put("own:../x", 502, purr.ID)
