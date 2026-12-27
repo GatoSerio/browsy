@@ -245,7 +245,7 @@ export default function Similar() {
 
       {selected.size > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 flex justify-center px-4 md:bottom-[calc(1rem+var(--player-h,0px))] md:pl-60">
-          <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 shadow-xl">
+          <div className="enter-rise flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 shadow-xl">
             <span className="text-sm">
               {selected.size} selected · {formatBytes(selBytes)}
             </span>

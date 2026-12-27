@@ -138,9 +138,9 @@ export default function Listen({ file, title, by, place, onClose }: { file: Book
     }
   }, [])
 
-  const btn = 'rounded-full p-2 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30'
+  const btn = 'press rounded-full p-2 text-slate-300 hover:bg-slate-800 disabled:opacity-30'
   return (
-    <div ref={box} role="dialog" aria-label={title} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-black outline-none">
+    <div ref={box} role="dialog" aria-label={title} tabIndex={-1} className="enter-rise fixed inset-0 z-50 flex flex-col bg-black outline-none">
       <header className="keep-dark flex items-center gap-1 bg-black/80 px-2 pt-[env(safe-area-inset-top)] text-slate-100">
         <IconButton label="Close" onClick={onClose}>
           <X className="h-5 w-5" />

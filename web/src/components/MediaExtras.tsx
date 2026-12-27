@@ -180,12 +180,12 @@ export function SleepMenu({ chapters, trackLabel, left }: { chapters: boolean; t
   )
   return (
     <div ref={box} className="relative">
-      <button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1 rounded-full p-2 transition', s ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')}>
+      <button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1 press rounded-full p-2', s ? 'bg-sky-600/20 text-sky-400' : 'text-slate-300 hover:bg-slate-800')}>
         <Moon className="h-5 w-5" />
         {s && 'until' in s && <span className="text-xs tabular-nums">{clock(left ?? 0)}</span>}
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl">
+        <div role="menu" className="enter-rise absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl">
           <p className="px-3 py-1 text-xs text-slate-500">Stop playing…</p>
           {item('Off', !s, null)}
           {[15, 30, 45, 60].map((m) => item(`In ${m} minutes`, false, { until: Date.now() + m * 60_000 }))}

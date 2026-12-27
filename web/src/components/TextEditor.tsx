@@ -365,7 +365,7 @@ export default function TextEditor({
   ]
 
   return (
-    <div role="dialog" aria-label={`Editing ${name}`} className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-left">
+    <div role="dialog" aria-label={`Editing ${name}`} className="enter-fade fixed inset-0 z-50 flex flex-col bg-slate-950 text-left">
       <header className="flex items-center gap-1 border-b border-slate-800 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close editor" onClick={close}>
           <X className="h-5 w-5" />

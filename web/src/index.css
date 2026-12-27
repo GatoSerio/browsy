@@ -25,6 +25,36 @@
 .glow { background: radial-gradient(130% 110% at 10% 0%, var(--glow-1), transparent 75%), radial-gradient(120% 110% at 95% 100%, var(--glow-2), transparent 75%), color-mix(in srgb, var(--glow-1) 35%, var(--color-slate-950)); }
 .glow-bar { background-image: linear-gradient(90deg, color-mix(in srgb, var(--glow-bright) 22%, transparent), transparent 60%); }
 
+/* Small movements, the same everywhere, modules too. Colours change softly on
+   whatever can be pressed, buttons give way a little under the finger, and
+   what opens comes in instead of appearing. What closes: lib/soft.ts. */
+@layer base {
+  button, a, input, select, textarea, summary, [role=menuitem], [class*="hover:bg-"], [class*="hover:text-"] {
+    transition: color 0.13s, background-color 0.13s, border-color 0.13s, opacity 0.13s, scale 0.13s;
+  }
+}
+.press:active:not(:disabled) { scale: 0.96; }
+/* With transform, as Tailwind places things with translate. */
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-0.375rem); } }
+@keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-1.5rem); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } }
+[data-leaving] * { animation: none !important; }
+.enter-fade { animation: fade 0.15s ease-out; }
+.enter-rise { animation: rise 0.18s ease-out; }
+.enter-menu { animation: drop 0.12s ease-out; }
+.enter-left { animation: from-left 0.18s ease-out; }
+.enter-window { animation: sheet 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@media (width >= 40rem) { .enter-window { animation: pop 0.15s ease-out; } }
+/* For who asks their system for less movement, none; the wheels that say
+   something is happening still turn. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .press:active:not(:disabled) { scale: none; }
+}
+
 /* Rendered Markdown (editor preview and file preview). */
 /* E-books: their own styles are left out, so they read alike in each theme. */
 .book-page { background: var(--book-bg); }

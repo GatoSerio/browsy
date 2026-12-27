@@ -101,7 +101,7 @@ export function AlbumTile({ a, by = true }: { a: Album; by?: boolean }) {
         <button
           aria-label={`Play ${a.name}`}
           onClick={() => run(async () => playSongs(a.id, (await musicApi.album(a.id)).song ?? [], { shuffle: false }))}
-          className="keep-dark pointer-events-auto absolute right-2 bottom-2 rounded-full bg-black/70 p-2.5 text-white transition hover:bg-black focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+          className="keep-dark pointer-events-auto absolute right-2 bottom-2 rounded-full bg-black/70 p-2.5 text-white press transition hover:bg-black focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
         >
           <Play className="h-5 w-5 fill-current" />
         </button>
@@ -166,7 +166,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   return (
     <>
       {picked && (
-        <div role="toolbar" aria-label="Chosen songs" className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1">
+        <div role="toolbar" aria-label="Chosen songs" className="enter-menu sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-1 mb-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1">
           <span role="status" className="px-2 text-sm">
             {chosen.length.toLocaleString()} chosen
           </span>

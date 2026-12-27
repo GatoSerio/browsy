@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.29.1] - 2026-12-27
+
+Small movements, the same in all of Browsy, Books and Music too.
+
+- Windows, menus, notices, readers and the player come in softly, and windows, menus, notices and the player also leave softly. On a phone, windows rise from the bottom.
+- Buttons give way a little when pressed, and colours change softly in lists.
+- Nothing has to be waited for: what is behind can be pressed at once.
+- Whoever asks their system for less movement gets none.
+
 ## [1.29.0] - 2026-12-27
 
 Put the Music library right. Corrections are kept in Browsy: the music files aren't changed.

@@ -22,7 +22,7 @@ export default function ReaderSettings({ prefs, set }: { prefs: ReaderPrefs; set
   const size = (d: number) => set({ size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, prefs.size + d)) })
   const step = 'flex min-h-9 flex-1 items-center justify-center rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800 disabled:opacity-40'
   return (
-    <section aria-label="How the book looks" className="absolute top-0 right-0 z-20 max-h-full w-80 max-w-full space-y-3 overflow-y-auto overscroll-contain rounded-bl-xl border-b border-l border-slate-700 bg-slate-900 p-4 shadow-2xl">
+    <section aria-label="How the book looks" className="enter-menu absolute top-0 right-0 z-20 max-h-full w-80 max-w-full space-y-3 overflow-y-auto overscroll-contain rounded-bl-xl border-b border-l border-slate-700 bg-slate-900 p-4 shadow-2xl">
       <Choice label="Reading" value={prefs.pages} onChange={(pages) => set({ pages })} options={[[false, 'Scroll'], [true, 'Pages']]} />
       <div role="group" aria-label="Colours">
         <p className="mb-1 text-xs text-slate-400">Colours</p>

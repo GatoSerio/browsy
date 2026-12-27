@@ -691,7 +691,7 @@ function KitchenMode({
 
   const used = step.item.tokens.filter((t): t is Extract<Token, { t: 'ing' }> => t.t === 'ing')
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={`Cooking ${title}`} className="outline-none fixed inset-0 z-[60] flex flex-col bg-slate-950 text-slate-100">
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={`Cooking ${title}`} className="enter-fade outline-none fixed inset-0 z-[60] flex flex-col bg-slate-950 text-slate-100">
       <header className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <button aria-label="Leave cooking mode" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-800">
           <X className="h-5 w-5" />
