@@ -61,12 +61,17 @@ func (l *library) placePut(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	me, now := l.User(r).ID, time.Now().UnixMilli()
+	if _, err := l.DB().ExecContext(r.Context(), timeSpent, now, me, file, longestHeard.Milliseconds(), longestPage.Milliseconds()); err != nil {
+		l.Error(w, err)
+		return
+	}
 	// Only opening a finished book doesn't start it again.
 	_, err := l.DB().ExecContext(r.Context(), `INSERT INTO books_places(user_id, file_id, at, frac, progress, finished, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT(user_id, file_id) DO UPDATE SET at = excluded.at, frac = excluded.frac, progress = excluded.progress,
 				finished = excluded.finished, updated_at = excluded.updated_at
 			WHERE NOT (finished = 1 AND excluded.finished = 0 AND excluded.progress < 0.005)`,
-		l.User(r).ID, file, req.At, req.Frac, req.Progress, req.Finished, time.Now().UnixMilli())
+		me, file, req.At, req.Frac, req.Progress, req.Finished, now)
 	if err != nil {
 		l.Error(w, err)
 		return
@@ -84,6 +89,9 @@ func (l *library) finish(w http.ResponseWriter, r *http.Request) {
 	var err error
 	if r.Method == http.MethodDelete {
 		_, err = l.DB().ExecContext(r.Context(), `DELETE FROM books_places WHERE user_id = ? AND file_id IN (SELECT id FROM books_files WHERE book_id = ?)`, me, b.ID)
+		if err == nil { // nor was it finished, this last time
+			_, err = l.DB().ExecContext(r.Context(), `DELETE FROM books_finished WHERE id = (SELECT id FROM books_finished WHERE user_id = ? AND book_id = ? ORDER BY at DESC LIMIT 1)`, me, b.ID)
+		}
 	} else {
 		_, err = l.DB().ExecContext(r.Context(), `INSERT INTO books_places(user_id, file_id, at, progress, finished, updated_at)
 			SELECT ?, id, 0, 1, 1, ? FROM books_files WHERE book_id = ? AND missing_since IS NULL

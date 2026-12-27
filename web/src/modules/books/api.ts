@@ -71,7 +71,23 @@ export type Status = { setUp: boolean; reading: boolean; todo: number; done: num
 
 export type Reader = { name: string; ip: string; outside: boolean; sameNetwork: boolean }
 
+export type ReadYear = {
+  year: number
+  years: number[]
+  goal: number
+  books: { id: number; title: string; authors: string; day: string; book?: Book }[]
+  done: number[] // books, by month
+  read: number[] // seconds, by month
+  heard: number[]
+  days: number
+  streak: number
+  most: number
+  today: number
+  since: string
+}
+
 const at = '/api/m/books'
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 const get = <T,>(p: string) => request<T>('GET', at + p)
 
 // A cover on offer, fetched by the server: the browser contacts nobody else.
@@ -111,6 +127,11 @@ export const booksApi = {
   setMail: (address: string) => request<Mail>('PUT', `${at}/mail`, { address }),
   sendMail: (f: BookFile) => request<{ to: string }>('POST', `${at}/mail/send`, { disk: f.disk, path: f.path }),
   finish: (id: number) => request<BookDetail>('PUT', `${at}/books/${id}/finished`),
+  year: (year?: number) => get<ReadYear>(`/year?${qs({ year: year ? String(year) : undefined, zone: zone() })}`),
+  setGoal: (year: number, books: number) => request('PUT', `${at}/goal`, { year, books }),
+  addFinished: (b: { title: string; authors: string; day: string }) => request('POST', `${at}/finished?${qs({ zone: zone() })}`, b),
+  setFinished: (id: number, day: string) => request('PUT', `${at}/finished/${id}?${qs({ zone: zone() })}`, { day }),
+  dropFinished: (id: number) => request('DELETE', `${at}/finished/${id}`),
   forget: (id: number) => request<BookDetail>('DELETE', `${at}/books/${id}/place`),
   status: () => get<Status>('/status'),
   authors: () => get<Counted[]>('/authors'),

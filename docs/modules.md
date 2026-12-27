@@ -45,6 +45,14 @@ One you reach the end of leaves **Continue**; **Mark as finished** does it by ha
 
 All of this is each person's own. When two books turn out to be the same and you join them, their stars and marks stay.
 
+### My reading
+
+**Books**, **My reading** adds up your year: the books you finished, by month, how long you read and listened, and on how many days in a row. Only you see it.
+
+- **Set a goal** says how many books you want to read in the year, and shows whether you are ahead or behind.
+- A book comes to the list when you finish it in Browsy or on a Kobo, or mark it as finished. The pencil changes the day, for books you read long ago, or takes one off the list. **Add one read elsewhere** is for paper books.
+- Time is counted from version 1.34.0 on, while you turn pages or an audiobook plays in Browsy. Pauses of more than 5 minutes on a page don't count, and neither does what you read on a Kobo or in another app.
+
 ### Listening
 
 An audiobook plays in Browsy's own player, so it goes on in the bar as you move about, whether it is one file or a folder of MP3s. The bar has buttons for 30 seconds back and on, as do the lock screens of most phones. Your place is kept on the server as it plays. The book's page also has the chapters, bookmarks, the speed, a sleep timer, and how much is left of the chapter and of the book at the speed you chose.
@@ -121,6 +129,7 @@ The place is kept by the text, not the page: changing the size, the way of readi
 - **Bookmarks.** The bookmark button marks the page; on a selected passage, **Bookmark** marks that. They are in the list next to the contents, with the highlights, where each can have a note. **Save them as a text file** gives you all of them, with your notes, by chapter (Markdown). PDFs, comics and audiobooks have them too. Only you see yours, on any device. They belong to the file, so they follow it when it is moved or put in order. They show when a book is opened from **Books**, not from **Files**.
 - **Search.** The magnifier, or the / key, finds words in the whole e-book, without regard to accents or capitals. Press a result to go there.
 - **How much is left.** The bottom of the page says about how long the rest of the chapter takes to read, and the top the rest of the book. It goes by how fast you turn the pages, which each browser learns and keeps to itself; at first it takes 200 words a minute.
+- **Read aloud.** The loudspeaker reads an e-book from the page you are on, or from a selected passage, with the voices of your device. The sentence it reads is marked, and the pages turn by themselves. Choose the voice and the speed in the bar below; space pauses. Voices marked "online" send the text to the company that made them, such as Google or Microsoft: Browsy uses one only if you choose it. On a phone, keep Browsy open: the voice stops when you lock the screen or go to another app.
 - **What a word means.** Double-click a word, or hold it on a phone, then press **Meaning of**. It is explained in English or Portuguese, from [Wiktionary](https://www.wiktionary.org). Nothing is sent until you press it, and then only that word, by the server. Admins can turn it off in **Books**, **Library folders**, **What Browsy asks online**. There they can also give a contact, a web or e-mail address, as Wiktionary limits programs without one more. It is empty at first: Browsy then says only its own name.
 
 ### Shelves

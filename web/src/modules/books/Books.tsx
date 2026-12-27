@@ -15,6 +15,7 @@ import ReadersDialog from './ReadersDialog'
 import Details from './Details'
 import Doubles from './Doubles'
 import Tidy from './Tidy'
+import YearPage from './Year'
 
 const PAGE = 60
 const VIEWS = [
@@ -22,6 +23,7 @@ const VIEWS = [
   ['authors', 'Authors'],
   ['series', 'Series'],
   ['shelves', 'Shelves'],
+  ['year', 'My reading'],
 ] as const
 const FORMATS = [
   ['', 'All formats'],
@@ -149,6 +151,8 @@ export default function Books({ user }: { user: User }) {
           <NameList kind="series" onOpen={(s: { name: string }) => setParams({ series: s.name })} />
         ) : view === 'shelves' && !inside ? (
           <Shelves onOpen={(s) => setParams({ shelf: String(s.id), name: s.name })} />
+        ) : view === 'year' && !inside ? (
+          <YearPage year={Number(p('year')) || undefined} onYear={(y) => set({ year: String(y) })} onBook={(id) => set({ book: String(id) }, { push: true })} />
         ) : view === 'details' && !inside && user.role === 'admin' ? (
           <Details reading={reading} mode={p('do')} onMode={(m) => set({ do: m })} onBook={(id) => set({ book: String(id) }, { push: true })} />
         ) : view === 'duplicates' && !inside && user.role === 'admin' ? (

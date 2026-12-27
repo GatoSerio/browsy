@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { strFromU8 } from 'fflate'
-import { Bookmark, BookmarkCheck, BookOpenText, ChevronLeft, ChevronRight, List, Search, Trash2, Type } from 'lucide-react'
+import { Bookmark, BookmarkCheck, BookOpenText, ChevronLeft, ChevronRight, List, Search, Trash2, Type, Volume2 } from 'lucide-react'
+import { canSpeak, sentences, useAloud, type Sentence } from '../lib/aloud'
 import { BookText } from '../lib/bookText'
 import { chapterText, findIn, wanted, type ChapterText, type Hit } from '../lib/bookFind'
 import { openEpub, resolveHref, type Book } from '../lib/epub'
@@ -11,6 +12,7 @@ import { COLOURS, loadPlace, savePlace, type Colour, type Mark, type PlaceKeeper
 import type { Bars } from '../lib/bars'
 import { FONTS, WIDTHS, loadReaderPrefs, pageColours, saveReaderPrefs, type ReaderPrefs } from '../lib/readerPrefs'
 import { cleanHtmlFragment } from '../lib/sanitize'
+import AloudBar from './AloudBar'
 import BookFind, { type Finding } from './BookFind'
 import { BookmarkList, Colours, useBookmarks } from './Bookmarks'
 import { Failed, tool, useFileBytes, useReaderKeys } from './readerParts'
@@ -88,7 +90,7 @@ function paint(name: string, ranges: (Range | null)[]) {
   const real = ranges.filter((r): r is Range => !!r)
   if (!real.length) return void CSS.highlights.delete(name)
   const h = new Highlight(...real)
-  h.priority = name === 'browsy-hit' ? 2 : name === 'browsy-found' ? 1 : 0
+  h.priority = name === 'browsy-aloud' ? 3 : name === 'browsy-hit' ? 2 : name === 'browsy-found' ? 1 : 0
   CSS.highlights.set(name, h)
 }
 
@@ -222,6 +224,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
   }, [placeKey, place])
   useEffect(() => keep, [keep])
 
+  const aloudRef = useRef(false) // being read aloud: says nothing of how fast the person reads
   // From when and where the page on screen has been read.
   const reading = useRef<{ chapter: number; from: number; since: number } | null>(null)
 
@@ -261,7 +264,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
     const was = reading.current
     if (!was || was.chapter !== chapter || was.from !== from) {
       const screen = Math.max(1, to - from)
-      if (was?.chapter === chapter && from > was.from && from - was.from < screen * 1.5 && document.visibilityState === 'visible') readStretch(from - was.from, (Date.now() - was.since) / 1000)
+      if (was?.chapter === chapter && from > was.from && from - was.from < screen * 1.5 && document.visibilityState === 'visible' && !aloudRef.current) readStretch(from - was.from, (Date.now() - was.since) / 1000)
       reading.current = { chapter, from, since: Date.now() }
     }
     setView({ chapter, from: frac, to: text.length ? to / text.length : 1, progress })
@@ -375,6 +378,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       else if (lit) setLit(null)
       else if (settings) setSettings(false)
       else if (side) setSide(null)
+      else if (aloud.now) aloud.stop()
       else return false
       return true
     }
@@ -384,6 +388,10 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
     }
     // A button in use keeps its own keys.
     if (e.key === ' ' && e.target instanceof Element && e.target.closest('button, a, summary')) return false
+    if (e.key === ' ' && aloud.now) {
+      aloud.toggle()
+      return true
+    }
     if (['ArrowRight', 'PageDown', ' '].includes(e.key) && !e.shiftKey) forward()
     else if (['ArrowLeft', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey)) back()
     else return false
@@ -414,6 +422,18 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
   // ---- searching ----
 
   const texts = useRef(new Map<number, ChapterText>())
+  const textOf = useCallback(
+    (i: number) => {
+      let c = texts.current.get(i)
+      if (!c) {
+        const frag = chapterOf(book, book.chapters[i], () => null)
+        c = chapterText(frag ?? document.createDocumentFragment())
+        texts.current.set(i, c)
+      }
+      return c
+    },
+    [book],
+  )
   useEffect(() => {
     const q = wanted(query)
     setHit(null)
@@ -424,13 +444,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       let drawn = Date.now()
       setFound({ query: q, hits: [], busy: true, more: false })
       for (let i = 0; i < book.chapters.length && hits.length < MOST_HITS; i++) {
-        let c = texts.current.get(i)
-        if (!c) {
-          const frag = chapterOf(book, book.chapters[i], () => null)
-          c = chapterText(frag ?? document.createDocumentFragment())
-          texts.current.set(i, c)
-        }
-        hits.push(...findIn(c, i, q, MOST_HITS - hits.length))
+        hits.push(...findIn(textOf(i), i, q, MOST_HITS - hits.length))
         // A long book is searched bit by bit, showing what there is.
         if (Date.now() - drawn > 60) {
           setFound({ query: q, hits: [...hits], busy: true, more: false })
@@ -445,7 +459,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       gone = true
       clearTimeout(t)
     }
-  }, [query, book])
+  }, [query, book, textOf])
   // What was found, in the chapter drawn, while the search is open or one
   // of its places is being looked at.
   useEffect(() => {
@@ -453,6 +467,50 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
     paint('browsy-found', here.filter((h) => h !== hit).map((h) => shown!.text.range(h.from, h.to)))
     paint('browsy-hit', here.filter((h) => h === hit).map((h) => shown!.text.range(h.from, h.to)))
   }, [shown, found, side, hit])
+
+  // ---- reading aloud ----
+
+  const said = useRef(new Map<number, Sentence[]>())
+  const sentencesOf = useCallback(
+    (i: number) => {
+      let s = said.current.get(i)
+      if (!s) said.current.set(i, (s = sentences(textOf(i), book.language)))
+      return s
+    },
+    [textOf, book],
+  )
+  const aloud = useAloud({ chapters: book.chapters.length, sentencesOf, language: book.language })
+  aloudRef.current = !!aloud.now
+  const readFrom = (offset: number) => {
+    setSettings(false)
+    document.getSelection()?.removeAllRanges()
+    const list = sentencesOf(chapter)
+    const n = list.findIndex((s) => s.to > offset)
+    if (n >= 0) aloud.start(chapter, n)
+    else aloud.start(chapter + 1, 0)
+  }
+  // The page goes along with the voice.
+  const follow = useRef(open)
+  follow.current = open
+  const { now } = aloud
+  useEffect(() => {
+    if (now && now.chapter !== chapter) follow.current(now.chapter, {})
+    const s = now && shown?.chapter === now.chapter && now.chapter === chapter ? sentencesOf(chapter)[now.n] : undefined
+    paint('browsy-aloud', s ? [shown!.text.range(s.from, s.to)] : [])
+    const sc = scroller.current
+    if (!s || !sc || !box.w) return
+    const r = shown!.text.rect(s.from)
+    if (!r) return
+    if (paged) {
+      const n = pageOf(r)
+      if (n !== pageNow.current && n >= 0) turnTo(n, true)
+    } else {
+      const top = r.top - sc.getBoundingClientRect().top
+      if (top < 0 || top > sc.clientHeight * 0.7) sc.scrollTo({ top: sc.scrollTop + top - sc.clientHeight / 5, behavior: 'smooth' })
+    }
+    // Turning by hand is let be until the next sentence.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now?.chapter, now?.n, shown, chapter, paged, box.w])
 
   // ---- highlights ----
 
@@ -463,7 +521,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
         shown ? bookmarks.marks.filter((m) => m.colour === c && m.at === shown.chapter).map((m) => shown.text.range(Math.round(m.frac * shown.text.length), Math.round(m.upto! * shown.text.length))) : [],
       )
   }, [shown, bookmarks.marks])
-  useEffect(() => () => ['found', 'hit', ...COLOURS].forEach((c) => paint(`browsy-${c}`, [])), [])
+  useEffect(() => () => ['found', 'hit', 'aloud', ...COLOURS].forEach((c) => paint(`browsy-${c}`, [])), [])
   // The highlight under a point of the page.
   const litAt = (x: number, y: number) => {
     if (!shown || !paints) return
@@ -589,6 +647,11 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
         <button className={cx(tool, 'min-h-8', side === 'find' && 'bg-slate-800')} aria-expanded={side === 'find'} onClick={() => setSide((s) => (s === 'find' ? null : 'find'))} title="Search this book" aria-label="Search this book">
           <Search className="h-4 w-4" />
         </button>
+        {canSpeak && (
+          <button className={cx(tool, 'min-h-8', aloud.now && 'text-sky-400')} aria-pressed={!!aloud.now} disabled={!seen} onClick={() => (aloud.now ? aloud.stop() : readFrom(Math.round(seen!.from * shown!.text.length)))} title="Read aloud" aria-label="Read aloud">
+            <Volume2 className="h-4 w-4" />
+          </button>
+        )}
         {place?.marks && (
           <button className={cx(tool, 'min-h-8', marked.length > 0 && 'text-sky-400')} aria-pressed={marked.length > 0} disabled={!seen} onClick={toggleMark} title={marked.length ? 'Remove the bookmark' : 'Bookmark this page'} aria-label="Bookmark this page">
             {marked.length ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
@@ -709,6 +772,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
               }
             />
           </div>
+          {aloud.now && <AloudBar aloud={aloud} language={book.language} />}
           {/* How far the book is, when nothing else says it. */}
           {bars?.hidden && seen && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-[var(--book-muted)] opacity-60" style={{ width: `${seen.progress * 100}%` }} />}
           {/* Always at the bottom of the screen, however short the chapter. */}
@@ -728,7 +792,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           {lit && !picked && !word && (
             <LitPanel key={lit.id} mark={lit} onColour={(colour) => bookmarks.change(lit.id, { colour })} onNote={(note) => bookmarks.change(lit.id, { note })} onRemove={() => bookmarks.remove(lit.id)} onClose={() => setLit(null)} />
           )}
-          {picked && !word && (term || place?.marks) && (
+          {picked && !word && (term || place?.marks || canSpeak) && (
             <div className="absolute inset-x-0 bottom-[calc(2.5rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-3">
               {/* The selection must outlive the press. */}
               <div className="enter-rise flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm text-slate-100 shadow-2xl" onMouseDown={(e) => e.preventDefault()}>
@@ -738,6 +802,11 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
                   </button>
                 )}
                 {place?.marks && <Colours onPick={highlight} />}
+                {canSpeak && (
+                  <button className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800" title="Read aloud from here" aria-label="Read aloud from here" onClick={() => readFrom(picked.from)}>
+                    <Volume2 className="h-4 w-4 text-sky-400" />
+                  </button>
+                )}
                 {place?.marks && (
                   <button
                     className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 hover:bg-slate-800"

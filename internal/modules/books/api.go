@@ -24,6 +24,11 @@ func (l *library) routes(r chi.Router) {
 	r.Get("/files/cover", l.comicCover)
 	r.Get("/files/pages", l.comicPages)
 	r.Get("/files/zip", l.folderGet)
+	r.Get("/year", l.year)
+	r.Put("/goal", l.goalPut)
+	r.Post("/finished", l.finishedPut)
+	r.Put("/finished/{id}", l.finishedPut)
+	r.Delete("/finished/{id}", l.finishedPut)
 	r.Get("/bookmarks", l.bookmarks)
 	r.Post("/bookmarks", l.bookmarkAdd)
 	r.Patch("/bookmarks/{id}", l.bookmarkChange)
@@ -196,8 +201,9 @@ type filter struct {
 	formats       []string // with a file in one of these; none = any
 	author, shelf int64    // -1 = any
 	series        string
-	state         string // a key of narrowed; "" = any
-	reading       bool   // state reading, the last read first
+	ids           []int64 // one of these; none = any
+	state         string  // a key of narrowed; "" = any
+	reading       bool    // state reading, the last read first
 	sort          string
 	limit, offset int64
 }
@@ -254,6 +260,13 @@ func (l *library) search(r *http.Request, f filter) ([]*bookInfo, int, error) {
 	}
 	if f.series != "" {
 		add(`b.series_sort = ?`, fold(f.series))
+	}
+	if len(f.ids) > 0 {
+		list, err := json.Marshal(f.ids)
+		if err != nil {
+			return nil, 0, err
+		}
+		add(`b.id IN (SELECT value FROM json_each(?))`, string(list))
 	}
 	if f.shelf >= 0 {
 		add(`b.id IN (SELECT sb.book_id FROM books_shelf_books sb JOIN books_shelves s ON s.id = sb.shelf_id WHERE s.id = ? AND (s.user_id = ? OR s.user_id IS NULL))`,

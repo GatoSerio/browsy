@@ -399,6 +399,8 @@ Do these from outside the home network as well as from home.
 - [ ] **17.36 Highlights.** In an EPUB opened from **Books**, select a passage and choose a colour. Press it, write a note and change the colour. It is there on another device and after changing the size of the letters, and another person doesn't see it. **Save them as a text file** has the passage and the note.
 - [ ] **17.37 Search in a book.** Press the magnifier and look for a word with an accent, typed without it: the places show by chapter, and pressing one goes there with the word marked.
 - [ ] **17.38 Time left.** The bottom of the page says how long the chapter still takes. Read some pages at your own pace: it comes closer to it.
+- [ ] **17.39 Read aloud.** In an e-book press the loudspeaker: the sentence read is marked and the page follows. Try another voice and speed, space to pause, and **Read aloud from here** on a selected passage. On a phone too.
+- [ ] **17.40 My reading.** Set a goal in **Books**, **My reading**, and mark a book as finished: it counts. Change its day to last year: it moves there. Add a paper book. Another person's page has none of it.
 
 ## 18. Music (optional module)
 

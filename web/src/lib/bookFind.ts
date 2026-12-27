@@ -8,6 +8,7 @@ export type ChapterText = {
   plain: string // the same without accents or capitals, letter for letter
   at: Uint32Array // the offset of each letter, as BookText counts them
   length: number // of the whole chapter, as BookText counts it
+  blocks: number[] // where in text each paragraph starts
 }
 export type Hit = { chapter: number; from: number; to: number; before: string; match: string; after: string }
 
@@ -32,6 +33,7 @@ export function chapterText(root: Node): ChapterText {
   const at = new Uint32Array(length + nodes.length)
   const text: string[] = []
   const low: string[] = []
+  const blocks: number[] = []
   let offset = 0
   let last: Element | null | undefined
   const put = (c: string, o: number) => {
@@ -43,6 +45,7 @@ export function chapterText(root: Node): ChapterText {
     // A new paragraph is a new word.
     const block = t.parentElement?.closest(BLOCK) ?? null
     if (text.length && block !== last && text.at(-1) !== ' ') put(' ', offset)
+    if (block !== last || !text.length) blocks.push(text.length)
     last = block
     for (let i = 0; i < t.length; i++) {
       const c = t.data[i]
@@ -53,7 +56,7 @@ export function chapterText(root: Node): ChapterText {
     }
     offset += t.length
   }
-  return { text: text.join(''), plain: low.join(''), at: at.slice(0, text.length), length }
+  return { text: text.join(''), plain: low.join(''), at: at.slice(0, text.length), length, blocks }
 }
 
 export const wanted = (query: string) => Array.from(query.trim().replace(/\s+/g, ' ').normalize('NFC'), plain).join('')
