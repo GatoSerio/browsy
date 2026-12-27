@@ -6,6 +6,7 @@ import type { Bars } from '../lib/bars'
 import { loadPlace, savePlace, type PlaceKeeper } from '../lib/place'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Spinner, cx } from './ui'
+import { useScrollZoom } from './Zoom'
 import { locale, tr } from '../lib/i18n'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -20,6 +21,7 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
   const [page, setPage] = useState(1) // the one being read
   const [list, setList] = useState(false)
   const bookmarks = useBookmarks(place?.marks)
+  const { zoom } = useScrollZoom(scroller, !!doc)
   useEffect(() => {
     const task = pdfjs.getDocument({ url, withCredentials: true })
     task.promise.then(async (d) => {
@@ -68,9 +70,9 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
   if (error) return <p className="p-6 text-center text-bad">{/password/i.test(error) ? tr('This PDF is protected with a password. Download it to open it with a PDF app.') : tr('Could not open this PDF: {error}', { error })}</p>
   if (!doc) return <Spinner className="h-8 w-8" />
   const pages = (
-    <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-y-auto bg-lift py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
+    <div ref={scroller} onClick={bars?.tap} className={cx('w-full overflow-auto bg-lift py-4', place?.marks ? 'min-h-0 flex-1' : 'h-full')}>
       {Array.from({ length: doc.numPages }, (_, i) => (
-        <Page key={i} doc={doc} num={i + 1} ratio={ratio} />
+        <Page key={i} doc={doc} num={i + 1} ratio={ratio} zoom={zoom} />
       ))}
     </div>
   )
@@ -124,18 +126,23 @@ export default function PdfView({ url, place, bars }: { url: string; place?: Pla
 // size takes megabytes: a long PDF drawn whole would run a phone out of memory.
 const KEEP = '1200px 0px'
 
-function Page({ doc, num, ratio }: { doc: pdfjs.PDFDocumentProxy; num: number; ratio: string }) {
+// The most pixels one page is drawn with. An iPhone draws nothing at all above
+// 16 million.
+const PIXELS = 8e6
+
+function Page({ doc, num, ratio, zoom }: { doc: pdfjs.PDFDocumentProxy; num: number; ratio: string; zoom: number }) {
   const box = useRef<HTMLDivElement>(null)
-  const ref = useRef<HTMLCanvasElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(num <= 2)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null) // of the page, once read
-  const [room, setRoom] = useState(0) // the width there is
+  const [room, setRoom] = useState(0) // the width there is, before any zoom
   useEffect(() => {
     const el = box.current!
-    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { root: el.parentElement, rootMargin: KEEP })
-    const ro = new ResizeObserver(() => setRoom(el.clientWidth))
+    const sc = el.parentElement!
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { root: sc, rootMargin: KEEP })
+    const ro = new ResizeObserver(() => setRoom(sc.clientWidth))
     io.observe(el)
-    ro.observe(el)
+    ro.observe(sc)
     return () => {
       io.disconnect()
       ro.disconnect()
@@ -143,20 +150,26 @@ function Page({ doc, num, ratio }: { doc: pdfjs.PDFDocumentProxy; num: number; r
   }, [])
   const width = Math.min(Math.max(room - 16, 0), 1000)
   useEffect(() => {
+    if (!near) sheet.current?.replaceChildren()
     if (!near || !width) return
     let task: ReturnType<pdfjs.PDFPageProxy['render']> | null = null
     let cancelled = false
     doc.getPage(num).then(
       (page) => {
-        const canvas = ref.current
-        if (cancelled || !canvas) return
+        const on = sheet.current
+        if (cancelled || !on) return
         const base = page.getViewport({ scale: 1 })
         setSize({ width: base.width, height: base.height })
-        const viewport = page.getViewport({ scale: (width / base.width) * (window.devicePixelRatio || 1) })
+        const sharp = (width / base.width) * zoom * (window.devicePixelRatio || 1)
+        const viewport = page.getViewport({ scale: Math.min(sharp, Math.sqrt(PIXELS / (base.width * base.height))) })
+        const canvas = document.createElement('canvas')
+        canvas.className = 'block h-full w-full'
         canvas.width = viewport.width
         canvas.height = viewport.height
+        // The one there is stays until the sharper one is done.
+        if (!on.firstChild) on.replaceChildren(canvas)
         task = page.render({ canvas, viewport })
-        task.promise.catch(() => {})
+        task.promise.then(() => !cancelled && on.replaceChildren(canvas), () => {})
       },
       () => {},
     )
@@ -164,12 +177,10 @@ function Page({ doc, num, ratio }: { doc: pdfjs.PDFDocumentProxy; num: number; r
       cancelled = true
       task?.cancel()
     }
-  }, [doc, num, near, width])
+  }, [doc, num, near, width, zoom])
   return (
-    <div ref={box} className="mb-4 flex justify-center px-2" aria-label={tr('Page {num} of {numPages}', { num, numPages: doc.numPages })} role="img">
-      <div className="bg-white shadow-lg" style={{ width: width || '100%', aspectRatio: size ? `${size.width} / ${size.height}` : ratio }}>
-        {near && <canvas ref={ref} className="block h-full w-full" />}
-      </div>
+    <div ref={box} className="mb-4 flex w-max min-w-full justify-center px-2" aria-label={tr('Page {num} of {numPages}', { num, numPages: doc.numPages })} role="img">
+      <div ref={sheet} data-page className="shrink-0 bg-white shadow-lg" style={{ width: `calc(${width ? `${width}px` : 'min(100vw - 1rem, 1000px)'} * var(--zoom, 1))`, aspectRatio: size ? `${size.width} / ${size.height}` : ratio }} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeftRight, CircleCheck, Folder, File as FileIcon, ShieldCheck } from 'lucide-react'
@@ -10,6 +10,7 @@ import { browserImage, formatBytes, formatDate, kindOf, parentOf } from '../lib/
 import PageHeader from '../components/PageHeader'
 import PathPicker from '../components/PathPicker'
 import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { usePinchedPicture } from '../components/Zoom'
 import { filesUrl } from './Browser'
 import { compareUrl, fmtSide } from '../lib/urls'
 import Choice from '../components/Choice'
@@ -335,9 +336,12 @@ function TextDiff({ a, b }: { a: Side; b: Side }) {
 function ImageCompare({ a, b, nameA, nameB }: { a: Side; b: Side; nameA: string; nameB: string }) {
   const [mode, setMode] = useState<'side' | 'slider'>('side')
   const [pos, setPos] = useState(50)
+  const box = useRef<HTMLElement>(null)
+  const picture = usePinchedPicture(box)
   const src = (s: Side, name: string) => (browserImage(name) ? rawUrl(s.disk, s.path) : thumbUrl(s.disk, s.path, 1600))
   return (
-    <section className="space-y-2">
+    <section ref={box} className="space-y-2">
+      {picture}
       <Choice tabs label={tr('How to show them')} value={mode} onChange={setMode} options={[['side', tr('Side by side')], ['slider', tr('Slider')]]} />
       {mode === 'side' ? (
         <div className="grid gap-2 sm:grid-cols-2">

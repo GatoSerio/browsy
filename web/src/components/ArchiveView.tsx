@@ -6,6 +6,7 @@ import { api, archiveEntryUrl, type ArchiveEntry } from '../api'
 import { formatBytes, formatShortDate, kindOf } from '../lib/format'
 import FileIcon from './FileIcon'
 import { Button, IconButton, Spinner, cx, errorText, useToast } from './ui'
+import { Zoom } from './Zoom'
 import { count } from '../lib/counts'
 import { tr } from '../lib/i18n'
 
@@ -153,7 +154,7 @@ function EntryViewer({ disk, path, entry, onClose }: { disk: string; path: strin
   }, [url, kind])
 
   let body: React.ReactNode
-  if (kind === 'image') body = <img src={url} alt={name} className="max-h-full max-w-full object-contain" />
+  if (kind === 'image') body = <Zoom><img src={url} alt={name} className="max-h-full max-w-full object-contain" /></Zoom>
   else if (kind === 'video') body = <video src={url} controls autoPlay className="max-h-full max-w-full" />
   else if (kind === 'audio') body = <audio src={url} controls autoPlay />
   else if (kind === 'text')

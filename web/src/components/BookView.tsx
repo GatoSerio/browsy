@@ -7,6 +7,7 @@ import type { Bars } from '../lib/bars'
 import { BookmarkList, useBookmarks } from './Bookmarks'
 import { Failed, tool, useFileBytes, useReaderKeys } from './readerParts'
 import { Spinner, cx } from './ui'
+import { Zoom, useScrollZoom } from './Zoom'
 import { locale, tr } from '../lib/i18n'
 
 // ---- Comics (.cbz) ----
@@ -58,6 +59,8 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
   const bookmarks = useBookmarks(place?.marks)
   const cache = useRef(new Map<string, string>())
   const touch = useRef<number | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const wide = useScrollZoom(scroller, fitWidth)
 
   useEffect(() => {
     const c = cache.current
@@ -91,6 +94,7 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
   const go = (p: number) => {
     const n = Math.max(0, Math.min(names.length - 1, p))
     setPage(n)
+    wide.reset()
     const last = names.length > 1 && (n === names.length - 1 || (spread && n === names.length - 2 && n % 2 === 1))
     savePlace(placeKey, { at: n, progress: last ? 1 : names.length > 1 ? n / (names.length - 1) : 0, finished: last }, place)
   }
@@ -125,7 +129,10 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
           </button>
         )}
         <span className="min-w-0 flex-1 truncate px-1 text-soft">{title}</span>
-        <button className={cx(tool, fitWidth && 'bg-lift')} aria-pressed={fitWidth} onClick={() => setFitWidth((f) => !f)}>
+        <button className={cx(tool, fitWidth && 'bg-lift')} aria-pressed={fitWidth} onClick={() => {
+            wide.reset()
+            setFitWidth((f) => !f)
+          }}>
           <ArrowLeftRight className="h-4 w-4" /> {tr('Fit width')}
         </button>
         <button
@@ -172,15 +179,18 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
           </nav>
         )}
         <div
-          className={cx('relative min-h-0 flex-1 select-none', fitWidth ? 'overflow-y-auto' : 'flex items-center justify-center overflow-hidden')}
+          ref={scroller}
+          className={cx('relative min-h-0 flex-1 select-none', fitWidth ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden')}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             if (touch.current === null) return
             const dx = e.changedTouches[0].clientX - touch.current
             touch.current = null
+            if (wide.ours()) return
             if (Math.abs(dx) > 50) ((dx < 0) !== rtl ? forward : backward)()
           }}
           onClick={(e) => {
+            if (wide.ours()) return bars?.tap()
             const r = e.currentTarget.getBoundingClientRect()
             const x = (e.clientX - r.left) / r.width
             if (x > 0.65) (rtl ? backward : forward)()
@@ -188,17 +198,19 @@ function ComicPages({ data, names, title, defaultRtl, placeKey, place, bars }: {
             else bars?.tap()
           }}
         >
-          <div className={cx('flex justify-center', fitWidth ? 'w-full' : 'h-full w-full items-center')}>
-            {pages.map((i) => (
-              <img
-                key={names[i]}
-                src={src(i)}
-                alt={tr('Page {x}', { x: i + 1 })}
-                draggable={false}
-                className={cx(fitWidth ? 'h-auto' : 'max-h-full object-contain', pages.length > 1 ? (fitWidth ? 'w-1/2' : 'max-w-[50%]') : fitWidth ? 'w-full max-w-5xl' : 'max-w-full')}
-              />
-            ))}
-          </div>
+          {fitWidth ? (
+            <div data-page className={cx('mx-auto flex w-[calc(100%*var(--zoom,1))]', pages.length === 1 && 'max-w-[calc(64rem*var(--zoom,1))]')}>
+              {pages.map((i) => (
+                <img key={names[i]} src={src(i)} alt={tr('Page {x}', { x: i + 1 })} draggable={false} className={cx('h-auto min-w-0', pages.length > 1 ? 'w-1/2' : 'w-full')} />
+              ))}
+            </div>
+          ) : (
+            <Zoom key={first} tapping onTap={bars?.tap}>
+              {pages.map((i) => (
+                <img key={names[i]} src={src(i)} alt={tr('Page {x}', { x: i + 1 })} draggable={false} className={cx('max-h-full object-contain', pages.length > 1 ? 'max-w-[50%]' : 'max-w-full')} />
+              ))}
+            </Zoom>
+          )}
         </div>
       </div>
       <div className={cx('flex items-center gap-3 border-t border-lift bg-ground px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-side text-faint', bars?.hidden && 'hidden')}>
