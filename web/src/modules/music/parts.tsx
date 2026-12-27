@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
+import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, cx, errorText, useToast } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
@@ -69,11 +69,10 @@ export function Star({ id, className }: { id: string; className?: string }) {
   const qc = useQueryClient()
   const run = useRun()
   const on = !!all && [...all.songs, ...all.albums, ...all.artists].some((x) => x.id === id)
-  const label = on ? 'Take out of favourites' : 'Add to favourites'
   return (
     <button
-      aria-label={label}
-      title={label}
+      aria-label="Favourite"
+      title={on ? 'Take out of favourites' : 'Add to favourites'}
       aria-pressed={on}
       data-favourite
       className={cx('shrink-0 rounded-full p-2 hover:bg-slate-800', on ? 'text-rose-400' : 'text-slate-500', className)}
@@ -231,12 +230,12 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
                   {numbers ? <span className={cx('w-7 shrink-0 text-right text-sm tabular-nums', on ? 'text-sky-300' : 'text-slate-500')}>{x.track || i + 1}</span> : <Artwork src={coverUrl(x.coverArt, 256)} lazy className="h-10 w-10 shrink-0 rounded" />}
                   <span className="min-w-0 flex-1">
                     <span className={cx('block truncate text-sm font-medium', on && 'text-sky-300')}>{x.title}</span>
-                    <span className="block truncate text-xs text-slate-400">
+                    <span className="-my-1 block truncate py-1 text-xs text-slate-400">
                       <ArtistNames t={trackOf(x)} className={overRow} />
                     </span>
                   </span>
                   {!numbers && (
-                    <span className="min-w-0 flex-1 truncate text-sm text-slate-400 max-md:hidden">
+                    <span className="min-w-0 flex-1 truncate py-1 text-sm text-slate-400 max-md:hidden">
                       <AlbumName t={trackOf(x)} className={overRow} />
                     </span>
                   )}
@@ -298,7 +297,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
             <Download className="h-4 w-4" /> Download
           </a>
           {onTakeOut && (
-            <MenuItem danger icon={<ListPlus className="h-4 w-4" />} onClick={() => (onTakeOut(menu.i), close())}>
+            <MenuItem danger icon={<ListX className="h-4 w-4" />} onClick={() => (onTakeOut(menu.i), close())}>
               Take out of the playlist
             </MenuItem>
           )}
@@ -409,25 +408,6 @@ export function AddToPlaylist({ songs, onClose }: { songs: { id: string }[]; onC
         </Button>
       </form>
     </Modal>
-  )
-}
-
-export const Empty = ({ children }: { children: ReactNode }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>
-
-// The next page loads as its end comes near.
-export function End({ list }: { list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
-  const end = useRef<HTMLDivElement>(null)
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
-  useEffect(() => {
-    if (!end.current || !hasNextPage || isFetchingNextPage) return
-    const io = new IntersectionObserver((es) => es[0].isIntersecting && fetchNextPage(), { rootMargin: '800px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
-  return (
-    <div ref={end} className="flex h-16 items-center justify-center">
-      {isFetchingNextPage && <Spinner />}
-    </div>
   )
 }
 

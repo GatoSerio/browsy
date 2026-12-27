@@ -344,11 +344,11 @@ func (h moduleHost) RemoveEmpty(r *http.Request, disk, dir, stop string) {
 	}
 }
 
-func (h moduleHost) Audience(ctx context.Context, disk, dir string) (string, error) {
-	dir = cleanRel(dir)
-	rows, err := h.s.DB.QueryContext(ctx, `SELECT `+auth.UserCols+` FROM users u WHERE u.role != 'admin' AND u.disabled = 0 ORDER BY u.id`)
+// others are the people who can log in and aren't admins.
+func (s *Server) others(ctx context.Context) ([]*auth.User, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+auth.UserCols+` FROM users u WHERE u.role != 'admin' AND u.disabled = 0 ORDER BY u.id`)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer rows.Close()
 	var us []*auth.User
@@ -356,15 +356,35 @@ func (h moduleHost) Audience(ctx context.Context, disk, dir string) (string, err
 		u := &auth.User{}
 		dest, done := auth.UserDest(u)
 		if err := rows.Scan(dest...); err != nil {
-			return "", err
+			return nil, err
 		}
 		done()
 		us = append(us, u)
 	}
-	if err := rows.Err(); err != nil {
+	return us, rows.Err()
+}
+
+func (h moduleHost) Readers(ctx context.Context, disk, path string) ([]int64, error) {
+	us, err := h.s.others(ctx)
+	if err != nil {
+		return nil, err
+	}
+	path = cleanRel(path)
+	ids := []int64{}
+	for _, u := range us {
+		if h.s.accessAt(u, disk, path) > NoAccess {
+			ids = append(ids, u.ID)
+		}
+	}
+	return ids, nil
+}
+
+func (h moduleHost) Audience(ctx context.Context, disk, dir string) (string, error) {
+	dir = cleanRel(dir)
+	us, err := h.s.others(ctx)
+	if err != nil {
 		return "", err
 	}
-	rows.Close()
 	var b strings.Builder
 	for _, u := range us {
 		if a := h.s.accessAt(u, disk, dir); a > NoAccess {

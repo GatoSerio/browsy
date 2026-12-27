@@ -293,7 +293,7 @@ func (l *library) refreshTake(w http.ResponseWriter, r *http.Request) {
 	m.tidy()
 	var cover []byte
 	if id := req.Set["cover"]; id != "" {
-		if cover, err = coverFrom(r.Context(), id, true); err == nil {
+		if cover, err = l.coverFrom(r.Context(), id, true); err == nil {
 			cover, err = asCover(cover)
 		}
 		if err != nil {

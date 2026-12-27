@@ -21,7 +21,7 @@ function Row({ title, type }: { title: string; type: string }) {
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-medium tracking-wide text-slate-400 uppercase">{title}</h2>
         <Link to={`/music?sort=${type}`} className="text-sm text-sky-300 hover:underline">
-          All of it
+          All music
         </Link>
       </div>
       <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">

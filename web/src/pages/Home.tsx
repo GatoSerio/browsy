@@ -19,7 +19,7 @@ export default function Home({ user }: { user: User }) {
   const disks = useQuery({ queryKey: ['disks'], queryFn: api.disks })
   const shared = useQuery({ queryKey: ['shared-with-me'], queryFn: api.sharedWithMe, enabled: user.role !== 'admin' })
   return (
-    <div className="mx-auto max-w-5xl p-4 pt-[max(1rem,env(safe-area-inset-top))] xl:max-w-none xl:px-6 xl:max-w-none xl:px-6">
+    <div className="mx-auto max-w-5xl p-4 pt-[max(1rem,env(safe-area-inset-top))] xl:max-w-none xl:px-6">
       <header className="mb-5 flex items-center gap-3 md:hidden">
         <img src="/icon.svg" alt="" className="h-9 w-9" />
         <h1 className="text-2xl font-semibold">Browsy</h1>
@@ -43,20 +43,20 @@ export default function Home({ user }: { user: User }) {
         </Link>
       )}
       <HomePlaces user={user} />
-      <Suspense fallback={null}>{modulesFor(user).map((m) => m.Home && <m.Home key={m.id} />)}</Suspense>
       {disks.isLoading && <Waiting className="py-6" label="Loading your disks and folders…" hint="The server is slow to answer; a disk that was asleep can take up to half a minute to wake up." />}
       {disks.isError && <p className="text-red-400">Could not load disks: {errorText(disks.error)}</p>}
       {disks.data && shownDisks(disks.data).length === 0 && !user.home && !shared.data?.length && <p className="text-slate-400">You don’t have access to any disk yet. Ask an admin to give you access.</p>}
       {groupDisks(shownDisks(disks.data ?? [])).map(([title, list]) => (
         <section key={title} className="mb-6">
           <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">{title}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 2xl:grid-cols-4">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {list.map((d) => (
               <DiskCard key={d.name} disk={d} />
             ))}
           </ul>
         </section>
       ))}
+      <Suspense fallback={null}>{modulesFor(user).map((m) => m.Home && <m.Home key={m.id} />)}</Suspense>
       <h2 className="mt-2 mb-3 text-sm font-medium uppercase tracking-wide text-slate-400">Tools</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Import, ListPlus, Pencil, Plus, RefreshCw, Search, Settings2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trash2, Users } from 'lucide-react'
 import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
+import ViewBar from '../../components/ViewBar'
+import { Empty, count } from '../../components/Listing'
 import { Button, IconButton, Input, LoadError, Spinner, Waiting, cx, useDialogs } from '../../components/ui'
 import { fold } from '../../lib/fold'
 import { artistLink, coverUrl, lasts, musicApi } from './api'
@@ -12,12 +14,12 @@ import BringDialog from './BringDialog'
 import { AppsDialog, FoldersDialog } from './Dialogs'
 import ArtistPage from './Artist'
 import { Albums, Songs } from './Find'
-import { Top, count } from './Top'
+import { Top } from './Top'
 import Listening from './Listening'
 import SmartDialog, { described, useSmart } from './Smart'
 import Tidy from './Tidy'
 import EditDialog, { useEdits } from './Edit'
-import { AddToPlaylist, AlbumGrid, ArtistGrid, Empty, PlayBoth, RadioButton, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
+import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
 
 const VIEWS = [
   ['', 'Albums'],
@@ -26,20 +28,9 @@ const VIEWS = [
   ['genres', 'Genres'],
   ['playlists', 'Playlists'],
   ['favourites', 'Favourites'],
-  ['listening', 'Listening'],
+  ['listening', 'My listening'],
   ['tidy', 'Tidy up'],
 ] as const
-// On a phone the bar of views is wider than the screen: the chosen one is
-// scrolled into it, without moving the page.
-const inSight = (el: HTMLElement | null) => {
-  const bar = el?.parentElement
-  if (!el || !bar) return
-  const a = el.getBoundingClientRect()
-  const b = bar.getBoundingClientRect()
-  if (a.right > b.right) bar.scrollLeft += a.right - b.right + 4
-  else if (a.left < b.left) bar.scrollLeft -= b.left - a.left + 4
-}
-
 export default function Music({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
   const [folders, setFolders] = useState(false)
@@ -64,11 +55,19 @@ export default function Music({ user }: { user: User }) {
   const view = p('view')
   const q = p('q')
   const inside = (['album', 'artist', 'playlist', 'genre'] as const).find((k) => p(k))
+  const state = useLocation().state as { begun?: boolean } | null
+  const navigate = useNavigate()
   const [text, setText] = useState(q)
   useEffect(() => setText(q), [q])
   useEffect(() => {
     if (text.trim() === q) return
-    const t = setTimeout(() => setParams(text.trim() ? { q: text.trim() } : {}, { replace: true }), 250)
+    // Searching is one step back to where it was begun from, also when the
+    // words are taken out again.
+    const t = setTimeout(() => {
+      if (text.trim()) setParams({ q: text.trim() }, q ? { replace: true, state } : { state: { begun: true } })
+      else if (state?.begun) navigate(-1)
+      else setParams({}, { replace: true })
+    }, 250)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
@@ -90,16 +89,7 @@ export default function Music({ user }: { user: User }) {
       </PageHeader>
       <div className="p-4">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <nav aria-label="Library" className="flex max-w-full overflow-x-auto rounded-lg border border-slate-700 p-0.5 text-sm">
-            {VIEWS.filter(([v]) => v !== 'tidy' || edits).map(([v, label]) => {
-              const on = !inside && !q && view === v
-              return (
-                <button key={v} ref={on ? inSight : undefined} aria-current={on ? 'page' : undefined} onClick={() => setParams(v ? { view: v } : {})} className={cx('min-h-10 shrink-0 rounded-md px-3', on ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}>
-                  {label}
-                </button>
-              )
-            })}
-          </nav>
+          <ViewBar views={VIEWS.filter(([v]) => v !== 'tidy' || edits).map(([v, label]) => ({ to: v ? `/music?view=${v}` : '/music', label, on: !inside && !q && view === v }))} />
           {status.data?.setUp && (
             <>
               <div className="relative min-w-36 flex-1 sm:max-w-sm sm:min-w-52">
@@ -387,7 +377,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
             <>
               {rules !== undefined && (
                 <>
-                  <IconButton label="What songs it has" onClick={() => setRuling(true)}>
+                  <IconButton label="Edit rules" onClick={() => setRuling(true)}>
                     <SlidersHorizontal className="h-5 w-5" />
                   </IconButton>
                   {rules.includes('sort=random') && (
@@ -406,7 +396,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
               >
                 <Pencil className="h-5 w-5" />
               </IconButton>
-              <IconButton label={p.public ? 'Keep it to yourself' : 'Show it to everyone'} aria-pressed={p.public} className={p.public ? 'text-sky-400' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
+              <IconButton label="Everyone sees it" aria-pressed={!!p.public} className={p.public ? 'text-sky-400' : undefined} onClick={() => change(() => musicApi.changePlaylist(id, { public: !p.public }))}>
                 <Users className="h-5 w-5" />
               </IconButton>
               <IconButton
@@ -426,7 +416,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
           )}
         </PlayBoth>
       </Top>
-      {!songs.length && <Empty>{rules !== undefined ? 'No song is as it asks now. Those that come to be will show here.' : 'Empty. Add songs with the menu beside each one.'}</Empty>}
+      {!songs.length && <Empty>{rules !== undefined ? 'No songs match yet.' : 'Empty. Add songs with the menu beside each one.'}</Empty>}
       {ruling && <SmartDialog list={{ id, name: p.name, rules: rules ?? '' }} onClose={() => setRuling(false)} />}
       <SongList songs={songs} id={id} onTakeOut={p.readonly ? undefined : (i) => change(() => musicApi.takeOut(id, i))} />
     </>

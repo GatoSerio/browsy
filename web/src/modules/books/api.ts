@@ -181,3 +181,6 @@ export const started = (f: BookFile) => !!f.place && !f.place.finished && f.plac
 // The file someone is in the middle of: the last one they opened.
 export const currentFile = (b: Book) => b.files.filter(started).sort((x, y) => y.place!.updated - x.place!.updated)[0] as BookFile | undefined
 export const leftOf = (f: BookFile) => (isAudio(f) && f.duration ? `${hours(f.duration * (1 - f.place!.progress))} left` : `${Math.max(1, Math.floor(f.place!.progress * 100))}% read`)
+
+export const authorLink = (id: number, name: string) => `/books?author=${id}&name=${encodeURIComponent(name)}`
+export const seriesLink = (name: string) => `/books?series=${encodeURIComponent(name)}`

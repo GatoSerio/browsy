@@ -96,7 +96,7 @@ function ForgetFolder({ disk }: { disk: string }) {
     }
   }
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-4 xl:max-w-none xl:px-6 xl:max-w-none xl:px-6">
+    <div className="mx-auto max-w-4xl px-4 pt-4 xl:max-w-none xl:px-6">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
         <p className="min-w-0 flex-1 text-slate-400">Nothing is mounted here. If this folder is left over from an old mount, you can take it off the list.</p>
         <Button onClick={forget}>Remove from list</Button>

@@ -43,7 +43,7 @@ export function AlbumName({ t, className, onGo }: { t: Pick<Track, 'album' | 'al
 }
 // In a row that is itself a button the names are links over it, for a mouse;
 // a finger would hit them by accident.
-export const overRow = 'relative z-10 pointer-coarse:pointer-events-none'
+export const overRow = 'relative z-10 py-1 pointer-coarse:pointer-events-none'
 
 // The picture; with a ring it is round, and the ring stays in its square.
 export function CoverArt({ src, visual, className }: { src?: string; visual: VisualKind; className?: string }) {

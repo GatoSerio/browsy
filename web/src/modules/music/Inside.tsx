@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileInput } from 'lucide-react'
-import { Button, LoadError, Waiting, cx, errorText, useToast } from '../../components/ui'
+import { ActionBar, Button, LoadError, Waiting, cx, errorText, useToast } from '../../components/ui'
+import { Empty, Heading } from '../../components/Listing'
 import { musicApi, type InsideSong } from './api'
 import { LABELS } from './Edit'
 import { writeInside } from './inside'
-import { Empty } from './parts'
-import { Heading } from './Top'
 
 // Corrections that only Browsy knows, to write in the files (admins).
 export default function Inside() {
@@ -48,7 +47,7 @@ export default function Inside() {
       {plan.isError && !plan.data && <LoadError query={plan} />}
       {plan.data && !total && <Empty>The files say all that Browsy does.</Empty>}
       {total > 0 && (
-        <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
+        <ActionBar>
           <label className="flex min-h-10 items-center gap-3">
             <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress || !ready.length} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((s) => s.id) : []))} />
             {picked.length.toLocaleString()} of {ready.length.toLocaleString()} chosen
@@ -57,7 +56,7 @@ export default function Inside() {
           <Button variant="primary" className="ml-auto" busy={!!progress} disabled={!picked.length || plan.isFetching} onClick={go}>
             <FileInput className="h-4 w-4" /> {progress || `Write ${picked.length.toLocaleString()} ${picked.length === 1 ? 'song' : 'songs'}`}
           </Button>
-        </div>
+        </ActionBar>
       )}
       <ul className="divide-y divide-slate-800">
         {songs.map((s) => (

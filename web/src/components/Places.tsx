@@ -87,7 +87,7 @@ export function HomePlaces({ user }: { user: User }) {
       {(shared.data ?? []).length > 0 && <SharedSection list={shared.data!} />}
       {favorites.length > 0 && (
         <Section title="Favorites">
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 2xl:grid-cols-4">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {favorites.slice(0, 12).map((f) => (
               <li key={f.disk + '/' + f.path}>
                 <PlaceRow item={f} sub={where(f) || 'Disk'} />
@@ -159,7 +159,7 @@ function SharedSection({ list }: { list: SharedFolder[] }) {
         )
       }
     >
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 2xl:grid-cols-4">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {list
           .filter((f) => !f.hidden || showHidden)
           .map((f) => (

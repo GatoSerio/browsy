@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Target } from 'lucide-react'
 import { Columns } from '../../components/charts'
-import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
+import { count } from '../../components/Listing'
 import { hours } from '../../lib/format'
 import { booksApi, type ReadYear } from './api'
 import { Cover } from './Cover'
 
-const count = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`
 const month = (i: number, form: 'narrow' | 'long') => new Date(2000, i, 1).toLocaleDateString(undefined, { month: form })
 const long = (s: number) => (s < 60 ? '0 min' : hours(s))
 const day = (d: string, year?: boolean) => new Date(`${d}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: year ? 'numeric' : undefined })
@@ -58,7 +58,7 @@ export default function YearPage({ year, onYear, onBook }: { year?: number; onYe
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">My {y.year}</h2>
         {(y.years.length > 1 || !y.years.includes(y.year)) && (
-          <select aria-label="Year" className="h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm" value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
+          <select aria-label="Year" className={selectCls} value={y.year} onChange={(e) => onYear(Number(e.target.value))}>
             {(y.years.includes(y.year) ? y.years : [y.year, ...y.years]).map((x) => (
               <option key={x}>{x}</option>
             ))}

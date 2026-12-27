@@ -8,7 +8,7 @@ import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorT
 import { formatBytes, hours, parentOf } from '../../lib/format'
 import { dropPlace } from '../../lib/place'
 import { filesUrl } from '../../pages/Browser'
-import { booksApi, coverOnline, currentFile, downloadUrl, isAudio, leftOf, openUrl, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
+import { authorLink, booksApi, coverOnline, currentFile, downloadUrl, isAudio, leftOf, openUrl, seriesLink, started, type BookDetail, type BookFile, type Counted, type Found } from './api'
 import { Cover } from './Cover'
 import FindOnline from './FindOnline'
 import { StarPicker } from './Stars'
@@ -28,13 +28,14 @@ function languageName(code: string) {
 }
 
 // go: straight on from where the person was.
-export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id: number; go?: boolean; onClose: () => void; onAuthor: (a: { id: number; name: string }) => void; onSeries: (s: string) => void }) {
+export default function BookDialog({ id, go, onClose }: { id: number; go?: boolean; onClose: () => void }) {
   const book = useQuery({ queryKey: ['books', 'book', id], queryFn: () => booksApi.book(id) })
   const [open, setOpen] = useState<BookFile | null>(null)
   const [editing, setEditing] = useState(false)
   const b = book.data
   const qc = useQueryClient()
   const toast = useToast()
+  const dialogs = useDialogs()
   const place = usePlace(open)
   // With the place as it is now: another device may have gone on since.
   const read = async (f: BookFile) => {
@@ -95,17 +96,17 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
               {b.authors.length > 0 && (
                 <p className="flex flex-wrap gap-x-3 text-base">
                   {b.authors.map((a) => (
-                    <button key={a.id} onClick={() => onAuthor(a)} className="text-sky-300 hover:underline">
+                    <Link key={a.id} to={authorLink(a.id, a.name)} className="text-sky-300 hover:underline">
                       {a.name}
-                    </button>
+                    </Link>
                   ))}
                 </p>
               )}
               {b.series && (
                 <p>
-                  <button onClick={() => onSeries(b.series!)} className="text-sky-300 hover:underline">
+                  <Link to={seriesLink(b.series)} className="text-sky-300 hover:underline">
                     {b.series}
-                  </button>
+                  </Link>
                   {b.seriesIndex ? <span className="text-slate-400">, book {b.seriesIndex}</span> : null}
                 </p>
               )}
@@ -154,12 +155,14 @@ export default function BookDialog({ id, go, onClose, onAuthor, onSeries }: { id
               {b.files.some((f) => f.place && (f.place.finished || f.place.progress > 0)) && (
                 <Button
                   variant="ghost"
-                  onClick={() =>
+                  onClick={async () => {
+                    const read = b.files.some((f) => f.place?.finished)
+                    if (!(await dialogs.confirm({ title: 'Forget your place in this book?', message: read ? 'It is no longer marked as finished, and the last time you finished it goes from My reading.' : 'You start again from the first page.', confirm: 'Forget it', danger: true }))) return
                     mark(() => {
                       b.files.forEach((f) => dropPlace(openUrl(f)))
                       return booksApi.forget(b.id)
                     })
-                  }
+                  }}
                 >
                   Forget my place
                 </Button>

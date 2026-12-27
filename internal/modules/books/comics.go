@@ -272,7 +272,22 @@ func (l *library) showComicCover(w http.ResponseWriter, r *http.Request, f *file
 	http.ServeContent(w, r, "", time.Time{}, made)
 }
 
+func fileThere(name string) bool {
+	_, err := os.Stat(name)
+	return err == nil
+}
+
 func (l *library) makeCover(ctx context.Context, f *fileInfo, print string) (string, error) {
+	done, err := l.covering.Take(ctx, l.Who(ctx))
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	if dir, err := l.CacheDir(); err == nil { // made while this one waited
+		if name := filepath.Join(dir, coverPrefix+print+".jpg"); fileThere(name) {
+			return name, nil
+		}
+	}
 	src, err := l.Open(f.Disk, f.Path)
 	if err != nil {
 		return "", err
@@ -402,12 +417,11 @@ func (l *library) comicPages(w http.ResponseWriter, r *http.Request) {
 // convert runs one of the module's commands on a file. What it returns is
 // already deleted: closing it frees its space.
 func (l *library) convert(ctx context.Context, command string, src *os.File) (*os.File, error) {
-	select {
-	case l.converting <- struct{}{}:
-		defer func() { <-l.converting }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	done, err := l.converting.Take(ctx, l.Who(ctx))
+	if err != nil {
+		return nil, err
 	}
+	defer done()
 	if _, err := src.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}

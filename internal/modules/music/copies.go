@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/GatoSerio/browsy/internal/module"
 )
 
 // The same song more than once: an MP3 beside a FLAC, or one on an album
@@ -62,8 +64,14 @@ type copies struct {
 
 // better puts the one that sounds best first.
 func better(a, b *copyFile) int {
+	named := func(x *copyFile) int { // what is called a copy comes after
+		if module.CopyNamed(x.Path) {
+			return 1
+		}
+		return 0
+	}
 	return cmp.Or(cmp.Compare(min(b.Bits, 1), min(a.Bits, 1)), cmp.Compare(b.Bits, a.Bits), cmp.Compare(b.Rate*min(b.Bits, 1), a.Rate*min(a.Bits, 1)),
-		cmp.Compare(b.Bitrate, a.Bitrate), cmp.Compare(b.Size, a.Size), cmp.Compare(a.id, b.id))
+		cmp.Compare(b.Bitrate, a.Bitrate), cmp.Compare(b.Size, a.Size), named(a)-named(b), cmp.Compare(a.id, b.id))
 }
 
 // onePlace: they can be one song of an album. "Intro" can be on each disc.

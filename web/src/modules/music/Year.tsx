@@ -5,9 +5,10 @@ import { useState } from 'react'
 import Artwork from '../../components/Artwork'
 import { BarList, Columns } from '../../components/charts'
 import { Button, LoadError, Waiting, cx } from '../../components/ui'
+import { Empty } from '../../components/Listing'
 import { hours } from '../../lib/format'
 import { albumLink, artistLink, coverUrl, lasts, musicApi } from './api'
-import { AddToPlaylist, Empty, PlayBoth, Section, SongList } from './parts'
+import { AddToPlaylist, PlayBoth, Section, SongList } from './parts'
 
 const plays = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'play' : 'plays'}`
 const month = (i: number, form: 'narrow' | 'long') => new Date(2000, i, 1).toLocaleDateString(undefined, { month: form })

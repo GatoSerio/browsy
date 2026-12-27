@@ -3,10 +3,11 @@ import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarHeart, Settings2 } from 'lucide-react'
 import Artwork from '../../components/Artwork'
-import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useDialogs } from '../../components/ui'
+import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, selectCls, useDialogs } from '../../components/ui'
 import { ArtistNames, overRow } from '../../components/playerParts'
+import { Empty } from '../../components/Listing'
 import { artistLink, coverUrl, lasts, musicApi, trackOf, type Listening as State, type Song } from './api'
-import { Empty, Section, playSongs, useRun } from './parts'
+import { Section, playSongs, useRun } from './parts'
 import YearPage from './Year'
 
 const DAYS = [
@@ -15,7 +16,6 @@ const DAYS = [
   [365, 'Last year'],
   [0, 'Ever'],
 ] as const
-const selectCls = 'min-h-11 max-w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm'
 const key = ['music', 'listening']
 
 const times = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'play' : 'plays'}`
@@ -139,7 +139,7 @@ export default function Listening() {
               )}
             </div>
             {most.isError && !most.data && <LoadError query={most} />}
-            {most.data && !most.data.plays && <Empty>Nothing in this time.</Empty>}
+            {most.data && !most.data.plays && <Empty>No plays in this period.</Empty>}
             {most.data && most.data.plays > 0 && (
               <div className={cx(most.isPlaceholderData && 'opacity-60')}>
                 <ul className="my-3 flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, FolderDown, FolderInput } from 'lucide-react'
 import FolderPicker from '../../components/FolderPicker'
-import { Button, Input, LoadError, Spinner, Waiting, cx, errorText, useToast } from '../../components/ui'
+import { ActionBar, Button, Input, LoadError, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
 import { booksApi, type Move, type MoveState } from './api'
 
 const WHY: Partial<Record<MoveState, string>> = {
@@ -19,6 +19,7 @@ const AT_ONCE = 20
 export default function Tidy({ reading, incoming, onIncoming, onBook }: { reading: boolean; incoming: boolean; onIncoming: (on: boolean) => void; onBook: (id: number) => void }) {
   const qc = useQueryClient()
   const toast = useToast()
+  const dialogs = useDialogs()
   const [typed, setTyped] = useState<string | null>(null) // null: the one saved
   const [pattern, setPattern] = useState('')
   const [folder, setFolder] = useState(0)
@@ -56,6 +57,8 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
   const go = async () => {
     // What is on the screen, whatever changes meanwhile.
     const list = picked
+    const n = `${list.length.toLocaleString()} ${list.length === 1 ? 'file' : 'files'}`
+    if (!(await dialogs.confirm({ title: `Move ${n}?`, message: `They are moved and renamed on the disk as the list shows. There is no way to undo it at once.${incoming ? '' : ' If another program, such as Calibre, manages these folders, it loses track of them.'}`, confirm: `Move ${n}` }))) return
     const as = { pattern: p!.pattern, incoming, folder: p!.folder }
     const errors: Record<number, string> = {}
     let moved = 0
@@ -134,7 +137,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
             {incoming && homes.length > 1 && (
               <label>
                 <span className="mb-1 block text-sm text-slate-400">In</span>
-                <select className="h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm" disabled={!!progress} value={folder || p?.folder || ''} onChange={(e) => setFolder(Number(e.target.value))}>
+                <select className={selectCls} disabled={!!progress} value={folder || p?.folder || ''} onChange={(e) => setFolder(Number(e.target.value))}>
                   {homes.map((h) => (
                     <option key={h.id} value={h.id}>
                       {[h.disk, h.path].filter(Boolean).join('/')}
@@ -151,7 +154,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
           {plan.isError && !waiting && (typed !== null ? <p role="alert" className="mb-4 text-sm text-red-400">{errorText(plan.error)}</p> : <LoadError query={plan} />)}
           {p && !plan.isError && (
             <div className={cx((waiting || plan.isPlaceholderData) && 'opacity-60')}>
-              <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2">
+              <ActionBar>
                 {p.moves.some(movable) && (
                   <label className="flex min-h-10 items-center gap-3 text-sm">
                     <input
@@ -174,7 +177,7 @@ export default function Tidy({ reading, incoming, onIncoming, onBook }: { readin
                     {progress ? `${progress.done} of ${progress.of}` : `Move ${picked.length} ${picked.length === 1 ? 'file' : 'files'}`}
                   </Button>
                 )}
-              </div>
+              </ActionBar>
               <ul className="divide-y divide-slate-800">
                 {p.moves.map((m) => (
                   <Row key={m.id} m={m} on={chosen(m)} busy={!!progress} error={failed[m.id]} onBook={() => onBook(m.book)} onFlip={() => setFlipped((s) => (s.has(m.id) ? new Set([...s].filter((x) => x !== m.id)) : new Set(s).add(m.id)))} />

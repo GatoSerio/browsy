@@ -25,7 +25,7 @@ export default function ReadersDialog({ onClose }: { onClose: () => void }) {
       </div>
       <p className="mt-6 text-sm text-slate-400">
         A Kobo or an app connected here opens your books and nothing else.{' '}
-        <Link to="/account" className="text-sky-300 hover:underline">
+        <Link to="/account" className="text-sky-300 underline">
           Account
         </Link>{' '}
         lists them under app passwords, to disconnect one.

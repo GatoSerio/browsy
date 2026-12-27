@@ -1,21 +1,8 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { cx } from '../../components/ui'
 
 // How the pages of an album, an artist, a playlist and a genre begin.
-
-export function Heading({ back, children }: { back: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-center gap-1">
-      <Link to={back} aria-label="Back to all" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800">
-        <ArrowLeft className="h-5 w-5" />
-      </Link>
-      <h2 className="min-w-0 text-lg font-semibold break-words">{children}</h2>
-    </div>
-  )
-}
 
 export function Top({ cover, round, title, lines, children }: { cover?: string; round?: boolean; title: string; lines: ReactNode[]; children: ReactNode }) {
   return (
@@ -33,5 +20,3 @@ export function Top({ cover, round, title, lines, children }: { cover?: string; 
     </div>
   )
 }
-
-export const count = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`

@@ -30,7 +30,7 @@ export default function Duplicates() {
   return (
     <div className="pb-24">
       <PageHeader title="Duplicates" />
-      <div role="tablist" className="mx-auto flex max-w-5xl gap-1 px-4 pt-4 xl:max-w-none xl:px-6 xl:max-w-none xl:px-6">
+      <div role="tablist" className="mx-auto flex max-w-5xl gap-1 px-4 pt-4 xl:max-w-none xl:px-6">
         {(
           [
             ['exact', 'Identical files'],
@@ -277,7 +277,7 @@ function Exact() {
 
       {selected.size > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--player-h,0px))] z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur md:bottom-[var(--player-h,0px)] md:left-60">
-          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 xl:max-w-none xl:px-6 xl:max-w-none xl:px-6">
+          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 xl:max-w-none xl:px-6">
             <p className="flex-1 text-sm">
               <span className="font-semibold">{selected.size.toLocaleString()}</span> selected · frees {formatBytes(selBytes)}
             </p>

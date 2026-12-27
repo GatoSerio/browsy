@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/module"
 )
 
@@ -54,19 +55,20 @@ type library struct {
 	todo, done atomic.Int64 // files to read in this sync, and read
 
 	ffmpeg  string // "" if there is none
-	making  chan struct{}
+	making  *module.Slots
 	playing nowPlaying
 	brings  brings
 	brainz  brainz
 	about   about
 	editing sync.Mutex    // one change of details at a time
 	wrote   sync.Map      // place → size and time of files whose details were written here
-	asks    chan struct{} // questions to other places going on
+	asks    *module.Slots // questions to other places going on
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: make(chan struct{}, 4),
-		brainz: brainz{wake: make(chan struct{}, 1), now: make(chan nowThere, 50)}, about: about{turn: make(chan struct{}, 1), wake: make(chan struct{}, 1)}, asks: make(chan struct{}, 4)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: module.NewSlots(4, 2),
+		brainz: brainz{wake: make(chan struct{}, 1), now: make(chan nowThere, 50)}, about: about{turn: make(chan struct{}, 1), wake: make(chan struct{}, 1)}, asks: module.NewSlots(4, 2),
+		brings: brings{wrong: auth.NewThrottle(10, 15*time.Minute)}}
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
 	if _, err := l.allFolders(context.Background()); err != nil {
 		return nil, err

@@ -92,6 +92,14 @@ export function Input(props: React.ComponentProps<"input">) {
   )
 }
 
+export const selectCls = 'h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100'
+
+// A bar with the actions of a long list, which stays in sight below the
+// page's header.
+export function ActionBar({ children }: { children: ReactNode }) {
+  return <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">{children}</div>
+}
+
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">

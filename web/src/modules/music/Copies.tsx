@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Trash2, Unlink } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { Empty, Heading, count as counted } from '../../components/Listing'
 import { formatBytes } from '../../lib/format'
 import { clock } from '../../lib/subtitles'
 import { coverUrl, musicApi, type CopyFile, type Copies as Group } from './api'
-import { Empty, Section } from './parts'
-import { Heading } from './Top'
+import { Section } from './parts'
 
-const count = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'song' : 'songs'}`
+const count = (n: number) => counted(n, 'song')
 const quality = (s: CopyFile) => [s.format, s.bits ? `${s.bits} bit` : s.bitrate && `${s.bitrate} kbit/s`, s.bits && s.rate && `${s.rate / 1000} kHz`, formatBytes(s.size)].filter(Boolean).join(', ')
 
 // What goes unless someone says otherwise: of one place on an album, all but
@@ -103,7 +103,7 @@ export default function Copies() {
                     </p>
                   </div>
                 </div>
-                <Button aria-pressed={keepOf(g) === s.id} disabled={!!busy} onClick={() => setPicks({ ...picks, [g.key]: keepOf(g) === s.id ? '' : s.id })} className={cx('w-full', keepOf(g) === s.id && 'border-sky-500 text-sky-200')}>
+                <Button aria-pressed={keepOf(g) === s.id} disabled={!!busy} onClick={() => setPicks({ ...picks, [g.key]: keepOf(g) === s.id ? '' : s.id })} className={cx('w-full border', keepOf(g) === s.id ? 'border-sky-500 text-sky-200' : 'border-transparent')}>
                   {keepOf(g) === s.id ? (
                     <>
                       <Check className="h-4 w-4" /> This one stays

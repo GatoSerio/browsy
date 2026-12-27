@@ -41,7 +41,7 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
         {done ? (
           <>
             <p role="status" className="text-base font-medium">
-              Brought. This is in Browsy now:
+              Import finished:
             </p>
             <Coming plan={done} />
             <p className="text-slate-400">You can do this again later: nothing is counted twice.</p>

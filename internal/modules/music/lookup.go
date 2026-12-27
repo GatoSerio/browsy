@@ -289,15 +289,27 @@ func (c *call) lookupAsks(title bool) (q lookupQuery, done func(), err error) {
 	if !title && fold(q.Album+q.Artist) == "" {
 		return q, nil, sayNo{http.StatusBadRequest, "type an album or an artist"}
 	}
-	select {
-	case c.asks <- struct{}{}:
-		return q, func() { <-c.asks }, nil
-	case <-c.r.Context().Done():
-		return q, nil, c.r.Context().Err()
-	case <-time.After(20 * time.Second):
-		return q, nil, sayNo{http.StatusServiceUnavailable, "too many people are searching, try again in a moment"}
-	}
+	done, err = c.asking()
+	return q, done, err
 }
+
+// asking keeps a few questions going at a time.
+func (c *call) asking() (done func(), err error) {
+	ctx, stop := context.WithTimeout(c.r.Context(), 20*time.Second)
+	defer stop()
+	if done, err = c.asks.Take(ctx, c.user.ID); err != nil && c.r.Context().Err() == nil {
+		err = sayNo{http.StatusServiceUnavailable, "too many people are searching, try again in a moment"}
+	}
+	return done, err
+}
+
+// placeOn tells whether an admin lets this place be asked.
+func (l *library) placeOn(ctx context.Context, id string) (bool, error) {
+	places, err := l.placesNow(ctx)
+	return slices.ContainsFunc(places, func(p lookupPlace) bool { return p.ID == id && p.On }), err
+}
+
+var errOff = sayNo{http.StatusForbidden, "an admin has turned this place off"}
 
 // askAll asks the places that are on, at the same time.
 func (c *call) askAll(q lookupQuery, by map[string]askPlace) (all []offer, failed []unanswered, err error) {
@@ -421,11 +433,22 @@ func (c *call) lookupMore() (any, error) {
 	if err := c.mayEdit(c.q.Get("song")); err != nil {
 		return nil, err
 	}
+	src, id, _ := strings.Cut(c.q.Get("id"), ":")
+	place := "deezer"
+	if src == "mb" {
+		place = "musicbrainz"
+	}
+	if on, err := c.placeOn(c.r.Context(), place); err != nil || !on {
+		return nil, cmp.Or(err, error(errOff))
+	}
+	done, err := c.asking()
+	if err != nil {
+		return nil, err
+	}
+	defer done()
 	ctx, stop := context.WithTimeout(c.r.Context(), 40*time.Second)
 	defer stop()
-	src, id, _ := strings.Cut(c.q.Get("id"), ":")
 	var o offer
-	var err error
 	name := "MusicBrainz"
 	switch {
 	case src == "mb" && mbidRe.MatchString(id):
@@ -794,6 +817,10 @@ func (c *call) deezerSong(ctx context.Context, id string) (offer, error) {
 // coverFrom fetches a cover one of the places offered.
 func (l *library) coverFrom(ctx context.Context, id string, large bool) ([]byte, error) {
 	src, n, _ := strings.Cut(id, ":")
+	place := map[string]string{"mb": "musicbrainz", "dz": "deezer"}[src]
+	if on, err := l.placeOn(ctx, place); err != nil || !on {
+		return nil, cmp.Or(err, errNoSuch)
+	}
 	at := lookAt.Load()
 	switch src {
 	case "mb":
@@ -824,21 +851,30 @@ func (l *library) coverFrom(ctx context.Context, id string, large bool) ([]byte,
 }
 
 // lookupCover shows a cover on offer.
-func (l *library) lookupCover(w http.ResponseWriter, r *http.Request) {
-	b, err := l.coverFrom(r.Context(), r.URL.Query().Get("id"), r.URL.Query().Get("large") != "")
+func (c *call) lookupCover() (any, error) {
+	if ok, err := c.editsAny(); err != nil || !ok {
+		return nil, cmp.Or(err, error(sayNo{http.StatusForbidden, "only people who can change the files can look for covers"}))
+	}
+	done, err := c.asking()
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	b, err := c.coverFrom(c.r.Context(), c.q.Get("id"), c.q.Get("large") != "")
 	if err == nil {
 		b, err = module.AsCover(b, 600, 600)
 	}
 	if err != nil {
-		if !errors.Is(err, errNoSuch) && r.Context().Err() == nil {
+		if !errors.Is(err, errNoSuch) && c.r.Context().Err() == nil {
 			lookupProblem("covers", err)
 		}
-		l.Fail(w, http.StatusNotFound, "no cover")
-		return
+		return nil, sayNo{http.StatusNotFound, "no cover"}
 	}
-	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Write(b)
+	h := c.w.Header()
+	h.Set("Content-Type", "image/jpeg")
+	h.Set("Cache-Control", "private, max-age=86400")
+	c.w.Write(b)
+	return sent, nil
 }
 
 // ---- lyrics ----

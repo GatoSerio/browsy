@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/GatoSerio/browsy/internal/auth"
 )
 
 // Bringing a person's favourites, stars, plays and playlists from another
@@ -79,6 +81,8 @@ type bring struct {
 type brings struct {
 	mu sync.Mutex
 	by map[int64]*bring
+	// Wrong names and passwords, so that nobody can guess them from here.
+	wrong *auth.Throttle
 }
 
 // of is a person's import, if there is one still worth something.
@@ -898,11 +902,17 @@ func (l *library) bringStart(w http.ResponseWriter, r *http.Request) {
 		l.Fail(w, http.StatusConflict, "The songs here are still being read. Try again when that is done.")
 		return
 	}
+	tried, ok := l.brings.wrong.Begin(fmt.Sprint("by:", user.ID), "for:"+strings.ToLower(req.Username))
+	if !ok {
+		l.Fail(w, http.StatusTooManyRequests, "Too many tries that failed. Wait a few minutes.")
+		return
+	}
 	a := newAsker(server, req.Username, req.Password)
 	// The first question right away: most problems show there.
 	soon, done := context.WithTimeout(r.Context(), 20*time.Second)
 	_, err = a.ask(soon, "ping")
 	done()
+	tried(err != nil)
 	if err != nil {
 		l.Fail(w, http.StatusBadGateway, tell(err))
 		return

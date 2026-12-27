@@ -2,17 +2,16 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
-import { Button, LoadError, Waiting, cx } from '../../components/ui'
+import { Button, LoadError, Waiting, cx, selectCls } from '../../components/ui'
+import { Empty, End, Heading } from '../../components/Listing'
 import { ALBUMS, SONGS, form, musicApi, type Params } from './api'
-import { AlbumGrid, Empty, End, SongList, playFound, useRun } from './parts'
+import { AlbumGrid, SongList, playFound, useRun } from './parts'
 import SmartDialog from './Smart'
 import { ALBUM_SORTS, BPM, BPM_SORTS, PLAYED, QUALITY, SONG_SORTS, type Choice } from './choices'
-import { Heading } from './Top'
 
 // Albums and songs, in the order one likes and only those that match. What
 // is chosen is in the address, so going back finds it again.
 
-const selectCls = 'min-h-11 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm'
 const NAMES = ['decade', 'style', 'bpm', 'quality', 'played'] as const
 
 function useFind(sorts: Choice) {

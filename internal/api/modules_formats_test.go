@@ -183,7 +183,6 @@ func TestBooksFormats(t *testing.T) {
 	admin.ok("POST", "/api/setup", map[string]string{"username": "rita", "password": "a-long-password"}, 200)
 	var made struct{ ID int64 }
 	json.Unmarshal(admin.ok("POST", "/api/admin/users", map[string]any{"username": "ana", "password": "ana-password-1"}, 200), &made)
-	admin.ok("PUT", "/api/admin/grants", map[string]any{"userId": made.ID, "disk": "media", "path": "Livros/Kid", "access": "read"}, 200)
 	ana.ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "ana-password-1"}, 200)
 	s.startModules(ctx)
 	s.Index.ScanDisk(ctx, "media")
@@ -205,6 +204,8 @@ func TestBooksFormats(t *testing.T) {
 		return b
 	}
 	soon(t, "books", func() bool { return filesRead(s) == 12 })
+	// Only now: files that not the same people can open don't become one book.
+	admin.ok("PUT", "/api/admin/grants", map[string]any{"userId": made.ID, "disk": "media", "path": "Livros/Kid", "access": "read"}, 200)
 	all := list(admin, "")
 	for _, title := range []string{"Dune", "Emma", "First Tale", "Second Tale", "Talk A", "Talk B", "Saga #1", "Saga #2", "Really zip 003", "Really rar 004", "Broken 005"} {
 		if _, ok := all[title]; !ok {

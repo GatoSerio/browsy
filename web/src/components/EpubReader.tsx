@@ -716,7 +716,8 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
           <div
             ref={scroller}
             data-paged={paged || undefined}
-            className={cx('min-h-0 flex-1', paged ? 'book-paged' : 'overflow-y-auto')}
+            tabIndex={paged ? undefined : 0}
+            className={cx('min-h-0 flex-1', paged ? 'book-paged' : 'overflow-y-auto outline-none')}
             onPointerDown={(e) => (pointer.current = e.pointerType)}
             onTouchStart={(e) => (touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
             onTouchEnd={(e) => {

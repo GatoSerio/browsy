@@ -158,7 +158,7 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
         </div>
         <p className="text-slate-400">
           Your Browsy password doesn’t work there. This one opens your music and nothing else. Make one for each app;{' '}
-          <Link to="/account" className="text-sky-300 hover:underline">
+          <Link to="/account" className="text-sky-300 underline">
             Account
           </Link>{' '}
           lists them under app passwords, to disconnect one. Programs that look after the music, such as taggers, connect the same way.

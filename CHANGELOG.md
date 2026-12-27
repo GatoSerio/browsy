@@ -4,6 +4,19 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.36.0] - 2026-12-27
+
+Books and Music: a security review, and the two made more alike.
+
+- **Files made to do harm:** a crafted book, comic, cover, song or lyrics file can no longer fill the memory or the disk, or stop Browsy.
+- **Books of different people stay apart:** files become one book only if the same people can open them all, so nobody sees what someone else's file says. Books that were together already stay together.
+- **Places on the internet that an admin turned off** are no longer asked for covers and details either.
+- One person can't take all the room for conversions and searches, or keep the others waiting with thousands of plays at once. Wrong passwords for another music server are limited.
+- **Tidy up** in Books has what was in **Put in order**, **Duplicates** and **Details**. Put in order asks before it moves files, and **Forget my place** before it forgets.
+- Of two identical files, the one that isn't called a copy is the one to keep.
+- In Music, going back after a search leads to where you were. The buttons of long lists stay in sight.
+- Books, authors, series and shelves are links, which can be opened in another tab. Disks come before new books and music on the first page. Small grey text is easier to read.
+
 ## [1.35.0] - 2026-12-27
 
 Books: go on reading on the Kobo.

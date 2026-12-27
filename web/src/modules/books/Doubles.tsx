@@ -134,6 +134,7 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
                 )}
               </div>
               {orphan && <p className="mb-3 text-sm text-amber-300">One {orphan.format.toUpperCase()} has to stay.</p>}
+              {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-sm text-amber-300">Not the same people can open them all. As one book, whoever can open one of them sees the details of all.</p>}
               {!orphan && loses && <p className="mb-3 text-sm text-amber-300">Not the same people can open the one that stays: someone may lose this book.</p>}
               <ul className={cx('grid gap-3 md:grid-cols-2', g.files.length > 2 && 'xl:grid-cols-3')}>
                 {g.files.map((f) => (

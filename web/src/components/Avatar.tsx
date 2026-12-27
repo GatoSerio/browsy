@@ -6,7 +6,7 @@ import { rasterUrl } from '../lib/blobs'
 // A person's picture, round; their initials on a colour of their own
 // without one (or while it loads).
 
-const COLORS = ['#0ea5e9', '#8b5cf6', '#ec4899', '#f97316', '#10b981', '#eab308', '#6366f1', '#14b8a6', '#ef4444', '#84cc16']
+const COLORS = ['#0369a1', '#7c3aed', '#db2777', '#c2410c', '#047857', '#a16207', '#4f46e5', '#0f766e', '#dc2626', '#4d7c0f'] // white can be read on all
 
 export function colorFor(name: string) {
   let h = 0

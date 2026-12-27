@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FileInput, Globe, Square } from 'lucide-react'
-import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { ActionBar, Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { booksApi, coverOnline, currentCover, type Lacking, type Suggestion, type Written } from './api'
 
 const FIELD: Record<string, string> = { title: 'Title', authors: 'Authors', series: 'Series', year: 'Year', language: 'Language', publisher: 'Publisher', isbn: 'ISBN', description: 'Description', cover: 'Cover' }
@@ -77,7 +77,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
           {others} {others === 1 ? 'PDF or audiobook differs' : 'PDFs and audiobooks differ'} too: for those, use Save beside.
         </p>
       )}
-      <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
+      <ActionBar>
         {ready.length > 0 && (
           <label className="flex min-h-10 items-center gap-3">
             <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
@@ -98,7 +98,7 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
             </Button>
           </div>
         )}
-      </div>
+      </ActionBar>
       <ul className="divide-y divide-slate-800">
         {files.map((f) => (
           <WriteRow
@@ -242,7 +242,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
       <p className="mb-4 max-w-prose text-sm text-slate-400">
         Asks {names?.length ? new Intl.ListFormat('en').format(names) : 'the catalogues'} about one book after the other, sending only its title, author or ISBN. What a book hasn’t got is ticked; what it says differently isn’t. What someone typed is never replaced. Nothing changes until you save.
       </p>
-      <div className="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
+      <ActionBar>
         <label className="flex min-h-10 items-center gap-2">
           <input type="checkbox" className="h-4 w-4 accent-sky-500" disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
           Also books with nothing missing
@@ -266,7 +266,7 @@ function Many({ onBook }: { onBook: (id: number) => void }) {
             </Button>
           )}
         </div>
-      </div>
+      </ActionBar>
       <ul className="divide-y divide-slate-800">
         {asked.map((b) => {
           const a = answers[b.id]

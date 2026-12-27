@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Folder, FolderPlus, Pencil, Search, Settings2, TabletSmartphone, Trash2, User as Person, Users, X } from 'lucide-react'
 import { api, type User } from '../../api'
 import FolderPicker from '../../components/FolderPicker'
 import PageHeader from '../../components/PageHeader'
-import { Button, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import ViewBar from '../../components/ViewBar'
+import { Empty, End, Heading } from '../../components/Listing'
+import { Button, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
 import { fold } from '../../lib/fold'
-import { booksApi, ranges, type Counted } from './api'
+import { authorLink, booksApi, ranges, seriesLink } from './api'
 import BookDialog from './BookDialog'
 import { Cover } from './Cover'
 import { Stars } from './Stars'
@@ -15,6 +17,7 @@ import ReadersDialog from './ReadersDialog'
 import Details from './Details'
 import Doubles from './Doubles'
 import Tidy from './Tidy'
+import TidyUp from './TidyUp'
 import YearPage from './Year'
 
 const PAGE = 60
@@ -47,18 +50,12 @@ const STATES = [
   ['unread', 'Not read'],
 ] as const
 
-const selectCls = 'h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100'
-
-// On a phone the bar of views is wider than the screen: the chosen one is
-// scrolled into it, without moving the page.
-const inSight = (el: HTMLElement | null) => {
-  const bar = el?.parentElement
-  if (!el || !bar) return
-  const a = el.getBoundingClientRect()
-  const b = bar.getBoundingClientRect()
-  if (a.right > b.right) bar.scrollLeft += a.right - b.right + 4
-  else if (a.left < b.left) bar.scrollLeft -= b.left - a.left + 4
-}
+// What admins put right, behind "Tidy up".
+const TIDY = [
+  ['order', 'Put in order'],
+  ['duplicates', 'Books you have twice'],
+  ['details', 'Details'],
+] as const
 
 export default function Books({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
@@ -67,6 +64,7 @@ export default function Books({ user }: { user: User }) {
   const [readers, setReaders] = useState(false)
   const qc = useQueryClient()
   const view = p('view')
+  const tidying = TIDY.find(([v]) => v === view)?.[1]
   // Within one author, series or shelf: its name shows above the books.
   const inside = (['author', 'series', 'shelf'] as const).find((k) => params.has(k))
 
@@ -101,27 +99,23 @@ export default function Books({ user }: { user: User }) {
       </PageHeader>
       <div className="p-4">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <nav aria-label="Library" className="flex max-w-full overflow-x-auto rounded-lg border border-slate-700 p-0.5 text-sm">
-            {[...VIEWS, ...(user.role === 'admin' && status.data?.setUp ? [['tidy', 'Put in order'] as const, ['duplicates', 'Duplicates'] as const, ['details', 'Details'] as const] : [])].map(([v, label]) => {
-              const on = !inside && view === v
-              return (
-                <button
-                  key={v}
-                  aria-current={on ? 'page' : undefined}
-                  ref={on ? inSight : undefined}
-                  onClick={() => setParams(v ? { view: v } : {})}
-                  className={cx('min-h-10 shrink-0 rounded-md px-3', on ? 'bg-slate-700 text-slate-50' : 'text-slate-300 hover:text-slate-50')}
-                >
-                  {label}
-                  {v === 'tidy' && !!status.data?.arrived && (
-                    <span className="ml-2 rounded-full bg-sky-600 px-1.5 text-xs text-white" title="New books to put in the library">
+          <ViewBar
+            views={[...VIEWS, ...(user.role === 'admin' && status.data?.setUp ? [['tidy', 'Tidy up'] as const] : [])].map(([v, label]) => ({
+              to: v ? `/books?view=${v}` : '/books',
+              on: !inside && (view === v || (v === 'tidy' && !!tidying)),
+              label:
+                v === 'tidy' && status.data?.arrived ? (
+                  <>
+                    {label}
+                    <span className="ml-2 rounded-full bg-sky-700 px-1.5 text-xs text-white" title="New books to put in the library">
                       {status.data.arrived}
                     </span>
-                  )}
-                </button>
-              )
-            })}
-          </nav>
+                  </>
+                ) : (
+                  label
+                ),
+            }))}
+          />
           {reading && (
             <span role="status" className="flex items-center gap-2 text-sm text-slate-400">
               <Spinner className="h-4 w-4" />
@@ -129,6 +123,11 @@ export default function Books({ user }: { user: User }) {
             </span>
           )}
         </div>
+        {tidying && !inside && user.role === 'admin' && (
+          <div className="mb-4">
+            <Heading back="/books?view=tidy">{tidying}</Heading>
+          </div>
+        )}
         {status.isError && !status.data ? (
           <LoadError query={status} />
         ) : status.data && !status.data.setUp && !reading ? (
@@ -146,18 +145,20 @@ export default function Books({ user }: { user: User }) {
             )}
           </div>
         ) : view === 'authors' && !inside ? (
-          <NameList kind="authors" onOpen={(a) => setParams({ author: String(a.id), name: a.name })} />
+          <NameList kind="authors" to={(a) => authorLink(a.id!, a.name)} />
         ) : view === 'series' && !inside ? (
-          <NameList kind="series" onOpen={(s: { name: string }) => setParams({ series: s.name })} />
+          <NameList kind="series" to={(s) => seriesLink(s.name)} />
         ) : view === 'shelves' && !inside ? (
-          <Shelves onOpen={(s) => setParams({ shelf: String(s.id), name: s.name })} />
+          <Shelves />
         ) : view === 'year' && !inside ? (
           <YearPage year={Number(p('year')) || undefined} onYear={(y) => set({ year: String(y) })} onBook={(id) => set({ book: String(id) }, { push: true })} />
+        ) : view === 'tidy' && !inside && user.role === 'admin' ? (
+          <TidyUp arrived={status.data?.arrived ?? 0} />
         ) : view === 'details' && !inside && user.role === 'admin' ? (
           <Details reading={reading} mode={p('do')} onMode={(m) => set({ do: m })} onBook={(id) => set({ book: String(id) }, { push: true })} />
         ) : view === 'duplicates' && !inside && user.role === 'admin' ? (
           <Doubles reading={reading} onBook={(id) => set({ book: String(id) }, { push: true })} />
-        ) : view === 'tidy' && !inside && user.role === 'admin' ? (
+        ) : view === 'order' && !inside && user.role === 'admin' ? (
           <Tidy reading={reading} incoming={p('from') !== 'library'} onIncoming={(on) => set({ from: on ? '' : 'library' })} onBook={(id) => set({ book: String(id) }, { push: true })} />
         ) : (
           <Grid
@@ -174,8 +175,6 @@ export default function Books({ user }: { user: User }) {
           id={Number(p('book'))}
           go={p('go') === '1'}
           onClose={() => set({ book: '', go: '' })}
-          onAuthor={(a) => setParams({ author: String(a.id), name: a.name })}
-          onSeries={(s) => setParams({ series: s })}
         />
       )}
       {readers && <ReadersDialog onClose={() => setReaders(false)} />}
@@ -212,15 +211,11 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
     },
     placeholderData: keepPreviousData,
   })
-  // The next page loads as its end comes near.
-  const end = useRef<HTMLDivElement>(null)
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
-  useEffect(() => {
-    if (!end.current || !hasNextPage || isFetchingNextPage) return
-    const io = new IntersectionObserver((es) => es[0].isIntersecting && fetchNextPage(), { rootMargin: '600px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  const bookLink = (id: number) => {
+    const to = new URLSearchParams(params)
+    to.set('book', String(id))
+    return `/books?${to}`
+  }
 
   const books = list.data?.pages.flatMap((x) => x.books) ?? []
   const total = list.data?.pages[0]?.total ?? 0
@@ -279,11 +274,11 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
       </div>
       {list.isLoading && <Waiting className="py-12" label="Loading books…" />}
       {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !books.length && <p className="py-12 text-center text-sm text-slate-400">{q || format || state ? 'No books match.' : 'No books here.'}</p>}
+      {list.data && !books.length && <Empty>{q || format || state ? 'No books match.' : 'No books here.'}</Empty>}
       <ul className={cx('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-5', list.isPlaceholderData && 'opacity-60')}>
         {books.map((b) => (
           <li key={b.id}>
-            <button onClick={() => set({ book: String(b.id) }, { push: true })} className="group block w-full rounded-lg text-left outline-offset-4">
+            <Link to={bookLink(b.id)} className="group block w-full rounded-lg text-left outline-offset-4">
               <Cover book={b} />
               <span className="mt-2 line-clamp-2 text-sm font-medium group-hover:text-sky-300">{b.title}</span>
               <span className="line-clamp-1 text-xs text-slate-400">{b.authors.map((a) => a.name).join(', ')}</span>
@@ -294,20 +289,18 @@ function Grid({ params, set, heading, onLeave }: { params: URLSearchParams; set:
                 </span>
               )}
               <Stars value={b.stars} />
-            </button>
+            </Link>
           </li>
         ))}
       </ul>
-      <div ref={end} className="flex h-16 items-center justify-center">
-        {isFetchingNextPage && <Spinner />}
-      </div>
+      <End list={list} />
     </>
   )
 }
 
 type Name = { id?: number; name: string; books: number; read?: number; missing?: number[] }
 
-function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Name) => void }) {
+function NameList({ kind, to }: { kind: 'authors' | 'series'; to: (c: Name) => string }) {
   const list = useQuery<Name[]>({ queryKey: ['books', kind], queryFn: kind === 'authors' ? booksApi.authors : booksApi.series })
   const [filter, setFilter] = useState('')
   const f = fold(filter.trim())
@@ -317,17 +310,17 @@ function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Na
   return (
     <>
       <Input type="search" aria-label={`Find ${kind}`} placeholder={kind === 'authors' ? 'Find an author' : 'Find a series'} value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-4 sm:max-w-sm" />
-      {!shown.length && <p className="py-12 text-center text-sm text-slate-400">{f ? 'Nothing matches.' : kind === 'authors' ? 'No authors yet.' : 'None of the books says it is part of a series.'}</p>}
+      {!shown.length && <Empty>{f ? 'Nothing matches.' : kind === 'authors' ? 'No authors yet.' : 'None of the books says it is part of a series.'}</Empty>}
       <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((c) => (
           <li key={c.id || c.name} className="border-b border-slate-800">
-            <button onClick={() => onOpen(c)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
+            <Link to={to(c)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{c.name}</span>
                 {!!c.missing?.length && <span className="block truncate text-xs text-slate-500">Not here: {ranges(c.missing)}</span>}
               </span>
               <span className="text-xs text-slate-500">{c.read ? `${c.read} of ${c.books} read` : c.books}</span>
-            </button>
+            </Link>
           </li>
         ))}
       </ul>
@@ -335,7 +328,7 @@ function NameList({ kind, onOpen }: { kind: 'authors' | 'series'; onOpen: (c: Na
   )
 }
 
-function Shelves({ onOpen }: { onOpen: (c: Counted) => void }) {
+function Shelves() {
   const list = useQuery({ queryKey: ['books', 'shelves'], queryFn: booksApi.shelves })
   const admin = useQuery<User>({ queryKey: ['me'], queryFn: api.me }).data?.role === 'admin'
   const dialogs = useDialogs()
@@ -366,10 +359,10 @@ function Shelves({ onOpen }: { onOpen: (c: Counted) => void }) {
         <ul className="mb-4">
           {own.map((s) => (
             <li key={s.id} className="flex items-center border-b border-slate-800">
-              <button onClick={() => onOpen(s)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
+              <Link to={`/books?shelf=${s.id}&name=${encodeURIComponent(s.name)}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 py-2 text-left text-sm hover:text-sky-300">
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>
                 <span className="text-xs text-slate-500">{s.books}</span>
-              </button>
+              </Link>
               {admin && (
                 <IconButton
                   label={shared ? `Make ${s.name} only mine` : `Show ${s.name} to everyone`}

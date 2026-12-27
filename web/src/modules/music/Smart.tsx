@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { Button, Input, Modal, cx, errorText } from '../../components/ui'
+import { Button, Input, Modal, cx, errorText, selectCls } from '../../components/ui'
+import { count } from '../../components/Listing'
 import { form, lasts, musicApi, type Params } from './api'
 import { BPM_SORTS, QUALITY, SONG_SORTS, type Choice } from './choices'
-import { count } from './Top'
 
 // Playlists that choose their own songs. Their rules are what the song
 // finder takes, written as in an address.
@@ -76,7 +76,6 @@ export function described(rules: string) {
     .join(' · ')
 }
 
-const selectCls = 'h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm'
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="text-sm">
@@ -89,7 +88,7 @@ function Pick({ label, any, all, value, onPick }: { label: string; any?: string;
   // What another version or a filter wrote is kept as it is.
   const known = !value || all.some(([v]) => v === value)
   return (
-    <select aria-label={label} className={cx(selectCls, any !== undefined && value && 'border-sky-600 text-sky-200')} value={value} onChange={(e) => onPick(e.target.value)}>
+    <select aria-label={label} className={cx(selectCls, 'w-full min-w-0', any !== undefined && value && 'border-sky-600 text-sky-200')} value={value} onChange={(e) => onPick(e.target.value)}>
       {any !== undefined && <option value="">{any}</option>}
       {!known && <option value={value}>{value}</option>}
       {all.map(([v, l]) => (
