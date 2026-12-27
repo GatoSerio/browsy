@@ -13,15 +13,15 @@ This guide is for any machine. The [home server guide](../deploy/host-setup.md) 
 ## 1. Make the folders
 
 ```bash
-mkdir -p ~/browsy/data ~/browsy/homes ~/browsy/spaces && cd ~/browsy
+mkdir -p ~/browsy/data && cd ~/browsy
 id -u; id -g          # your user and group, usually 1000 and 1000
 ```
 
-Browsy runs as the user you give it, so files it creates belong to you. `data` holds its database and thumbnails; keep it on a fast internal disk.
+`data` holds Browsy's database and thumbnails; keep it on a fast internal disk. Make it before the first start, or Docker creates it as root and Browsy can't write to it.
 
 ## 2. Write the compose file
 
-Save as `~/browsy/compose.yaml`, with your user and group, and your own folders under `volumes:`:
+Save as `~/browsy/compose.yaml`, with your own folders under `volumes:`. This is all Browsy needs:
 
 ```yaml
 services:
@@ -29,14 +29,26 @@ services:
     image: ghcr.io/gatoserio/browsy:latest
     container_name: browsy
     restart: unless-stopped
-    user: "1000:1000"
     read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:8080:8080"   # reach it through your HTTPS proxy (step 5)
+    volumes:
+      - ./data:/data
+      # Every folder or disk to serve, one line each, under /mnt/disks:
+      - /srv/photos:/mnt/disks/photos
+```
+
+Browsy runs as user and group 1000, so files it creates belong to them. If step 1 showed other numbers, add `user: "UID:GID"` with yours. That user must be able to write to `data` and to the folders Browsy should change.
+
+Each line under `/mnt/disks` becomes one entry in Browsy, named after the folder on the right. Browsy only serves what is mounted there: if a disk is unplugged, its entry shows *Not connected* and nothing is written into the empty folder.
+
+### Optional settings
+
+Add the ones you want to the same service, next to what is already there:
+
+```yaml
     environment:
       TZ: Europe/Lisbon
       BROWSY_HOMES: homes       # a private "My files" folder per person
@@ -45,15 +57,11 @@ services:
       # BROWSY_BASE_URL: https://files.example.org  # your HTTPS address, for alert links
       # BROWSY_SHARE_URL: https://files.example.org # public address for share links and emailed reset links
     volumes:
-      - ./data:/data
-      - ./homes:/mnt/disks/homes
-      - ./spaces:/mnt/disks/spaces
-      # Every folder or disk to serve, one line each, under /mnt/disks:
-      - /srv/photos:/mnt/disks/photos
-      - /media/usb-backup:/mnt/disks/backup
+      - ./homes:/mnt/disks/homes      # needed by BROWSY_HOMES
+      - ./spaces:/mnt/disks/spaces    # needed by BROWSY_SPACES
 ```
 
-Each line under `/mnt/disks` becomes one entry in Browsy, named after the folder on the right. Browsy only serves what is mounted there: if a disk is unplugged, its entry shows *Not connected* and nothing is written into the empty folder.
+Put the two `volumes:` lines in the list you already have, and make their folders first: `mkdir -p ~/browsy/homes ~/browsy/spaces`.
 
 ## 3. Start it
 
@@ -69,7 +77,7 @@ curl -s localhost:8080/api/health
 On the machine itself, open `http://127.0.0.1:8080` (from another computer, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 <machine>`, then open `http://127.0.0.1:8080` there). Choose the admin's username and password, and enter the **setup code** Browsy prints in its log while there is no account:
 
 ```bash
-docker logs browsy 2>&1 | grep "setup code"
+docker logs browsy 2>&1 | grep "setup code" | tail -1   # a new code at every start: use the last
 ```
 
 The code is asked for wherever you open Browsy from, home included. To choose it yourself, set `BROWSY_SETUP_TOKEN` in the compose file to a long random string (at least 16 letters or digits; a shorter one is ignored and Browsy prints a random code instead). Once the admin exists, setup is closed and the code no longer works. Wrong codes are limited per network; after 50 wrong codes in an hour (from anyone), every try takes a couple of seconds, but the right code always works.
@@ -118,7 +126,7 @@ Settings combine: Tailscale serve and Caddy on the same machine both come from t
 
 1. Under **Account**, add a passkey or turn on two-step verification.
 2. Under **Admin → Users & access**, add the other people and give them disks. Give single folders from **Who can use this folder** in Files, and several people at once with **Admin → Groups**.
-3. Under **Admin → Spaces**, make shared folders such as *Family*.
+3. Under **Admin → Spaces**, make shared folders such as *Family* (needs `BROWSY_SPACES`, step 2).
 4. Install it on phones with **Add to Home Screen**, and connect the Nextcloud desktop and phone apps from **Account**.
 
 ## Updating

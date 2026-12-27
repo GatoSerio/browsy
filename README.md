@@ -9,7 +9,7 @@ Your files, photos and backups on your own home server, in a web app that also w
 - **Disks:** health warnings, scheduled copies, duplicates, and what fills the space. A disk that is unplugged is never written to.
 - **Small extras:** recipes, notes, 3D models, and libraries for books and for music (with your Subsonic apps) that you turn on if you want them.
 
-It uses about 35 MB of memory when idle ([how it was measured](docs/resources.md)). Everything it does, and what it doesn't, next to Nextcloud: [docs/FEATURES.md](docs/FEATURES.md).
+When idle, it used 67 MB of memory on our home server, with all its real disks and users, and about 35 MB with a single test disk ([how it was measured](docs/resources.md)). Everything it does, and what it doesn't, next to Nextcloud: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install
 
