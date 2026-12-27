@@ -357,6 +357,7 @@ Do these from outside the home network as well as from home.
 ## 16. Colours
 
 - [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
+- [ ] **16.1b Language.** With the browser in Portuguese, Browsy is in Portuguese from the login page on, with dates and numbers written that way. In **Account**, **Language**, choose English: it changes at once and stays after a reload, on this device only. Open Files, Books, Music, Calendar and Admin in Portuguese on a phone: nothing is cut.
 - [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
 - [ ] **16.3 Small movements.** Open a book, an album and the player, and go back: the cover travels there and back again. Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
 - [ ] **16.3b Lists slide.** Sort a folder, delete a file, and change between rows and cards: what stays slides to its new place. Opening another folder doesn't slide. The same in Trash, and when sorting books and albums.

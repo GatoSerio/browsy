@@ -23,6 +23,7 @@ Browsy runs in Docker on a Linux machine (x86-64). Follow [docs/install.md](docs
 - [Optional parts: Books and Music](docs/modules.md)
 - [Sync API](docs/sync-api.md)
 - [Steps to test each feature](docs/TEST-GUIDE.md)
+- [Languages: correct or add a translation](docs/languages.md)
 
 ## Development
 

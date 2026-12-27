@@ -421,7 +421,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Containers to run | 1 | 3 or more | Nextcloud: the app, a database, Redis, and cron for background jobs. |
 | Licence | Free for non-commercial use | Open source (AGPL) | Companies may use Nextcloud freely. Browsy needs permission for that. |
 | App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in: Books and Music. |
-| Languages | English | Many |  |
+| Languages | English, Portuguese | Many |  |
 | Your own logo and colours | ❌ | ✅ |  |
 | Several servers working as one | ❌ | ✅ |  |
 
@@ -442,6 +442,7 @@ Know these before you install it.
 - **No face or object recognition** in photos.
 - **No comments on files.**
 - **No cloud or remote storage connectors** (S3, Google Drive, FTP): mount them into the container yourself.
-- **English only,** with six colour themes (one light) and letters made to be easy to tell apart, but no branding options.
+- **Two languages,** English and Portuguese ([more can be added](languages.md)). Emails, alerts and these pages are in English.
+- **No branding options:** six colour themes (one light), but not your own logo or colours.
 - **No plugins to install.** Optional parts ([modules](modules.md)) come with Browsy and are turned on in the compose file.
 - **Not for many servers:** one container, one SQLite database.

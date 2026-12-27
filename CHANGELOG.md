@@ -13,6 +13,7 @@ A new look, the same on every screen.
 - **On a phone** the bar has **Home**, **Files**, **Books** and **Music**. Search is at the top of every page, and Trash, Activity, Shares, Calendar and Account are behind your picture.
 - **You see where you go:** a cover grows into the page of its book or album and goes back to its shelf, and the small cover in the bar into the player. The mark on a view slides to the one you choose. Nothing moves by itself or keeps you waiting, and nothing moves if you ask your system for less movement.
 - **Browsy is not a backup**, and now says so. Admins confirm it once, in setup or at the first visit after this update. Everyone else sees one line, once. **Admin** has a reminder for as long as no scheduled copy is on, or when one didn't work.
+- **In Portuguese too:** Browsy follows your browser's language, or the one you choose in **Account**. Portuguese (from Portugal) is the first one after English. What's new, emails and alerts stay in English for now.
 - **Lists slide into place** when you sort them, delete something or change the view, so you see where things went: files, trash, books, albums and songs.
 - **With a screen reader or the keyboard:** a file's row is read with its kind, size and date, and its buttons are no longer lost. In the calendar's month, the arrow keys go from day to day.
 - **Password managers** such as Bitwarden recognise the fields for setting up two-step verification and choosing a password, as they do at login.
