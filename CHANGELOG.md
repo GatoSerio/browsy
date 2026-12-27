@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.33.0] - 2026-12-27
+
+Music: smart playlists, radio and a year in music.
+
+- **Smart playlists** choose their own songs, by genre, year, BPM, quality, favourites, stars, and when you last heard them. They keep themselves up to date, here and in music apps. A filter in **Songs** can be kept as one.
+- **Radio:** from a song, an album or an artist, goes on with songs that go with it. Music apps that ask for similar songs get better ones too.
+- **A year in music**, in **Listening**: how long you listened, by month and by hour, and what you played most.
+
 ## [1.32.0] - 2026-12-27
 
 Books: the e-book reader gets highlights, search and the time left.

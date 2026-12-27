@@ -178,29 +178,32 @@ func (c *call) topSongs() (obj, error) {
 	return obj{"topSongs": obj{"song": s}}, err
 }
 
-// similar: songs of the same artists and genres, by chance.
+// similar: songs that go with a song, an album or an artist.
 func (c *call) similar(as string) (obj, error) {
-	id, count := c.q.Get("id"), c.num("count", 50, 500)
+	one, err := c.seed(c.q.Get("id"))
+	if err != nil {
+		return nil, err
+	}
+	s, err := c.like(one, c.num("count", 50, 500), nil, false)
+	return obj{as: obj{"song": s}}, err
+}
+
+// seed is a song, or one by chance of an artist or album.
+func (c *call) seed(id string) (one int64, err error) {
 	of, arg := `f.id = ?`, any(nil)
 	if k, ok := strings.CutPrefix(id, "ar-"); ok {
 		of, arg = `f.id IN (SELECT song_id FROM music_artists WHERE key = ?)`, k
 	} else if k, ok := strings.CutPrefix(id, "al-"); ok {
 		of, arg = `f.album_key = ?`, k
-	} else if n, err := c.songID(id); err != nil {
-		return nil, err
-	} else {
-		arg = n
+	} else if arg, err = c.songID(id); err != nil {
+		return 0, err
 	}
 	w, args := c.where(of, arg)
-	var one int64
-	if err := c.DB().QueryRowContext(c.r.Context(), `SELECT f.id FROM music_songs f WHERE `+w+` ORDER BY random() LIMIT 1`, args...).Scan(&one); err == sql.ErrNoRows {
-		return nil, errUnknown
-	} else if err != nil {
-		return nil, err
+	err = c.DB().QueryRowContext(c.r.Context(), `SELECT f.id FROM music_songs f WHERE `+w+` ORDER BY random() LIMIT 1`, args...).Scan(&one)
+	if err == sql.ErrNoRows {
+		err = errUnknown
 	}
-	s, err := c.songs(`f.id != ? AND (f.id IN (SELECT b.song_id FROM music_artists a JOIN music_artists b ON b.key = a.key AND b.album = 0 WHERE a.song_id = ? AND a.album = 0)
-		OR f.id IN (SELECT b.song_id FROM music_genres a JOIN music_genres b ON b.key = a.key WHERE a.song_id = ?))`, `ORDER BY random() LIMIT ?`, one, one, one, count)
-	return obj{as: obj{"song": s}}, err
+	return one, err
 }
 
 // ---- albums ----

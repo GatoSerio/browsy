@@ -289,7 +289,7 @@ const maxPlaylists, maxPlaylistSongs = 1000, 20000
 func (c *call) playlists(more string, args ...any) ([]obj, error) {
 	w, seen := c.where("")
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT p.id, p.name, p.comment, p.public, p.user_id, u.username, p.created_at, p.changed_at, count(f.id), coalesce(sum(f.duration), 0),
-		coalesce(min(CASE WHEN f.art > 0 THEN printf('%06d', s.pos) || '-' || f.art || '-' || f.picture END), '')
+		coalesce(min(CASE WHEN f.art > 0 THEN printf('%06d', s.pos) || '-' || f.art || '-' || f.picture END), ''), EXISTS (SELECT 1 FROM music_smart x WHERE x.playlist_id = p.id)
 		FROM music_playlists p JOIN users u ON u.id = p.user_id LEFT JOIN music_playlist_songs s ON s.playlist_id = p.id LEFT JOIN music_songs f ON f.id = s.song_id AND `+w+`
 		WHERE (p.user_id = ? OR p.public) `+more+` GROUP BY p.id ORDER BY p.name COLLATE NOCASE, p.id`, append(append(seen, c.user.ID), args...)...)
 	if err != nil {
@@ -300,13 +300,13 @@ func (c *call) playlists(more string, args ...any) ([]obj, error) {
 	for rows.Next() {
 		var id, owner, created, changed int64
 		var name, comment, user, art string
-		var public bool
+		var public, smart bool
 		var count int
 		var duration float64
-		if err := rows.Scan(&id, &name, &comment, &public, &owner, &user, &created, &changed, &count, &duration, &art); err != nil {
+		if err := rows.Scan(&id, &name, &comment, &public, &owner, &user, &created, &changed, &count, &duration, &art, &smart); err != nil {
 			return nil, err
 		}
-		o := obj{"id": "pl-" + strconv.FormatInt(id, 10), "name": name, "comment": comment, "public": public, "owner": user, "readonly": owner != c.user.ID,
+		o := obj{"id": "pl-" + strconv.FormatInt(id, 10), "name": name, "comment": comment, "public": public, "owner": user, "readonly": owner != c.user.ID || smart,
 			"created": when(created), "changed": when(changed), "songCount": count, "duration": int(duration)}
 		if p := strings.Split(art, "-"); len(p) == 3 {
 			n, _ := strconv.ParseInt(p[1], 10, 64)
@@ -319,6 +319,9 @@ func (c *call) playlists(more string, args ...any) ([]obj, error) {
 }
 
 func (c *call) getPlaylists() (obj, error) {
+	if err := c.freshen(0, false); err != nil {
+		return nil, err
+	}
 	p, err := c.playlists("")
 	return obj{"playlists": obj{"playlist": p}}, err
 }
@@ -349,6 +352,9 @@ func (c *call) playlist(id int64) (obj, error) {
 func (c *call) getPlaylist() (obj, error) {
 	id, err := playlistID(c.q.Get("id"))
 	if err != nil {
+		return nil, err
+	}
+	if err := c.freshen(id, false); err != nil {
 		return nil, err
 	}
 	return c.playlist(id)
@@ -385,6 +391,9 @@ func (c *call) createPlaylist() (obj, error) {
 	var id int64
 	if c.q.Get("playlistId") != "" { // its songs are replaced
 		if id, err = c.mine("playlistId"); err != nil {
+			return nil, err
+		}
+		if err := c.byHand(id); err != nil {
 			return nil, err
 		}
 	} else if name == "" {
@@ -450,6 +459,11 @@ func (c *call) updatePlaylist() (obj, error) {
 			return nil, apiError{0, "a position is a number"}
 		}
 		remove[n] = true
+	}
+	if len(add)+len(remove) > 0 {
+		if err := c.byHand(id); err != nil {
+			return nil, err
+		}
 	}
 	return nil, c.change(func(tx *sql.Tx) error {
 		if c.q.Has("name") {

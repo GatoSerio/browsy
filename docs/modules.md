@@ -253,10 +253,21 @@ In the player's full view, **Sound** has the same volume for all songs, songs th
 - Apps prove they know the password without sending it, which needs Browsy to be able to read it. So these passwords are kept encrypted, unlike the others, with a key in the file `apps.key` in Browsy's data folder. Back the two up together: without that file the apps need new passwords.
 - A song is sent as it is unless the app asks for less (on mobile data). Then Browsy converts it as it plays, a few at a time.
 
+### Smart playlists and radio
+
+A **smart playlist** chooses its own songs. In **Music**, **Playlists**, **New smart playlist**, say what they have in common: genre, year, BPM, quality, your favourites and stars, when you last heard them, and since when they are here. Say which come first, and how many at most. The window shows what it finds as you change it. In **Songs**, a filter can be kept as one with **Keep as a smart playlist**.
+
+- It is brought up to date when you open it or your playlists, here or in a music app, at most once a minute. With **Any, others each day** it has other songs each day; the round arrow chooses again at once.
+- "Heard", stars and favourites are yours. If you show the playlist to everyone, they get the songs it had when you last looked, but for those they can't open.
+- Songs aren't added or taken out by hand, here or in apps. **Make it a normal playlist** keeps the songs it has now.
+
+**Radio** plays songs that go with one, for as long as you listen: **Start a radio** in a song's menu, or the radio button on an album, an artist and in the player. It goes by artists, genres, BPM and year, prefers your favourites, leaves out what it already played, and leaves for later what you just heard. It asks nothing on the internet: with good genres in the tags it chooses better. Music apps that ask for similar songs get them chosen in the same way.
+
 ### What you listened to
 
 **Music**, **Listening** shows what plays now, what you played and when, and what you played most. A song counts when half of it was heard, or 4 minutes, in Browsy; a music app decides for itself.
 
+- **A year in music** adds up a year: how long you listened, by month and by hour, the songs, artists, albums and genres you played most, and the artists you heard for the first time. The songs of the year can be kept as a playlist. It counts what is still in the library.
 - It is yours alone. **Sharing and ListenBrainz** there has a choice to show it to the others, what you played before included. They see only the songs they can open. Admins see no more than anyone else in Browsy, but whoever runs the server can read its database.
 - The list starts with version 1.24.0: plays from before, or brought from Navidrome, are only numbers. It stays until you press **Forget what I listened to**, which leaves those numbers.
 - With your token from [listenbrainz.org](https://listenbrainz.org/settings/), what you play from then on goes there: the song's title, artist, album, length, number and ISRC, when you played it, and the app's name. Diaries there are public. What can't go waits, and goes later. The token is kept encrypted, with the key in `apps.key`.

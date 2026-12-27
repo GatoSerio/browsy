@@ -159,6 +159,15 @@ func (l *library) refused(w http.ResponseWriter, err error) {
 		l.Fail(w, no.status, no.msg)
 		return
 	}
+	var app apiError // from what the web app shares with music apps
+	if errors.As(err, &app) {
+		status := http.StatusBadRequest
+		if app.code == errNotYours.code {
+			status = http.StatusForbidden
+		}
+		l.Fail(w, status, app.msg)
+		return
+	}
 	l.Error(w, err)
 }
 

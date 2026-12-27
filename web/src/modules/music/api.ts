@@ -107,8 +107,27 @@ export type Listening = {
 export type Played = { at: number; app: string; title: string; artist: string; album: string; song?: Song }
 export type Most = { plays: number; seconds: number; songs: { plays: number; song: Song }[]; artists: { id: string; name: string; plays: number }[] }
 
+export type SmartList = { id: string; rules: string }
+type YearTop = { id?: string; name: string; artist?: string; cover?: string; plays: number; seconds: number }
+export type Year = {
+  year: number
+  years: number[]
+  plays: number
+  seconds: number
+  songs: number
+  artists: number
+  albums: number
+  months: number[]
+  hours: number[]
+  days: number
+  streak: number
+  best: { day: string; plays: number; seconds: number } | null
+  new: YearTop[]
+  top: { songs: Song[]; plays: number[]; artists: YearTop[]; albums: YearTop[]; genres: YearTop[] }
+}
+
 export type Params = Record<string, string | number | boolean | undefined | (string | number)[]>
-function form(p: Params) {
+export function form(p: Params) {
   const sp = new URLSearchParams()
   for (const [k, v] of Object.entries(p)) for (const x of Array.isArray(v) ? v : [v]) if (x !== undefined && x !== '') sp.append(k, String(x))
   return sp
@@ -202,6 +221,13 @@ export const musicApi = {
   plays: (person?: number, before = '') => request<{ plays: Played[]; next: string }>('GET', `${at}/plays?${form({ person, before })}`),
   forgetPlays: () => request<Listening>('DELETE', `${at}/plays`),
   most: (person: number | undefined, days: number) => request<Most>('GET', `${at}/most?${form({ person, days })}`),
+  smart: () => request<SmartList[]>('GET', `${at}/smart`),
+  newSmart: (name: string, rules: string) => request<SmartList>('POST', `${at}/smart`, { name, rules }),
+  changeSmart: (id: string, rules: string) => request('PUT', `${at}/smart/${id}`, { rules }),
+  smartAgain: (id: string) => request('POST', `${at}/smart/${id}/again`),
+  smartStop: (id: string) => request('DELETE', `${at}/smart/${id}`),
+  radio: (id: string, not: string[] = []) => request<Song[]>('POST', `${at}/radio`, { id, not }),
+  year: (person: number | undefined, year: number | undefined) => request<Year>('GET', `${at}/year?${form({ person, year, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`),
   brainz: (token: string) => request<Listening>('PUT', `${at}/listenbrainz`, { token }),
   brainzStop: () => request<Listening>('DELETE', `${at}/listenbrainz`),
   scan: () => post('startScan', {}),

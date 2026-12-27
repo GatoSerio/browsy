@@ -98,8 +98,9 @@ type tSong struct {
 }
 
 type tAnswer struct {
-	Status string
-	Error  struct {
+	SimilarSongs2 struct{ Song []tSong }
+	Status        string
+	Error         struct {
 		Code    int
 		Message string
 	}

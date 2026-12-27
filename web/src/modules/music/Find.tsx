@@ -1,57 +1,17 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { Button, LoadError, Waiting, cx } from '../../components/ui'
-import { ALBUMS, SONGS, musicApi, type Params } from './api'
+import { ALBUMS, SONGS, form, musicApi, type Params } from './api'
 import { AlbumGrid, Empty, End, SongList, playFound, useRun } from './parts'
+import SmartDialog from './Smart'
+import { ALBUM_SORTS, BPM, BPM_SORTS, PLAYED, QUALITY, SONG_SORTS, type Choice } from './choices'
 import { Heading } from './Top'
 
 // Albums and songs, in the order one likes and only those that match. What
 // is chosen is in the address, so going back finds it again.
 
-type Choice = readonly (readonly [string, string])[]
-const ALBUM_SORTS: Choice = [
-  ['newest', 'Newest here'],
-  ['alphabeticalByName', 'Title'],
-  ['alphabeticalByArtist', 'Artist'],
-  ['year', 'Year, latest first'],
-  ['oldest', 'Year, oldest first'],
-  ['recent', 'Played lately'],
-  ['frequent', 'Most played'],
-]
-const SONG_SORTS: Choice = [
-  ['title', 'Title'],
-  ['artist', 'Artist'],
-  ['newest', 'Newest here'],
-  ['year', 'Year, latest first'],
-  ['oldest', 'Year, oldest first'],
-  ['recent', 'Played lately'],
-  ['frequent', 'Most played'],
-  ['longest', 'Longest'],
-  ['shortest', 'Shortest'],
-]
-const BPM_SORTS: Choice = [
-  ['slowest', 'Slowest'],
-  ['fastest', 'Fastest'],
-]
-const BPM: Choice = [
-  ['1-89', 'Under 90 BPM'],
-  ['90-109', '90 to 109 BPM'],
-  ['110-129', '110 to 129 BPM'],
-  ['130-149', '130 to 149 BPM'],
-  ['150-', '150 BPM and more'],
-]
-const QUALITY: Choice = [
-  ['lossless', 'Lossless'],
-  ['hires', 'Better than a CD'],
-  ['lossy', 'Compressed'],
-  ['low', 'Under 192 kbit/s'],
-]
-const PLAYED: Choice = [
-  ['never', 'Never played'],
-  ['yes', 'Played before'],
-]
 const selectCls = 'min-h-11 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm'
 const NAMES = ['decade', 'style', 'bpm', 'quality', 'played'] as const
 
@@ -97,8 +57,9 @@ function Pick({ label, any, all, value, onPick }: { label: string; any: string; 
   )
 }
 
-function Bar({ f, sorts, genre, songs }: { f: ReturnType<typeof useFind>; sorts: Choice; genre?: string; songs?: boolean }) {
+function Bar({ f, sorts, genre, songs }: { f: ReturnType<typeof useFind>; sorts: Choice; genre?: string; songs?: (id: string) => void }) {
   const [open, setOpen] = useState(f.on > 0)
+  const [keeping, setKeeping] = useState(false)
   const by = useQuery({ queryKey: ['music', 'by'], queryFn: musicApi.findBy, staleTime: 60_000 }).data
   const genres = useQuery({ queryKey: ['music', 'genres'], queryFn: musicApi.genres, enabled: open && !genre }).data
   const run = useRun()
@@ -122,6 +83,12 @@ function Bar({ f, sorts, genre, songs }: { f: ReturnType<typeof useFind>; sorts:
             <Shuffle className="h-4 w-4" /> Shuffle these
           </Button>
         )}
+        {songs && f.on > 0 && (
+          <Button onClick={() => setKeeping(true)} title="A playlist with the songs that match, now and later">
+            <Sparkles className="h-4 w-4" /> Keep as a smart playlist
+          </Button>
+        )}
+        {keeping && <SmartDialog rules={form({ ...f.by, sort: f.sort }).toString()} onClose={() => setKeeping(false)} onDone={songs} />}
       </div>
       {open && (
         <div role="group" aria-label="Filter" className="flex flex-wrap items-center gap-2">
@@ -165,6 +132,7 @@ export function Albums({ genre }: { genre?: string }) {
 }
 
 export function Songs() {
+  const [, setParams] = useSearchParams()
   const f = useFind(SONG_SORTS)
   const by = { ...f.by, sort: f.sort }
   const list = useInfiniteQuery({
@@ -177,7 +145,7 @@ export function Songs() {
   const songs = list.data?.pages.flat() ?? []
   return (
     <>
-      <Bar f={f} sorts={SONG_SORTS} songs />
+      <Bar f={f} sorts={SONG_SORTS} songs={(id) => setParams({ playlist: id })} />
       {list.isLoading && <Waiting className="py-12" label="Loading songs…" />}
       {list.isError && !list.data && <LoadError query={list} />}
       {list.data && !songs.length && <Empty>{f.on ? 'No song matches.' : 'No songs here.'}</Empty>}

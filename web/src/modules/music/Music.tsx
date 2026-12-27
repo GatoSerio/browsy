@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Import, ListPlus, Pencil, Plus, Search, Settings2, Shuffle, Smartphone, Trash2, Users } from 'lucide-react'
+import { Import, ListPlus, Pencil, Plus, RefreshCw, Search, Settings2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trash2, Users } from 'lucide-react'
 import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
@@ -14,9 +14,10 @@ import ArtistPage from './Artist'
 import { Albums, Songs } from './Find'
 import { Top, count } from './Top'
 import Listening from './Listening'
+import SmartDialog, { described, useSmart } from './Smart'
 import Tidy from './Tidy'
 import EditDialog, { useEdits } from './Edit'
-import { AddToPlaylist, AlbumGrid, ArtistGrid, Empty, PlayBoth, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
+import { AddToPlaylist, AlbumGrid, ArtistGrid, Empty, PlayBoth, RadioButton, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
 
 const VIEWS = [
   ['', 'Albums'],
@@ -287,6 +288,7 @@ function AlbumPage({ id }: { id: string }) {
         ]}
       >
         <PlayBoth id={id} get={() => songs}>
+          <RadioButton id={id} />
           <Star id={id} />
           <IconButton label="Add to a playlist" onClick={() => setAdding(true)}>
             <ListPlus className="h-5 w-5" />
@@ -307,6 +309,8 @@ function AlbumPage({ id }: { id: string }) {
 
 function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void }) {
   const list = useQuery({ queryKey: ['music', 'playlists'], queryFn: musicApi.playlists })
+  const smart = useSmart()
+  const [making, setMaking] = useState(false)
   const dialogs = useDialogs()
   const qc = useQueryClient()
   const run = useRun()
@@ -323,9 +327,15 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
   if (list.isError || !list.data) return <LoadError query={list} />
   return (
     <>
-      <Button onClick={create} className="mb-4">
-        <Plus className="h-4 w-4" /> New playlist
-      </Button>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Button onClick={create}>
+          <Plus className="h-4 w-4" /> New playlist
+        </Button>
+        <Button onClick={() => setMaking(true)} title="You say what songs it has, and it keeps itself up to date">
+          <Sparkles className="h-4 w-4" /> New smart playlist
+        </Button>
+      </div>
+      {making && <SmartDialog onClose={() => setMaking(false)} onDone={onOpen} />}
       {!list.data.length && <Empty>No playlists yet. Those you make in a music app show here too.</Empty>}
       <ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
         {list.data.map((p) => (
@@ -333,7 +343,10 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
             <button onClick={() => onOpen(p.id)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-slate-900">
               <Artwork src={p.songCount ? coverUrl(p.coverArt, 256) : undefined} lazy className="h-14 w-14 shrink-0 rounded" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{p.name}</span>
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  <span className="truncate">{p.name}</span>
+                  {smart.has(p.id) && <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-label="Smart" />}
+                </span>
                 <span className="block truncate text-xs text-slate-400">
                   {count(p.songCount, 'song')}
                   {p.songCount > 0 && ` · ${lasts(p.duration)}`}
@@ -350,6 +363,8 @@ function Playlists({ user, onOpen }: { user: User; onOpen: (id: string) => void 
 
 function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: () => void }) {
   const q = useQuery({ queryKey: ['music', 'playlist', id], queryFn: () => musicApi.playlist(id) })
+  const smart = useSmart()
+  const [ruling, setRuling] = useState(false)
   const dialogs = useDialogs()
   const qc = useQueryClient()
   const run = useRun()
@@ -357,6 +372,8 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
   if (q.isError || !q.data) return <LoadError query={q} />
   const p = q.data
   const songs = p.entry ?? []
+  const own = p.owner === user.username
+  const rules = smart.get(id)
   const change = (f: () => Promise<unknown>) =>
     run(async () => {
       await f()
@@ -364,10 +381,22 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
     })
   return (
     <>
-      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[p.owner !== user.username && `By ${p.owner}`, [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), p.owner === user.username && p.public && 'everyone sees it'].filter(Boolean).join(' · ')]}>
+      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && `By ${p.owner}`, rules !== undefined && described(rules), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && 'everyone sees it'].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={() => songs}>
-          {!p.readonly && (
+          {own && (
             <>
+              {rules !== undefined && (
+                <>
+                  <IconButton label="What songs it has" onClick={() => setRuling(true)}>
+                    <SlidersHorizontal className="h-5 w-5" />
+                  </IconButton>
+                  {rules.includes('sort=random') && (
+                    <IconButton label="Other songs now" onClick={() => change(() => musicApi.smartAgain(id))}>
+                      <RefreshCw className="h-5 w-5" />
+                    </IconButton>
+                  )}
+                </>
+              )}
               <IconButton
                 label="Rename"
                 onClick={async () => {
@@ -397,7 +426,8 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
           )}
         </PlayBoth>
       </Top>
-      {!songs.length && <Empty>Empty. Add songs with the menu beside each one.</Empty>}
+      {!songs.length && <Empty>{rules !== undefined ? 'No song is as it asks now. Those that come to be will show here.' : 'Empty. Add songs with the menu beside each one.'}</Empty>}
+      {ruling && <SmartDialog list={{ id, name: p.name, rules: rules ?? '' }} onClose={() => setRuling(false)} />}
       <SongList songs={songs} id={id} onTakeOut={p.readonly ? undefined : (i) => change(() => musicApi.takeOut(id, i))} />
     </>
   )

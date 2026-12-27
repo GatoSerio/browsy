@@ -426,6 +426,10 @@ Do these from outside the home network as well as from home.
 - [ ] **18.22 Save at once.** In **Edit**, tick **Save inside the file too**: the song doesn't show in **Save inside the files** afterwards.
 - [ ] **18.23 Songs you have twice.** Put an MP3 beside the FLAC of a song with a heart on the MP3. The FLAC is chosen to stay. Move the other to the trash: the FLAC has the heart, and the MP3 is in the trash.
 - [ ] **18.24 Who only looks.** Someone who can't change the files sees no **Edit** and no **Tidy up**.
+- [ ] **18.25 Smart playlist.** **Playlists**, **New smart playlist**, **Never heard**, **Create**. Hear one of its songs to the half: some minutes later it is gone from the list, also in a music app.
+- [ ] **18.26 From a filter.** In **Songs**, filter by genre, then **Keep as a smart playlist**. Add an album of that genre: its songs come to the playlist.
+- [ ] **18.27 Radio.** In a song's menu, **Start a radio**: it plays that song, then others that go with it, and doesn't stop at the end of the list.
+- [ ] **18.28 A year in music.** In **Listening**, **A year in music**: the numbers fit what you heard, and the songs can be kept as a playlist.
 
 ## After testing
 

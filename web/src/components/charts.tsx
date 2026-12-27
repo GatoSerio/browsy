@@ -323,6 +323,68 @@ export function LegendKey({ color, label }: { color: string; label: string }) {
   )
 }
 
+// Columns, one series: the highest says its value, the others when pointed
+// at, pressed or reached with the arrow keys. A table sits under them.
+export function Columns({ label, rows, format, height = 120, every = 1 }: { label: string; rows: { label: string; long: string; value: number }[]; format: (v: number) => string; height?: number; every?: number }) {
+  const [on, setOn] = useState<number | null>(null)
+  const max = Math.max(1, ...rows.map((r) => r.value))
+  const top = rows.findIndex((r) => r.value === max)
+  const said = on ?? (top < 0 ? null : top)
+  return (
+    <figure className="m-0">
+      <div
+        role="img"
+        aria-label={top < 0 ? label : `${label}. Most: ${rows[top].long}, ${format(max)}`}
+        tabIndex={0}
+        className="rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+        onPointerLeave={() => setOn(null)}
+        onBlur={() => setOn(null)}
+        onKeyDown={(e) => {
+          const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          if (!by) return
+          e.preventDefault()
+          setOn((v) => Math.min(rows.length - 1, Math.max(0, (v ?? (by > 0 ? -1 : rows.length)) + by)))
+        }}
+      >
+        <p className="mb-2 h-4 text-xs text-slate-400 tabular-nums">
+          {said !== null && (
+            <>
+              <span className="font-semibold text-slate-100">{format(rows[said].value)}</span> {rows[said].long}
+            </>
+          )}
+        </p>
+        <div className="flex border-b" style={{ height, borderColor: COLORS.axis }}>
+          {rows.map((r, i) => (
+            <span key={i} className="flex min-w-0 flex-1 items-end justify-center px-px" onPointerEnter={() => setOn(i)} onPointerDown={() => setOn(i)}>
+              <span className="block w-full max-w-6 rounded-t-[4px] transition-[opacity]" style={{ height: r.value ? `max(2px, ${(r.value / max) * 100}%)` : 0, background: COLORS.series, opacity: on === null || on === i ? 1 : 0.55 }} />
+            </span>
+          ))}
+        </div>
+        <div aria-hidden className="flex pt-1 text-[11px] text-slate-400">
+          {rows.map((r, i) => (
+            <span key={i} className="min-w-0 flex-1 text-center whitespace-nowrap">
+              {i % every === 0 && r.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <details className="mt-1 text-xs text-slate-400">
+        <summary className="cursor-pointer select-none">Show as table</summary>
+        <table className="mt-2 w-full tabular-nums">
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="border-b border-slate-800">
+                <td className="py-1">{r.long}</td>
+                <td className="py-1 text-right text-slate-200">{format(r.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  )
+}
+
 // Horizontal bars, one series, value at the tip. The row label names each bar.
 export function BarList({ rows }: { rows: { key: string; label: string; value: number; display: string; title?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value))

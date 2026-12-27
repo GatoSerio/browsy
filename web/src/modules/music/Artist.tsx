@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText } from '../../components/ui'
 import { SONGS, coverUrl, musicApi, type About, type Song, type Wikipedia } from './api'
-import { AlbumGrid, ArtistGrid, Empty, PlayBoth, Section, SongList, Star, useRun } from './parts'
+import { AlbumGrid, ArtistGrid, Empty, PlayBoth, RadioButton, Section, SongList, Star, useRun } from './parts'
 import { Top, count } from './Top'
 
 const FEW = 5
@@ -31,6 +31,7 @@ export default function ArtistPage({ id, admin }: { id: string; admin: boolean }
     <>
       <Top round cover={coverUrl(w?.photo || a.coverArt)} title={a.name} lines={[[own > 0 && count(own, 'album'), count(q.data.songs, 'song')].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={songs}>
+          <RadioButton id={id} />
           <Star id={id} />
         </PlayBoth>
       </Top>

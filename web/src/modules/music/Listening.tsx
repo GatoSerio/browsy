@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Settings2 } from 'lucide-react'
+import { CalendarHeart, Settings2 } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useDialogs } from '../../components/ui'
 import { ArtistNames, overRow } from '../../components/playerParts'
 import { artistLink, coverUrl, lasts, musicApi, trackOf, type Listening as State, type Song } from './api'
 import { Empty, Section, playSongs, useRun } from './parts'
+import YearPage from './Year'
 
 const DAYS = [
   [7, 'Last 7 days'],
@@ -35,6 +36,8 @@ export default function Listening() {
   const [days, setDays] = useState(30)
   const [few, setFew] = useState(10) // on a phone the most played come after them
   const [setup, setSetup] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const year = params.get('year')
   const run = useRun()
   const state = useQuery({ queryKey: key, queryFn: musicApi.listening, refetchInterval: 15_000 })
   const s = state.data
@@ -65,6 +68,9 @@ export default function Listening() {
             ))}
           </select>
         )}
+        <Button aria-pressed={!!year} className={year ? 'text-sky-300' : undefined} onClick={() => setParams(year ? { view: 'listening' } : { view: 'listening', year: 'last' })}>
+          <CalendarHeart className="h-4 w-4" /> A year in music
+        </Button>
         <Button onClick={() => setSetup(true)}>
           <Settings2 className="h-4 w-4" /> Sharing and ListenBrainz
         </Button>
@@ -74,6 +80,10 @@ export default function Listening() {
           </p>
         )}
       </div>
+      {year ? (
+        <YearPage person={person} name={s.people.find((p) => p.id === person)?.name} year={Number(year) || undefined} onYear={(y) => setParams({ view: 'listening', year: String(y) })} />
+      ) : (
+        <>
       {s.now.length > 0 && (
         <Section title="Playing now">
           <ul className="grid gap-x-6 lg:grid-cols-2">
@@ -154,6 +164,8 @@ export default function Listening() {
           </Section>
         </div>
       </div>
+        </>
+      )}
       {setup && <Settings state={s} onClose={() => setSetup(false)} />}
     </>
   )

@@ -3,6 +3,7 @@ package music
 import (
 	"net/http"
 	"strings"
+	"time"
 )
 
 // What the web app's pages show: songs and albums by decade, genre, BPM and
@@ -36,8 +37,12 @@ var quality = map[string]string{
 func (c *call) asked() (string, []any) {
 	cond, args := []string{}, []any{}
 	and := func(s string, a ...any) { cond, args = append(cond, s), append(args, a...) }
-	if g := c.q.Get("genre"); g != "" {
-		and(hasGenre, fold(g))
+	if of := c.q["genre"]; len(of) > 0 && of[0] != "" { // one of them
+		keys := make([]any, len(of))
+		for i, g := range of {
+			keys[i] = fold(g)
+		}
+		and(`f.id IN (SELECT song_id FROM music_genres WHERE key IN (?`+strings.Repeat(`, ?`, len(of)-1)+`))`, keys...)
 	}
 	between := func(col string, from, to int) {
 		if from > 0 || to > 0 {
@@ -51,6 +56,25 @@ func (c *call) asked() (string, []any) {
 	between("round(f.bpm)", c.num("bpmFrom", 0, 999), c.num("bpmTo", 0, 999))
 	if q := quality[c.q.Get("quality")]; q != "" {
 		and(q)
+	}
+	if c.q.Get("starred") != "" {
+		and(`m.starred > 0`)
+	}
+	if n := c.num("rating", 0, 5); n > 0 {
+		and(`m.rating >= ?`, n)
+	}
+	ago := func(name string) (int64, bool) {
+		n := c.num(name, 0, 36500)
+		return time.Now().AddDate(0, 0, -n).Unix(), n > 0
+	}
+	if t, ok := ago("added"); ok {
+		and(`f.added_at >= ?`, t)
+	}
+	if t, ok := ago("lately"); ok {
+		and(`m.played >= ?`, t)
+	}
+	if t, ok := ago("notLately"); ok {
+		and(`coalesce(m.played, 0) < ?`, t)
 	}
 	if l := lacks[c.q.Get("lacks")]; l != "" {
 		and(l)
@@ -78,18 +102,23 @@ var songOrders = map[string]string{
 
 const neverPlayed = `coalesce(m.plays, 0) = 0`
 
-func (c *call) findSongs() (any, error) {
-	more, args := c.asked()
+// wanted is what songs the person asks for, and in what order.
+func (c *call) wanted() (more, order string, args []any) {
+	more, args = c.asked()
 	switch c.q.Get("played") {
 	case "never":
 		more = and(more, neverPlayed)
 	case "yes":
 		more = and(more, `m.plays > 0`)
 	}
-	order := songOrders[c.q.Get("sort")]
-	if order == "" {
+	if order = songOrders[c.q.Get("sort")]; order == "" {
 		order = songOrders["title"]
 	}
+	return more, order, args
+}
+
+func (c *call) findSongs() (any, error) {
+	more, order, args := c.wanted()
 	return c.songs(more, `ORDER BY `+order+` LIMIT ? OFFSET ?`, append(args, c.num("size", 100, 2000), c.num("offset", 0, 1e9))...)
 }
 

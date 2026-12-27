@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, MicVocal, Pencil, Play, Plus, Shuffle, User as Person, X } from 'lucide-react'
+import { Check, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person, X } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, cx, errorText, useToast } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
@@ -26,6 +26,25 @@ export async function playAnything(genre?: string) {
 export async function playFound(by: Params) {
   const get = async () => (await musicApi.findSongs({ ...by, sort: 'random' }, 0, 500)).map(trackOf)
   play(await get(), { source: source(`found:${Date.now()}`, get), shuffle: true })
+}
+// Radio: songs that go with a song, an album or an artist, for as long as
+// one listens. A song that plays already goes on.
+export async function playRadio(id: string) {
+  const had: string[] = []
+  const get = async () => {
+    const songs = await musicApi.radio(id, had)
+    had.push(...songs.map((x) => x.id))
+    return songs.map(trackOf)
+  }
+  play(await get(), { at: 0, source: source(`radio:${id}:${Date.now()}`, get), shuffle: false })
+}
+export function RadioButton({ id }: { id: string }) {
+  const run = useRun()
+  return (
+    <IconButton label="Radio: play songs like these" onClick={() => run(() => playRadio(id))}>
+      <Radio className="h-5 w-5" />
+    </IconButton>
+  )
 }
 const queue = (songs: Song[], where: 'next' | 'last') => enqueue(songs.map(trackOf), where, source('queue'))
 
@@ -149,6 +168,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   const [editing, setEditing] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<Set<string> | null>(null) // while choosing several
   const last = useRef(-1)
+  const run = useRun()
   const edits = !!useEdits()?.edits
   const chosen = picked ? songs.filter((x) => picked.has(x.id)) : []
   // With Shift, all from the last one pressed.
@@ -245,6 +265,9 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           <MenuItem icon={<ListEnd className="h-4 w-4" />} onClick={() => (queue([m], 'last'), close())}>
             Play last
           </MenuItem>
+          <MenuItem icon={<Radio className="h-4 w-4" />} onClick={() => (run(() => playRadio(m.id)), close())}>
+            Start a radio
+          </MenuItem>
           <MenuItem icon={<ListPlus className="h-4 w-4" />} onClick={() => (setAdding([m]), close())}>
             Add to a playlist
           </MenuItem>
@@ -302,6 +325,7 @@ function AboutSong({ t }: { t: Track }) {
   const [open, setOpen] = useState(false)
   return (
     <>
+      <RadioButton id={idOf(t)} />
       <IconButton label="All about this file" onClick={() => setOpen(true)}>
         <Info className="h-5 w-5" />
       </IconButton>
