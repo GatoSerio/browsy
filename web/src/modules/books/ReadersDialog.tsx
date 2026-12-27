@@ -14,13 +14,15 @@ import { booksApi, type Reader } from './api'
 export default function ReadersDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="E-readers" onClose={onClose}>
-      <Kobo />
-      <hr className="my-6 border-slate-800" />
-      <KoboSync />
-      <hr className="my-6 border-slate-800" />
-      <Apps />
-      <hr className="my-6 border-slate-800" />
-      <Kindle />
+      <div className="two">
+        <Kobo />
+        <hr className="my-6 border-slate-800" />
+        <KoboSync />
+        <hr className="my-6 border-slate-800" />
+        <Apps />
+        <hr className="my-6 border-slate-800" />
+        <Kindle />
+      </div>
       <p className="mt-6 text-sm text-slate-400">
         A Kobo or an app connected here opens your books and nothing else.{' '}
         <Link to="/account" className="text-sky-300 hover:underline">
@@ -153,7 +155,7 @@ function KoboSync() {
     setBusy(false)
   }
   return (
-    <section aria-labelledby="kobo-sync" className="space-y-3 text-sm">
+    <section aria-labelledby="kobo-sync" className="tall space-y-3 text-sm">
       <h3 id="kobo-sync" className="text-base font-medium">
         Kobo, with its Sync button
       </h3>

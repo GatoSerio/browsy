@@ -202,7 +202,7 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
   }
   return (
     <Modal title="Sharing and ListenBrainz" onClose={onClose}>
-      <div className="space-y-6 text-sm">
+      <div className="two space-y-6 text-sm">
         <label className="flex items-start gap-3">
           <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500" checked={s.shown} onChange={(e) => {
               const shown = e.target.checked
@@ -214,7 +214,7 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
             <span className="mt-1 block text-slate-400">What plays now, and what you played before too. Each person sees only the songs they can open. Unticked, nobody sees it, not even admins.</span>
           </span>
         </label>
-        <section aria-label="ListenBrainz" className="space-y-3 border-t border-slate-800 pt-5">
+        <section aria-label="ListenBrainz" className="tall space-y-3 border-t border-slate-800 pt-5">
           <h3 className="font-medium">ListenBrainz</h3>
           {lb.name && !lb.problem ? (
             <>

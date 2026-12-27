@@ -946,89 +946,95 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
             <p className="mt-1 text-xs text-slate-500">{scope === 'one' ? 'Changes and deleting are for this day only.' : 'The dates are those of the first one; changes apply to all of them.'}</p>
           </div>
         )}
-        <Field label="Title">
-          <Input value={f.summary} onChange={(e) => set({ summary: e.target.value })} required maxLength={500} autoFocus={!occ} />
-        </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4" /> All day
-        </label>
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Field label="Starts">
-            <Input type="date" value={f.startDate} onChange={(e) => e.target.value && setStart(e.target.value, f.startTime)} required />
-          </Field>
-          {!f.allDay && (
-            <Field label="At">
-              <Input type="time" value={f.startTime} onChange={(e) => e.target.value && setStart(f.startDate, e.target.value)} required />
+        <div className="two space-y-3">
+          <div className="space-y-3">
+            <Field label="Title">
+              <Input value={f.summary} onChange={(e) => set({ summary: e.target.value })} required maxLength={500} autoFocus={!occ} />
             </Field>
-          )}
-          <Field label="Ends">
-            <Input type="date" value={f.endDate} min={f.startDate} onChange={(e) => e.target.value && set({ endDate: e.target.value })} required />
-          </Field>
-          {!f.allDay && (
-            <Field label="At">
-              <Input type="time" value={f.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} required />
-            </Field>
-          )}
-        </div>
-        {backwards && (
-          <p className="text-sm text-amber-300" role="alert">
-            It ends before it starts.
-          </p>
-        )}
-        {scope === 'all' && (
-          <>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Repeats">
-                <select value={f.repeat} onChange={(e) => set({ repeat: e.target.value as EventInput['repeat'] })} className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm">
-                  <option value="">Doesn't repeat</option>
-                  <option value="DAILY">Every day</option>
-                  <option value="WEEKLY">Every week</option>
-                  <option value="MONTHLY">Every month</option>
-                  <option value="YEARLY">Every year</option>
-                  {form?.repeat === 'KEEP' && <option value="KEEP">As set in another app</option>}
-                </select>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={f.allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4" /> All day
+            </label>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <Field label="Starts">
+                <Input type="date" value={f.startDate} onChange={(e) => e.target.value && setStart(e.target.value, f.startTime)} required />
               </Field>
-              {f.repeat && f.repeat !== 'KEEP' && (
-                <Field label="Every">
-                  <div className="flex items-center gap-2">
-                    <Input type="number" min={1} max={999} value={f.interval} onChange={(e) => set({ interval: Math.max(1, Number(e.target.value) || 1) })} className="w-20" />
-                    <span className="text-sm text-slate-400">{{ DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years' }[f.repeat]}</span>
-                  </div>
+              {!f.allDay && (
+                <Field label="At">
+                  <Input type="time" value={f.startTime} onChange={(e) => e.target.value && setStart(f.startDate, e.target.value)} required />
+                </Field>
+              )}
+              <Field label="Ends">
+                <Input type="date" value={f.endDate} min={f.startDate} onChange={(e) => e.target.value && set({ endDate: e.target.value })} required />
+              </Field>
+              {!f.allDay && (
+                <Field label="At">
+                  <Input type="time" value={f.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} required />
                 </Field>
               )}
             </div>
-            {f.repeat === 'KEEP' && <p className="text-sm text-slate-400">{form?.repeatText}. Change it in the app that set it, or choose another repeat here.</p>}
-            {f.repeat && f.repeat !== 'KEEP' && (
-              <Field label="Until (leave empty to go on)">
-                <Input type="date" value={f.until} min={f.startDate} onChange={(e) => set({ until: e.target.value })} />
+            {backwards && (
+              <p className="text-sm text-amber-300" role="alert">
+                It ends before it starts.
+              </p>
+            )}
+            {scope === 'all' && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Repeats">
+                    <select value={f.repeat} onChange={(e) => set({ repeat: e.target.value as EventInput['repeat'] })} className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm">
+                      <option value="">Doesn't repeat</option>
+                      <option value="DAILY">Every day</option>
+                      <option value="WEEKLY">Every week</option>
+                      <option value="MONTHLY">Every month</option>
+                      <option value="YEARLY">Every year</option>
+                      {form?.repeat === 'KEEP' && <option value="KEEP">As set in another app</option>}
+                    </select>
+                  </Field>
+                  {f.repeat && f.repeat !== 'KEEP' && (
+                    <Field label="Every">
+                      <div className="flex items-center gap-2">
+                        <Input type="number" min={1} max={999} value={f.interval} onChange={(e) => set({ interval: Math.max(1, Number(e.target.value) || 1) })} className="w-20" />
+                        <span className="text-sm text-slate-400">{{ DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years' }[f.repeat]}</span>
+                      </div>
+                    </Field>
+                  )}
+                </div>
+                {f.repeat === 'KEEP' && <p className="text-sm text-slate-400">{form?.repeatText}. Change it in the app that set it, or choose another repeat here.</p>}
+                {f.repeat && f.repeat !== 'KEEP' && (
+                  <Field label="Until (leave empty to go on)">
+                    <Input type="date" value={f.until} min={f.startDate} onChange={(e) => set({ until: e.target.value })} />
+                  </Field>
+                )}
+              </>
+            )}
+          </div>
+          <div className="space-y-3">
+            <ReminderList value={f.reminders} allDay={f.allDay} onChange={(reminders) => set({ reminders })} />
+            <Field label="Where">
+              <Input value={f.location} onChange={(e) => set({ location: e.target.value })} maxLength={500} />
+            </Field>
+            <Field label="Notes">
+              <textarea value={f.description} onChange={(e) => set({ description: e.target.value })} rows={3} maxLength={20000} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base outline-none focus:border-sky-500 sm:text-sm" />
+            </Field>
+            {occ ? (
+              <p className="text-sm text-slate-400">
+                In <span className="text-slate-200">{occ.cal.name}</span>
+                {occ.cal.access !== 'owner' && `, shared by ${occ.cal.owner}`}
+              </p>
+            ) : (
+              <Field label="Calendar">
+                <select value={calId} onChange={(e) => setCalId(Number(e.target.value))} className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm">
+                  {calendars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.access !== 'owner' ? ` (${c.owner})` : ''}
+                    </option>
+                  ))}
+                </select>
               </Field>
             )}
-          </>
-        )}
-        <ReminderList value={f.reminders} allDay={f.allDay} onChange={(reminders) => set({ reminders })} />
-        <Field label="Where">
-          <Input value={f.location} onChange={(e) => set({ location: e.target.value })} maxLength={500} />
-        </Field>
-        <Field label="Notes">
-          <textarea value={f.description} onChange={(e) => set({ description: e.target.value })} rows={3} maxLength={20000} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base outline-none focus:border-sky-500 sm:text-sm" />
-        </Field>
-        {occ ? (
-          <p className="text-sm text-slate-400">
-            In <span className="text-slate-200">{occ.cal.name}</span>
-            {occ.cal.access !== 'owner' && `, shared by ${occ.cal.owner}`}
-          </p>
-        ) : (
-          <Field label="Calendar">
-            <select value={calId} onChange={(e) => setCalId(Number(e.target.value))} className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm">
-              {calendars.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.access !== 'owner' ? ` (${c.owner})` : ''}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
+          </div>
+        </div>
         <div className="flex items-center gap-2 pt-2">
           {occ && (
             <Button type="button" variant="ghost" onClick={remove} disabled={busy} className="text-red-300">
@@ -1120,39 +1126,41 @@ function CalendarSettings({ cal, user, onClose }: { cal?: Calendar; user: User; 
 
   return (
     <Modal title={cal ? 'Calendar settings' : 'New calendar'} onClose={onClose}>
-      <form onSubmit={save} className="space-y-3">
-        <Field label="Name">
-          <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus={!cal} />
-        </Field>
-        <div>
-          <div className="mb-1 text-sm text-slate-400">Colour</div>
-          <div className="flex flex-wrap items-center gap-2">
-            {COLORS.map((c) => (
-              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cx('h-8 w-8 rounded-full border-2', color === c ? 'border-white' : 'border-transparent')} style={{ background: c }} />
-            ))}
-            <input type="color" aria-label="Another colour" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded bg-transparent" />
+      <div className="two">
+        <form onSubmit={save} className="space-y-3">
+          <Field label="Name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus={!cal} />
+          </Field>
+          <div>
+            <div className="mb-1 text-sm text-slate-400">Colour</div>
+            <div className="flex flex-wrap items-center gap-2">
+              {COLORS.map((c) => (
+                <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cx('h-8 w-8 rounded-full border-2', color === c ? 'border-white' : 'border-transparent')} style={{ background: c }} />
+              ))}
+              <input type="color" aria-label="Another colour" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded bg-transparent" />
+            </div>
           </div>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button type="submit" variant="primary" busy={busy}>
-            {cal ? 'Save' : 'Create'}
-          </Button>
-        </div>
-      </form>
-      {cal && (
-        <>
-          <CalendarShares cal={cal} user={user} />
-          <CalendarLink cal={cal} user={user} />
-          <section className="mt-5 border-t border-slate-800 pt-4">
-            <CopyRow label="Address for apps" value={cal.caldav} />
-          </section>
-          <section className="mt-5 border-t border-slate-800 pt-4">
-            <Button variant="ghost" className="text-red-300" onClick={remove} disabled={busy}>
-              <Trash2 className="h-4 w-4" /> Delete calendar
+          <div className="flex justify-end gap-2">
+            <Button type="submit" variant="primary" busy={busy}>
+              {cal ? 'Save' : 'Create'}
             </Button>
-          </section>
-        </>
-      )}
+          </div>
+        </form>
+        {cal && (
+          <div className="tall">
+            <CalendarShares cal={cal} user={user} />
+            <CalendarLink cal={cal} user={user} />
+            <section className="mt-5 border-t border-slate-800 pt-4">
+              <CopyRow label="Address for apps" value={cal.caldav} />
+            </section>
+            <section className="mt-5 border-t border-slate-800 pt-4">
+              <Button variant="ghost" className="text-red-300" onClick={remove} disabled={busy}>
+                <Trash2 className="h-4 w-4" /> Delete calendar
+              </Button>
+            </section>
+          </div>
+        )}
+      </div>
     </Modal>
   )
 }
@@ -1331,21 +1339,23 @@ function ConnectApps({ list, onClose }: { list: CalendarList; onClose: () => voi
       {!list.apps ? (
         <p className="text-sm text-amber-300">Your account may only use the web app. Ask your admin to let you use apps.</p>
       ) : (
-        <div className="space-y-4 text-sm">
-          <p className="text-slate-300">Calendar apps sync with Browsy over CalDAV, both ways. Each app signs in with your username and an app password, never your own password.</p>
-          <CopyRow label="Server" value={list.caldav} />
-          <CopyRow label="Username" value={list.username} />
-          {pw ? (
-            <div>
-              <CopyRow label="App password (shown once)" value={pw} />
-              <p className="mt-1 text-xs text-slate-500">You can remove it later in Account, App passwords.</p>
-            </div>
-          ) : (
-            <Button onClick={make} busy={busy}>
-              Make an app password
-            </Button>
-          )}
-          <dl className="space-y-3">
+        <div className="two space-y-4 text-sm">
+          <div className="space-y-4">
+            <p className="text-slate-300">Calendar apps sync with Browsy over CalDAV, both ways. Each app signs in with your username and an app password, never your own password.</p>
+            <CopyRow label="Server" value={list.caldav} />
+            <CopyRow label="Username" value={list.username} />
+            {pw ? (
+              <div>
+                <CopyRow label="App password (shown once)" value={pw} />
+                <p className="mt-1 text-xs text-slate-500">You can remove it later in Account, App passwords.</p>
+              </div>
+            ) : (
+              <Button onClick={make} busy={busy}>
+                Make an app password
+              </Button>
+            )}
+          </div>
+          <dl className="tall space-y-3">
             <div>
               <dt className="font-medium">iPhone and iPad</dt>
               <dd className="text-slate-400">Settings, Apps, Calendar, Calendar Accounts, Add Account, Other, Add CalDAV Account. Server: {host}.</dd>

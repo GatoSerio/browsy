@@ -460,70 +460,76 @@ function AddUser({ onClose }: { onClose: () => void }) {
           }
         }}
       >
-        <Field label="Username">
-          <Input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="off" autoFocus required />
-        </Field>
-        <div>
-          <span className="mb-1 block text-sm text-slate-300">Their password</span>
-          <div className="flex gap-2" role="group" aria-label="How they get their password">
-            <button type="button" onClick={() => setHow('invite')} className={seg(how === 'invite')} aria-pressed={how === 'invite'}>
-              They choose it (invite link)
-            </button>
-            <button type="button" onClick={() => setHow('password')} className={seg(how === 'password')} aria-pressed={how === 'password'}>
-              I set it now
-            </button>
-          </div>
-        </div>
-        {how === 'password' && (
-          <Field label="Password (at least 8 characters)">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
-          </Field>
-        )}
-        <Field label={how === 'invite' ? 'Email (optional: to send the invite, and for password resets)' : 'Email (optional, for password resets)'}>
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
-        </Field>
-        {how === 'invite' &&
-          (canMail ? (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="h-4 w-4" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
-              Email the invite {email.trim() ? `to ${email.trim()}` : '(add their address)'}
-            </label>
-          ) : (
-            <p className="text-xs text-slate-400">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-sky-400 hover:underline">set up email under Alerts</Link>.</p>
-          ))}
-        <Field label="Space limit for their own files">
-          <QuotaInput value={0} onChange={setQuota} />
-        </Field>
-        <p className="-mt-1 text-xs text-slate-500">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
-        <div>
-          <span className="mb-1 block text-sm text-slate-300">Role</span>
-          <div className="flex gap-2">
-            {(['user', 'admin'] as const).map((r) => (
-              <button key={r} type="button" onClick={() => setRole(r)} className={seg(role === r)} aria-pressed={role === r}>
-                {r === 'user' ? 'Regular user' : 'Admin'}
-              </button>
-            ))}
-          </div>
-        </div>
-        {role === 'user' && (
-          <div>
-            <span className="mb-1 block text-sm text-slate-300">Can use</span>
-            <div className="flex gap-2">
-              {(
-                [
-                  ['all', 'Web and apps'],
-                  ['web', 'Web only'],
-                  ['apps', 'Apps only'],
-                ] as const
-              ).map(([c, label]) => (
-                <button key={c} type="button" onClick={() => setClients(c)} className={seg(clients === c)} aria-pressed={clients === c}>
-                  {label}
+        <div className="two space-y-3">
+          <div className="space-y-3">
+            <Field label="Username">
+              <Input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="off" autoFocus required />
+            </Field>
+            <div>
+              <span className="mb-1 block text-sm text-slate-300">Their password</span>
+              <div className="flex gap-2" role="group" aria-label="How they get their password">
+                <button type="button" onClick={() => setHow('invite')} className={seg(how === 'invite')} aria-pressed={how === 'invite'}>
+                  They choose it (invite link)
                 </button>
-              ))}
+                <button type="button" onClick={() => setHow('password')} className={seg(how === 'password')} aria-pressed={how === 'password'}>
+                  I set it now
+                </button>
+              </div>
             </div>
+            {how === 'password' && (
+              <Field label="Password (at least 8 characters)">
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
+              </Field>
+            )}
+            <Field label={how === 'invite' ? 'Email (optional: to send the invite, and for password resets)' : 'Email (optional, for password resets)'}>
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+            </Field>
+            {how === 'invite' &&
+              (canMail ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="h-4 w-4" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!email.trim()} />
+                  Email the invite {email.trim() ? `to ${email.trim()}` : '(add their address)'}
+                </label>
+              ) : (
+                <p className="text-xs text-slate-400">You’ll get a link (and a QR code) to send them. To email it instead, <Link to="/admin?tab=alerts" onClick={onClose} className="text-sky-400 hover:underline">set up email under Alerts</Link>.</p>
+              ))}
           </div>
-        )}
-        {role === 'user' && <EndDate value={end} onChange={setEnd} />}
+          <div className="space-y-3">
+            <Field label="Space limit for their own files">
+              <QuotaInput value={0} onChange={setQuota} />
+            </Field>
+            <p className="-mt-1 text-xs text-slate-500">Other limits (largest file, speed, sharing) are on their card once added, or as defaults on a group.</p>
+            <div>
+              <span className="mb-1 block text-sm text-slate-300">Role</span>
+              <div className="flex gap-2">
+                {(['user', 'admin'] as const).map((r) => (
+                  <button key={r} type="button" onClick={() => setRole(r)} className={seg(role === r)} aria-pressed={role === r}>
+                    {r === 'user' ? 'Regular user' : 'Admin'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {role === 'user' && (
+              <div>
+                <span className="mb-1 block text-sm text-slate-300">Can use</span>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      ['all', 'Web and apps'],
+                      ['web', 'Web only'],
+                      ['apps', 'Apps only'],
+                    ] as const
+                  ).map(([c, label]) => (
+                    <button key={c} type="button" onClick={() => setClients(c)} className={seg(clients === c)} aria-pressed={clients === c}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {role === 'user' && <EndDate value={end} onChange={setEnd} />}
+          </div>
+        </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" onClick={onClose}>
             Cancel

@@ -409,28 +409,32 @@ function FoldersDialog({ onClose }: { onClose: () => void }) {
     )
   return (
     <Modal title="Library folders" onClose={onClose}>
-      <p className="mb-3 text-sm text-slate-400">E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in these folders, and the folders inside them, are the library. Don’t choose a folder with music: each of its albums would be a book. People see the books they can already open in Files.</p>
-      {list.isLoading && <Spinner className="m-3" />}
-      {list.isError && <LoadError query={list} />}
-      <ul className="mb-4">
-        {list.data?.map((f) => (
-          <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
-            <Folder className="h-5 w-5 shrink-0 text-sky-400" />
-            <span className="min-w-0 flex-1 break-words">
-              {[f.disk, f.path].filter(Boolean).join('/')}
-              {f.incoming && <span className="block text-xs text-slate-400">For new books, until you put them in the library</span>}
-            </span>
-            <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => run(() => booksApi.removeFolder(f.id))}>
-              <X className="h-4 w-4" />
-            </IconButton>
-          </li>
-        ))}
-      </ul>
-      <Sources />
-      <div className="flex justify-between gap-2">
-        <Button onClick={() => setPicking(true)}>
-          <FolderPlus className="h-4 w-4" /> Add folder
-        </Button>
+      <div className="two">
+        <div>
+          <p className="mb-3 text-sm text-slate-400">E-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, folders of MP3s) in these folders, and the folders inside them, are the library. Don’t choose a folder with music: each of its albums would be a book. People see the books they can already open in Files.</p>
+          {list.isLoading && <Spinner className="m-3" />}
+          {list.isError && <LoadError query={list} />}
+          <ul className="mb-4">
+            {list.data?.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
+                <Folder className="h-5 w-5 shrink-0 text-sky-400" />
+                <span className="min-w-0 flex-1 break-words">
+                  {[f.disk, f.path].filter(Boolean).join('/')}
+                  {f.incoming && <span className="block text-xs text-slate-400">For new books, until you put them in the library</span>}
+                </span>
+                <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => run(() => booksApi.removeFolder(f.id))}>
+                  <X className="h-4 w-4" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+          <Button className="mb-4" onClick={() => setPicking(true)}>
+            <FolderPlus className="h-4 w-4" /> Add folder
+          </Button>
+        </div>
+        <Sources />
+      </div>
+      <div className="flex justify-end gap-2">
         <Button variant="primary" onClick={onClose}>
           Done
         </Button>
@@ -450,6 +454,7 @@ const SOURCE_NOTES: Record<string, React.ReactNode> = {
 
 // Where Find online looks.
 function Sources() {
+  const [wide] = useState(() => window.matchMedia('(min-width: 64rem)').matches) // there is room beside the folders
   const list = useQuery({ queryKey: ['books', 'settings'], queryFn: booksApi.settings })
   const [busy, setBusy] = useState(false)
   const toast = useToast()
@@ -466,7 +471,7 @@ function Sources() {
   }
   if (!list.data) return null
   return (
-    <details className="mb-4 text-sm text-slate-400">
+    <details open={wide} className="mb-4 text-sm text-slate-400">
       <summary className="cursor-pointer py-2 text-slate-300">What Browsy asks online ({list.data.filter((s) => s.on).length} on)</summary>
       <ul className="divide-y divide-slate-800">
         {list.data.map((s) => (

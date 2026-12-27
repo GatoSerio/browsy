@@ -357,6 +357,7 @@ Do these from outside the home network as well as from home.
 - [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
 - [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
 - [ ] **16.3 Small movements.** Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. Ask the system for less movement (Reduce motion) and reload: they appear at once.
+- [ ] **16.4 Two columns.** On a computer, open **New event**, **Add user**, and in Music **Music folders**: two columns, without anything cut. On a phone, one.
 
 ## 17. Books (optional module)
 

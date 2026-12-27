@@ -165,7 +165,7 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
         aria-label={title}
         tabIndex={-1}
         className={cx(
-          'enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
+          'window enter-window max-h-[90dvh] w-full overflow-y-auto overscroll-contain outline-none rounded-t-2xl border border-slate-800 bg-slate-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           wide === 'full' && 'lg:max-w-5xl',
         )}

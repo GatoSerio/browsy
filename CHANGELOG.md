@@ -6,8 +6,9 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.29.1] - 2026-12-27
 
-Small movements, the same in all of Browsy, Books and Music too.
+Small movements, and wider windows on a computer, the same in all of Browsy, Books and Music too.
 
+- **Windows with several parts have two columns** on a computer: folders and settings of Music and Books, e-readers, sound, sharing, requests for files, events, calendars, users and their limits, access to folders, and a recipe's schedule. Short questions stay small.
 - Windows, menus, notices, readers and the player come in softly, and windows, menus, notices and the player also leave softly. On a phone, windows rise from the bottom.
 - Buttons give way a little when pressed, and colours change softly in lists.
 - Nothing has to be waited for: what is behind can be pressed at once.

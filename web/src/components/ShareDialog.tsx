@@ -99,144 +99,146 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
 
   return (
     <Modal title={`Share “${name}”`} onClose={onClose}>
-      <PeopleSection disk={disk} path={path} />
-      {created ? (
-        <div className="space-y-3">
-          <p className="text-sm text-slate-300">
-            Anyone with this link can{' '}
-            {isDir ? 'browse and download this folder' : created.canEdit ? 'view, download and edit this file, live with everyone else who has it open' : 'view and download this file'}
-            {created.hasPassword ? ' after entering the password' : ''}. {expiryText(created.expiresAt)}.
-          </p>
-          {privateOnly(created) && (
-            <p className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
-              This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To share with anyone, ask an
-              admin to set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
+      <div className="two">
+        <PeopleSection disk={disk} path={path} />
+        {created ? (
+          <div className="tall space-y-3">
+            <p className="text-sm text-slate-300">
+              Anyone with this link can{' '}
+              {isDir ? 'browse and download this folder' : created.canEdit ? 'view, download and edit this file, live with everyone else who has it open' : 'view and download this file'}
+              {created.hasPassword ? ' after entering the password' : ''}. {expiryText(created.expiresAt)}.
             </p>
-          )}
-          <Input readOnly value={shareUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" className="font-mono text-sm" />
-          <div className="flex justify-end gap-2">
-            <CopyButton text={shareUrl(created)} />
-            <Button variant="primary" onClick={onClose}>
-              Done
-            </Button>
-          </div>
-        </div>
-      ) : limits && !limits.shareLinks ? (
-        <p className="text-sm text-slate-400">Share links are turned off for you. Ask an admin if you need one.</p>
-      ) : (
-        <form onSubmit={create} className="space-y-4">
-          <h3 className="text-sm font-medium text-slate-300">By link</h3>
-          <p className="text-sm text-slate-400">
-            Make a link for people without a Browsy account. They need to reach Browsy, so the link only works for people outside your network if
-            Browsy is published on the internet (a Cloudflare Tunnel, Tailscale Funnel or a reverse proxy).
-          </p>
-          <fieldset>
-            <legend className="mb-1.5 text-sm text-slate-300">Link works for</legend>
-            <div className="flex flex-wrap gap-2">
-              {expiry.map(([d, label]) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={days === d}
-                  onClick={() => setDays(d)}
-                  className={cx('rounded-full border px-3 py-1.5 text-sm', days === d ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
-                >
-                  {label}
-                </button>
-              ))}
+            {privateOnly(created) && (
+              <p className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
+                This link uses the address you’re on ({window.location.host}), which only works on your own network or tailnet. To share with anyone, ask an
+                admin to set <code className="font-mono">BROWSY_SHARE_URL</code> to Browsy’s public address.
+              </p>
+            )}
+            <Input readOnly value={shareUrl(created)} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" className="font-mono text-sm" />
+            <div className="flex justify-end gap-2">
+              <CopyButton text={shareUrl(created)} />
+              <Button variant="primary" onClick={onClose}>
+                Done
+              </Button>
             </div>
-          </fieldset>
-          {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
-          {editable && (
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} />
-              <span>
-                Let them edit it
-                <span className="block text-xs text-slate-500">They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.</span>
-              </span>
-            </label>
-          )}
-          {needPassword ? (
-            <p className="text-xs text-slate-500">Your links need a password.</p>
-          ) : (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
-            </label>
-          )}
-          {(usePassword || needPassword) && (
-            <Field label="Password for the link">
-              <Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete="off" placeholder="At least 8 characters" />
-            </Field>
-          )}
-          <EmailOption checked={notify} onChange={setNotify} what="Email me when someone opens this link" />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" busy={busy}>
-              Create link
-            </Button>
           </div>
-        </form>
-      )}
+        ) : limits && !limits.shareLinks ? (
+          <p className="text-sm text-slate-400">Share links are turned off for you. Ask an admin if you need one.</p>
+        ) : (
+          <form onSubmit={create} className="tall space-y-4">
+            <h3 className="text-sm font-medium text-slate-300">By link</h3>
+            <p className="text-sm text-slate-400">
+              Make a link for people without a Browsy account. They need to reach Browsy, so the link only works for people outside your network if
+              Browsy is published on the internet (a Cloudflare Tunnel, Tailscale Funnel or a reverse proxy).
+            </p>
+            <fieldset>
+              <legend className="mb-1.5 text-sm text-slate-300">Link works for</legend>
+              <div className="flex flex-wrap gap-2">
+                {expiry.map(([d, label]) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={days === d}
+                    onClick={() => setDays(d)}
+                    className={cx('rounded-full border px-3 py-1.5 text-sm', days === d ? 'border-sky-500 bg-sky-950 text-sky-200' : 'border-slate-700 text-slate-300')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
+            {editable && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} />
+                <span>
+                  Let them edit it
+                  <span className="block text-xs text-slate-500">They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.</span>
+                </span>
+              </label>
+            )}
+            {needPassword ? (
+              <p className="text-xs text-slate-500">Your links need a password.</p>
+            ) : (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
+              </label>
+            )}
+            {(usePassword || needPassword) && (
+              <Field label="Password for the link">
+                <Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete="off" placeholder="At least 8 characters" />
+              </Field>
+            )}
+            <EmailOption checked={notify} onChange={setNotify} what="Email me when someone opens this link" />
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" busy={busy}>
+                Create link
+              </Button>
+            </div>
+          </form>
+        )}
 
-      {existing.isLoading ? (
-        <Spinner className="mt-4" />
-      ) : (
-        live.length > 0 && (
-          <div className="mt-5 border-t border-slate-800 pt-4">
-            <h3 className="mb-2 text-sm font-medium text-slate-300">Existing links</h3>
-            <ul className="space-y-2">
-              {live.map((s) => {
-                const st = shareStatus(s)
-                return (
-                  <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className={cx('min-w-0 flex-1', st.tone === 'off' && 'text-slate-500')}>
-                      {s.hasPassword && <Lock className="mr-1 inline h-3.5 w-3.5" aria-label="Password" />}
-                      {s.canEdit && <Pencil className="mr-1 inline h-3.5 w-3.5" aria-label="Can edit" />}
-                      {s.notify && <Mail className="mr-1 inline h-3.5 w-3.5" aria-label="Emails you" />}
-                      {s.revoked ? 'Turned off' : expiryText(s.expiresAt, s.expired)}
-                      <span className="block text-xs text-slate-500">{shareUseText(s)}</span>
-                    </span>
-                    {st.tone === 'ok' && <CopyButton text={shareUrl(s)} label="Copy" />}
-                    {s.canEdit && (
+        {existing.isLoading ? (
+          <Spinner className="mt-4" />
+        ) : (
+          live.length > 0 && (
+            <section className="mt-5 border-t border-slate-800 pt-4">
+              <h3 className="mb-2 text-sm font-medium text-slate-300">Existing links</h3>
+              <ul className="space-y-2">
+                {live.map((s) => {
+                  const st = shareStatus(s)
+                  return (
+                    <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className={cx('min-w-0 flex-1', st.tone === 'off' && 'text-slate-500')}>
+                        {s.hasPassword && <Lock className="mr-1 inline h-3.5 w-3.5" aria-label="Password" />}
+                        {s.canEdit && <Pencil className="mr-1 inline h-3.5 w-3.5" aria-label="Can edit" />}
+                        {s.notify && <Mail className="mr-1 inline h-3.5 w-3.5" aria-label="Emails you" />}
+                        {s.revoked ? 'Turned off' : expiryText(s.expiresAt, s.expired)}
+                        <span className="block text-xs text-slate-500">{shareUseText(s)}</span>
+                      </span>
+                      {st.tone === 'ok' && <CopyButton text={shareUrl(s)} label="Copy" />}
+                      {s.canEdit && (
+                        <Button
+                          variant="ghost"
+                          onClick={async () => {
+                            await api.updateShare(s.id, { canEdit: false }).catch((e) => toast(errorText(e), 'error'))
+                            qc.invalidateQueries({ queryKey: ['shares'] })
+                          }}
+                        >
+                          Stop editing
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         onClick={async () => {
-                          await api.updateShare(s.id, { canEdit: false }).catch((e) => toast(errorText(e), 'error'))
+                          await api.updateShare(s.id, { revoked: !s.revoked }).catch((e) => toast(errorText(e), 'error'))
                           qc.invalidateQueries({ queryKey: ['shares'] })
                         }}
                       >
-                        Stop editing
+                        {s.revoked ? 'Turn on' : 'Turn off'}
                       </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      onClick={async () => {
-                        await api.updateShare(s.id, { revoked: !s.revoked }).catch((e) => toast(errorText(e), 'error'))
-                        qc.invalidateQueries({ queryKey: ['shares'] })
-                      }}
-                    >
-                      {s.revoked ? 'Turn on' : 'Turn off'}
-                    </Button>
-                    {(s.notify || email.data?.canEmail) && (
-                      <Button
-                        variant="ghost"
-                        onClick={async () => {
-                          await api.updateShare(s.id, { notify: !s.notify }).catch((e) => toast(errorText(e), 'error'))
-                          qc.invalidateQueries({ queryKey: ['shares'] })
-                        }}
-                      >
-                        {s.notify ? 'Stop emails' : 'Email me'}
-                      </Button>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )
-      )}
+                      {(s.notify || email.data?.canEmail) && (
+                        <Button
+                          variant="ghost"
+                          onClick={async () => {
+                            await api.updateShare(s.id, { notify: !s.notify }).catch((e) => toast(errorText(e), 'error'))
+                            qc.invalidateQueries({ queryKey: ['shares'] })
+                          }}
+                        >
+                          {s.notify ? 'Stop emails' : 'Email me'}
+                        </Button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        )}
+      </div>
     </Modal>
   )
 }

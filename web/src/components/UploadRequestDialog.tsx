@@ -130,37 +130,43 @@ export default function UploadRequestDialog({ disk, path, name, onClose }: { dis
             Make a link for people without a Browsy account to send you files. They only see the title and can’t see or change what is already here. Files
             count toward your space.
           </p>
-          <Field label="Title they see">
-            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={name} maxLength={100} />
-          </Field>
-          <Pills label="Link works for" value={days} options={expiry} onChange={setDays} />
-          {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
-          <Pills label="Largest file" value={maxFile} options={FILE_LIMITS} onChange={setMaxFile} />
-          <Pills label="All files together" value={maxBytes} options={TOTAL_LIMITS} onChange={setMaxBytes} />
-          <fieldset>
-            <legend className="mb-1.5 text-sm text-slate-300">When they give their name</legend>
-            <div className="space-y-1.5 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="nameMode" checked={nameMode === 'folder'} onChange={() => setNameMode('folder')} /> Put their files in a folder with their name
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="nameMode" checked={nameMode === 'prefix'} onChange={() => setNameMode('prefix')} /> Put their name in front of each file’s name
-              </label>
+          <div className="two space-y-4">
+            <div className="space-y-4">
+              <Field label="Title they see">
+                <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={name} maxLength={100} />
+              </Field>
+              <Pills label="Link works for" value={days} options={expiry} onChange={setDays} />
+              {maxDays > 0 && <p className="-mt-2 text-xs text-slate-500">Your links can last at most {maxDays} days.</p>}
+              <Pills label="Largest file" value={maxFile} options={FILE_LIMITS} onChange={setMaxFile} />
+              <Pills label="All files together" value={maxBytes} options={TOTAL_LIMITS} onChange={setMaxBytes} />
             </div>
-          </fieldset>
-          {needPassword ? (
-            <p className="text-xs text-slate-500">Your links need a password.</p>
-          ) : (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
-            </label>
-          )}
-          {(usePassword || needPassword) && (
-            <Field label="Password for the link">
-              <Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete="off" placeholder="At least 8 characters" />
-            </Field>
-          )}
-          <EmailOption checked={notify} onChange={setNotify} what="Email me when files are uploaded" />
+            <div className="space-y-4">
+              <fieldset>
+                <legend className="mb-1.5 text-sm text-slate-300">When they give their name</legend>
+                <div className="space-y-1.5 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name="nameMode" checked={nameMode === 'folder'} onChange={() => setNameMode('folder')} /> Put their files in a folder with their name
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name="nameMode" checked={nameMode === 'prefix'} onChange={() => setNameMode('prefix')} /> Put their name in front of each file’s name
+                  </label>
+                </div>
+              </fieldset>
+              {needPassword ? (
+                <p className="text-xs text-slate-500">Your links need a password.</p>
+              ) : (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} /> Require a password
+                </label>
+              )}
+              {(usePassword || needPassword) && (
+                <Field label="Password for the link">
+                  <Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete="off" placeholder="At least 8 characters" />
+                </Field>
+              )}
+              <EmailOption checked={notify} onChange={setNotify} what="Email me when files are uploaded" />
+            </div>
+          </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel

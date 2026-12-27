@@ -55,6 +55,22 @@
   .press:active:not(:disabled) { scale: none; }
 }
 
+/* A window with several parts (.two, each part a child) is wide and has two
+   columns where there is room. With only one part, it stays narrow. A part
+   longer than the others (.tall) has the other column to itself. */
+@media (width >= 64rem) {
+  .window:has(.two > :not(:empty) ~ :not(:empty)) { max-width: 60rem; }
+  .window .two:has(> :not(:empty) ~ :not(:empty)) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; align-items: start;
+    & > * { margin-block: 0; }
+    & > :empty { display: none; }
+    & > section, & > * > section:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+    & > section, & > * > section:last-child { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
+    & > hr { display: none; }
+  }
+  .window .two:has(> :not(:empty) ~ :not(:empty) ~ :not(:empty)):has(> .tall) { grid-template-rows: auto auto 1fr; & > .tall { grid-row: span 3; } }
+}
+
 /* Rendered Markdown (editor preview and file preview). */
 /* E-books: their own styles are left out, so they read alike in each theme. */
 .book-page { background: var(--book-bg); }

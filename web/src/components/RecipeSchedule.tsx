@@ -129,49 +129,51 @@ export default function RecipeSchedule({ title, steps, reminderKey, onClose }: {
 
   return (
     <Modal title="Schedule" onClose={onClose} wide>
-      <div className="space-y-3 text-sm">
-        <p className="text-slate-400">Choose when it should be ready, and see when to start each step. Steps take as long as their timers.</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block">
-            <span className="mb-1 block text-slate-400">Ready at</span>
-            <input
-              type="datetime-local"
-              value={ready}
-              onChange={(e) => setReady(e.target.value)}
-              className="h-10 rounded-lg border border-slate-700 bg-slate-950 px-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-slate-400">Steps without a timer take</span>
-            <span className="flex items-center gap-2">
+      <div className="two space-y-3 text-sm">
+        <div className="space-y-3">
+          <p className="text-slate-400">Choose when it should be ready, and see when to start each step. Steps take as long as their timers.</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="mb-1 block text-slate-400">Ready at</span>
               <input
-                type="number"
-                min={0}
-                max={600}
-                value={defMin}
-                onChange={(e) => {
-                  const v = Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0)))
-                  setDefMin(v)
-                  localStorage.setItem(DEFAULT_KEY, String(v))
-                }}
-                aria-label="Minutes for a step without a timer"
-                className="h-10 w-20 rounded-lg border border-slate-700 bg-slate-950 px-2 text-right text-base text-slate-100 tabular-nums outline-none focus:border-sky-500 sm:text-sm"
+                type="datetime-local"
+                value={ready}
+                onChange={(e) => setReady(e.target.value)}
+                className="h-10 rounded-lg border border-slate-700 bg-slate-950 px-2 text-base text-slate-100 outline-none focus:border-sky-500 sm:text-sm"
               />
-              min
-            </span>
-          </label>
-        </div>
-        <p className="text-slate-400">
-          Start to finish: <b className="text-slate-200">{formatMinutes(total / 60)}</b>
-        </p>
-        {tooSoon && (
-          <p className="rounded-lg border border-amber-700/60 bg-amber-950/50 px-3 py-2 text-amber-200" role="alert">
-            That’s too soon: the first step would have started at {clockLabel(plan[0].start, now)}. Choose a later time.
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-slate-400">Steps without a timer take</span>
+              <span className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  max={600}
+                  value={defMin}
+                  onChange={(e) => {
+                    const v = Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0)))
+                    setDefMin(v)
+                    localStorage.setItem(DEFAULT_KEY, String(v))
+                  }}
+                  aria-label="Minutes for a step without a timer"
+                  className="h-10 w-20 rounded-lg border border-slate-700 bg-slate-950 px-2 text-right text-base text-slate-100 tabular-nums outline-none focus:border-sky-500 sm:text-sm"
+                />
+                min
+              </span>
+            </label>
+          </div>
+          <p className="text-slate-400">
+            Start to finish: <b className="text-slate-200">{formatMinutes(total / 60)}</b>
           </p>
-        )}
+          {tooSoon && (
+            <p className="rounded-lg border border-amber-700/60 bg-amber-950/50 px-3 py-2 text-amber-200" role="alert">
+              That’s too soon: the first step would have started at {clockLabel(plan[0].start, now)}. Choose a later time.
+            </p>
+          )}
 
+        </div>
         {valid && (
-          <ol className="relative ml-1 border-l border-slate-700 pl-0" aria-label="Timeline">
+          <ol className="tall relative ml-1 border-l border-slate-700 pl-0" aria-label="Timeline">
             {plan.map((p, i) => (
               <li key={i} className="relative pb-3 pl-5">
                 <span className={cx('absolute top-1.5 -left-[5px] h-2.5 w-2.5 rounded-full', timed[i] ? 'bg-violet-400' : 'bg-slate-500')} />

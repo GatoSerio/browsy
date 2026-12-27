@@ -69,7 +69,7 @@ export default function FolderAccess({ disk, path, onClose }: { disk: string; pa
       {loading && <Spinner className="mx-auto h-6 w-6" />}
       {eff.isError && <p className="text-red-400">{errorText(eff.error)}</p>}
       {!loading && eff.data && (
-        <div className="space-y-6">
+        <div className="two space-y-6">
           <section>
             <h3 className="mb-2 text-sm font-medium text-slate-300">Who can use it</h3>
             <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800">
@@ -88,7 +88,7 @@ export default function FolderAccess({ disk, path, onClose }: { disk: string; pa
             </ul>
           </section>
 
-          <section>
+          <section className="tall">
             <h3 className="mb-1 text-sm font-medium text-slate-300">Set access here</h3>
             <p className="mb-3 text-xs text-slate-500">
               Covers this folder and everything in it, unless a folder inside says otherwise. “As above” follows the folder it is in; at the top of a disk, “Not set” gives nothing. A person’s own setting wins over their

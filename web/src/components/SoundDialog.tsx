@@ -15,28 +15,30 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
   const chip = (on: boolean) => cx('min-h-9 rounded-full border px-3', on ? 'border-sky-500 bg-sky-600/20 text-sky-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')
   return (
     <Modal title="Sound" onClose={onClose}>
-      <div className="space-y-6 text-sm" data-sound>
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-sky-500" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
-          <span>
-            <span className="font-medium">Same volume for all songs</span>
-            <span className="block text-slate-400">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
-          </span>
-        </label>
-        <label className="flex items-center justify-between gap-3">
-          <span>
-            <span className="font-medium">Blend songs into each other</span>
-            <span className="block text-slate-400">The next starts as this one goes quiet.</span>
-          </span>
-          <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="min-h-11 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3">
-            {FADES.map((n) => (
-              <option key={n} value={n}>
-                {n ? `${n} seconds` : 'Off'}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div role="group" aria-label="Equaliser">
+      <div className="two space-y-6 text-sm" data-sound>
+        <div className="space-y-6">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-sky-500" checked={s.even} onChange={(e) => setSound({ even: e.target.checked })} />
+            <span>
+              <span className="font-medium">Same volume for all songs</span>
+              <span className="block text-slate-400">Goes by the loudness in the songs’ tags (ReplayGain). Loud songs are turned down.</span>
+            </span>
+          </label>
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              <span className="font-medium">Blend songs into each other</span>
+              <span className="block text-slate-400">The next starts as this one goes quiet.</span>
+            </span>
+            <select value={s.blend} onChange={(e) => setSound({ blend: +e.target.value })} className="min-h-11 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3">
+              {FADES.map((n) => (
+                <option key={n} value={n}>
+                  {n ? `${n} seconds` : 'Off'}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div role="group" aria-label="Equaliser" className="tall">
           <p className="mb-2 font-medium">Equaliser</p>
           <div className="mb-4 flex flex-wrap gap-2">
             {Object.entries(PRESETS).map(([k, p]) => (

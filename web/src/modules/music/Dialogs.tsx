@@ -44,48 +44,56 @@ export function FoldersDialog({ user, onClose }: { user: User; onClose: () => vo
     )
   return (
     <Modal title="Music folders" onClose={onClose}>
-      {admin && (
-        <>
-          <p className="mb-3 text-sm text-slate-400">The songs in these folders, and the folders inside them, are the library. Each person hears those they can open in Files, so a folder of their own is given in Admin, Users.</p>
-          {list.isLoading && <Spinner className="m-3" />}
-          {list.isError && <LoadError query={list} />}
-          <ul className="mb-3">
-            {list.data?.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
-                <Folder className="h-5 w-5 shrink-0 text-sky-400" />
-                <span className="min-w-0 flex-1 break-words">{[f.disk, f.path].filter(Boolean).join('/')}</span>
-                <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => change(() => musicApi.removeFolder(f.id))}>
-                  <X className="h-4 w-4" />
-                </IconButton>
-              </li>
+      <div className="two">
+        {admin && (
+          <div>
+            <p className="mb-3 text-sm text-slate-400">The songs in these folders, and the folders inside them, are the library. Each person hears those they can open in Files, so a folder of their own is given in Admin, Users.</p>
+            {list.isLoading && <Spinner className="m-3" />}
+            {list.isError && <LoadError query={list} />}
+            <ul className="mb-3">
+              {list.data?.map((f) => (
+                <li key={f.id} className="flex items-center gap-3 border-b border-slate-800 py-1 text-sm">
+                  <Folder className="h-5 w-5 shrink-0 text-sky-400" />
+                  <span className="min-w-0 flex-1 break-words">{[f.disk, f.path].filter(Boolean).join('/')}</span>
+                  <IconButton label={`Take ${f.path || f.disk} out of the library`} title="Take out of the library; its files are not touched" onClick={() => change(() => musicApi.removeFolder(f.id))}>
+                    <X className="h-4 w-4" />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setPicking(true)}>
+                <FolderPlus className="h-4 w-4" /> Add folder
+              </Button>
+              {!!list.data?.length && (
+                <Button title="Changes show by themselves; this looks at every file now" onClick={() => change(musicApi.scan)}>
+                  Look for changes
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {admin && (
+          <div className="tall">
+            <WikipediaSettings />
+            <PlacesSettings />
+          </div>
+        )}
+        {!!mine.data?.length && (
+          <section aria-labelledby="mine" className="mt-6">
+            <h3 id="mine" className="mb-1 font-medium">
+              In your library
+            </h3>
+            <p className="mb-2 text-sm text-slate-400">Untick a folder to leave it out of your own library, here and in your apps.</p>
+            {mine.data.map((f) => (
+              <label key={f.id} className="flex min-h-10 items-center gap-3 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-sky-500" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
+                <span className="min-w-0 break-words">{f.name}</span>
+              </label>
             ))}
-          </ul>
-          <Button onClick={() => setPicking(true)}>
-            <FolderPlus className="h-4 w-4" /> Add folder
-          </Button>
-          {!!list.data?.length && (
-            <Button className="ml-2" title="Changes show by themselves; this looks at every file now" onClick={() => change(musicApi.scan)}>
-              Look for changes
-            </Button>
-          )}
-        </>
-      )}
-      {admin && <WikipediaSettings />}
-      {admin && <PlacesSettings />}
-      {!!mine.data?.length && (
-        <section aria-labelledby="mine" className="mt-6">
-          <h3 id="mine" className="mb-1 font-medium">
-            In your library
-          </h3>
-          <p className="mb-2 text-sm text-slate-400">Untick a folder to leave it out of your own library, here and in your apps.</p>
-          {mine.data.map((f) => (
-            <label key={f.id} className="flex min-h-10 items-center gap-3 text-sm">
-              <input type="checkbox" className="h-4 w-4 accent-sky-500" checked={!f.hidden} onChange={() => change(() => musicApi.hideFolder(f.id, !f.hidden))} />
-              <span className="min-w-0 break-words">{f.name}</span>
-            </label>
-          ))}
-        </section>
-      )}
+          </section>
+        )}
+      </div>
       <div className="mt-6 flex justify-end">
         <Button variant="primary" onClick={onClose}>
           Done
@@ -115,37 +123,39 @@ export function AppsDialog({ user, onClose }: { user: User; onClose: () => void 
   const qc = useQueryClient()
   return (
     <Modal title="Music apps" onClose={onClose}>
-      <div className="space-y-4 text-sm">
-        <p className="text-slate-400">Listen on your phone, TV or computer with any Subsonic app, such as Symfonium, Amperfy, Feishin or play:Sub. Where it asks for the kind of server, choose OpenSubsonic or Subsonic.</p>
-        <Copied label="Server address" text={location.origin} />
-        <Copied label="Username" text={login?.username ?? user.username} />
-        {login ? (
-          <div className="rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
-            <Copied label="Password. Copy it now: it will not be shown again." text={login.password} />
-          </div>
-        ) : (
-          <Button
-            busy={busy}
-            onClick={async () => {
-              setBusy(true)
-              setError('')
-              try {
-                setLogin(await confirmed(() => musicApi.app('Music app')))
-                qc.invalidateQueries({ queryKey: ['app-passwords'] })
-              } catch (e) {
-                if (!cancelled(e)) setError(errorText(e))
-              }
-              setBusy(false)
-            }}
-          >
-            Make a password for it
-          </Button>
-        )}
-        {error && (
-          <p role="alert" className="text-red-400">
-            {error}
-          </p>
-        )}
+      <div className="two space-y-4 text-sm">
+        <div className="space-y-4">
+          <p className="text-slate-400">Listen on your phone, TV or computer with any Subsonic app, such as Symfonium, Amperfy, Feishin or play:Sub. Where it asks for the kind of server, choose OpenSubsonic or Subsonic.</p>
+          <Copied label="Server address" text={location.origin} />
+          <Copied label="Username" text={login?.username ?? user.username} />
+          {login ? (
+            <div className="rounded-lg border border-emerald-700 bg-emerald-950/40 p-3">
+              <Copied label="Password. Copy it now: it will not be shown again." text={login.password} />
+            </div>
+          ) : (
+            <Button
+              busy={busy}
+              onClick={async () => {
+                setBusy(true)
+                setError('')
+                try {
+                  setLogin(await confirmed(() => musicApi.app('Music app')))
+                  qc.invalidateQueries({ queryKey: ['app-passwords'] })
+                } catch (e) {
+                  if (!cancelled(e)) setError(errorText(e))
+                }
+                setBusy(false)
+              }}
+            >
+              Make a password for it
+            </Button>
+          )}
+          {error && (
+            <p role="alert" className="text-red-400">
+              {error}
+            </p>
+          )}
+        </div>
         <p className="text-slate-400">
           Your Browsy password doesn’t work there. This one opens your music and nothing else. Make one for each app;{' '}
           <Link to="/account" className="text-sky-300 hover:underline">

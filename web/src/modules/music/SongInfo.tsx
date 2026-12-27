@@ -40,50 +40,52 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
       {q.isLoading && <Waiting className="py-8" label="Reading the file…" />}
       {q.isError && <LoadError query={q} />}
       {x && (
-        <>
-          <div className="flex items-center gap-4">
-            <Artwork src={coverUrl(x.song.coverArt, 256)} className="h-20 w-20 shrink-0 rounded-md" />
-            <div className="min-w-0">
-              <p className="font-medium break-words">{x.song.title}</p>
-              <p className="text-sm break-words text-slate-400">{[x.song.artist, x.song.album].filter(Boolean).join(' · ')}</p>
+        <div className="two">
+          <div>
+            <div className="flex items-center gap-4">
+              <Artwork src={coverUrl(x.song.coverArt, 256)} className="h-20 w-20 shrink-0 rounded-md" />
+              <div className="min-w-0">
+                <p className="font-medium break-words">{x.song.title}</p>
+                <p className="text-sm break-words text-slate-400">{[x.song.artist, x.song.album].filter(Boolean).join(' · ')}</p>
+              </div>
             </div>
-          </div>
-          <Part title="File">
-            <Rows
-              rows={[
-                [
-                  'Place',
-                  <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title="Open its folder in Files" className="text-sky-300 hover:underline">
-                    {x.disk}/{x.path}
-                  </Link>,
-                ],
-                ['Format', x.info.codec],
-                [
-                  'Quality',
+            <Part title="File">
+              <Rows
+                rows={[
                   [
-                    x.info.bitrate && `${x.info.bitrate.toLocaleString()} kbit/s`,
-                    x.info.sampleRate && `${+(x.info.sampleRate / 1000).toFixed(1)} kHz`,
-                    x.info.bits && `${x.info.bits}-bit`,
-                    x.info.channels && (x.info.channels === 1 ? 'mono' : x.info.channels === 2 ? 'stereo' : `${x.info.channels} channels`),
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                ],
-                ['Length', x.info.duration && clock(x.info.duration)],
-                ['Size', formatBytes(x.size)],
-                ['Loudness', [x.info.trackGain !== undefined && `song ${x.info.trackGain} dB`, x.info.albumGain !== undefined && `album ${x.info.albumGain} dB`].filter(Boolean).join(' · ')],
-                ['Lyrics file', x.lyricsFile.split('/').pop()],
-                ['Changed', date(x.modified)],
-                ['Added', date(x.song.created)],
-                ['Plays', x.song.playCount ? `${x.song.playCount.toLocaleString()}, last ${date(x.song.played)}` : 'None'],
-              ]}
-            />
-          </Part>
-          {x.pictures.length > 0 && (
-            <Part title="Pictures inside">
-              <Rows rows={x.pictures.map((p) => [p.kind, [p.width && `${p.width} × ${p.height}`, p.type?.replace('image/', '').toUpperCase(), formatBytes(p.size), p.about].filter(Boolean).join(' · ')])} />
+                    'Place',
+                    <Link key="p" to={`/files/${[x.disk, ...dir.split('/').filter(Boolean)].map(encodeURIComponent).join('/')}`} onClick={onClose} title="Open its folder in Files" className="text-sky-300 hover:underline">
+                      {x.disk}/{x.path}
+                    </Link>,
+                  ],
+                  ['Format', x.info.codec],
+                  [
+                    'Quality',
+                    [
+                      x.info.bitrate && `${x.info.bitrate.toLocaleString()} kbit/s`,
+                      x.info.sampleRate && `${+(x.info.sampleRate / 1000).toFixed(1)} kHz`,
+                      x.info.bits && `${x.info.bits}-bit`,
+                      x.info.channels && (x.info.channels === 1 ? 'mono' : x.info.channels === 2 ? 'stereo' : `${x.info.channels} channels`),
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                  ],
+                  ['Length', x.info.duration && clock(x.info.duration)],
+                  ['Size', formatBytes(x.size)],
+                  ['Loudness', [x.info.trackGain !== undefined && `song ${x.info.trackGain} dB`, x.info.albumGain !== undefined && `album ${x.info.albumGain} dB`].filter(Boolean).join(' · ')],
+                  ['Lyrics file', x.lyricsFile.split('/').pop()],
+                  ['Changed', date(x.modified)],
+                  ['Added', date(x.song.created)],
+                  ['Plays', x.song.playCount ? `${x.song.playCount.toLocaleString()}, last ${date(x.song.played)}` : 'None'],
+                ]}
+              />
             </Part>
-          )}
+            {x.pictures.length > 0 && (
+              <Part title="Pictures inside">
+                <Rows rows={x.pictures.map((p) => [p.kind, [p.width && `${p.width} × ${p.height}`, p.type?.replace('image/', '').toUpperCase(), formatBytes(p.size), p.about].filter(Boolean).join(' · ')])} />
+              </Part>
+            )}
+          </div>
           <Part title={`Tags (${x.tags.length})`}>
             {!x.tags.length && <p className="text-sm text-slate-400">The file says nothing about itself. Title and artist come from its name.</p>}
             <Rows
@@ -98,7 +100,7 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
               ])}
             />
           </Part>
-        </>
+        </div>
       )}
     </Modal>
   )

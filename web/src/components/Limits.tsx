@@ -212,7 +212,7 @@ function ValueInput({ kind, value, onChange }: { kind: Kind; value: number | boo
 export function LimitsEditor({ value, onChange, group, eff, admin, grouped }: { grouped?: boolean; value: Limits; onChange: (l: Limits) => void; group?: boolean; eff?: Effective; admin?: boolean }) {
   const fields = admin ? FIELDS.filter((f) => f.kind === 'bytes' || f.kind === 'speed') : FIELDS
   return (
-    <div className="space-y-3">
+    <div className="two space-y-3">
       {fields.map((f) => {
         const set = value[f.key] !== undefined
         const from = eff?.from[f.key]
