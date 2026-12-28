@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"image/color"
 	"io"
 	"mime"
 	"net/http"
@@ -78,7 +79,11 @@ func TestMusicLinks(t *testing.T) {
 	if _, p, _ := mime.ParseMediaType(h.Get("Content-Disposition")); p["filename"] != "Bía Sol - Mar - Onda.mp3" {
 		t.Fatal(h)
 	}
-	if code, h, _ := m.fetch(who, at+"/m/cover/"+sal.ID+"?size=256"); code != 200 || !strings.HasPrefix(h.Get("Content-Type"), "image/") {
+	// A chosen cover, as one from the files needs programs that aren't everywhere.
+	var pic struct{ ID string }
+	json.Unmarshal(m.admin.ok("POST", "/api/m/music/covers?song="+sal.ID, []byte(jpegOf(t, color.RGBA{0, 200, 0, 255})), 200), &pic)
+	m.admin.ok("PUT", "/api/m/music/edit", map[string]any{"cover": pic.ID, "songs": []map[string]any{{"id": onda.ID}, {"id": sal.ID}}}, 200)
+	if code, h, b := m.fetch(who, at+"/m/cover/"+sal.ID+"?size=256"); code != 200 || h.Get("Content-Type") != "image/jpeg" || colorOf(t, b).G < 150 {
 		t.Fatal(code, h)
 	}
 	// Nothing but its own songs, whatever is asked, and none of the ways of
