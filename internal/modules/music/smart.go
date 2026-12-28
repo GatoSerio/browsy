@@ -79,6 +79,9 @@ func (c *call) freshen(only int64, now bool) error {
 	if c.q.Get("musicFolderId") != "" {
 		return nil // the songs seen are not all of the person's
 	}
+	if err := c.brainzLists(); err != nil {
+		return err
+	}
 	type smart struct {
 		id    int64
 		rules url.Values
@@ -152,7 +155,7 @@ func idsOf(rows *sql.Rows, err error) (ids []int64, _ error) {
 // byHand refuses to put songs in a playlist that chooses its own.
 func (c *call) byHand(id int64) error {
 	var smart bool
-	err := c.DB().QueryRowContext(c.r.Context(), `SELECT EXISTS (SELECT 1 FROM music_smart WHERE playlist_id = ?)`, id).Scan(&smart)
+	err := c.DB().QueryRowContext(c.r.Context(), `SELECT EXISTS (SELECT 1 FROM music_smart WHERE playlist_id = ?1) OR EXISTS (SELECT 1 FROM music_brainz_lists WHERE playlist_id = ?1)`, id).Scan(&smart)
 	if err == nil && smart {
 		err = errSmart
 	}
@@ -253,6 +256,9 @@ func (c *call) smartStop() (any, error) {
 		return nil, err
 	}
 	_, err = c.DB().ExecContext(c.r.Context(), `DELETE FROM music_smart WHERE playlist_id = ?`, id)
+	if err == nil { // one of ListenBrainz's: no other is made of its kind
+		_, err = c.DB().ExecContext(c.r.Context(), `UPDATE music_brainz_lists SET playlist_id = NULL WHERE playlist_id = ?`, id)
+	}
 	return obj{}, err
 }
 

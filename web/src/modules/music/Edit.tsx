@@ -4,10 +4,10 @@ import { ArrowLeft, Check, Globe, ImageUp, Search, Undo2 } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useToast } from '../../components/ui'
 import { clock } from '../../lib/subtitles'
-import { coverUrl, musicApi, offeredCover, type EditSong, type FieldName, type Fields, type Offer } from './api'
+import { coverUrl, musicApi, offeredCover, type EditSong, type FieldName, type Fields, type Offer, type Place } from './api'
 import { writeInside } from './inside'
-import { matchTracks } from './match'
-import { listed, locale, rich, tr } from '../../lib/i18n'
+import { knows, matchTracks, numbersFor } from './match'
+import { listed, locale, rich, tr, trn } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
 // Putting right what one song, some, or an album say. What is written is
@@ -233,17 +233,20 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   const changes = songs
     .map((s) => ({
       id: s.id,
+      brainz: got && numbersFor(v.rows[s.id], got, tracks?.get(s.id)),
+      had: s.brainz,
       set: Object.fromEntries(
         ONE.filter((f) => v.rows[s.id][f].trim() !== s.now[f]).map((f) => [f, v.rows[s.id][f].trim() === s.fixed[f] ? null : v.rows[s.id][f]]),
       ),
     }))
-    .filter((c) => v.cover || Object.keys(c.set).length)
+    .filter((c) => v.cover || (c.brainz && !knows(c.had, c.brainz)) || Object.keys(c.set).length)
+  const numbered = changes.filter((c) => c.brainz && !knows(c.had, c.brainz)).length
   const save = async () => {
     if (!changes.length) return onClose()
     setBusy(true)
     setError('')
     try {
-      const done = await musicApi.edit(changes, v.cover || undefined)
+      const done = await musicApi.edit(changes.map(({ id, set, brainz }) => ({ id, set, brainz })), v.cover || undefined)
       // Saved in Browsy by now: what goes wrong in a file is said, and waits in Tidy up.
       let not = ''
       if (admin && inside) {
@@ -262,7 +265,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   const start = { title: one?.now.title ?? '', artist: shared('albumArtist') || shared('artist') || songs[0].now.artist, album: shared('album') ?? songs[0].now.album }
 
   return (
-    <Modal title={one ? tr('Edit details') : tr('Edit {n} songs', { n: songs.length.toLocaleString(locale) })} onClose={onClose} wide="full" dirty={changes.length > 0}>
+    <Modal title={one ? tr('Edit details') : tr('Edit {n} songs', { n: songs.length.toLocaleString(locale) })} onClose={onClose} wide="full" dirty={!!v.cover || changes.some((c) => Object.keys(c.set).length)}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -377,6 +380,11 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
         </div>
         <datalist id="music-genres">{genres?.map((g) => <option key={g.value} value={g.value} />)}</datalist>
         <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ''))} aria-label={tr('A picture for the cover')} />
+        {numbered > 0 && (
+          <p role="status" className="text-read text-faint">
+            {one ? tr('What MusicBrainz calls it is saved too, so that ListenBrainz knows the song.') : trn(numbered, 'What MusicBrainz calls {n} song is saved too, so that ListenBrainz knows it.', 'What MusicBrainz calls {n} songs is saved too, so that ListenBrainz knows them.')}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-read text-bad">
             {error}
@@ -416,7 +424,7 @@ function Find({ one, songs, start, onChoose }: { one: EditSong | null; songs: Ed
   const [q, setQ] = useState(start)
   const [using, setUsing] = useState(-1)
   const toast = useToast()
-  const places = useEdits()?.places.filter((p) => p.on && p.for !== 'lyrics')
+  const places = useEdits()?.places.filter((p) => p.on && p.for === 'details and covers')
   const song = songs[0].id
   const find = useMutation({
     mutationFn: () => (one ? musicApi.findSongOnline({ song, title: q.title, artist: q.artist, album: q.album, seconds: one.seconds }) : musicApi.findAlbumOnline({ song, artist: q.artist, album: q.album, songs: songs.length })),
@@ -593,32 +601,52 @@ export function PlacesSettings() {
   const toast = useToast()
   if (q.isError) return <LoadError query={q} />
   if (!q.data) return <Spinner className="m-3" />
+  const box = (p: Place, label: ReactNode) => (
+    <label key={p.id} className="flex min-h-10 items-center gap-3 text-read">
+      <input
+        type="checkbox"
+        checked={p.on}
+        onChange={async () => {
+          try {
+            qc.setQueryData(['music', 'all-places'], await musicApi.setPlace(p.id, !p.on))
+            qc.invalidateQueries({ queryKey: ['music', 'places'] })
+            qc.invalidateQueries({ queryKey: ['music', 'listening'] })
+          } catch (e) {
+            toast(errorText(e), 'error')
+          }
+        }}
+      />
+      <span>{label}</span>
+    </label>
+  )
+  const made = q.data.find((p) => p.id === 'listenbrainz')
   return (
+    <>
     <section aria-labelledby="places" className="mt-6">
       <h3 id="places" className="mb-1 font-medium">
         {tr('Find online')}
       </h3>
       <p className="mb-2 text-read text-faint">{tr('Asked only when someone who edits a song presses the button. Only the title, artist and album they look for are sent.')}</p>
-      {q.data.map((p) => (
-        <label key={p.id} className="flex min-h-10 items-center gap-3 text-read">
-          <input
-            type="checkbox"
-            
-           checked={p.on}
-            onChange={async () => {
-              try {
-                qc.setQueryData(['music', 'all-places'], await musicApi.setPlace(p.id, !p.on))
-                qc.invalidateQueries({ queryKey: ['music', 'places'] })
-              } catch (e) {
-                toast(errorText(e), 'error')
-              }
-            }}
-          />
-          <span>
-            {p.name} <span className="text-faint">{tr('for {for}', { for: p.for })}</span>
-          </span>
-        </label>
-      ))}
+      {q.data
+        .filter((p) => p !== made)
+        .map((p) =>
+          box(
+            p,
+            <>
+              {p.name} <span className="text-faint">{tr('for {for}', { for: p.for })}</span>
+            </>,
+          ),
+        )}
     </section>
+    {made && (
+      <section aria-labelledby="made" className="mt-6">
+        <h3 id="made" className="mb-1 font-medium">
+          {tr('Playlists from ListenBrainz')}
+        </h3>
+        <p className="mb-2 text-read text-faint">{tr('ListenBrainz makes playlists for people from what they play. Those who connected it can have them here, and Browsy asks for new ones some times a day. Only the person’s name there and their token are sent.')}</p>
+        {box(made, tr('Let people have them here'))}
+      </section>
+    )}
+    </>
   )
 }

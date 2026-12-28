@@ -1,5 +1,5 @@
 import { fold } from '../../lib/fold'
-import type { EditSong, OfferTrack } from './api'
+import type { EditSong, Fields, Numbers, Offer, OfferTrack } from './api'
 
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, '')
 
@@ -31,3 +31,19 @@ export function matchTracks(songs: EditSong[], tracks: OfferTrack[]): Map<string
     }
   return out
 }
+
+// What MusicBrainz calls a song, from an offer of its own: only as far as the
+// details in the form say the same as the offer. undefined if that is
+// nothing.
+export function numbersFor(row: Fields, offer: Offer, track?: OfferTrack): Numbers | undefined {
+  const from = track?.brainz ?? (offer.title ? offer.brainz : undefined)
+  const same = (a: string, b?: string) => plain(a) !== '' && plain(a) === plain(b ?? '')
+  const names = (s?: string) => (s ?? '').split(/[;,&]/).map(plain).filter(Boolean)
+  const by = names(track?.artist || offer.artist || offer.albumArtist)
+  if (!from?.recording_mbid || !same(row.title, track?.title ?? offer.title) || !names(row.artist).some((n) => by.includes(n))) return
+  const out: Numbers = { recording_mbid: from.recording_mbid, artist_mbids: from.artist_mbids }
+  if (from.release_mbid && same(row.album, offer.album)) Object.assign(out, { release_mbid: from.release_mbid, release_group_mbid: from.release_group_mbid, track_mbid: from.track_mbid })
+  return out
+}
+
+export const knows = (had: Numbers, n: Numbers) => had.recording_mbid === n.recording_mbid && (!n.release_mbid || had.release_mbid === n.release_mbid)

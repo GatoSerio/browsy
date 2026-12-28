@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -24,6 +25,10 @@ type brainzThere struct {
 	got   []string
 	now   []string
 	posts int
+	last  map[string]any // what it was told besides, the last time
+	loved []string       // hearts given and taken
+	lists map[string]string
+	asked []string
 }
 
 func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -41,6 +46,25 @@ func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !good {
 		w.WriteHeader(401)
+		return
+	}
+	if r.URL.Path == "/1/feedback/recording-feedback" {
+		var h struct {
+			Recording string `json:"recording_mbid"`
+			Score     int
+		}
+		json.NewDecoder(r.Body).Decode(&h)
+		b.loved = append(b.loved, fmt.Sprint(h.Recording[:1], h.Score))
+		io.WriteString(w, `{"status":"ok"}`)
+		return
+	}
+	if r.Method == "GET" {
+		b.asked = append(b.asked, r.URL.Path)
+		if s, ok := b.lists[r.URL.Path]; ok {
+			io.WriteString(w, s)
+		} else {
+			w.WriteHeader(404)
+		}
 		return
 	}
 	var x struct {
@@ -69,7 +93,7 @@ func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if p.At != nil {
 			s = fmt.Sprintf("%s @%d %v", s, *p.At, p.Track.More["media_player"])
 		}
-		list = append(list, s)
+		list, b.last = append(list, s), p.Track.More
 	}
 	if x.Type == "playing_now" {
 		b.now = append(b.now, list...)
@@ -281,5 +305,228 @@ func TestMusicPlays(t *testing.T) {
 	}
 	if p := played(bia, ""); len(p.Plays) != 1 {
 		t.Fatalf("%s", p)
+	}
+}
+
+// The numbers a tagger wrote go too; not those of a song that is something
+// else than its file says.
+func TestMusicPlaysBrainz(t *testing.T) {
+	there := &brainzThere{token: "good"}
+	srv := httptest.NewServer(there)
+	defer srv.Close()
+	music.ListenBrainz = srv.URL
+	m := newMusic(t, true)
+	const recording, release = "11111111-aaaa-4aaa-8aaa-111111111111", "22222222-aaaa-4aaa-8aaa-222222222222"
+	songFile(t, filepath.Join(m.music, "Bia", "Mar", "03 Areia.mp3"), 100, map[string]string{"TIT2": "Areia", "TPE1": "Bia Sol", "TALB": "Mar",
+		"UFID": "http://musicbrainz.org\x00" + recording, "TXXX": "MusicBrainz Album Id\x00" + release})
+	soon(t, "there", func() bool { return m.rita.all()["Areia"].ID != "" })
+	id := m.rita.all()["Areia"].ID
+	m.admin.ok("PUT", "/api/m/music/listenbrainz", map[string]string{"token": "good"}, 200)
+	at := 9000000
+	told := func(want string) {
+		t.Helper()
+		there.set(func() { there.got, there.now = nil, nil })
+		m.rita.ok("scrobble", "id", id, "submission", "false")
+		there.until(t, "now", func() bool { return len(there.now) == 1 && brainzOf(there.last) == want })
+		at += 1000
+		m.rita.ok("scrobble", "id", id, "time", fmt.Sprint(at))
+		there.until(t, "played", func() bool { return len(there.got) == 1 && brainzOf(there.last) == want })
+	}
+	told(recording + " " + release)
+	fix := func(set map[string]any) {
+		t.Helper()
+		m.admin.ok("PUT", "/api/m/music/edit", map[string]any{"songs": []any{map[string]any{"id": id, "set": set}}}, 200)
+	}
+	fix(map[string]any{"genre": "Fado"})
+	told(recording + " " + release)
+	fix(map[string]any{"title": "Pedra"})
+	told("<nil> " + release)
+	fix(map[string]any{"title": nil, "album": "Terra"})
+	told(recording + " <nil>")
+}
+
+func brainzOf(more map[string]any) string {
+	return fmt.Sprint(more["recording_mbid"], " ", more["release_mbid"])
+}
+
+func mbid(c string) string {
+	return strings.Repeat(c, 8) + "-" + strings.Repeat(c, 4) + "-" + strings.Repeat(c, 4) + "-" + strings.Repeat(c, 4) + "-" + strings.Repeat(c, 12)
+}
+
+// Numbers chosen with an answer of Find online count until the details, or
+// the file, say something else.
+func TestMusicChosenNumbers(t *testing.T) {
+	m := newMusic(t, false)
+	onda := m.rita.all()["Onda"].ID
+	edit := func(set, brainz map[string]any) {
+		t.Helper()
+		one := map[string]any{"id": onda, "set": set}
+		if brainz != nil {
+			one["brainz"] = brainz
+		}
+		m.admin.ok("PUT", "/api/m/music/edit", map[string]any{"songs": []any{one}}, 200)
+	}
+	is := func(want string) {
+		t.Helper()
+		var got []struct{ Brainz map[string]any }
+		json.Unmarshal(m.admin.ok("POST", "/api/m/music/edit/look", map[string]any{"songs": []string{onda}}, 200), &got)
+		if s := brainzOf(got[0].Brainz); s != want {
+			t.Fatalf("%s, not %s", s, want)
+		}
+	}
+	is("<nil> <nil>")
+	edit(nil, map[string]any{"recording_mbid": mbid("a"), "release_mbid": "nonsense"})
+	is(mbid("a") + " <nil>")
+	edit(map[string]any{"title": "Vaga"}, map[string]any{"recording_mbid": mbid("b"), "release_mbid": mbid("c")})
+	is(mbid("b") + " " + mbid("c"))
+	edit(map[string]any{"genre": "Fado"}, nil)
+	is(mbid("b") + " " + mbid("c"))
+	edit(map[string]any{"title": "Outra"}, nil)
+	is("<nil> <nil>")
+	edit(map[string]any{"title": nil}, map[string]any{"recording_mbid": mbid("a")})
+	is(mbid("a") + " <nil>")
+
+	// A tagger went over the file, with numbers of its own.
+	songFile(t, filepath.Join(m.music, "Bia", "Mar", "01 Onda.mp3"), 100, map[string]string{"TIT2": "Onda", "TPE1": "Bia Sol", "TALB": "Mar", "UFID": "http://musicbrainz.org\x00" + mbid("d")})
+	if err := m.s.Index.ScanDisk(t.Context(), "media"); err != nil {
+		t.Fatal(err)
+	}
+	m.rita.ok("startScan")
+	soon(t, "the file's", func() bool {
+		var n int
+		m.s.DB.QueryRow(`SELECT count(*) FROM music_songs WHERE brainz LIKE '%"recording_mbid":"` + mbid("d") + `"%'`).Scan(&n)
+		return n == 1
+	})
+}
+
+func TestMusicHeartsThere(t *testing.T) {
+	there := &brainzThere{token: "good"}
+	srv := httptest.NewServer(there)
+	defer srv.Close()
+	music.ListenBrainz = srv.URL
+	m := newMusic(t, false)
+	const at = "/api/m/music"
+	all := m.rita.all()
+	onda, sal, purr := all["Onda"].ID, all["Sal"].ID, all["Purr"].ID
+	number := func(id, n string) {
+		t.Helper()
+		m.admin.ok("PUT", at+"/edit", map[string]any{"songs": []any{map[string]any{"id": id, "brainz": map[string]any{"recording_mbid": mbid(n)}}}}, 200)
+	}
+	loved := func() string { return strings.Join(there.loved, " ") }
+	number(onda, "a")
+	m.rita.ok("star", "id", onda, "id", purr)
+	m.bia.ok("star", "id", sal)
+	m.admin.ok("PUT", at+"/listenbrainz", map[string]string{"token": "good"}, 200)
+	time.Sleep(100 * time.Millisecond)
+	there.until(t, "none unless asked for", func() bool { return loved() == "" })
+	var s struct {
+		ListenBrainz struct {
+			Hearts  bool
+			Unknown int
+		}
+	}
+	json.Unmarshal(m.admin.ok("PUT", at+"/listenbrainz/choices", map[string]bool{"hearts": true}, 200), &s)
+	if !s.ListenBrainz.Hearts || s.ListenBrainz.Unknown != 1 {
+		t.Fatalf("%+v", s)
+	}
+	there.until(t, "the old one", func() bool { return loved() == "a1" })
+	number(purr, "b") // known only now
+	there.until(t, "and this", func() bool { return loved() == "a1 b1" })
+	m.rita.ok("unstar", "id", onda)
+	there.until(t, "taken back", func() bool { return loved() == "a1 b1 a0" })
+	// Away, they wait.
+	there.set(func() { there.down = 503 })
+	m.rita.ok("star", "id", onda)
+	time.Sleep(60 * time.Millisecond)
+	there.set(func() { there.down = 0 })
+	there.until(t, "later", func() bool { return loved() == "a1 b1 a0 a1" })
+	time.Sleep(100 * time.Millisecond)
+	there.until(t, "each once", func() bool { return loved() == "a1 b1 a0 a1" })
+}
+
+func TestMusicListsFromThere(t *testing.T) {
+	const at, ext = "/api/m/music", `"extension":{"https://musicbrainz.org/doc/jspf#playlist":{"additional_metadata":{"algorithm_metadata":{"source_patch":"weekly-jams"}}}}`
+	about := func(n, date string) string {
+		return `{"playlist":{"identifier":"https://listenbrainz.org/playlist/` + mbid(n) + `","title":"Weekly Jams for rita-there, week of ` + date + `","date":"` + date + `",` + ext + `,"track":[]}}`
+	}
+	track := func(n, title, artist, album string, ms int) string {
+		return fmt.Sprintf(`{"identifier":["https://musicbrainz.org/recording/%s"],"title":%q,"creator":%q,"album":%q,"duration":%d}`, mbid(n), title, artist, album, ms)
+	}
+	whole := func(tracks ...string) string { return `{"playlist":{"track":[` + strings.Join(tracks, ",") + `]}}` }
+	made := "/1/user/rita-there/playlists/createdfor"
+	there := &brainzThere{token: "good", lists: map[string]string{
+		made:                       `{"playlists":[` + about("1", "2026-12-14") + `,` + about("2", "2026-12-21") + `]}`,
+		"/1/playlist/" + mbid("1"): whole(),
+		"/1/playlist/" + mbid("2"): whole(track("a", "Called otherwise", "X", "", 0), track("e", "Nowhere", "Y", "Z", 1000), track("f", "Sal", "Bia Sol & Rui Lua", "Mar", 120000)),
+		"/1/playlist/" + mbid("3"): whole(track("f", "Sal", "Rui Lua", "Mar", 120000)),
+	}}
+	srv := httptest.NewServer(there)
+	defer srv.Close()
+	music.ListenBrainz = srv.URL
+	m := newMusic(t, false)
+	onda := m.rita.all()["Onda"].ID
+	m.admin.ok("PUT", at+"/edit", map[string]any{"songs": []any{map[string]any{"id": onda, "brainz": map[string]any{"recording_mbid": mbid("a")}}}}, 200)
+	m.admin.ok("PUT", at+"/listenbrainz", map[string]string{"token": "good"}, 200)
+	choose := func(on bool) {
+		t.Helper()
+		m.admin.ok("PUT", at+"/listenbrainz/choices", map[string]bool{"lists": on}, 200)
+	}
+	mine := func() []tSong { t.Helper(); return m.rita.ok("getPlaylists").Playlists.Playlist }
+
+	// Nothing is asked until an admin lets it.
+	choose(true)
+	time.Sleep(100 * time.Millisecond)
+	there.until(t, "nothing asked", func() bool { return len(there.asked) == 0 })
+	m.admin.ok("PUT", at+"/admin/places", map[string]any{"id": "listenbrainz", "on": true}, 200)
+	soon(t, "it is here", func() bool { return len(mine()) == 1 })
+	p := mine()[0]
+	if p.Name != "Weekly Jams" || p.SongCount != 2 {
+		t.Fatalf("%+v", p)
+	}
+	songs := func() string { t.Helper(); return songTitles(m.rita.ok("getPlaylist", "id", p.ID).Playlist.Entry) }
+	if s := songs(); s != "Onda|Sal" {
+		t.Fatal(s)
+	}
+	if n := len(m.bia.ok("getPlaylists").Playlists.Playlist); n != 0 {
+		t.Fatal("it is rita's alone")
+	}
+	if _, _, b := m.rita.get("updatePlaylist", "playlistId", p.ID, "songIndexToRemove", "0"); !strings.Contains(string(b), "failed") {
+		t.Fatalf("changed by hand: %s", b)
+	}
+	there.until(t, "only the last", func() bool { return strings.Join(there.asked, " ") == made+" /1/playlist/"+mbid("2") })
+
+	// Next week: the same playlist, with others.
+	there.set(func() {
+		there.lists[made] = `{"playlists":[` + about("2", "2026-12-21") + `,` + about("3", "2026-12-28") + `]}`
+	})
+	again := func() {
+		t.Helper()
+		if _, err := m.s.DB.Exec(`UPDATE music_listenbrainz SET lists_next = 0`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	again()
+	soon(t, "the new songs", func() bool { return songs() == "Sal" })
+	if n := len(mine()); n != 1 {
+		t.Fatal(n)
+	}
+
+	// Made a normal one, it stays as it is, and no other comes.
+	m.admin.ok("DELETE", at+"/smart/"+p.ID, nil, 200)
+	m.rita.ok("updatePlaylist", "playlistId", p.ID, "songIdToAdd", onda)
+	there.set(func() { there.lists[made], there.asked = `{"playlists":[`+about("2", "2026-12-30")+`]}`, nil })
+	again()
+	there.until(t, "asked", func() bool { return len(there.asked) > 0 })
+	time.Sleep(50 * time.Millisecond)
+	if s := songs(); s != "Sal|Onda" || len(mine()) != 1 {
+		t.Fatal(s)
+	}
+	// Chosen anew, it comes again; and it stays after disconnecting.
+	choose(false)
+	choose(true)
+	soon(t, "a new one", func() bool { return len(mine()) == 2 })
+	m.admin.ok("DELETE", at+"/listenbrainz", nil, 200)
+	if n := len(mine()); n != 2 {
+		t.Fatal(n)
 	}
 }

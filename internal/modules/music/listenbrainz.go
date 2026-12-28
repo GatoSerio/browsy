@@ -88,6 +88,14 @@ func (l *library) sendUntil(ctx context.Context) {
 			if time.Now().After(l.brainz.pause) {
 				l.sendWaiting(ctx)
 			}
+			if time.Now().After(l.brainz.pause) {
+				if err := l.sendHearts(ctx); err != nil && ctx.Err() == nil {
+					slog.Warn("music: hearts not sent, they wait", "err", err)
+				}
+			}
+			if err := l.askLists(ctx); err != nil && ctx.Err() == nil {
+				slog.Warn("music: playlists from ListenBrainz", "err", err)
+			}
 		}
 	}
 }
@@ -104,10 +112,13 @@ type listen struct {
 
 // listenOf describes a song. Without a title or an artist ListenBrainz
 // doesn't take it.
-func listenOf(at int64, app, title, artist, album, isrc string, seconds float64, track int) (x listen, ok bool) {
+func listenOf(at int64, app, title, artist, album, isrc, brainz string, seconds float64, track int) (x listen, ok bool) {
 	x.At = at
 	x.Track.Title, x.Track.Artist, x.Track.Album = title, shown(artist), album
 	x.Track.More = map[string]any{"submission_client": "Browsy", "media_player": "Browsy"}
+	if brainz != "" {
+		json.Unmarshal([]byte(brainz), &x.Track.More) // named as they are there
+	}
 	if app != "" {
 		x.Track.More["media_player"] = app
 	}
@@ -165,13 +176,19 @@ func brainzAsk(ctx context.Context, method, path, token string, body any) ([]byt
 }
 
 func (l *library) submit(ctx context.Context, token, kind string, list []listen) error {
-	_, h, err := brainzAsk(ctx, "POST", "/1/submit-listens", token, map[string]any{"listen_type": kind, "payload": list})
+	_, err := l.tell(ctx, "POST", "/1/submit-listens", token, map[string]any{"listen_type": kind, "payload": list})
+	return err
+}
+
+// tell sends something. If ListenBrainz doesn't take it now, all of it rests.
+func (l *library) tell(ctx context.Context, method, path, token string, body any) ([]byte, error) {
+	b, h, err := brainzAsk(ctx, method, path, token, body)
 	if err == nil || errors.Is(err, errToken) || errors.Is(err, errRefused) {
 		l.brainz.failed = 0
-		return err
+		return b, err
 	}
 	if ctx.Err() != nil {
-		return err
+		return nil, err
 	}
 	l.brainz.failed++
 	wait := min(SendEvery<<min(l.brainz.failed-1, 6), time.Hour)
@@ -181,7 +198,7 @@ func (l *library) submit(ctx context.Context, token, kind string, list []listen)
 		}
 	}
 	l.brainz.pause = time.Now().Add(wait)
-	return err
+	return nil, err
 }
 
 // tokenOf is the person's token; "" if they have none that works.
@@ -200,13 +217,13 @@ func (l *library) sendNow(ctx context.Context, n nowThere) {
 	if token == "" {
 		return
 	}
-	var title, artist, album, isrc string
+	var title, artist, album, isrc, brainz string
 	var seconds float64
 	var track int
-	if l.DB().QueryRowContext(ctx, `SELECT title, artist, album, isrc, duration, track FROM music_songs WHERE id = ?`, n.song).Scan(&title, &artist, &album, &isrc, &seconds, &track) != nil {
+	if l.DB().QueryRowContext(ctx, `SELECT title, artist, album, isrc, brainz, duration, track FROM music_songs WHERE id = ?`, n.song).Scan(&title, &artist, &album, &isrc, &brainz, &seconds, &track) != nil {
 		return
 	}
-	if x, ok := listenOf(0, "", title, artist, album, isrc, seconds, track); ok {
+	if x, ok := listenOf(0, "", title, artist, album, isrc, brainz, seconds, track); ok {
 		if err := l.submit(ctx, token, "playing_now", []listen{x}); err != nil {
 			slog.Debug("music: ListenBrainz not told what plays", "err", err)
 		}
@@ -242,8 +259,7 @@ func (l *library) sendWaiting(ctx context.Context) {
 			err = l.sendOf(ctx, a.user, a.sent, a.sealed, token)
 		}
 		if errors.Is(err, errToken) {
-			_, err = l.DB().ExecContext(ctx, `UPDATE music_listenbrainz SET problem = ? WHERE user_id = ? AND token = ?`,
-				"ListenBrainz no longer takes your token. Copy it from there again.", a.user, a.sealed)
+			err = l.tokenEnded(ctx, a.user, a.sealed)
 		}
 		if err != nil {
 			if ctx.Err() == nil {
@@ -258,7 +274,7 @@ func (l *library) sendWaiting(ctx context.Context) {
 func (l *library) sendOf(ctx context.Context, user, sent int64, sealed, token string) error {
 	size := listensAtOnce
 	for {
-		rows, err := l.DB().QueryContext(ctx, `SELECT p.id, p.at, p.app, p.title, p.artist, p.album, coalesce(f.isrc, ''), coalesce(f.duration, 0), coalesce(f.track, 0)
+		rows, err := l.DB().QueryContext(ctx, `SELECT p.id, p.at, p.app, p.title, p.artist, p.album, coalesce(f.isrc, ''), coalesce(f.brainz, ''), coalesce(f.duration, 0), coalesce(f.track, 0)
 			FROM music_plays p LEFT JOIN music_songs f ON f.id = p.song_id WHERE p.user_id = ? AND p.id > ? ORDER BY p.id LIMIT ?`, user, sent, size)
 		if err != nil {
 			return err
@@ -267,13 +283,13 @@ func (l *library) sendOf(ctx context.Context, user, sent int64, sealed, token st
 		var list []listen
 		for rows.Next() {
 			var at int64
-			var app, title, artist, album, isrc string
+			var app, title, artist, album, isrc, brainz string
 			var seconds float64
 			var track int
-			if err = rows.Scan(&last, &at, &app, &title, &artist, &album, &isrc, &seconds, &track); err != nil {
+			if err = rows.Scan(&last, &at, &app, &title, &artist, &album, &isrc, &brainz, &seconds, &track); err != nil {
 				break
 			}
-			if x, ok := listenOf(at, app, title, artist, album, isrc, seconds, track); ok {
+			if x, ok := listenOf(at, app, title, artist, album, isrc, brainz, seconds, track); ok {
 				list = append(list, x)
 			}
 		}
@@ -341,12 +357,20 @@ func (l *library) brainzConnect(w http.ResponseWriter, r *http.Request) {
 	}
 	me := l.User(r).ID
 	sealed, err := l.Seal(token, l.sealedFor(me))
+	if err == nil { // someone else there: what was between them ends
+		for _, t := range []string{"music_brainz_hearts", "music_brainz_lists"} {
+			if err == nil {
+				_, err = l.DB().ExecContext(r.Context(), `DELETE FROM `+t+` WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM music_listenbrainz WHERE user_id = ?1 AND name != ?2)`, me, clean(is.Name, 100))
+			}
+		}
+	}
 	if err == nil {
 		// From now on; but what waited for a token that stopped working goes
 		// too, if it is for the same person there.
 		_, err = l.DB().ExecContext(r.Context(), `INSERT INTO music_listenbrainz(user_id, name, token, sent)
 			VALUES (?1, ?2, ?3, coalesce((SELECT max(id) FROM music_plays WHERE user_id = ?1), 0))
 			ON CONFLICT(user_id) DO UPDATE SET sent = CASE WHEN name = excluded.name THEN sent ELSE excluded.sent END,
+				hearts = hearts AND name = excluded.name, lists = lists AND name = excluded.name, lists_next = 0,
 				name = excluded.name, token = excluded.token, problem = ''`, me, clean(is.Name, 100), sealed)
 	}
 	if err != nil {

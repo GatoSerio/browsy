@@ -283,7 +283,7 @@ func TestMusicLookup(t *testing.T) {
 		q, _ := url.QueryUnescape(r.URL.RawQuery)
 		asked <- r.URL.Path + "?" + q
 		say := func(s string) { fmt.Fprint(w, s) }
-		release := `{"id":"` + rel + `","title":"Mar","date":"2003-02","country":"PT","artist-credit":[{"name":"Bia Sol"},{"name":"Rui"}],"release-group":{"id":"` + grp + `","first-release-date":"2001-01-02","primary-type":"Album","secondary-types":["Live"],"genres":[{"name":"rock","count":1},{"name":"new wave","count":4}]},"label-info":[{"label":{"name":"Casa"}}],"media":[{"position":1,"format":"CD","track-count":2,"tracks":[{"position":1,"title":"Onda","length":100500,"artist-credit":[{"name":"Bia Sol"}]},{"position":2,"title":"Sal","length":120000}]}]}`
+		release := `{"id":"` + rel + `","title":"Mar","date":"2003-02","country":"PT","artist-credit":[{"name":"Bia Sol"},{"name":"Rui"}],"release-group":{"id":"` + grp + `","first-release-date":"2001-01-02","primary-type":"Album","secondary-types":["Live"],"genres":[{"name":"rock","count":1},{"name":"new wave","count":4}]},"label-info":[{"label":{"name":"Casa"}}],"media":[{"position":1,"format":"CD","track-count":2,"tracks":[{"position":1,"id":"` + grp + `","recording":{"id":"` + rel + `"},"title":"Onda","length":100500,"artist-credit":[{"name":"Bia Sol","artist":{"id":"` + grp + `"}}]},{"position":2,"title":"Sal","length":120000}]}]}`
 		switch p := r.URL.Path; {
 		case strings.HasPrefix(p, "/ws/2/") && busy.Add(-1) >= 0:
 			w.WriteHeader(503)
@@ -296,7 +296,7 @@ func TestMusicLookup(t *testing.T) {
 		case p == "/ws/2/release/"+rel:
 			say(release)
 		case p == "/ws/2/recording":
-			say(`{"recordings":[{"title":"Onda","length":100500,"first-release-date":"2001","artist-credit":[{"name":"Bia Sol"}],"releases":[{"id":"` + grp + `","title":"Hits","date":"1999","release-group":{"id":"` + grp + `","primary-type":"Album","secondary-types":["Compilation"]}},{"id":"` + rel + `","title":"Mar","date":"2003","release-group":{"id":"` + grp + `","primary-type":"Album"},"media":[{"position":2,"track":[{"number":"4","title":"Onda"}]}]}]},{"title":"Onda","length":null}]}`)
+			say(`{"recordings":[{"id":"` + rel + `","title":"Onda","length":100500,"first-release-date":"2001","artist-credit":[{"name":"Bia Sol"}],"releases":[{"id":"` + grp + `","title":"Hits","date":"1999","release-group":{"id":"` + grp + `","primary-type":"Album","secondary-types":["Compilation"]}},{"id":"` + rel + `","title":"Mar","date":"2003","release-group":{"id":"` + grp + `","primary-type":"Album"},"media":[{"position":2,"track":[{"number":"4","title":"Onda"}]}]}]},{"title":"Onda","length":null}]}`)
 		case p == "/search/album" || p == "/search/track":
 			if away.Load() > 0 {
 				say(`{"error":{"type":"Exception","message":"Quota","code":4}}`)
@@ -339,7 +339,9 @@ func TestMusicLookup(t *testing.T) {
 		Tracks                                                                                        []struct {
 			Disc, Track   int
 			Title, Artist string
+			Brainz        map[string]any
 		}
+		Brainz map[string]any
 	}
 	var r struct {
 		Results []offer
@@ -367,7 +369,7 @@ func TestMusicLookup(t *testing.T) {
 		json.Unmarshal(m.admin.ok("GET", "/api/m/music/lookup/more?song="+onda.ID+"&id="+url.QueryEscape(id), nil, 200), &o)
 		return o
 	}
-	if more(mb.ID); len(o.Tracks) != 2 || o.Tracks[1].Title != "Sal" || o.Tracks[1].Track != 2 || o.Tracks[1].Disc != 1 {
+	if more(mb.ID); len(o.Tracks) != 2 || o.Tracks[1].Title != "Sal" || o.Tracks[1].Track != 2 || o.Tracks[1].Disc != 1 || fmt.Sprint(o.Tracks[0].Brainz) != "map[artist_mbids:["+grp+"] recording_mbid:"+rel+" release_group_mbid:"+grp+" release_mbid:"+rel+" track_mbid:"+grp+"]" {
 		t.Fatalf("%+v", o)
 	}
 	if more("dz:8"); len(o.Tracks) != 1 || o.Genre != "Fado" || o.Year != "2001" {
@@ -378,7 +380,7 @@ func TestMusicLookup(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	for _, x := range r.Results {
-		if x.Source == "MusicBrainz" && x.Album != "" && (x.Track != "4" || x.Disc != "2" || x.Year != "2003") {
+		if x.Source == "MusicBrainz" && x.Album != "" && (x.Track != "4" || x.Disc != "2" || x.Year != "2003" || brainzOf(x.Brainz) != rel+" "+rel) {
 			t.Fatalf("%+v", x)
 		}
 	}
