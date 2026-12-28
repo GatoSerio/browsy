@@ -7,13 +7,19 @@ import { useActivity } from '../lib/activity'
 import { showActivity } from '../lib/dock'
 import { useUnseen } from '../lib/useWhatsNew'
 import Avatar from './Avatar'
-import { IconButton, Menu, MenuItem, cx } from './ui'
-import { tr } from '../lib/i18n'
+import { IconButton, Menu, MenuItem, cx, useDialogs } from './ui'
+import { keptCount, leave, ready } from '../modules/music/device'
+import { tr, trn } from '../lib/i18n'
 
 export function useLogout() {
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const dialogs = useDialogs()
   return async () => {
+    await ready()
+    const n = keptCount()
+    if (n && !(await dialogs.confirm({ title: tr('Log out?'), message: trn(n, 'The song kept on this device is deleted from it.', 'The {n} songs kept on this device are deleted from it.'), confirm: tr('Log out') }))) return
+    await leave().catch(() => {})
     await api.logout().catch(() => {})
     navigate('/')
     await qc.resetQueries()

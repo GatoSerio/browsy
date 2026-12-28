@@ -1,12 +1,13 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, type User } from './api'
-import { Spinner, Waiting } from './components/ui'
+import { Button, Spinner, Waiting } from './components/ui'
 import { EventReminders } from './lib/reminders'
 import { ActivityProvider } from './lib/activity'
 import Shell from './components/Shell'
 import { modulesFor } from './modules'
+import { unreachable, useKept } from './modules/music/device'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
 import Home from './pages/Home'
@@ -17,6 +18,7 @@ import Search from './pages/Search'
 import { rich, tr } from './lib/i18n'
 const CalendarPage = lazy(() => import('./pages/Calendar'))
 
+const Offline = lazy(() => import('./pages/Offline'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
 const WhatsNew = lazy(() => import('./pages/WhatsNew'))
@@ -64,6 +66,21 @@ function LoggedIn() {
     refetchOnReconnect: (q) => q.state.data !== undefined,
   })
 
+  // Without the server there is the music kept here. That stays, playing,
+  // until the server has answered.
+  const lost = !me.data && [setup, me].some((q) => !q.data && (q.fetchStatus === 'paused' || (q.failureCount > 0 && !navigator.onLine) || (q.isError && unreachable(q.error))))
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    if (lost) setAway(true)
+    else if (me.data) setAway(false)
+  }, [lost, me.data])
+  if ((away || lost) && !me.data && !setup.data?.needed && !(me.isError && !unreachable(me.error)))
+    return (
+      <Suspense fallback={<FullScreen><Spinner className="h-8 w-8" /></FullScreen>}>
+        <Offline busy={setup.isFetching || me.isFetching} retry={() => void (setup.data ? me : setup).refetch()} />
+      </Suspense>
+    )
+
   if (setup.isLoading || me.isLoading)
     return (
       <FullScreen>
@@ -73,6 +90,7 @@ function LoggedIn() {
             ? (setup.failureCount > 0 ? tr('The server didn’t answer; trying again.') : tr('The server or the connection to it is slow to answer.'))
             : tr('The server is slow to answer; a disk that was asleep can take up to half a minute to wake up.')}
         />
+        <Instead onPress={() => setAway(true)} />
       </FullScreen>
     )
   if (setup.isError) return <FullScreen><p className="text-bad">{tr('Cannot reach the Browsy server.')}</p></FullScreen>
@@ -156,6 +174,17 @@ function AppsOnly({ user }: { user: User }) {
   )
 }
 
+// While the server takes long: the music kept here.
+function Instead({ onPress }: { onPress: () => void }) {
+  const [late, setLate] = useState(false)
+  const { sets } = useKept()
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 4000)
+    return () => clearTimeout(t)
+  }, [])
+  return late && sets.length > 0 ? <Button onClick={onPress}>{tr('Play what is on this device')}</Button> : null
+}
+
 export function FullScreen({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-dvh items-center justify-center p-4">{children}</div>
+  return <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-4">{children}</div>
 }

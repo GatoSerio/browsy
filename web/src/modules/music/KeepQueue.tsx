@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../../api'
 import { nowPlaying, playerState, playerTime, restore, usePlayer } from '../../lib/player'
 import { idOf, musicApi, trackOf } from './api'
+import { start } from './device'
 import { source } from './parts'
 
 const EVERY = 30_000
@@ -9,7 +12,9 @@ const EVERY = 30_000
 // left on another device.
 export default function KeepQueue() {
   const s = usePlayer()
-  const seen = useRef(0) // the list as the server had it when this one last knew
+  const seen = useRef(nowPlaying() ? Date.now() : 0) // the list as the server had it when this one last knew
+  const me = useQuery({ queryKey: ['me'], queryFn: api.me }).data?.id
+  useEffect(() => void (me !== undefined && start(me).catch(() => {})), [me])
   const mine = useRef(false) // there is something of the library in the player
   const taken = useRef<{ tracks: unknown; at: number } | null>(null) // as it came from the server
 

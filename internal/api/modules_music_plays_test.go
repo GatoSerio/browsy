@@ -530,3 +530,38 @@ func TestMusicListsFromThere(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+// Of the songs kept on a device: those one sees, those whose file isn't there
+// for now, and no word of the others.
+func TestMusicOnDevice(t *testing.T) {
+	m := newMusic(t, false)
+	all := m.rita.all()
+	onda, sal := all["Onda"].ID, all["Sal"].ID
+	ask := func(c *client) string {
+		t.Helper()
+		var got struct {
+			Songs []tSong
+			Away  []string
+		}
+		json.Unmarshal(c.ok("POST", "/api/m/music/device", map[string]any{"songs": []string{onda, sal, "99999", "x"}}, 200), &got)
+		return songTitles(got.Songs) + " / " + strings.Join(got.Away, " ")
+	}
+	if s := ask(m.admin); s != "Onda|Sal / " {
+		t.Fatal(s)
+	}
+	if _, err := m.s.DB.Exec(`UPDATE music_songs SET missing_since = 1 WHERE id = ?`, sal); err != nil {
+		t.Fatal(err)
+	}
+	if s := ask(m.admin); s != "Onda / "+sal {
+		t.Fatal(s)
+	}
+	// Left out of one's library: neither.
+	var mine []struct{ ID int }
+	json.Unmarshal(m.admin.ok("GET", "/api/m/music/folders", nil, 200), &mine)
+	for _, f := range mine {
+		m.admin.ok("PUT", fmt.Sprintf("/api/m/music/folders/%d", f.ID), map[string]bool{"hidden": true}, 200)
+	}
+	if s := ask(m.admin); s != " / " {
+		t.Fatal(s)
+	}
+}

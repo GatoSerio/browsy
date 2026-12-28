@@ -16,10 +16,13 @@ import ArtistPage from './Artist'
 import { Albums, Songs } from './Find'
 import { Top } from './Top'
 import Listening from './Listening'
+import { unreachable, useKept } from './device'
+import { KeepButton } from './Keep'
+import OnDevice from './OnDevice'
 import SmartDialog, { described, useSmart } from './Smart'
 import Tidy from './Tidy'
 import EditDialog, { useEdits } from './Edit'
-import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, playAnything, useRun, useStarred } from './parts'
+import { AddToPlaylist, AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, playAnything, source, useRun, useStarred } from './parts'
 import { locale, tr } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
@@ -31,6 +34,7 @@ const VIEWS = [
   ['playlists', tr('Playlists')],
   ['favourites', tr('Favourites')],
   ['listening', tr('My listening')],
+  ['device', tr('On this device')],
   ['tidy', tr('Tidy up')],
 ] as const
 export default function Music({ user }: { user: User }) {
@@ -39,6 +43,9 @@ export default function Music({ user }: { user: User }) {
   const [apps, setApps] = useState(false)
   const [bring, setBring] = useState(false)
   const status = useQuery({ queryKey: ['music', 'status'], queryFn: musicApi.status, refetchInterval: (q) => (q.state.data?.reading ? 2000 : 30_000) })
+  const kept = useKept()
+  // Without the server: what is here.
+  const away = kept.sets.length > 0 && (status.fetchStatus === 'paused' || (status.isError && unreachable(status.error)))
   const qc = useQueryClient()
   const run = useRun()
   const edits = !!useEdits()?.edits
@@ -110,7 +117,14 @@ export default function Music({ user }: { user: User }) {
             </span>
           )}
         </div>
-        {status.isError && !status.data ? (
+        {away ? (
+          <>
+            <p role="status" className="mb-4 text-read text-warn">
+              {tr('No connection to Browsy. This is the music on this device.')}
+            </p>
+            <OnDevice />
+          </>
+        ) : status.isError && !status.data ? (
           <LoadError query={status} />
         ) : status.data && !status.data.setUp ? (
           <div className="mx-auto max-w-md py-16 text-center">
@@ -148,6 +162,8 @@ export default function Music({ user }: { user: User }) {
           <Favourites />
         ) : view === 'listening' ? (
           <Listening />
+        ) : view === 'device' ? (
+          <OnDevice source={source} />
         ) : view === 'tidy' ? (
           <Tidy />
         ) : (
@@ -286,6 +302,7 @@ function AlbumPage({ id }: { id: string }) {
           <IconButton label={tr('Add to a playlist')} onClick={() => setAdding(true)}>
             <ListPlus className="h-5 w-5" />
           </IconButton>
+          <KeepButton set={{ id, kind: 'album', name: a.name, by: a.artist, cover: a.coverArt }} songs={songs} />
           {edits && (
             <IconButton label={tr('Edit the album')} onClick={() => setEditing(true)}>
               <Pencil className="h-5 w-5" />
@@ -377,6 +394,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
     <>
       <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && tr('By {owner}', { owner: p.owner }), rules !== undefined && described(rules), made && tr('Made for you by ListenBrainz, with the songs that are here'), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && tr('everyone sees it')].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={() => songs}>
+          <KeepButton set={{ id, kind: 'playlist', name: p.name }} songs={songs} />
           {own && (
             <>
               {rules !== undefined && (

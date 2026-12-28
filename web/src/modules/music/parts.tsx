@@ -1,13 +1,16 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person } from 'lucide-react'
+import { CircleArrowDown, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person } from 'lucide-react'
 import Artwork from '../../components/Artwork'
-import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, Tick, cx, errorText, useToast } from '../../components/ui'
+import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, Tick, cx } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
 import { clock } from '../../lib/subtitles'
 import { AlbumName, ArtistNames, overRow } from '../../components/playerParts'
 import { albumLink, artistLink, coverUrl, idOf, musicApi, songUrl, trackOf, type Album, type Artist, type Params, type Song } from './api'
+import { report } from './device'
+import { Star, useRun, useStar } from './hearts'
+import { KeepItem, KeptMark, useKeepSongs } from './Keep'
 import SongInfo from './SongInfo'
 import EditDialog, { WordsDialog, useEdits } from './Edit'
 import { Chosen } from '../../components/Dock'
@@ -16,7 +19,6 @@ import { tr, trc, trn } from '../../lib/i18n'
 
 // Playing from the library, and the rows and tiles its pages are made of.
 
-const report: Source['report'] = (t, what) => void musicApi.scrobble(idOf(t), what === 'played').catch(() => {})
 export const source = (id: string, more?: Source['more']): Source => ({ id: `music:${id}`, more, report, actions: (t) => <Star id={idOf(t)} />, save: (tracks) => <SaveList tracks={tracks} />, about: (t) => <AboutSong t={t} /> })
 
 export const playSongs = (id: string, songs: Song[], opts: { at?: number; shuffle?: boolean } = {}) => play(songs.map(trackOf), { ...opts, source: source(id) })
@@ -50,46 +52,6 @@ export function RadioButton({ id }: { id: string }) {
   )
 }
 const queue = (songs: Song[], where: 'next' | 'last') => enqueue(songs.map(trackOf), where, source('queue'))
-
-export function useRun() {
-  const toast = useToast()
-  return async (f: () => Promise<unknown>, done?: string) => {
-    try {
-      await f()
-      if (done) toast(done)
-    } catch (e) {
-      toast(errorText(e), 'error')
-    }
-  }
-}
-
-// The things marked as favourites, asked for once for the whole page.
-export function useStarred() {
-  return useQuery({ queryKey: ['music', 'starred'], queryFn: musicApi.starred, staleTime: 60_000 })
-}
-export function Star({ id, className }: { id: string; className?: string }) {
-  const all = useStarred().data
-  const qc = useQueryClient()
-  const run = useRun()
-  const on = !!all && [...all.songs, ...all.albums, ...all.artists].some((x) => x.id === id)
-  return (
-    <button
-      aria-label={tr('Favourite')}
-      title={on ? tr('Take out of favourites') : tr('Add to favourites')}
-      aria-pressed={on}
-      data-favourite
-      className={cx('shrink-0 rounded-full p-2 hover:bg-lift', on ? 'text-rose-400' : 'text-faint', className)}
-      onClick={() =>
-        run(async () => {
-          await musicApi.star(id, !on)
-          await qc.invalidateQueries({ queryKey: ['music', 'starred'] })
-        })
-      }
-    >
-      <Heart className={cx('h-4 w-4', on && 'fill-current')} />
-    </button>
-  )
-}
 
 // Play and Shuffle, for whatever songs get gives.
 export function PlayBoth({ get, id, children }: { get: () => Promise<Song[]> | Song[]; id: string; children?: ReactNode }) {
@@ -175,6 +137,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   const rows = useRef<HTMLUListElement>(null)
   useSlidingList(rows, id, songs.map((x) => x.id))
   const run = useRun()
+  const keepSongs = useKeepSongs()
   const edits = !!useEdits()?.edits
   const chosen = picked ? songs.filter((x) => picked.has(x.id)) : []
   // With Shift, all from the last one pressed.
@@ -201,6 +164,9 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           </IconButton>
           <IconButton label={tr('Add them to a playlist')} disabled={!chosen.length} onClick={() => setAdding(chosen)}>
             <ListPlus className="h-5 w-5" />
+          </IconButton>
+          <IconButton label={tr('Keep them on this device')} disabled={!chosen.length} onClick={() => keepSongs(chosen)}>
+            <CircleArrowDown className="h-5 w-5" />
           </IconButton>
           {edits && (
             <IconButton label={tr('Edit them')} disabled={!chosen.length} onClick={() => setEditing(chosen.map((x) => x.id))}>
@@ -238,6 +204,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
                       <AlbumName t={trackOf(x)} className={overRow} />
                     </span>
                   )}
+                  <KeptMark id={x.id} />
                   <span className="shrink-0 text-side text-faint tabular-nums">{clock(x.duration)}</span>
                 </div>
                 <Star id={x.id} className="max-sm:hidden" />
@@ -270,6 +237,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
             {tr('Add to a playlist')}
           </MenuItem>
           <StarItem id={m.id} onDone={close} />
+          <KeepItem song={m} onDone={close} />
           <Link role="menuitem" tabIndex={-1} to={albumLink(m.albumId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
             <Disc3 className="h-4 w-4" /> {tr('Go to the album')}
           </Link>
@@ -333,20 +301,9 @@ function AboutSong({ t }: { t: Track }) {
 }
 
 function StarItem({ id, onDone }: { id: string; onDone: () => void }) {
-  const on = !!useStarred().data?.songs.some((x) => x.id === id)
-  const qc = useQueryClient()
-  const run = useRun()
+  const [on, turn] = useStar(id)
   return (
-    <MenuItem
-      icon={<Heart className={cx('h-4 w-4', on && 'fill-current text-rose-400')} />}
-      onClick={() => {
-        onDone()
-        run(async () => {
-          await musicApi.star(id, !on)
-          await qc.invalidateQueries({ queryKey: ['music', 'starred'] })
-        })
-      }}
-    >
+    <MenuItem icon={<Heart className={cx('h-4 w-4', on && 'fill-current text-rose-400')} />} onClick={() => (onDone(), turn())}>
       {on ? tr('Take out of favourites') : tr('Add to favourites')}
     </MenuItem>
   )
@@ -420,3 +377,4 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export type { Track }
+export { Star, useRun, useStarred } from './hearts'

@@ -61,7 +61,7 @@ export default defineConfig({
         },
       },
       workbox: {
-        importScripts: ['/share-target.js'],
+        importScripts: ['/share-target.js', '/kept-covers.js'],
         globPatterns: ['**/*.{js,css,html,woff2}'],
         // Only app pages fall back to the cached app. API calls, file
         // downloads, WebDAV, calendar links and the Nextcloud endpoints (whose
@@ -74,6 +74,9 @@ export default defineConfig({
         // The PDF tools' library (pdf-lib) too, fetched when they're first used.
         // And the languages: each device fetches its own.
         globIgnores: ['**/prettier-*.js', '**/three-*.js', '**/pdflib-*.js', '**/module-*.js', '**/language-*.js'],
+        // Those of the last two are kept once used, for when there is no
+        // connection. Their names change with what is in them.
+        runtimeCaching: [{ urlPattern: /\/assets\/(module|language)-[^/]*\.js$/, handler: 'CacheFirst', options: { cacheName: 'browsy-assets', expiration: { maxEntries: 60 } } }],
       },
     }),
   ],

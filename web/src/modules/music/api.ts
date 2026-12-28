@@ -18,6 +18,8 @@ export type Song = {
   track?: number
   discNumber?: number
   suffix: string
+  size?: number
+  bitRate?: number
   path: string
   starred?: string
   playCount?: number
@@ -193,7 +195,7 @@ export const musicApi = {
   },
   random: async (genre?: string) => (await get<{ randomSongs: { song?: Song[] } }>('getRandomSongs', { size: 500, genre })).randomSongs.song ?? [],
   star: (id: string, on: boolean) => post(on ? 'star' : 'unstar', { id }),
-  scrobble: (id: string, submission: boolean) => post('scrobble', { id, submission, c: 'Browsy' }),
+  scrobble: (id: string, submission: boolean, time?: number) => post('scrobble', { id, submission, time, c: 'Browsy' }),
   playlists: async () => (await get<{ playlists: { playlist?: Playlist[] } }>('getPlaylists')).playlists.playlist ?? [],
   playlist: async (id: string) => (await get<{ playlist: Playlist }>('getPlaylist', { id })).playlist,
   createPlaylist: async (name: string, songId: string[] = []) => (await post<{ playlist: Playlist }>('createPlaylist', { name, songId })).playlist,
@@ -229,6 +231,7 @@ export const musicApi = {
   changeSmart: (id: string, rules: string) => request('PUT', `${at}/smart/${id}`, { rules }),
   smartAgain: (id: string) => request('POST', `${at}/smart/${id}/again`),
   smartStop: (id: string) => request('DELETE', `${at}/smart/${id}`),
+  onDevice: (songs: string[]) => request<{ songs: Song[]; away: string[] }>('POST', `${at}/device`, { songs }),
   radio: (id: string, not: string[] = []) => request<Song[]>('POST', `${at}/radio`, { id, not }),
   year: (person: number | undefined, year: number | undefined) => request<Year>('GET', `${at}/year?${form({ person, year, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`),
   brainz: (token: string) => request<Listening>('PUT', `${at}/listenbrainz`, { token }),
@@ -250,10 +253,15 @@ export const songUrl = (id: string) => `${at}/rest/download?${form({ id })}`
 export const albumLink = (id: string) => `/music?album=${encodeURIComponent(id)}`
 export const artistLink = (id: string) => `/music?artist=${encodeURIComponent(id)}`
 
+// As the file is, or as an MP3 of so many kbit/s.
+export const streamUrl = (id: string, as: 'raw' | number) => `${at}/rest/stream?${form(as === 'raw' ? { id, format: 'raw' } : { id, format: 'mp3', maxBitRate: as })}`
+// The words kept on this device (device.ts).
+export const spare: { words?: (id: string) => Promise<LyricLine[] | undefined> } = {}
+
 export const trackOf = (s: Song): Track => ({
   key: `music:${s.id}`,
-  src: `${at}/rest/stream?${form({ id: s.id, format: 'raw' })}`,
-  other: `${at}/rest/stream?${form({ id: s.id, format: 'mp3', maxBitRate: 256 })}`,
+  src: streamUrl(s.id, 'raw'),
+  other: streamUrl(s.id, 256),
   title: s.title,
   artist: s.artist,
   album: s.album,
@@ -262,7 +270,12 @@ export const trackOf = (s: Song): Track => ({
   cover: coverUrl(s.coverArt),
   length: s.duration,
   gain: s.replayGain?.trackGain ?? s.replayGain?.albumGain,
-  lyrics: () => musicApi.lyrics(s.id),
+  lyrics: () =>
+    musicApi.lyrics(s.id).catch(async (e) => {
+      const l = await spare.words?.(s.id)
+      if (l) return l
+      throw e
+    }),
 })
 export const idOf = (t: Track) => t.key.slice('music:'.length)
 

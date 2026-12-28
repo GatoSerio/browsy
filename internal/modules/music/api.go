@@ -55,6 +55,7 @@ func (l *library) routes(r chi.Router) {
 	r.Put("/smart/{id}", l.asJSON((*call).smartChange))
 	r.Post("/smart/{id}/again", l.asJSON((*call).smartAgain))
 	r.Delete("/smart/{id}", l.asJSON((*call).smartStop))
+	r.Post("/device", l.asJSON((*call).onDevice))
 	r.Post("/radio", l.asJSON((*call).radio))
 	r.Get("/year", l.asJSON((*call).year))
 	r.Get("/plays", l.plays)

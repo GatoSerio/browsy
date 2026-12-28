@@ -269,6 +269,9 @@ func (c *call) login() error {
 	return nil
 }
 
+// isHere is what scope asks of a song's file.
+const isHere = `f.missing_since IS NULL`
+
 // scope works out which songs the person sees: those they can read, but for
 // the folders they left out, in the folder the app asks for.
 func (c *call) scope() error {
@@ -278,7 +281,7 @@ func (c *call) scope() error {
 	if err != nil {
 		return err
 	}
-	c.cond = `f.missing_since IS NULL AND (` + cond + `) AND f.folder_id NOT IN (SELECT folder_id FROM music_hidden WHERE user_id = ?)`
+	c.cond = isHere + ` AND (` + cond + `) AND f.folder_id NOT IN (SELECT folder_id FROM music_hidden WHERE user_id = ?)`
 	c.args = append(slices.Clone(args), c.user.ID)
 	if f := c.q.Get("musicFolderId"); f != "" {
 		n, err := strconv.ParseInt(f, 10, 64)
