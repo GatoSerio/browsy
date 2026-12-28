@@ -104,10 +104,13 @@ type listen struct {
 
 // listenOf describes a song. Without a title or an artist ListenBrainz
 // doesn't take it.
-func listenOf(at int64, app, title, artist, album, isrc string, seconds float64, track int) (x listen, ok bool) {
+func listenOf(at int64, app, title, artist, album, isrc, brainz string, seconds float64, track int) (x listen, ok bool) {
 	x.At = at
 	x.Track.Title, x.Track.Artist, x.Track.Album = title, shown(artist), album
 	x.Track.More = map[string]any{"submission_client": "Browsy", "media_player": "Browsy"}
+	if brainz != "" {
+		json.Unmarshal([]byte(brainz), &x.Track.More) // named as they are there
+	}
 	if app != "" {
 		x.Track.More["media_player"] = app
 	}
@@ -200,13 +203,13 @@ func (l *library) sendNow(ctx context.Context, n nowThere) {
 	if token == "" {
 		return
 	}
-	var title, artist, album, isrc string
+	var title, artist, album, isrc, brainz string
 	var seconds float64
 	var track int
-	if l.DB().QueryRowContext(ctx, `SELECT title, artist, album, isrc, duration, track FROM music_songs WHERE id = ?`, n.song).Scan(&title, &artist, &album, &isrc, &seconds, &track) != nil {
+	if l.DB().QueryRowContext(ctx, `SELECT title, artist, album, isrc, brainz, duration, track FROM music_songs WHERE id = ?`, n.song).Scan(&title, &artist, &album, &isrc, &brainz, &seconds, &track) != nil {
 		return
 	}
-	if x, ok := listenOf(0, "", title, artist, album, isrc, seconds, track); ok {
+	if x, ok := listenOf(0, "", title, artist, album, isrc, brainz, seconds, track); ok {
 		if err := l.submit(ctx, token, "playing_now", []listen{x}); err != nil {
 			slog.Debug("music: ListenBrainz not told what plays", "err", err)
 		}
@@ -258,7 +261,7 @@ func (l *library) sendWaiting(ctx context.Context) {
 func (l *library) sendOf(ctx context.Context, user, sent int64, sealed, token string) error {
 	size := listensAtOnce
 	for {
-		rows, err := l.DB().QueryContext(ctx, `SELECT p.id, p.at, p.app, p.title, p.artist, p.album, coalesce(f.isrc, ''), coalesce(f.duration, 0), coalesce(f.track, 0)
+		rows, err := l.DB().QueryContext(ctx, `SELECT p.id, p.at, p.app, p.title, p.artist, p.album, coalesce(f.isrc, ''), coalesce(f.brainz, ''), coalesce(f.duration, 0), coalesce(f.track, 0)
 			FROM music_plays p LEFT JOIN music_songs f ON f.id = p.song_id WHERE p.user_id = ? AND p.id > ? ORDER BY p.id LIMIT ?`, user, sent, size)
 		if err != nil {
 			return err
@@ -267,13 +270,13 @@ func (l *library) sendOf(ctx context.Context, user, sent int64, sealed, token st
 		var list []listen
 		for rows.Next() {
 			var at int64
-			var app, title, artist, album, isrc string
+			var app, title, artist, album, isrc, brainz string
 			var seconds float64
 			var track int
-			if err = rows.Scan(&last, &at, &app, &title, &artist, &album, &isrc, &seconds, &track); err != nil {
+			if err = rows.Scan(&last, &at, &app, &title, &artist, &album, &isrc, &brainz, &seconds, &track); err != nil {
 				break
 			}
-			if x, ok := listenOf(at, app, title, artist, album, isrc, seconds, track); ok {
+			if x, ok := listenOf(at, app, title, artist, album, isrc, brainz, seconds, track); ok {
 				list = append(list, x)
 			}
 		}

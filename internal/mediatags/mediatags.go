@@ -54,7 +54,41 @@ type Info struct {
 	AlbumGain *float64 `json:"albumGain,omitempty"`
 	AlbumPeak *float64 `json:"albumPeak,omitempty"`
 
+	Brainz Brainz `json:"-"`
+
 	all *everything // nil unless every tag is wanted
+}
+
+// Brainz is what MusicBrainz calls the song, as taggers such as Picard write
+// it. Only what looks like one of its numbers is here.
+type Brainz struct {
+	Recording    string   `json:"recording_mbid,omitempty"`
+	Track        string   `json:"track_mbid,omitempty"` // the recording, on this release
+	Release      string   `json:"release_mbid,omitempty"`
+	ReleaseGroup string   `json:"release_group_mbid,omitempty"`
+	Artists      []string `json:"artist_mbids,omitempty"`
+}
+
+// numbersOf finds MusicBrainz numbers in a tag: "a; b", or "a/b" in ID3v2.3.
+func numbersOf(v string) (out []string) {
+	for _, s := range strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == '/' || r == ',' || r == ' ' || r == 0 }) {
+		if s = strings.ToLower(s); isNumber(s) && len(out) < 100 {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func isNumber(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, c := range []byte(s) {
+		if dash := i == 8 || i == 13 || i == 18 || i == 23; dash != (c == '-') || !dash && !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // picture notes a picture of n bytes: the first one counts.
@@ -75,7 +109,25 @@ func (info *Info) more(key, v string) {
 		}
 		return &x
 	}
+	brainz := func(at *string) {
+		if n := numbersOf(v); len(n) > 0 && *at == "" {
+			*at = n[0]
+		}
+	}
 	switch strings.ToUpper(key) {
+	// What Vorbis comments call a track is the recording.
+	case "MUSICBRAINZ_TRACKID", "MUSICBRAINZ TRACK ID":
+		brainz(&info.Brainz.Recording)
+	case "MUSICBRAINZ_RELEASETRACKID", "MUSICBRAINZ RELEASE TRACK ID":
+		brainz(&info.Brainz.Track)
+	case "MUSICBRAINZ_ALBUMID", "MUSICBRAINZ ALBUM ID":
+		brainz(&info.Brainz.Release)
+	case "MUSICBRAINZ_RELEASEGROUPID", "MUSICBRAINZ RELEASE GROUP ID":
+		brainz(&info.Brainz.ReleaseGroup)
+	case "MUSICBRAINZ_ARTISTID", "MUSICBRAINZ ARTIST ID":
+		if info.Brainz.Artists == nil {
+			info.Brainz.Artists = numbersOf(v)
+		}
 	case "BPM", "TEMPO", "TBPM", "TBP":
 		if x := number(1000); x != nil && *x > 0 && info.BPM == 0 {
 			info.BPM = *x
@@ -341,6 +393,8 @@ func id3Wanted(id string) string {
 		return id
 	case "TXXX", "TXX":
 		return "described"
+	case "UFID", "UFI":
+		return "identifier"
 	}
 	return ""
 }
@@ -350,6 +404,11 @@ func applyID3(want string, data []byte, info *Info) {
 		return
 	}
 	switch want {
+	case "identifier": // whose it is, and it
+		if whose, id, _ := bytes.Cut(data, []byte{0}); string(whose) == "http://musicbrainz.org" {
+			info.more("MUSICBRAINZ_TRACKID", latin1(id))
+		}
+		return
 	case "described": // encoding, name, value
 		name, text := splitTerminated(data[1:], data[0])
 		info.more(decodeID3(name, data[0]), strings.Join(splitValues(decodeID3(text, data[0])), "; "))
@@ -877,7 +936,8 @@ func vorbisComments(b []byte, info *Info) {
 	}
 	info.Comment = get("COMMENT", "DESCRIPTION")
 	info.Lyrics = get("LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS")
-	for _, k := range []string{"BPM", "TEMPO", "ISRC", "COMPILATION", "RELEASETYPE", "MUSICBRAINZ_ALBUMTYPE", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"} {
+	for _, k := range []string{"BPM", "TEMPO", "ISRC", "COMPILATION", "RELEASETYPE", "MUSICBRAINZ_ALBUMTYPE",
+		"MUSICBRAINZ_TRACKID", "MUSICBRAINZ_RELEASETRACKID", "MUSICBRAINZ_ALBUMID", "MUSICBRAINZ_RELEASEGROUPID", "MUSICBRAINZ_ARTISTID", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"} {
 		if v := get(k); v != "" {
 			info.more(k, v)
 		}
@@ -1162,7 +1222,15 @@ func mp4Item(r io.ReaderAt, item box, size int64, info *Info) {
 	case "----": // a value with a name of its own
 		name, ok := child(r, item, size, "name")
 		if n := name.end - name.start; ok && n > 4 && n < 100 {
-			info.more(string(readAt(r, name.start+4, n-4, size)), text())
+			key, val := string(readAt(r, name.start+4, n-4, size)), text()
+			if strings.EqualFold(key, "MusicBrainz Artist Id") { // each in a value of its own
+				for _, d := range boxes(r, data.end, item.end, size) {
+					if more := readAt(r, d.start, min(d.end-d.start, 100), size); d.typ == "data" && len(more) > 8 {
+						val += ";" + validUTF8(more[8:])
+					}
+				}
+			}
+			info.more(key, val)
 		}
 	}
 }

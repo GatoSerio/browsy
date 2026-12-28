@@ -153,6 +153,14 @@ func (l *library) fixed(ctx context.Context, tx *sql.Tx, id int64, info *mediata
 			continue
 		}
 		fields[name].set(&out, x.To)
+		// If the file was wrong about what it is, its MusicBrainz numbers can
+		// be of something else.
+		switch name {
+		case "title", "artist":
+			out.Brainz.Recording, out.Brainz.Track, out.Brainz.Artists = "", "", nil
+		case "album":
+			out.Brainz.Release, out.Brainz.ReleaseGroup, out.Brainz.Track = "", "", ""
+		}
 	}
 	if gone {
 		err = keepFixes(ctx, tx, id, f, cover)

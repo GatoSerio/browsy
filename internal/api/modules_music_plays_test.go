@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -24,6 +25,7 @@ type brainzThere struct {
 	got   []string
 	now   []string
 	posts int
+	last  map[string]any // what it was told besides, the last time
 }
 
 func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +71,7 @@ func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if p.At != nil {
 			s = fmt.Sprintf("%s @%d %v", s, *p.At, p.Track.More["media_player"])
 		}
-		list = append(list, s)
+		list, b.last = append(list, s), p.Track.More
 	}
 	if x.Type == "playing_now" {
 		b.now = append(b.now, list...)
@@ -282,4 +284,45 @@ func TestMusicPlays(t *testing.T) {
 	if p := played(bia, ""); len(p.Plays) != 1 {
 		t.Fatalf("%s", p)
 	}
+}
+
+// The numbers a tagger wrote go too; not those of a song that is something
+// else than its file says.
+func TestMusicPlaysBrainz(t *testing.T) {
+	there := &brainzThere{token: "good"}
+	srv := httptest.NewServer(there)
+	defer srv.Close()
+	music.ListenBrainz = srv.URL
+	m := newMusic(t, true)
+	const recording, release = "11111111-aaaa-4aaa-8aaa-111111111111", "22222222-aaaa-4aaa-8aaa-222222222222"
+	songFile(t, filepath.Join(m.music, "Bia", "Mar", "03 Areia.mp3"), 100, map[string]string{"TIT2": "Areia", "TPE1": "Bia Sol", "TALB": "Mar",
+		"UFID": "http://musicbrainz.org\x00" + recording, "TXXX": "MusicBrainz Album Id\x00" + release})
+	soon(t, "there", func() bool { return m.rita.all()["Areia"].ID != "" })
+	id := m.rita.all()["Areia"].ID
+	m.admin.ok("PUT", "/api/m/music/listenbrainz", map[string]string{"token": "good"}, 200)
+	at := 9000000
+	told := func(want string) {
+		t.Helper()
+		there.set(func() { there.got, there.now = nil, nil })
+		m.rita.ok("scrobble", "id", id, "submission", "false")
+		there.until(t, "now", func() bool { return len(there.now) == 1 && brainzOf(there.last) == want })
+		at += 1000
+		m.rita.ok("scrobble", "id", id, "time", fmt.Sprint(at))
+		there.until(t, "played", func() bool { return len(there.got) == 1 && brainzOf(there.last) == want })
+	}
+	told(recording + " " + release)
+	fix := func(set map[string]any) {
+		t.Helper()
+		m.admin.ok("PUT", "/api/m/music/edit", map[string]any{"songs": []any{map[string]any{"id": id, "set": set}}}, 200)
+	}
+	fix(map[string]any{"genre": "Fado"})
+	told(recording + " " + release)
+	fix(map[string]any{"title": "Pedra"})
+	told("<nil> " + release)
+	fix(map[string]any{"title": nil, "album": "Terra"})
+	told(recording + " <nil>")
+}
+
+func brainzOf(more map[string]any) string {
+	return fmt.Sprint(more["recording_mbid"], " ", more["release_mbid"])
 }

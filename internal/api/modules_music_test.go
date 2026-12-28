@@ -35,7 +35,7 @@ func songFile(t *testing.T, p string, seconds int, tags map[string]string) {
 		frames.WriteString(id)
 		if id == "APIC" {
 			v = "\x00image/jpeg\x00\x03\x00" + v
-		} else {
+		} else if id != "UFID" {
 			v = "\x03" + v
 		}
 		binary.Write(&frames, binary.BigEndian, uint32(len(v)))
