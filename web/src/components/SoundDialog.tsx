@@ -1,6 +1,8 @@
 import { useState, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
 import { BANDS, PRESETS, SOUND_NAMES, getSound, onSound, setSound } from '../lib/sound'
+import { canMini } from '../lib/mini'
+import { setSongNotice, useSongNotice } from '../lib/songNotice'
 import { Button, Input, Modal, cx } from './ui'
 import { chip } from './Choice'
 import { tr } from '../lib/i18n'
@@ -12,6 +14,8 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
   const eq = s.eq ?? PRESETS.Flat
   const same = (p: number[]) => p.every((v, i) => v === eq[i])
   const [name, setName] = useState('')
+  const notice = useSongNotice()
+  const [wrong, setWrong] = useState<string>()
   const own = Object.entries(s.own)
   const mine = !Object.values(PRESETS).some(same) && !own.some(([, p]) => same(p)) // set by hand
   return (
@@ -38,6 +42,20 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
               ))}
             </select>
           </label>
+          {canMini && (
+            <label className="flex items-start gap-3">
+              <input type="checkbox" checked={notice} onChange={async (e) => setWrong(await setSongNotice(e.target.checked))} />
+              <span>
+                <span className="font-medium">{tr('Tell me when the song changes')}</span>
+                <span className="block text-faint">{tr('A notification with its name and picture, while you are in another window.')}</span>
+                {wrong && (
+                  <span role="alert" className="block text-bad">
+                    {wrong}
+                  </span>
+                )}
+              </span>
+            </label>
+          )}
         </div>
         <div role="group" aria-label={tr('Equaliser')} className="tall">
           <p className="mb-2 font-medium">{tr('Equaliser')}</p>

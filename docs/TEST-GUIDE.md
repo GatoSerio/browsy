@@ -172,7 +172,8 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
   - The phone's lock screen controls it.
   - Go to another page while it plays: it goes on, with a bar at the bottom. Pause, next and **×** work there; pressing the song opens the queue and the lyrics.
   - On a computer, **Sound** (in that view): blend songs over 4 seconds, and the next one starts as the first goes quiet. The equaliser and the moving pictures of the sound work.
-  - On a computer, **Small player**: the window stays over the others in Chrome and Edge, goes on with the next song, and closes with Browsy.
+  - On a computer, **Small player**: the window stays over the others in Chrome and Edge, goes on with the next song, and closes with Browsy. Its buttons on the cover change the moving picture, which goes on moving with Browsy's tab hidden, and leave only the cover, with play and pause under the mouse.
+  - **Sound**, **Tell me when the song changes**: go to another window, and the next song shows a notification. None shows while you are in Browsy.
   - **Full screen** shows the words large. Drag a song in **Next up**: it plays in its new place.
 - [ ] **6.6 Audiobook.** An `.m4b` shows its chapters. Speed and the sleep timer work.
 - [ ] **6.7 PDF.** It opens and scrolls.

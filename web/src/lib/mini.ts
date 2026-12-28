@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 // The small player: a window of its own that stays over the others, where
 // the browser has those (Chrome and Edge, over HTTPS), or else a plain small
@@ -28,22 +28,46 @@ export function closeMini() {
   w?.close()
 }
 
-const SIZE = { width: 400, height: 170 }
+// Whole, or only the picture: as it was left the last time.
+const KEY = 'browsy.mini.simple'
+const SIZES = { whole: { width: 400, height: 170 }, simple: { width: 220, height: 220 } }
+const isSimple = () => localStorage.getItem(KEY) === '1'
+export function useMiniSimple(): [boolean, (v: boolean) => void] {
+  const [simple, setSimple] = useState(isSimple)
+  return [
+    simple,
+    (v) => {
+      localStorage.setItem(KEY, v ? '1' : '0')
+      setSimple(v)
+    },
+  ]
+}
+// Only right after a press in that window, says the browser.
+export function sizeMini(w: Window, simple: boolean) {
+  const { width, height } = SIZES[simple ? 'simple' : 'whole']
+  try {
+    w.resizeTo(width + w.outerWidth - w.innerWidth, height + w.outerHeight - w.innerHeight)
+  } catch {
+    // It stays as it is; what is in it fits any size.
+  }
+}
+
 let opening = false
 // Gives false when the browser didn't allow it.
 export async function openMini(): Promise<boolean> {
   if (win) return win.focus(), true
   if (opening) return true
   opening = true
+  const size = SIZES[isSimple() ? 'simple' : 'whole']
   try {
     let w: Window | null = null
     try {
-      w = (await pip()?.requestWindow(SIZE)) ?? null
+      w = (await pip()?.requestWindow(size)) ?? null
     } catch {
       // The plain one, then.
     }
     if (!w) {
-      w = window.open('', 'browsy-mini', `popup,width=${SIZE.width},height=${SIZE.height}`)
+      w = window.open('', 'browsy-mini', `popup,width=${size.width},height=${size.height}`)
       if (!w) return false
       // Firefox loads the empty page a moment later, over what was put in it.
       await new Promise((r) => setTimeout(r, 150))

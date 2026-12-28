@@ -253,7 +253,8 @@ In the player's full view:
 
 - **Next up** is the list. Drag a song by its dots to another place (or press the up and down arrows there). The buttons above save the list as a playlist, or leave only the song that plays.
 - **Full screen** shows the song's words large, or its picture. Songs with timed words (in the file, or an `.lrc` beside it) follow the singing.
-- **Small player** opens a window with the picture, the words and the buttons, for a computer. Chrome and Edge keep it over the other windows, if Browsy is opened over HTTPS; other browsers open a plain one. It closes with Browsy's page.
+- **Small player** opens a window with the picture, the words and the buttons, for a computer. Chrome and Edge keep it over the other windows, if Browsy is opened over HTTPS; other browsers open a plain one. It closes with Browsy's page. With the mouse in it, two buttons show on the picture: one goes through the moving pictures of the sound, the other leaves only the picture, with play and pause when the mouse is over it.
+- **Sound**, **Tell me when the song changes** shows a notification with each new song while you are in another window, on a computer and over HTTPS. The browser asks you to allow it. Chapters of a book don't count.
 - The keyboard button lists the keys. Space, M and Shift with the arrows also work on the pages of **Music**.
 
 In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
