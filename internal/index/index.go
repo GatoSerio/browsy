@@ -345,22 +345,12 @@ func (ix *Indexer) refreshDir(ctx context.Context, disk, dir string) (changed bo
 		return false, dir, nil
 	}
 	abs := filepath.Join(root, filepath.FromSlash(dir))
-	des, err := os.ReadDir(abs)
-	if errors.Is(err, fs.ErrNotExist) {
-		// The folder itself is gone: refresh its parent instead.
-		if dir == "" {
-			return false, dir, nil
-		}
-		return ix.refreshDir(ctx, disk, parentOf(dir))
-	}
-	if err != nil {
-		return false, dir, err
-	}
-
 	type sig struct {
 		isDir       bool
 		size, mtime int64
 	}
+	// What is known comes before what the disk has: a file moved in between
+	// the two would else look gone, and leave the index.
 	known := map[string]sig{}
 	rows, err := ix.db.QueryContext(ctx, `SELECT name, is_dir, size, mtime FROM files WHERE disk = ? AND parent = ?`, disk, dir)
 	if err != nil {
@@ -376,6 +366,18 @@ func (ix *Indexer) refreshDir(ctx context.Context, disk, dir string) (changed bo
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return false, dir, err // an incomplete list would look like new files
+	}
+
+	des, err := os.ReadDir(abs)
+	if errors.Is(err, fs.ErrNotExist) {
+		// The folder itself is gone: refresh its parent instead.
+		if dir == "" {
+			return false, dir, nil
+		}
+		return ix.refreshDir(ctx, disk, parentOf(dir))
+	}
+	if err != nil {
+		return false, dir, err
 	}
 
 	gen := time.Now().UnixNano()

@@ -4,6 +4,10 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.40.1] - 2026-12-28
+
+- **Files moved one after another into the same folder** could drop out of Browsy's index for a moment: they were missing in searches and in Books and Music, and a sync app could take them for deleted and fetch them again. The files themselves were never touched. They now stay.
+
 ## [1.40.0] - 2026-12-28
 
 Music without a connection.

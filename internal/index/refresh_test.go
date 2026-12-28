@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -181,5 +182,75 @@ func BenchmarkTotals(b *testing.B) {
 	ix := bigIndex(b, 100, 200)
 	for b.Loop() {
 		ix.computeTotals(context.Background(), "media")
+	}
+}
+
+// A file moved into a folder while it is read stays in the index, with its ID:
+// sync clients would otherwise take it for deleted, and get it again.
+func TestRefreshWhileFilesArrive(t *testing.T) {
+	ix, root := setup(t)
+	ctx := context.Background()
+	const n = 300
+	at := func(p string) string { return filepath.Join(root, "media", p) }
+	os.MkdirAll(at("From"), 0o755)
+	os.MkdirAll(at("To"), 0o755)
+	for i := range n {
+		os.WriteFile(at(fmt.Sprintf("From/%d.txt", i)), []byte(fmt.Sprint(i)), 0o644)
+	}
+	if err := ix.ScanDisk(ctx, "media"); err != nil {
+		t.Fatal(err)
+	}
+	ids := func(dir string) map[string]int64 {
+		rows, err := ix.db.Query(`SELECT name, id FROM files WHERE disk = 'media' AND parent = ?`, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := map[string]int64{}
+		for rows.Next() {
+			var name string
+			var id int64
+			if err := rows.Scan(&name, &id); err != nil {
+				t.Fatal(err)
+			}
+			out[name] = id
+		}
+		return out
+	}
+	before := ids("From")
+	stop := make(chan struct{})
+	var readers sync.WaitGroup
+	for range 4 {
+		readers.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					ix.RefreshDir(ctx, "media", "To")
+				}
+			}
+		})
+	}
+	for i := range n {
+		from, to := fmt.Sprintf("From/%d.txt", i), fmt.Sprintf("To/%d.txt", i)
+		if err := os.Rename(at(from), at(to)); err != nil {
+			t.Fatal(err)
+		}
+		if err := ix.Moved(ctx, "media", from, "media", to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	close(stop)
+	readers.Wait()
+	after := ids("To")
+	lost := 0
+	for name, id := range before {
+		if after[name] != id {
+			lost++
+		}
+	}
+	if lost > 0 {
+		t.Fatalf("%d of %d moved files lost their ID or their place in the index", lost, n)
 	}
 }
