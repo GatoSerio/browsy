@@ -6,14 +6,17 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -46,7 +49,40 @@ func (c *call) download() (obj, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.whole(s)
+	var title, artist, album string
+	if err := c.DB().QueryRowContext(c.r.Context(), `SELECT title, artist, album FROM music_songs WHERE id = ?`, s.id).Scan(&title, &artist, &album); err != nil {
+		return nil, err
+	}
+	c.w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": savedAs(shown(artist), album, title) + strings.ToLower(path.Ext(s.at.path))}))
+	o, err := c.whole(s)
+	if err != nil {
+		c.w.Header().Del("Content-Disposition") // the answer is what went wrong
+	}
+	return o, err
+}
+
+// savedAs is what a downloaded song is called, without its extension:
+// "Artist - Album - Title", leaving out what isn't known. What a disk or
+// Windows doesn't take in a name becomes a space or goes.
+func savedAs(parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		p = strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) || strings.ContainsRune(`/\:*?"<>|`, r) {
+				return ' '
+			}
+			return r
+		}, strings.ToValidUTF8(p, ""))
+		p = strings.Join(strings.Fields(p), " ")
+		// Disks take 255 bytes for the whole name.
+		if len(p) > 75 {
+			p = strings.TrimSpace(strings.ToValidUTF8(p[:75], ""))
+		}
+		if p != "" && p != unknownAlbum && p != unknownArtist {
+			out = append(out, p)
+		}
+	}
+	return strings.TrimLeft(strings.Join(out, " - "), ".")
 }
 
 // whole sends the file as it is.

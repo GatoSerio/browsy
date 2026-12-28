@@ -201,6 +201,7 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 ### Finding music
 
 - **Filter**, in **Albums** and **Songs**, keeps those of a decade, a genre, a speed (BPM), a quality, or that you never played. **Shuffle these** plays them. An album shows if a song of it matches. Only what the tags say can be found: many files have no BPM.
+- **Download**, in a song's menu, saves the file as it is, called `Artist - Album - Title`.
 - The names of artists and albums lead to their pages. On a phone, use the ones in the player's full view, or a song's menu.
 - **All about this file**, in a song's menu and in the player, shows where the file is and every tag in it, also those Browsy makes nothing of.
 - On an artist's page, albums, singles and EPs, and compilations go by the tag for the kind of album that MusicBrainz Picard writes. Without it, six songs or fewer and under half an hour is a single or an EP. **Similar** are artists in your library with the same genres, or on the same songs.
