@@ -13,12 +13,19 @@ export type WebModule = {
   Page: ComponentType<{ user: User }>
   GoOn?: ComponentType // what you are in the middle of, first on the first page (components/GoOn)
   Home?: ComponentType // what else it shows there
+  Link?: ComponentType<{ token: string }> // what a share link to something of its shows a stranger
+  linkTo?: (item: string) => string // and where that is, for who made it
   Always?: ComponentType // what it does on every page, showing nothing
+}
+
+const musicAt = (item: string) => {
+  const kind = { al: 'album', ar: 'artist', pl: 'playlist' }[item.split('-')[0]]
+  return kind ? `/music?${kind}=${encodeURIComponent(item)}` : '/music'
 }
 
 export const MODULES: WebModule[] = [
   { id: 'books', label: tr('Books'), Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
-  { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')) },
+  { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')), Link: lazy(() => import('./music/LinkPage')), linkTo: musicAt },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

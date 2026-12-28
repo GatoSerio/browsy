@@ -4,6 +4,7 @@ import { Button, Input, LoadError, Modal, Spinner, Waiting, cx, errorText } from
 import { Empty } from '../../components/Listing'
 import { SONGS, coverUrl, musicApi, type About, type Song, type Wikipedia } from './api'
 import { AlbumGrid, ArtistGrid, PlayBoth, RadioButton, Section, SongList, Star, useRun } from './parts'
+import { ShareButton } from './Share'
 import { Top } from './Top'
 import { rich, tr } from '../../lib/i18n'
 import { count } from '../../lib/counts'
@@ -36,6 +37,7 @@ export default function ArtistPage({ id, admin }: { id: string; admin: boolean }
         <PlayBoth id={id} get={songs}>
           <RadioButton id={id} />
           <Star id={id} />
+          <ShareButton id={id} name={a.name} />
         </PlayBoth>
       </Top>
       {about.isLoading && (

@@ -12,6 +12,7 @@ import FileIcon from '../components/FileIcon'
 import { CopyButton, EXPIRY, shareStatus, shareUrl } from '../components/ShareDialog'
 import { Button, IconButton, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
+import { MODULES } from '../modules'
 import { rich, tr } from '../lib/i18n'
 
 export default function Shares({ user }: { user: User }) {
@@ -48,13 +49,14 @@ export default function Shares({ user }: { user: User }) {
             <ul className="divide-y divide-lift rounded-card bg-raised">
               {shares.data!.map((s) => {
                 const st = shareStatus(s)
+                const module = MODULES.find((m) => m.id === s.module)
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-3 p-3">
-                    {s.isDir ? <Folder className="h-7 w-7 shrink-0 text-accent" /> : <FileIcon kind={kindOf(s.name)} />}
+                    {module ? <module.Icon className="h-7 w-7 shrink-0 text-accent" /> : s.isDir ? <Folder className="h-7 w-7 shrink-0 text-accent" /> : <FileIcon kind={kindOf(s.name)} />}
                     <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
                       {s.label && <p className="truncate text-read font-medium">{s.label}</p>}
-                      <Link to={filesUrl(s.disk, s.isDir ? s.path : parentOf(s.path))} className="block truncate text-read hover:underline">
-                        {s.disk}/{s.path}
+                      <Link to={s.module ? (module?.linkTo?.(s.path) ?? '/') : filesUrl(s.disk, s.isDir ? s.path : parentOf(s.path))} className="block truncate text-read hover:underline">
+                        {s.module ? (module?.label ?? s.module) : `${s.disk}/${s.path}`}
                       </Link>
                       <p className={cx('text-side', st.tone === 'off' ? 'text-warn' : 'text-faint')}>
                         {s.hasPassword && <Lock className="mr-1 inline h-3 w-3" aria-label={tr('Password protected')} />}

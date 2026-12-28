@@ -62,20 +62,24 @@ export function CopyButton({ text, label = tr('Copy link') }: { text: string; la
 
 // Share one file or folder: with people (for what is in My files) and by a
 // public link, and manage its existing links.
-export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk: string; path: string; name: string; isDir: boolean; onClose: () => void }) {
+// Of a module's (an album), path is its name for it, and done and note say
+// what the link does.
+type Props = { disk: string; path: string; name: string; isDir: boolean; module?: string; days?: number; done?: string; note?: string; onClose: () => void }
+
+export default function ShareDialog({ disk, path, name, isDir, module, days: lasts = 7, done, note, onClose }: Props) {
   const qc = useQueryClient()
   const toast = useToast()
-  const existing = useQuery({ queryKey: ['shares', disk, path], queryFn: () => api.shares({ disk, path }), staleTime: 0 }) // counts change as people use it
+  const existing = useQuery({ queryKey: ['shares', module ?? '', disk, path], queryFn: () => api.shares({ disk, path, module }), staleTime: 0 }) // counts change as people use it
   const limits = useQuery<User>({ queryKey: ['me'], queryFn: api.me }).data?.limits
   const maxDays = limits?.linkMaxDays ?? 0
   const needPassword = limits?.linkPassword ?? false
   const expiry = EXPIRY.filter(([d]) => !maxDays || (d > 0 && d <= maxDays))
   if (maxDays && !expiry.some(([d]) => d === maxDays)) expiry.push([maxDays, tr('{maxDays} days', { maxDays })])
-  const [days, setDays] = useState(maxDays && maxDays < 7 ? maxDays : 7)
+  const [days, setDays] = useState(maxDays && maxDays < lasts ? maxDays : lasts)
   const [usePassword, setUsePassword] = useState(false)
   const [password, setPassword] = useState('')
   // Text files can be shared for editing, live (the server checks it's text).
-  const editable = !isDir && kindOf(name) === 'text'
+  const editable = !module && !isDir && kindOf(name) === 'text'
   const [canEdit, setCanEdit] = useState(false)
   const [notify, setNotify] = useState(false)
   const email = useLinkEmail()
@@ -86,7 +90,7 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
     e.preventDefault()
     setBusy(true)
     try {
-      const s = await api.createShare({ disk, path, expiresDays: days, password: usePassword || needPassword ? password : undefined, canEdit: editable && canEdit, notify })
+      const s = await api.createShare({ module, disk, path, expiresDays: days, password: usePassword || needPassword ? password : undefined, canEdit: editable && canEdit, notify })
       setCreated(s)
       qc.invalidateQueries({ queryKey: ['shares'] })
       copyText(shareUrl(s))
@@ -102,11 +106,11 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
   return (
     <Modal title={tr('Share “{name}”', { name })} onClose={onClose}>
       <div className="two">
-        <PeopleSection disk={disk} path={path} />
+        {!module && <PeopleSection disk={disk} path={path} />}
         {created ? (
           <div className="tall space-y-3">
             <p className="text-read text-soft">
-              {isDir ? tr('Anyone with this link can browse and download this folder') : created.canEdit ? tr('Anyone with this link can view, download and edit this file, live with everyone else who has it open') : tr('Anyone with this link can view and download this file')}
+              {done ?? (isDir ? tr('Anyone with this link can browse and download this folder') : created.canEdit ? tr('Anyone with this link can view, download and edit this file, live with everyone else who has it open') : tr('Anyone with this link can view and download this file'))}
               {created.hasPassword ? tr(' after entering the password') : ''}. {expiryText(created.expiresAt)}.
             </p>
             {privateOnly(created) && (
@@ -130,6 +134,7 @@ export default function ShareDialog({ disk, path, name, isDir, onClose }: { disk
             <p className="text-read text-faint">
               {tr('Make a link for people without a Browsy account. They need to reach Browsy, so the link only works for people outside your network if Browsy is published on the internet (a Cloudflare Tunnel, Tailscale Funnel or a reverse proxy).')}
             </p>
+            {note && <p className="text-read text-faint">{note}</p>}
             <Chips title={tr('Link works for')} label={tr('Link works for')} value={days} onChange={setDays} options={expiry} />
             {maxDays > 0 && <p className="-mt-2 text-side text-faint">{tr('Your links can last at most {maxDays} days.', { maxDays })}</p>}
             {editable && (

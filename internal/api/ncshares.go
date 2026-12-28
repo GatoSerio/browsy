@@ -118,7 +118,7 @@ type ncShareRow = *share
 
 func (s *Server) ncShareRows(ctx context.Context, where string, args ...any) ([]ncShareRow, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+shareCols+` FROM shares s JOIN users u ON u.id = s.user_id
-		WHERE s.revoked = 0 AND `+where+` ORDER BY s.created_at DESC, s.id DESC`, args...)
+		WHERE s.revoked = 0 AND s.module = '' AND `+where+` ORDER BY s.created_at DESC, s.id DESC`, args...)
 	if err != nil {
 		return nil, err
 	}

@@ -63,6 +63,16 @@ type Running struct {
 	// navigateFallbackDenylist in web/vite.config.ts.
 	AppPath   string
 	AppRoutes func(chi.Router)
+	// Linked says what a share link to one of the module's things (item, as
+	// the module names it) is called, for the person asking: the one making
+	// it or, each time someone opens it, the one who made it. ErrNoLink if
+	// they may not share it, fs.ErrNotExist if it isn't there.
+	Linked func(r *http.Request, item string) (name string, err error)
+	// LinkRoutes adds routes under /api/s/<token>/m, for strangers with a
+	// link. To Host, the request is from the person who made the link, so
+	// only show what Host.Link names, and of that only what Host.Linkable
+	// lets them share. Only GET and HEAD.
+	LinkRoutes func(chi.Router)
 	// Run works in the background until ctx ends. If it crashes, it is
 	// started again after a minute.
 	Run func(ctx context.Context)
@@ -95,6 +105,22 @@ var (
 	ErrChanged   = errors.New("the file changed meanwhile")
 	ErrNoVersion = errors.New("the file as it was couldn't be kept")
 )
+
+// ErrNoLink is why Linked says no.
+var ErrNoLink = errors.New("you can't make links to anything in it")
+
+// Refused is a rule of the person's that stops something, in words for them.
+type Refused string
+
+func (e Refused) Error() string { return string(e) }
+
+// Link is a share link to one of the module's things.
+type Link struct {
+	ID                 int64
+	Item, Label, URL   string
+	Made, Ends, Viewed time.Time // Ends and Viewed: zero for never
+	Views              int64
+}
 
 // ErrMailTooBig is why Host.Mail didn't send.
 var ErrMailTooBig = notify.ErrTooBig
@@ -202,6 +228,27 @@ type Host interface {
 	// Mail sends one e-mail, with a file or nil. It waits until the mail
 	// server has it all. ErrMailTooBig if that server says so.
 	Mail(ctx context.Context, to, subject, body string, file *Attachment) error
+
+	// Link is the item a request to LinkRoutes is for. LinkDownloaded counts
+	// a download of it.
+	Link(r *http.Request) string
+	LinkDownloaded(r *http.Request)
+	// Linkable tells which files the person may show to strangers with a
+	// link, and whether they may make links at all. What was only shared
+	// with them they may not.
+	Linkable(r *http.Request) (may func(disk, path string) bool, on bool)
+	// MakeLink makes the person a link to item, that ends then (never, if
+	// zero); label is "" for the name Linked gives. The web app makes its own
+	// at /api/shares, with module and path. Links are the person's that work
+	// now, the newest first. Refused if their rules don't let them,
+	// fs.ErrNotExist if there is no such link.
+	MakeLink(r *http.Request, item, label string, ends time.Time) (Link, error)
+	Links(r *http.Request) ([]Link, error)
+	ChangeLink(r *http.Request, id int64, label *string, ends *time.Time) error
+	DropLink(r *http.Request, id int64) error
+	// LinksFollow makes everyone's links to an item lead to another: it is
+	// the same thing under a new name.
+	LinksFollow(ctx context.Context, from, to string) error
 
 	Audit(r *http.Request, action, disk, path string, detail any)
 

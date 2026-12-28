@@ -279,6 +279,17 @@ The round arrow on an album or a playlist, and **Keep on this device** in a song
 - Apps prove they know the password without sending it, which needs Browsy to be able to read it. So these passwords are kept encrypted, unlike the others, with a key in the file `apps.key` in Browsy's data folder. Back the two up together: without that file the apps need new passwords.
 - A song is sent as it is unless the app asks for less (on mobile data). Then Browsy converts it as it plays, a few at a time.
 
+### Sharing music by link
+
+The link button on an album, an artist or a playlist, or **Share** in a song's menu, makes a link for someone without an account. They see the cover and the songs, listen in the browser, and download one song, or all in a zip.
+
+- An album, artist or playlist shows the songs it has when the link is opened, not when it was made. An album or artist whose name you correct in Browsy keeps its links; if a tagger changes the name inside the files, the old link leads to nothing.
+- Only songs you can open and may share are there: not those someone else shared with you.
+- The link follows the rules of all share links: how long it works, a password, and what an admin allows you. It is in **Shares**, with how often it was opened and downloaded, and can be turned off there.
+- Songs play as the files are. If a browser can't play one, the page says so, and it can be downloaded.
+- Music apps that can share make these links too, with their password from **Apps**. If the app doesn't say when a link ends, it ends after 30 days. If an admin wants a password on your links, make them in Browsy: apps can't give one.
+- For a program: `createShare` at `/rest/createShare` takes the `id` of a song, album, artist or playlist and answers with the `url`. Under `/api/s/<token>/m/`, `song/<id>?download=1` is a song's file and `zip` is all of them.
+
 ### Smart playlists and radio
 
 A **smart playlist** chooses its own songs. In **Music**, **Playlists**, **New smart playlist**, say what they have in common: genre, year, BPM, quality, your favourites and stars, when you last heard them, and since when they are here. Say which come first, and how many at most. The window shows what it finds as you change it. In **Songs**, a filter can be kept as one with **Keep as a smart playlist**.
@@ -321,15 +332,15 @@ Programs that change tags or add songs can work on the same folders. On local di
 
 If they connect to Navidrome or another Subsonic server, for a scan, playlists or play counts, give them Browsy's address and a password from **Apps**. They do what the person it belongs to can do. A program that uses Navidrome's own interface or its database won't work.
 
-Not there yet: podcasts, internet radio, sharing from the apps, and sending plays to Last.fm.
+Not there yet: podcasts, internet radio, and sending plays to Last.fm.
 
 ## Writing a module
 
 A module is a Go package plus, usually, a page in the web app. Adding one must not need changes in the rest of Browsy: if it does, `internal/module` is missing something.
 
-1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`).
+1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`). With `Linked` and `LinkRoutes`, people can share its things by link.
 2. **One import** in `cmd/browsy/modules.go`.
-3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page. `Link` is what a share link of its shows.
 
 Rules:
 

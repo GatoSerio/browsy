@@ -522,7 +522,7 @@ func (l *library) keys(ctx context.Context, ids []int64) (map[int64]songKeys, er
 }
 
 // followMarks: albums and artists are known by their names. When nothing is
-// left under the old one, people's hearts and ratings go to the new.
+// left under the old one, people's hearts, ratings and links go to the new.
 func (l *library) followMarks(ctx context.Context, ids []int64, was, now map[int64]songKeys) error {
 	done := map[string]bool{}
 	move := func(kind, left, from, to string) error {
@@ -530,8 +530,14 @@ func (l *library) followMarks(ctx context.Context, ids []int64, was, now map[int
 			return nil
 		}
 		done[kind+from] = true
-		_, err := l.DB().ExecContext(ctx, `UPDATE OR IGNORE music_name_marks SET key = ?1 WHERE kind = ?2 AND key = ?3 AND NOT EXISTS (`+left+`)`, to, kind, from)
-		return err
+		if _, err := l.DB().ExecContext(ctx, `UPDATE OR IGNORE music_name_marks SET key = ?1 WHERE kind = ?2 AND key = ?3 AND NOT EXISTS (`+left+`)`, to, kind, from); err != nil {
+			return err
+		}
+		var some bool
+		if err := l.DB().QueryRowContext(ctx, `SELECT EXISTS (`+strings.ReplaceAll(left, "?3", "?1")+`)`, from).Scan(&some); err != nil || some {
+			return err
+		}
+		return l.LinksFollow(ctx, kind+"-"+from, kind+"-"+to)
 	}
 	for _, id := range ids {
 		a, b := was[id], now[id]

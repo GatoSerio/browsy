@@ -6,11 +6,9 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"mime"
 	"net/http"
 	"os"
 	"os/exec"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -53,7 +51,7 @@ func (c *call) download() (obj, error) {
 	if err := c.DB().QueryRowContext(c.r.Context(), `SELECT title, artist, album FROM music_songs WHERE id = ?`, s.id).Scan(&title, &artist, &album); err != nil {
 		return nil, err
 	}
-	c.w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": savedAs(shown(artist), album, title) + strings.ToLower(path.Ext(s.at.path))}))
+	c.w.Header().Set("Content-Disposition", attachment(savedAs(shown(artist), album, title)+ext(s.at.path)))
 	o, err := c.whole(s)
 	if err != nil {
 		c.w.Header().Del("Content-Disposition") // the answer is what went wrong

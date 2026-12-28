@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.41.0] - 2026-12-28
+
+Music for people without an account.
+
+- **Share a song, an album, an artist or a playlist:** the link button on their pages, or **Share** in a song's menu, makes a link. Whoever has it sees the cover and the songs, listens in the browser, and downloads one song or all of them in a zip.
+- **An album, artist or playlist stays up to date:** the link shows the songs it has when it is opened.
+- **As with other links:** a link ends after 30 days, unless you choose otherwise, can have a password, and is in **Shares**, where you see how often it was used and can turn it off. It shows only songs you may share, and stops with your access to them.
+- **From music apps too:** those that can share make, change and delete these links.
+
 ## [1.40.2] - 2026-12-28
 
 - **A song you download has its name:** `Artist - Album - Title.mp3`, instead of `download.mp3`.
