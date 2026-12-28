@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"image/color"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -267,6 +268,12 @@ func TestMusicBrowse(t *testing.T) {
 	}
 	if nova.Artist != "Nova" || nova.Album != "[Unknown album]" {
 		t.Fatalf("named after its file: %+v", nova)
+	}
+	for id, want := range map[string]string{onda.ID: "Bía Sol - Mar - Onda.mp3", sal.ID: "Bia Sol, Rui Lua - MAR - Sal.mp3", nova.ID: "Nova - Chegada.mp3"} {
+		_, h, _ := m.rita.get("download", "id", id)
+		if kind, names, err := mime.ParseMediaType(h.Get("Content-Disposition")); err != nil || kind != "attachment" || names["filename"] != want {
+			t.Fatalf("%q isn't called %q", h.Get("Content-Disposition"), want)
+		}
 	}
 	// The same album and artist, written in two ways; one picture for both.
 	if onda.AlbumID != sal.AlbumID || onda.ArtistID != sal.ArtistID || onda.CoverArt != sal.CoverArt || onda.CoverArt == "" {
