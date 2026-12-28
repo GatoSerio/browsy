@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
 import { Link } from 'react-router'
 import { ChevronRight, HardDrive, Info, KeyRound, Link2, LogOut, MonitorSmartphone, Pencil, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { latest } from '../lib/changelog'
@@ -17,20 +16,16 @@ import { MODULES } from '../modules'
 import Avatar, { AvatarEditor } from '../components/Avatar'
 import { SpaceBar } from '../components/Space'
 import { LimitsSummary, hasLimits } from '../components/Limits'
+import { useLogout } from '../components/Person'
 import { LANGUAGES, browserLanguage, chooseLanguage, chosenLanguage, language, rich, tr, trc, type Language } from '../lib/i18n'
 
 export default function Account({ user }: { user: User }) {
-  const qc = useQueryClient()
-  const navigate = useNavigate()
+  const logout = useLogout()
   return (
     <div>
       <PageHeader title={tr('Account')}>
         <Button
-          onClick={async () => {
-            await api.logout().catch(() => {})
-            navigate('/')
-            await qc.resetQueries()
-          }}
+          onClick={logout}
         >
           <LogOut className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('Log out')}</span>
         </Button>

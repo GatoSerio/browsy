@@ -273,6 +273,7 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 - Radio: songs that go with a song, an album or an artist, for as long as you listen, without asking the internet.
 - A server for Subsonic and OpenSubsonic apps, with stars, ratings, play counts, playlists, lyrics, similar songs and smaller streams (MP3, Opus or AAC).
 - What plays, and where in the song, kept on the server for all your devices.
+- Albums, playlists and songs kept on the device, as MP3 at 192 kbps or as they are, to hear without a connection. Plays and favourites are sent later.
 - Apps get a password that opens only the music, and can be revoked.
 - What each person plays now, what they played and when, and what they played most, shown to others only if they choose so. A page adds up each year. Sent to ListenBrainz with their token, with favourites if they want, and the playlists it makes for them come here.
 - Plays, favourites, ratings and playlists brought from Navidrome or another Subsonic server, seen before they are saved.

@@ -443,6 +443,8 @@ Do these from outside the home network as well as from home.
 - [ ] **18.26 From a filter.** In **Songs**, filter by genre, then **Keep as a smart playlist**. Add an album of that genre: its songs come to the playlist.
 - [ ] **18.27 Radio.** In a song's menu, **Start a radio**: it plays that song, then others that go with it, and doesn't stop at the end of the list.
 - [ ] **18.28 A year in music.** In **My listening**, **A year in music**: the numbers fit what you heard, and the songs can be kept as a playlist.
+- [ ] **18.29 On this device.** Over HTTPS, press the round arrow on an album with FLAC files, on a phone: the ring fills, then shows a tick. Turn on airplane mode, close Browsy and open it: **On this device** shows the album with its cover. Play it, lock the screen, and it goes on to the next song. Give a song a heart. Turn airplane mode off: Browsy is whole again and the music doesn't stop; **My listening** has the plays with their time, and the heart is there.
+- [ ] **18.30 Kept music goes.** Log out: it asks, and says how many songs are deleted. Keep an album as another person, then take their access to its folder away: an hour later at most, with Browsy opened again, it is gone from the device.
 
 ## After testing
 

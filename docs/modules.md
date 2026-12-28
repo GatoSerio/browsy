@@ -259,6 +259,17 @@ In the player's full view:
 
 In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
 
+### On this device
+
+The round arrow on an album or a playlist, and **Keep on this device** in a song's menu, keep music in the browser, to hear without a connection. **Music**, **On this device** lists it.
+
+- Songs come one at a time while Browsy is open. If it closes, they go on the next time.
+- They are MP3 at 192 kbps, about 1.4 MB a minute, converted by the server; an MP3 that is no larger comes as it is. **The files as they are** keeps the originals, for what you keep from then on: not every browser plays every format.
+- What you keep stays until you take it off. At the limit you set, 2 GB at first, no more songs come. Albums and playlists follow those on the server: a song added there comes here too.
+- When Browsy can't be reached, it opens with this music and nothing else, and becomes all of Browsy again once the server answers. Plays and favourites are sent then, with the time they had.
+- It belongs to who is logged in: logging out deletes it, and so does another person logging in on the same browser. Songs that person may no longer open are deleted when the device is online again, looked at once an hour at most. The files aren't encrypted: whoever can use the unlocked device can play them.
+- It needs HTTPS. Browsers may clear what a page keeps if the device runs out of room. Safari also does it to pages not opened for 7 days, but not to those on the home screen: on an iPhone, add Browsy there and keep the music from there.
+
 ### Music apps
 
 **Music**, **Apps** gives the server address and makes a password for an app such as Symfonium, Amperfy, Feishin, Tempo or play:Sub. Where the app asks for the kind of server, choose **OpenSubsonic** or **Subsonic**, not Navidrome: that one uses a way of its own.

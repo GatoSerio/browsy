@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.40.0] - 2026-12-28
+
+Music without a connection.
+
+- **Keep on this device:** a button on albums and playlists, and in a song's menu, keeps the music in this browser, with its covers and lyrics. In a plane or without a signal, Browsy opens with what you kept, and it plays as always. With a connection, kept songs play from the device too, which saves data.
+- **As MP3 at 192 kbps**, made by Browsy from whatever format you have, or the files as they are. You choose how much space it may take (2 GB at first), in **Music**, **On this device**.
+- **What you hear meanwhile counts:** plays and hearts wait on the device and reach Browsy, and ListenBrainz, when there is a connection, with the time they had.
+- Logging out deletes what was kept, and songs you no longer have access to go when the device is online again. Browsy has to be opened over HTTPS. On an iPhone, add it to the home screen, or Safari may delete the music after some days.
+
 ## [1.39.0] - 2026-12-28
 
 The small player does more, and shows less if you like.

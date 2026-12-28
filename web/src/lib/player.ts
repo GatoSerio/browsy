@@ -148,6 +148,12 @@ let broken = 0 // songs in a row that couldn't be played
 let watched = 0 // pages that show the song themselves
 let bar = false // there is a bar to go on in
 
+// What is kept on this device, and its address once it is ready to play.
+type Keeper = { has: (key: string) => boolean; url: (key: string) => string | Promise<string | undefined> }
+let keeper: Keeper | undefined
+export const setKeeper = (k: Keeper) => void (keeper = k)
+let coming: Track | null = null // being got ready: what the player says is of the one before
+
 let fading: { stop: () => void } | null = null // the one before, on its way out
 
 function audio(): HTMLAudioElement {
@@ -199,6 +205,7 @@ function newPlayer(): HTMLAudioElement {
     if (!state.playing) put({ playing: true })
   })
   on('pause', () => {
+    if (coming) return
     keepPlace()
     // Not the pause between two songs, nor the one at the end.
     if (state.playing && !el.ended && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) put({ playing: false })
@@ -213,6 +220,9 @@ function newPlayer(): HTMLAudioElement {
       return
     }
     put({ failed: t.key })
+    // Without a connection, on to the next that is here.
+    const kept = navigator.onLine ? -1 : state.tracks.findIndex((x, i) => i > state.at && keeper?.has(x.key))
+    if (!watched && kept > 0) return go(kept)
     // A page that shows it says so. In the bar the next one is tried.
     if (!watched && !t.part && ++broken < Math.min(5, state.tracks.length)) next(true)
     else put({ playing: false })
@@ -258,6 +268,7 @@ const start = () => {
 }
 
 function onTime() {
+  if (coming) return
   const el = audio()
   const t = nowPlaying()
   const duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (t?.length ?? 0)
@@ -306,6 +317,7 @@ function keepPlace() {
 }
 
 function onEnded() {
+  if (coming) return
   const el = audio()
   const t = nowPlaying()
   if (!t) return
@@ -345,16 +357,33 @@ function load(play: boolean) {
   clockNow = { time: 0, duration: t.length ?? 0 }
   tick.forEach((l) => l())
   el.preload = play ? 'auto' : 'metadata'
-  el.src = t.src
+  const give = (src: string) => {
+    el.src = src
+    el.defaultPlaybackRate = el.playbackRate = t.spoken ? loadSpeed() : 1
+  }
+  coming = null
+  const src = keeper?.has(t.key) ? keeper.url(t.key) : t.src
+  if (typeof src === 'string') give(src)
+  else {
+    coming = t
+    src.then((u) => {
+      if (coming !== t) return
+      coming = null
+      give(u ?? t.src)
+      if (state.playing) start()
+    })
+  }
   level()
-  el.defaultPlaybackRate = el.playbackRate = t.spoken ? loadSpeed() : 1
   put({ playing: play, resumed: null, failed: null })
   if (play) {
-    start()
+    if (!coming) start()
     state.source.report?.(t, 'started')
   }
   describe()
   if (t.tags) readTags(t)
+  // The next, so that it starts at once, also with the phone locked.
+  const after = state.tracks[state.at + 1]
+  if (after && keeper?.has(after.key)) void keeper.url(after.key)
 }
 
 const shuffled = (list: Track[]) => {
@@ -425,6 +454,7 @@ export function restore(tracks: Track[], at: number, seconds: number, source: So
 export function resume() {
   if (!nowPlaying()) return
   put({ playing: true })
+  if (coming) return // it starts by itself
   const el = audio()
   if (el.error) return load(true)
   start()
@@ -565,6 +595,7 @@ export const startOver = () => {
 
 export function stop() {
   if (!made || !state.tracks.length) return
+  coming = null
   fading?.stop()
   keepPlace()
   put({ tracks: [], at: 0, source: NOTHING, playing: false, resumed: null, failed: null })
@@ -589,7 +620,8 @@ export function withBar() {
   bar = true
   return () => {
     bar = false
-    if (!watched) stop()
+    // Unless another comes in its place, with the connection say.
+    setTimeout(() => !bar && !watched && stop(), 0)
   }
 }
 
