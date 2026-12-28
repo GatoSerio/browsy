@@ -55,13 +55,16 @@ type share struct {
 	LastViewAt     *time.Time `json:"lastViewAt,omitempty"`
 	LastDownloadAt *time.Time `json:"lastDownloadAt,omitempty"`
 	Notify         bool       `json:"notify"`
+	// Module is set for a link to what a module keeps (modules_links.go).
+	// Disk is then "", and Path is the module's name for it.
+	Module string `json:"module,omitempty"`
 
 	ownerID int64
 	pwHash  string
 	owner   *auth.User // set by liveShare
 }
 
-const shareCols = `s.id, s.token, s.disk, s.path, s.is_dir, COALESCE(s.pw_hash, ''), s.expires_at, s.downloads, s.created_at, s.revoked, s.user_id, u.username, s.label, s.can_edit, s.views, s.last_view_at, s.last_download_at, s.notify`
+const shareCols = `s.id, s.token, s.disk, s.path, s.is_dir, COALESCE(s.pw_hash, ''), s.expires_at, s.downloads, s.created_at, s.revoked, s.user_id, u.username, s.label, s.can_edit, s.views, s.last_view_at, s.last_download_at, s.notify, s.module`
 
 func scanShare(sc interface{ Scan(...any) error }) (*share, error) {
 	var sh share
@@ -69,13 +72,16 @@ func scanShare(sc interface{ Scan(...any) error }) (*share, error) {
 	var created int64
 	var viewed, downloaded sql.NullInt64
 	if err := sc.Scan(&sh.ID, &sh.Token, &sh.Disk, &sh.Path, &sh.IsDir, &sh.pwHash, &exp, &sh.Downloads, &created, &sh.Revoked, &sh.ownerID, &sh.Owner, &sh.Label, &sh.CanEdit,
-		&sh.Views, &viewed, &downloaded, &sh.Notify); err != nil {
+		&sh.Views, &viewed, &downloaded, &sh.Notify, &sh.Module); err != nil {
 		return nil, err
 	}
 	sh.LastViewAt, sh.LastDownloadAt = unixTime(viewed), unixTime(downloaded)
 	sh.Name = path.Base(sh.Path)
 	if sh.Path == "" {
 		sh.Name = sh.Disk
+	}
+	if sh.Module != "" {
+		sh.Name = sh.Label
 	}
 	sh.Password = sh.pwHash != ""
 	sh.CreatedAt = time.Unix(created, 0).UTC()
@@ -103,8 +109,8 @@ func (s *Server) sharesList(w http.ResponseWriter, r *http.Request) {
 		} else {
 			q += ` AND`
 		}
-		q += ` s.disk = ? AND s.path = ?`
-		args = append(args, r.URL.Query().Get("disk"), strings.Trim(p, "/"))
+		q += ` s.disk = ? AND s.path = ? AND s.module = ?`
+		args = append(args, r.URL.Query().Get("disk"), strings.Trim(p, "/"), r.URL.Query().Get("module"))
 	}
 	rows, err := s.DB.QueryContext(r.Context(), q+` ORDER BY s.created_at DESC, s.id DESC`, args...)
 	if err != nil {
@@ -139,25 +145,40 @@ func (s *Server) shareCreate(w http.ResponseWriter, r *http.Request) {
 		ExpiresDays int    `json:"expiresDays"` // 0 = never
 		CanEdit     bool   `json:"canEdit"`     // a text file anyone with the link may edit
 		Notify      bool   `json:"notify"`      // email me when someone opens it
+		Module      string `json:"module"`      // path is this module's, and there is no disk
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
-	root, abs, ok := s.resolve(w, r, req.Disk, req.Path, Read)
-	if ok && !s.checkTree(w, r, req.Disk, relTo(root, abs), Read) {
-		return
-	}
-	if !ok {
-		return
-	}
-	if why := s.canMakeLinks(userFrom(r), req.Disk, relTo(root, abs)); why != "" {
-		fail(w, http.StatusForbidden, why)
-		return
-	}
-	info, err := os.Stat(abs)
-	if err != nil {
-		failErr(w, err)
-		return
+	var abs, rel, label string
+	var isDir bool
+	if req.Module != "" {
+		name, err := s.linkedName(r, req.Module, req.Path)
+		if err != nil {
+			failLinked(w, err)
+			return
+		}
+		if req.CanEdit {
+			fail(w, http.StatusBadRequest, "only a file can be edited by link")
+			return
+		}
+		req.Disk, rel, label = "", req.Path, name
+	} else {
+		root, a, ok := s.resolve(w, r, req.Disk, req.Path, Read)
+		if !ok || !s.checkTree(w, r, req.Disk, relTo(root, a), Read) {
+			return
+		}
+		abs, rel = a, relTo(root, a)
+		if why := s.canMakeLinks(userFrom(r), req.Disk, rel); why != "" {
+			fail(w, http.StatusForbidden, why)
+			return
+		}
+		info, err := os.Stat(abs)
+		if err != nil {
+			failErr(w, err)
+			return
+		}
+		isDir = info.IsDir()
 	}
 	if req.ExpiresDays < 0 || req.ExpiresDays > 3650 {
 		fail(w, http.StatusBadRequest, "expiry must be between 0 and 3650 days")
@@ -186,15 +207,14 @@ func (s *Server) shareCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	exp = storedExpiry(e)
-	rel := relTo(root, abs)
 	if req.CanEdit && !s.canEditLink(w, r, req.Disk, rel, abs) {
 		return
 	}
 	if req.Notify && !s.checkLinkEmail(w, r) {
 		return
 	}
-	res, err := s.DB.ExecContext(r.Context(), `INSERT INTO shares(token, user_id, disk, path, is_dir, pw_hash, expires_at, created_at, can_edit, notify) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		newToken(18), userFrom(r).ID, req.Disk, rel, info.IsDir(), pw, exp, time.Now().Unix(), req.CanEdit, req.Notify)
+	res, err := s.DB.ExecContext(r.Context(), `INSERT INTO shares(token, user_id, disk, path, is_dir, pw_hash, expires_at, created_at, can_edit, notify, label, module) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		newToken(18), userFrom(r).ID, req.Disk, rel, isDir, pw, exp, time.Now().Unix(), req.CanEdit, req.Notify, label, req.Module)
 	if err != nil {
 		failErr(w, err)
 		return
@@ -280,6 +300,10 @@ func (s *Server) shareUpdate(w http.ResponseWriter, r *http.Request) {
 		s.DB.Exec(`UPDATE shares SET notify = ? WHERE id = ?`, *req.Notify, sh.ID)
 	}
 	if req.CanEdit != nil && *req.CanEdit && !sh.CanEdit {
+		if sh.Module != "" {
+			fail(w, http.StatusBadRequest, "only a file can be edited by link")
+			return
+		}
 		root, abs, ok := s.resolve(w, r, sh.Disk, sh.Path, Write)
 		if !ok || !s.canEditLink(w, r, sh.Disk, relTo(root, abs), abs) {
 			return
@@ -341,12 +365,17 @@ func (s *Server) liveShare(r *http.Request) (*share, error) {
 	if err != nil || sh.Revoked || sh.Expired {
 		return nil, errShareGone
 	}
-	owner := &auth.User{ID: sh.ownerID}
-	s.DB.QueryRowContext(r.Context(), `SELECT role, username FROM users WHERE id = ?`, sh.ownerID).Scan(&owner.Role, &owner.Username)
+	owner, may := s.linkOwner(r.Context(), sh)
 	sh.owner = owner
+	if sh.Module != "" { // the module looks at each thing it shows
+		if _, on := s.linkModule(sh.Module); !on || !may {
+			return nil, errShareGone
+		}
+		return sh, nil
+	}
 	// The link works while its owner may still read all of what it shares,
 	// and may still make links, to it too (not to what was only shared with them).
-	if s.treeAccess(owner, sh.Disk, sh.Path) < Read || !s.limitsFor(r.Context(), owner.ID).ShareLinks || s.canMakeLinks(owner, sh.Disk, sh.Path) != "" {
+	if s.treeAccess(owner, sh.Disk, sh.Path) < Read || !may || s.canMakeLinks(owner, sh.Disk, sh.Path) != "" {
 		return nil, errShareGone
 	}
 	return sh, nil
@@ -398,8 +427,19 @@ func (s *Server) unlocked(r *http.Request, sh *share) bool {
 	return hmac.Equal([]byte(c.Value), []byte(s.unlockMAC(sh, n)))
 }
 
-// openShare loads a usable, unlocked share or answers the request.
+// openShare loads a usable, unlocked share of a file or folder, or answers
+// the request.
 func (s *Server) openShare(w http.ResponseWriter, r *http.Request) (*share, bool) {
+	sh, ok := s.openLink(w, r)
+	if ok && sh.Module != "" {
+		fail(w, http.StatusNotFound, "not found")
+		return nil, false
+	}
+	return sh, ok
+}
+
+// openLink is openShare for a module's links too.
+func (s *Server) openLink(w http.ResponseWriter, r *http.Request) (*share, bool) {
 	sh, err := s.liveShare(r)
 	if err != nil {
 		fail(w, http.StatusNotFound, err.Error())
@@ -415,6 +455,10 @@ func (s *Server) openShare(w http.ResponseWriter, r *http.Request) (*share, bool
 // shareResolve maps a path inside the shared item to an absolute path.
 // rel is relative to the shared folder ("" for the item itself).
 func (s *Server) shareResolve(w http.ResponseWriter, sh *share, rel string) (root, abs string, ok bool) {
+	if sh.Disk == "" {
+		fail(w, http.StatusNotFound, "not found")
+		return "", "", false
+	}
 	root = disks.Dir(s.Cfg.DisksRoot, sh.Disk)
 	if _, err := os.Stat(root); err != nil || (s.Cfg.RequireMount && !disks.IsMountPoint(root)) {
 		fail(w, http.StatusServiceUnavailable, "the disk holding this item is offline")
@@ -462,6 +506,18 @@ func (s *Server) shareInfo(w http.ResponseWriter, r *http.Request) {
 	// shared it until the password is given.
 	if out["unlocked"] == true {
 		out["name"], out["isDir"], out["owner"], out["expiresAt"] = sh.Name, sh.IsDir, sh.Owner, sh.ExpiresAt
+		if sh.Module != "" {
+			name, err := s.linkedName(asOwner(r, sh), sh.Module, sh.Path)
+			if err != nil { // nothing is left of it, or nothing its owner may share
+				fail(w, http.StatusNotFound, errShareGone.Error())
+				return
+			}
+			out["name"], out["module"] = name, sh.Module
+			s.countView(w, r, sh)
+			w.Header().Set("Cache-Control", "no-store")
+			writeJSON(w, http.StatusOK, out)
+			return
+		}
 		out["canEdit"] = s.linkEditable(sh)
 		s.countView(w, r, sh)
 		if _, abs, ok := s.shareResolve(w, sh, ""); ok {

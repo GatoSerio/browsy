@@ -630,7 +630,7 @@ func (f *davFS) shareTypes(ctx context.Context, disk, rel string) []int {
 			f.shared[k] = append(f.shared[k], t)
 		}
 		rows, err := f.s.DB.QueryContext(ctx, `SELECT disk, path FROM shares
-			WHERE user_id = ? AND revoked = 0 AND (expires_at IS NULL OR expires_at > ?)`, f.u.ID, time.Now().Unix())
+			WHERE user_id = ? AND revoked = 0 AND module = '' AND (expires_at IS NULL OR expires_at > ?)`, f.u.ID, time.Now().Unix())
 		if err == nil {
 			for rows.Next() {
 				var d, p string

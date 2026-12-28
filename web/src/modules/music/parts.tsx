@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleArrowDown, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person } from 'lucide-react'
+import { CircleArrowDown, Disc3, Download, EllipsisVertical, Heart, Info, ListChecks, ListEnd, ListPlus, ListStart, Link2, ListX, MicVocal, Pencil, Play, Plus, Radio, Shuffle, User as Person } from 'lucide-react'
 import Artwork from '../../components/Artwork'
 import { Button, IconButton, Input, Menu, MenuItem, Modal, Spinner, Tick, cx } from '../../components/ui'
 import { enqueue, nowPlaying, play, usePlayer, type Source, type Track } from '../../lib/player'
@@ -10,6 +10,7 @@ import { AlbumName, ArtistNames, overRow } from '../../components/playerParts'
 import { albumLink, artistLink, coverUrl, idOf, musicApi, songUrl, trackOf, type Album, type Artist, type Params, type Song } from './api'
 import { report } from './device'
 import { Star, useRun, useStar } from './hearts'
+import { ShareMusic } from './Share'
 import { KeepItem, KeptMark, useKeepSongs } from './Keep'
 import SongInfo from './SongInfo'
 import EditDialog, { WordsDialog, useEdits } from './Edit'
@@ -130,6 +131,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
   const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null)
   const [adding, setAdding] = useState<Song[] | null>(null)
   const [about, setAbout] = useState('')
+  const [sharing, setSharing] = useState<Song | null>(null)
   const [words, setWords] = useState('')
   const [editing, setEditing] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<Set<string> | null>(null) // while choosing several
@@ -238,6 +240,9 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
           </MenuItem>
           <StarItem id={m.id} onDone={close} />
           <KeepItem song={m} onDone={close} />
+          <MenuItem icon={<Link2 className="h-4 w-4" />} onClick={() => (setSharing(m), close())}>
+            {tr('Share')}
+          </MenuItem>
           <Link role="menuitem" tabIndex={-1} to={albumLink(m.albumId)} onClick={close} className="flex w-full items-center gap-3 rounded-mark px-3 py-2.5 text-read outline-none hover:bg-lift focus-visible:bg-lift">
             <Disc3 className="h-4 w-4" /> {tr('Go to the album')}
           </Link>
@@ -271,6 +276,7 @@ export function SongList({ songs, id, numbers, onTakeOut, onEdited }: { songs: S
         </Menu>
       )}
       {adding && <AddToPlaylist songs={adding} onClose={() => setAdding(null)} />}
+      {sharing && <ShareMusic id={sharing.id} name={sharing.title} onClose={() => setSharing(null)} />}
       {about && <SongInfo id={about} onClose={() => setAbout('')} />}
       {words && <WordsDialog id={words} onClose={() => setWords('')} />}
       {editing && (

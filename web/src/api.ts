@@ -430,6 +430,7 @@ export type Share = {
   lastViewAt?: string
   lastDownloadAt?: string
   notify: boolean // its owner is emailed when it is opened
+  module?: string // a link to what this module keeps: path is its name for it, and there is no disk
 }
 
 // Behind a password, only needsPassword and unlocked are sent until it is
@@ -444,6 +445,7 @@ export type PublicShare = {
   expiresAt?: string
   size?: number
   mtime?: string
+  module?: string // which shows it (modules/index.ts)
 }
 
 // A logged-in browser, for the list on the Account page.
@@ -831,9 +833,9 @@ export const api = {
 
   office: (url: string) => get<OfficeDoc>(url),
 
-  shares: (p: { all?: boolean; disk?: string; path?: string } = {}) =>
-    get<Share[]>(`/api/shares?${qs({ all: p.all ? '1' : undefined, disk: p.disk, path: p.path })}`),
-  createShare: (b: { disk: string; path: string; password?: string; expiresDays?: number; canEdit?: boolean; notify?: boolean }) => post<Share>('/api/shares', b),
+  shares: (p: { all?: boolean; disk?: string; path?: string; module?: string } = {}) =>
+    get<Share[]>(`/api/shares?${qs({ all: p.all ? '1' : undefined, disk: p.disk, path: p.path, module: p.module })}`),
+  createShare: (b: { module?: string; disk: string; path: string; password?: string; expiresDays?: number; canEdit?: boolean; notify?: boolean }) => post<Share>('/api/shares', b),
   updateShare: (id: number, b: { revoked?: boolean; expiresDays?: number; canEdit?: boolean; notify?: boolean }) => request('PATCH', `/api/shares/${id}`, b),
   deleteShare: (id: number) => request('DELETE', `/api/shares/${id}`),
   publicShare: (token: string) => get<PublicShare>(`/api/s/${encodeURIComponent(token)}`),

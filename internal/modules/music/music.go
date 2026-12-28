@@ -76,6 +76,8 @@ func start(h module.Host) (*module.Running, error) {
 	return &module.Running{
 		Routes:      l.routes,
 		AdminRoutes: l.adminRoutes,
+		Linked:      l.linkedName,
+		LinkRoutes:  l.linkRoutes,
 		AppPath:     "rest",
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,

@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/GatoSerio/browsy/internal/module"
 )
 
 // How share links and upload requests are used, and an email to their owner
@@ -137,15 +139,20 @@ func (s *Server) sendLinkMail(kind string, id int64) {
 	switch kind {
 	case "share":
 		var views, downloads int64
-		if s.DB.QueryRowContext(ctx, `SELECT s.user_id, s.disk, s.path, s.label, s.notify, s.unnotified, s.views, s.downloads, u.email
+		var mod string
+		if s.DB.QueryRowContext(ctx, `SELECT s.user_id, s.disk, s.path, s.module, s.label, s.notify, s.unnotified, s.views, s.downloads, u.email
 			FROM shares s JOIN users u ON u.id = s.user_id WHERE s.id = ?`, id).
-			Scan(&uid, &disk, &p, &label, &notify, &n, &views, &downloads, &email) != nil {
+			Scan(&uid, &disk, &p, &mod, &label, &notify, &n, &views, &downloads, &email) != nil {
 			return
 		}
 		name := itemName(disk, p, label)
+		where := joinDisk(disk, p)
+		if mod, ok := module.Get(mod); ok {
+			where = mod.Name
+		}
 		subject = fmt.Sprintf("Your link to “%s” was opened", name)
 		body = fmt.Sprintf("Someone opened your share link to “%s” (%s).\n\n%s since the last email. In all it was opened %s and downloaded %s.\n",
-			name, joinDisk(disk, p), timesWord(n, "It was opened"), timesN(views), timesN(downloads))
+			name, where, timesWord(n, "It was opened"), timesN(views), timesN(downloads))
 	case "upload":
 		var files, bytes int64
 		if s.DB.QueryRowContext(ctx, `SELECT r.user_id, r.disk, r.path, r.label, r.notify, r.unnotified, r.files, r.bytes, u.email

@@ -24,6 +24,7 @@ import (
 type runningModule struct {
 	id, name string
 	*module.Running
+	links chi.Router // its LinkRoutes
 }
 
 // loadModules starts the modules named in BROWSY_MODULES. One that is
@@ -51,7 +52,12 @@ func (s *Server) loadModules() {
 			slog.Error("module left off: it could not start", "module", id, "err", err)
 			continue
 		}
-		s.modules = append(s.modules, runningModule{id: m.ID, name: m.Name, Running: run})
+		on := runningModule{id: m.ID, name: m.Name, Running: run}
+		if run.LinkRoutes != nil {
+			on.links = chi.NewRouter()
+			run.LinkRoutes(on.links)
+		}
+		s.modules = append(s.modules, on)
 		slog.Info("module on", "module", id)
 	}
 }

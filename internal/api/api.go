@@ -217,6 +217,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/office", s.shareOffice)
 			r.Get("/photo", s.sharePhoto)
 			r.Get("/tags", s.shareTags)
+			// Links to what a module keeps (modules_links.go).
+			r.HandleFunc("/m/*", s.shareModule)
 			// Media: chapters of films and audiobooks (media.go).
 			r.Get("/chapters", s.shareChapters)
 			// Edit links: guests edit the shared text file live (liveguest.go).

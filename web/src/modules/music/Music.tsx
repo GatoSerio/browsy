@@ -18,6 +18,7 @@ import { Top } from './Top'
 import Listening from './Listening'
 import { unreachable, useKept } from './device'
 import { KeepButton } from './Keep'
+import { ShareButton } from './Share'
 import OnDevice from './OnDevice'
 import SmartDialog, { described, useSmart } from './Smart'
 import Tidy from './Tidy'
@@ -303,6 +304,7 @@ function AlbumPage({ id }: { id: string }) {
             <ListPlus className="h-5 w-5" />
           </IconButton>
           <KeepButton set={{ id, kind: 'album', name: a.name, by: a.artist, cover: a.coverArt }} songs={songs} />
+          <ShareButton id={id} name={a.name} />
           {edits && (
             <IconButton label={tr('Edit the album')} onClick={() => setEditing(true)}>
               <Pencil className="h-5 w-5" />
@@ -395,6 +397,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
       <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && tr('By {owner}', { owner: p.owner }), rules !== undefined && described(rules), made && tr('Made for you by ListenBrainz, with the songs that are here'), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && tr('everyone sees it')].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={() => songs}>
           <KeepButton set={{ id, kind: 'playlist', name: p.name }} songs={songs} />
+          {songs.length > 0 && <ShareButton id={id} name={p.name} />}
           {own && (
             <>
               {rules !== undefined && (

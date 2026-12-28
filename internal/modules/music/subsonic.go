@@ -131,11 +131,15 @@ func (l *library) methods() map[string]method {
 		"createBookmark":       {fn: (*call).createBookmark, writes: true},
 		"deleteBookmark":       {fn: (*call).deleteBookmark, writes: true},
 
+		"getShares":   {fn: (*call).getShares},
+		"createShare": {fn: (*call).createShare, writes: true},
+		"updateShare": {fn: (*call).updateShare, writes: true},
+		"deleteShare": {fn: (*call).deleteShare, writes: true},
+
 		// Asked for by many apps, to see if there are any.
 		"getInternetRadioStations": {fn: func(*call) (obj, error) { return obj{"internetRadioStations": obj{}}, nil }},
 		"getPodcasts":              {fn: func(*call) (obj, error) { return obj{"podcasts": obj{}}, nil }},
 		"getNewestPodcasts":        {fn: func(*call) (obj, error) { return obj{"newestPodcasts": obj{}}, nil }},
-		"getShares":                {fn: func(*call) (obj, error) { return obj{"shares": obj{}}, nil }},
 		"getVideos":                {fn: func(*call) (obj, error) { return obj{"videos": obj{}}, nil }},
 	}
 }
@@ -522,8 +526,9 @@ func (c *call) startScan() (obj, error) {
 }
 
 func (c *call) userOf() obj {
+	_, links := c.Linkable(c.r)
 	return obj{"username": c.user.Name, "adminRole": c.admin, "scrobblingEnabled": true, "settingsRole": false, "downloadRole": true, "uploadRole": false,
-		"playlistRole": true, "coverArtRole": false, "commentRole": false, "podcastRole": false, "streamRole": true, "jukeboxRole": false, "shareRole": false, "videoConversionRole": false}
+		"playlistRole": true, "coverArtRole": false, "commentRole": false, "podcastRole": false, "streamRole": true, "jukeboxRole": false, "shareRole": links, "videoConversionRole": false}
 }
 
 func (c *call) getUser() (obj, error) {

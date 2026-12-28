@@ -8,6 +8,7 @@ import { formatBytes, formatDate, formatShortDate, hasThumb, joinPath, kindOf } 
 import FileIcon from '../components/FileIcon'
 import Preview from '../components/Preview'
 import { Button, Field, Input, Modal, Spinner, errorText } from '../components/ui'
+import { MODULES } from '../modules'
 import { tr } from '../lib/i18n'
 
 const TextEditor = lazy(() => import('../components/TextEditor'))
@@ -28,7 +29,14 @@ export default function PublicShare() {
       </Message>
     )
   else if (info.data && !info.data.unlocked) body = <Unlock token={token} />
-  else if (info.data?.isDir) body = <SharedFolder token={token} name={info.data.name} />
+  else if (info.data?.module) {
+    const Page = MODULES.find((m) => m.id === info.data.module)?.Link
+    body = Page && (
+      <Suspense fallback={<Spinner className="m-12 h-8 w-8" />}>
+        <Page token={token} />
+      </Suspense>
+    )
+  } else if (info.data?.isDir) body = <SharedFolder token={token} name={info.data.name} />
   else if (info.data) body = <SharedFile token={token} info={info.data} />
 
   return (
