@@ -212,6 +212,7 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - What you write is kept in Browsy, for everyone and in music apps. The file isn't changed, unless an admin ticks **Save inside the file too**, so other programs still see the old details. If a tagger later writes that detail in the file, the file is right again.
 - With several songs, a field where they differ is empty, and stays as it is unless you write in it. Put `;` between several artists or genres.
 - **Find online** asks MusicBrainz and Deezer about the title, artist and album you see there, and shows the answers beside yours. MusicBrainz is often busy: Browsy asks again for some seconds, and says so if it gave up.
+- A result from MusicBrainz also gives the song's numbers there, kept when you save, for the songs whose title and artist in the window are the same as the result's (the album's, if that is the same too). They count until you change the title, artist or album by hand, or a tagger writes other numbers in the file.
 - **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
 - An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
 
@@ -284,6 +285,8 @@ A **smart playlist** chooses its own songs. In **Music**, **Playlists**, **New s
 - The list starts with version 1.24.0: plays from before, or brought from Navidrome, are only numbers. It stays until you press **Forget what I listened to**, which leaves those numbers.
 - With your token from [listenbrainz.org](https://listenbrainz.org/settings/), what you play from then on goes there: the song's title, artist, album, length, number and ISRC, when you played it, and the app's name. If the file has its MusicBrainz numbers (song, album, artists), as taggers such as Picard write them, they go too, and ListenBrainz doesn't have to guess by the names; those of a title, artist or album you corrected in Browsy, and haven't written inside the file, don't. Diaries there are public. What can't go waits, and goes later. The token is kept encrypted, with the key in `apps.key`.
 - If Navidrome or another program sends your plays there too, turn that off, or they count twice.
+- **Send my favourite songs** sends the hearts you gave, and those to come, as loved. Anyone can see them there. Only songs whose MusicBrainz number is known can go; the window says how many can't. A heart taken out here is taken out there too, but one you gave there by hand to a song without a heart here stays.
+- **Bring the playlists made for me** has the playlists ListenBrainz makes from what you play, such as Weekly Jams and Weekly Exploration. An admin turns it on first: **Music**, settings, **Playlists from ListenBrainz**. Browsy asks for new ones every six hours. Each kind is one playlist here, whose songs change with the last one; it has those that are in your library, found by their number, or else by title, artist, and album or length. The hand button makes it a normal playlist, and then, or if you delete it, no other of its kind comes until you untick and tick the choice. Unticked, or disconnected, the playlists stay as normal ones.
 
 ### Coming from Navidrome
 

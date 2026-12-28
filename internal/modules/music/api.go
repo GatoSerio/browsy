@@ -62,6 +62,7 @@ func (l *library) routes(r chi.Router) {
 	r.Get("/most", l.mostPlayed)
 	r.Put("/listenbrainz", l.brainzConnect)
 	r.Delete("/listenbrainz", l.brainzDisconnect)
+	r.Put("/listenbrainz/choices", l.brainzChoose)
 }
 
 func (l *library) adminRoutes(r chi.Router) {

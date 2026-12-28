@@ -69,6 +69,12 @@ type Brainz struct {
 	Artists      []string `json:"artist_mbids,omitempty"`
 }
 
+// Tidy leaves only what looks like MusicBrainz's numbers.
+func (b Brainz) Tidy() Brainz {
+	one := func(s string) string { return strings.Join(numbersOf(s)[:min(1, len(numbersOf(s)))], "") }
+	return Brainz{one(b.Recording), one(b.Track), one(b.Release), one(b.ReleaseGroup), numbersOf(strings.Join(b.Artists, ";"))}
+}
+
 // numbersOf finds MusicBrainz numbers in a tag: "a; b", or "a/b" in ID3v2.3.
 func numbersOf(v string) (out []string) {
 	for _, s := range strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == '/' || r == ',' || r == ' ' || r == 0 }) {

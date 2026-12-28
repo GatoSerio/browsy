@@ -30,11 +30,13 @@ export type About = { known: boolean; later?: boolean; text: string; page: strin
 export type Wikipedia = { on: boolean; lang: string; contact: string }
 export type Who = { id: string; name: string; about: string }
 export type FindBy = { decades: number[]; bpm: boolean; lossless: boolean; lossy: boolean }
-export type EditSong = { id: string; now: Fields; fixed: Partial<Fields>; cover?: string; ownCover: boolean; words: boolean; seconds: number; file: string; locked: boolean }
+export type EditSong = { id: string; now: Fields; fixed: Partial<Fields>; cover?: string; ownCover: boolean; words: boolean; seconds: number; file: string; locked: boolean; brainz: Numbers }
+// What MusicBrainz calls a song.
+export type Numbers = { recording_mbid?: string; track_mbid?: string; release_mbid?: string; release_group_mbid?: string; artist_mbids?: string[] }
 export type FieldName = 'title' | 'artist' | 'album' | 'albumArtist' | 'genre' | 'year' | 'track' | 'disc' | 'bpm' | 'kind'
 export type Fields = Record<FieldName, string>
-export type OfferTrack = { disc: number; track: number; title: string; artist: string; seconds?: number }
-export type Offer = { id: string; source: string; edition?: string; songs?: number; seconds?: number; cover?: string; tracks?: OfferTrack[] } & Partial<Fields>
+export type OfferTrack = { disc: number; track: number; title: string; artist: string; seconds?: number; brainz?: Numbers }
+export type Offer = { brainz?: Numbers; id: string; source: string; edition?: string; songs?: number; seconds?: number; cover?: string; tracks?: OfferTrack[] } & Partial<Fields>
 export type Unanswered = { source: string; busy: boolean }
 export type OfferWords = { title: string; artist: string; album: string; seconds: number; timed: boolean; text: string }
 export type Words = { text: string; file: string; beside: boolean }
@@ -103,7 +105,7 @@ export type Listening = {
   now: { person: Person; app: string; since: number; song: Song }[]
   people: Person[] // the others who show what they listen to
   shown: boolean
-  listenbrainz: { name: string; problem: string; waiting: number }
+  listenbrainz: { name: string; problem: string; waiting: number; hearts: boolean; unknown: number; lists: boolean; listsOn: boolean; came: { name: string; songs: number; found: number }[] }
 }
 export type Played = { at: number; app: string; title: string; artist: string; album: string; song?: Song }
 export type Most = { plays: number; seconds: number; songs: { plays: number; song: Song }[]; artists: { id: string; name: string; plays: number }[] }
@@ -162,7 +164,7 @@ export const musicApi = {
   findSongs: (p: Params, offset = 0, size = SONGS) => request<Song[]>('GET', `${at}/find/songs?${form({ ...p, offset, size })}`),
   findAlbums: (p: Params, offset = 0) => request<Album[]>('GET', `${at}/find/albums?${form({ ...p, offset, size: ALBUMS })}`),
   editLook: (what: { songs?: string[]; album?: string }) => request<EditSong[]>('POST', `${at}/edit/look`, what),
-  edit: (songs: { id: string; set?: Partial<Record<FieldName, string | null>> }[], cover?: string) => request<{ songs: number; albums: string[] }>('PUT', `${at}/edit`, { songs, cover }),
+  edit: (songs: { id: string; set?: Partial<Record<FieldName, string | null>>; brainz?: Numbers }[], cover?: string) => request<{ songs: number; albums: string[] }>('PUT', `${at}/edit`, { songs, cover }),
   ownCover: (song: string, file: File) => request<{ id: string }>('POST', `${at}/covers?${form({ song })}`, file),
   words: (id: string) => request<Words>('GET', `${at}/songs/${id}/lyrics`),
   saveWords: (id: string, text: string) => request<Words>('PUT', `${at}/songs/${id}/lyrics`, { text }),
@@ -230,6 +232,7 @@ export const musicApi = {
   radio: (id: string, not: string[] = []) => request<Song[]>('POST', `${at}/radio`, { id, not }),
   year: (person: number | undefined, year: number | undefined) => request<Year>('GET', `${at}/year?${form({ person, year, zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`),
   brainz: (token: string) => request<Listening>('PUT', `${at}/listenbrainz`, { token }),
+  brainzChoose: (c: { hearts: boolean; lists: boolean }) => request<Listening>('PUT', `${at}/listenbrainz/choices`, c),
   brainzStop: () => request<Listening>('DELETE', `${at}/listenbrainz`),
   scan: () => post('startScan', {}),
   folders: () => request<Folder[]>('GET', `${at}/admin/folders`),

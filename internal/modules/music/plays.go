@@ -95,17 +95,56 @@ func (l *library) listening(w http.ResponseWriter, r *http.Request) {
 		Name    string `json:"name"`
 		Problem string `json:"problem"`
 		Waiting int    `json:"waiting"`
+		Hearts  bool   `json:"hearts"`
+		Unknown int    `json:"unknown"` // songs with a heart that can't go: they have no number
+		Lists   bool   `json:"lists"`
+		ListsOn bool   `json:"listsOn"` // an admin lets them come
+		Came    []came `json:"came"`
 	}
+	brainz.Came = []came{}
 	err = l.DB().QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM music_sharing WHERE user_id = ?)`, c.user.ID).Scan(&shown)
 	if err == nil {
-		err = l.DB().QueryRowContext(r.Context(), `SELECT name, problem, (SELECT count(*) FROM music_plays p WHERE p.user_id = b.user_id AND p.id > b.sent)
-			FROM music_listenbrainz b WHERE user_id = ?`, c.user.ID).Scan(&brainz.Name, &brainz.Problem, &brainz.Waiting)
+		err = l.DB().QueryRowContext(r.Context(), `SELECT name, problem, (SELECT count(*) FROM music_plays p WHERE p.user_id = b.user_id AND p.id > b.sent), hearts, lists,
+			(SELECT count(*) FROM music_marks m JOIN music_songs f ON f.id = m.song_id WHERE m.user_id = b.user_id AND m.starred > 0 AND f.missing_since IS NULL AND `+recordingOf+` IS NULL)
+			FROM music_listenbrainz b WHERE user_id = ?`, c.user.ID).Scan(&brainz.Name, &brainz.Problem, &brainz.Waiting, &brainz.Hearts, &brainz.Lists, &brainz.Unknown)
+	}
+	if err == nil {
+		brainz.ListsOn, err = l.placeOn(r.Context(), "listenbrainz")
+	}
+	if err == nil && brainz.Lists {
+		if err = c.brainzLists(); err == nil {
+			brainz.Came, err = c.came()
+		}
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		l.Error(w, err)
 		return
 	}
 	l.JSON(w, http.StatusOK, obj{"me": c.user.ID, "now": now, "people": people, "shown": shown, "listenbrainz": brainz})
+}
+
+// came is a playlist ListenBrainz made for the person.
+type came struct {
+	Name  string `json:"name"`
+	Songs int    `json:"songs"`
+	Found int    `json:"found"` // of them, here
+}
+
+func (c *call) came() ([]came, error) {
+	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT name, json_array_length(tracks), found FROM music_brainz_lists WHERE user_id = ? AND (NOT created OR playlist_id IS NOT NULL) ORDER BY name`, c.user.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []came{}
+	for rows.Next() {
+		var x came
+		if err := rows.Scan(&x.Name, &x.Songs, &x.Found); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
 }
 
 func (l *library) showListening(w http.ResponseWriter, r *http.Request) {

@@ -274,7 +274,7 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 - A server for Subsonic and OpenSubsonic apps, with stars, ratings, play counts, playlists, lyrics, similar songs and smaller streams (MP3, Opus or AAC).
 - What plays, and where in the song, kept on the server for all your devices.
 - Apps get a password that opens only the music, and can be revoked.
-- What each person plays now, what they played and when, and what they played most, shown to others only if they choose so. A page adds up each year. Sent to ListenBrainz with their token.
+- What each person plays now, what they played and when, and what they played most, shown to others only if they choose so. A page adds up each year. Sent to ListenBrainz with their token, with favourites if they want, and the playlists it makes for them come here.
 - Plays, favourites, ratings and playlists brought from Navidrome or another Subsonic server, seen before they are saved.
 - Everyone hears only the songs they can open, and can leave folders out of their own library.
 - Changes by taggers and downloaders show within seconds on local disks. A song that is moved, renamed or replaced keeps its favourites, plays and playlists.

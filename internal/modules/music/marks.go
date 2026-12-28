@@ -104,6 +104,7 @@ func (c *call) star(on bool) (obj, error) {
 	if on {
 		at = time.Now().Unix()
 	}
+	defer c.sendSoon()
 	return nil, c.change(func(tx *sql.Tx) error {
 		// What has a star keeps the day it got it.
 		for _, n := range songs {
@@ -296,7 +297,7 @@ const maxPlaylists, maxPlaylistSongs = 1000, 20000
 func (c *call) playlists(more string, args ...any) ([]obj, error) {
 	w, seen := c.where("")
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT p.id, p.name, p.comment, p.public, p.user_id, u.username, p.created_at, p.changed_at, count(f.id), coalesce(sum(f.duration), 0),
-		coalesce(min(CASE WHEN f.art > 0 THEN printf('%06d', s.pos) || '-' || f.art || '-' || f.picture END), ''), EXISTS (SELECT 1 FROM music_smart x WHERE x.playlist_id = p.id)
+		coalesce(min(CASE WHEN f.art > 0 THEN printf('%06d', s.pos) || '-' || f.art || '-' || f.picture END), ''), EXISTS (SELECT 1 FROM music_smart x WHERE x.playlist_id = p.id) OR EXISTS (SELECT 1 FROM music_brainz_lists x WHERE x.playlist_id = p.id)
 		FROM music_playlists p JOIN users u ON u.id = p.user_id LEFT JOIN music_playlist_songs s ON s.playlist_id = p.id LEFT JOIN music_songs f ON f.id = s.song_id AND `+w+`
 		WHERE (p.user_id = ? OR p.public) `+more+` GROUP BY p.id ORDER BY p.name COLLATE NOCASE, p.id`, append(append(seen, c.user.ID), args...)...)
 	if err != nil {

@@ -235,6 +235,7 @@ type editSong struct {
 	Seconds  float64           `json:"seconds"`
 	File     string            `json:"file"`
 	Locked   bool              `json:"locked"`
+	Brainz   mediatags.Brainz  `json:"brainz"` // its numbers in MusicBrainz
 	album    string
 	at       place
 }
@@ -263,7 +264,7 @@ func (c *call) editable(ids []int64, album string) ([]editSong, error) {
 	}
 	w, args := c.where(more, args...)
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT f.id, f.disk, f.path, f.title, f.artist, f.album, f.album_artist, f.genre, f.year, f.track, f.disc, f.bpm, f.kind, f.duration,
-		f.art, f.picture, f.cover, f.lrc != '' OR f.words, f.album_key, coalesce(x.fields, '{}') FROM music_songs f LEFT JOIN music_fixes x ON x.song_id = f.id WHERE `+w+` ORDER BY f.sort_album, `+inAlbum+` LIMIT ?`, append(args, mostEdited+1)...)
+		f.art, f.picture, f.cover, f.lrc != '' OR f.words, f.album_key, coalesce(x.fields, '{}'), f.brainz FROM music_songs f LEFT JOIN music_fixes x ON x.song_id = f.id WHERE `+w+` ORDER BY f.sort_album, `+inAlbum+` LIMIT ?`, append(args, mostEdited+1)...)
 	if err != nil {
 		return nil, err
 	}
@@ -272,10 +273,10 @@ func (c *call) editable(ids []int64, album string) ([]editSong, error) {
 	for rows.Next() {
 		var s editSong
 		var id, art, picture int64
-		var title, artist, albumName, albumArtist, genre, kind, cover, fixes string
+		var title, artist, albumName, albumArtist, genre, kind, cover, fixes, brainz string
 		var year, track, disc int
 		var bpm float64
-		if err := rows.Scan(&id, &s.at.disk, &s.at.path, &title, &artist, &albumName, &albumArtist, &genre, &year, &track, &disc, &bpm, &kind, &s.Seconds, &art, &picture, &cover, &s.Words, &s.album, &fixes); err != nil {
+		if err := rows.Scan(&id, &s.at.disk, &s.at.path, &title, &artist, &albumName, &albumArtist, &genre, &year, &track, &disc, &bpm, &kind, &s.Seconds, &art, &picture, &cover, &s.Words, &s.album, &fixes, &brainz); err != nil {
 			return nil, err
 		}
 		s.ID, s.File, s.OwnCover, s.Locked = strconv.FormatInt(id, 10), path.Base(s.at.path), chosen(cover), !c.CanWrite(c.r, s.at.disk, s.at.path)
@@ -284,6 +285,7 @@ func (c *call) editable(ids []int64, album string) ([]editSong, error) {
 		}
 		s.Now = map[string]string{"title": title, "artist": named(artist, unknownArtist), "album": named(albumName, unknownAlbum), "albumArtist": named(albumArtist, unknownArtist), "genre": genre,
 			"year": noZero(year), "track": noZero(track), "disc": noZero(disc), "kind": kind, "bpm": fields["bpm"].get(&mediatags.Info{BPM: bpm})}
+		json.Unmarshal([]byte(brainz), &s.Brainz)
 		f := map[string]fix{}
 		json.Unmarshal([]byte(fixes), &f)
 		s.Fixed = map[string]string{}
@@ -327,6 +329,8 @@ func (c *call) editSave() (any, error) {
 		Songs []struct {
 			ID  string             `json:"id"`
 			Set map[string]*string `json:"set"` // null: as the file says
+			// Its numbers in MusicBrainz, if the details are from there.
+			Brainz *mediatags.Brainz `json:"brainz"`
 		} `json:"songs"`
 		Cover *string `json:"cover"` // for them all: an offer of lookup's, "own:…", or "file"
 	}
@@ -334,7 +338,7 @@ func (c *call) editSave() (any, error) {
 		return nil, err
 	}
 	var ids []int64
-	sets := map[int64]map[string]*string{}
+	sets, numbers := map[int64]map[string]*string{}, map[int64]mediatags.Brainz{}
 	for _, s := range req.Songs {
 		n, err := c.songID(s.ID)
 		if err != nil {
@@ -361,6 +365,15 @@ func (c *call) editSave() (any, error) {
 			ids = append(ids, n)
 		}
 		sets[n] = s.Set
+		if s.Brainz != nil {
+			numbers[n] = s.Brainz.Tidy()
+		} else {
+			for _, f := range []string{"title", "artist", "album"} {
+				if _, ok := s.Set[f]; ok {
+					numbers[n] = mediatags.Brainz{} // those chosen before can be of something else
+				}
+			}
+		}
 	}
 	songs, err := c.editable(ids, "")
 	if err != nil {
@@ -384,18 +397,20 @@ func (c *call) editSave() (any, error) {
 		}
 		cover = &sum
 	}
-	return c.apply(songs, func(id int64, _ func(string) string) map[string]*string { return sets[id] }, cover)
+	return c.apply(songs, func(id int64, _ func(string) string) map[string]*string { return sets[id] }, cover, numbers)
 }
 
 // apply changes songs. change gives the new fields of each, from what they
-// are now (its own tags, put right).
-func (c *call) apply(songs []editSong, change func(id int64, now func(string) string) map[string]*string, cover *string) (any, error) {
+// are now (its own tags, put right). numbers are those in MusicBrainz to keep
+// for some, or to forget.
+func (c *call) apply(songs []editSong, change func(id int64, now func(string) string) map[string]*string, cover *string, numbers map[int64]mediatags.Brainz) (any, error) {
 	c.editing.Lock()
 	defer c.editing.Unlock()
 	ctx := c.r.Context()
 	type kept struct {
 		fixes map[string]fix
 		cover string
+		own   mediatags.Brainz
 	}
 	todo, ids := map[int64]kept{}, []int64{}
 	for _, s := range songs {
@@ -435,7 +450,7 @@ func (c *call) apply(songs []editSong, change func(id int64, now func(string) st
 		if cover != nil {
 			had = *cover
 		}
-		todo[id] = kept{f, had}
+		todo[id] = kept{f, had, info.Brainz}
 		ids = append(ids, id)
 	}
 	was, err := c.keys(ctx, ids)
@@ -453,6 +468,11 @@ func (c *call) apply(songs []editSong, change func(id int64, now func(string) st
 	for id, k := range todo {
 		if err := keepFixes(ctx, tx, id, k.fixes, k.cover); err != nil {
 			return nil, err
+		}
+		if x, ok := numbers[id]; ok {
+			if err := keepNumbers(ctx, tx, id, x, k.own); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {

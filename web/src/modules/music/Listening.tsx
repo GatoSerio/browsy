@@ -10,7 +10,7 @@ import { artistLink, coverUrl, lasts, musicApi, trackOf, type Listening as State
 import { Section, playSongs, useRun } from './parts'
 import YearPage from './Year'
 import { chip } from '../../components/Choice'
-import { locale, rich, tr } from '../../lib/i18n'
+import { locale, rich, tr, trn } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
 const DAYS = [
@@ -215,6 +215,10 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
     }
     setBusy(false)
   }
+  const choose = async (c: { hearts: boolean; lists: boolean }) => {
+    await run(() => musicApi.brainzChoose(c))
+    for (const k of ['playlists', 'playlist']) qc.invalidateQueries({ queryKey: ['music', k] })
+  }
   return (
     <Modal title={tr('Sharing and ListenBrainz')} onClose={onClose}>
       <div className="two space-y-6 text-read">
@@ -239,6 +243,32 @@ function Settings({ state: s, onClose }: { state: State; onClose: () => void }) 
                 </a> })}
                 {lb.waiting > 0 && tr('. {waiting} waiting to go', { waiting: times(lb.waiting) })}.
               </p>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" checked={lb.hearts} disabled={busy} onChange={(e) => choose({ hearts: e.target.checked, lists: lb.lists })} />
+                <span>
+                  {tr('Send my favourite songs')}
+                  <span className="mt-1 block text-faint">
+                    {tr('Those you have now and from now on, as loved there, where anyone can see it. A heart you take out here is taken out there too.')}
+                    {lb.hearts && lb.unknown > 0 && ' ' + trn(lb.unknown, '{n} can’t go, as Browsy doesn’t know what MusicBrainz calls it: edit it and use Find online.', '{n} can’t go, as Browsy doesn’t know what MusicBrainz calls them: edit them and use Find online.')}
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" checked={lb.lists} disabled={busy || (!lb.listsOn && !lb.lists)} onChange={(e) => choose({ hearts: lb.hearts, lists: e.target.checked })} />
+                <span>
+                  {tr('Bring the playlists made for me')}
+                  <span className="mt-1 block text-faint">
+                    {lb.listsOn ? tr('ListenBrainz makes them from what you play, most of them each week. They show in Playlists with the songs that are here. The first can take some weeks of listening.') : tr('An admin has to turn this on first, in the settings of Music.')}
+                  </span>
+                </span>
+              </label>
+              {lb.came.length > 0 && (
+                <ul className="ml-8 text-faint">
+                  {lb.came.map((x) => (
+                    <li key={x.name}>{tr('{name}: {found} of {songs} songs are here', { name: x.name, found: x.found, songs: x.songs })}</li>
+                  ))}
+                </ul>
+              )}
               <Button busy={busy} onClick={() => run(musicApi.brainzStop)}>
                 {tr('Disconnect')}
               </Button>

@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/mediatags"
 	"github.com/GatoSerio/browsy/internal/module"
 )
 
@@ -60,6 +61,7 @@ var lookupPlaces = []lookupPlace{
 	{ID: "musicbrainz", Name: "MusicBrainz", For: "details and covers"},
 	{ID: "deezer", Name: "Deezer", For: "details and covers"},
 	{ID: "lrclib", Name: "LRCLIB", For: "lyrics"},
+	{ID: "listenbrainz", Name: "ListenBrainz", For: "playlists"}, // off until an admin turns it on
 }
 
 func (l *library) placesNow(ctx context.Context) ([]lookupPlace, error) {
@@ -229,31 +231,33 @@ func (l *library) brainzAsk(ctx context.Context, p string, q url.Values, v any) 
 }
 
 type offerTrack struct {
-	Disc    int     `json:"disc"`
-	Track   int     `json:"track"`
-	Title   string  `json:"title"`
-	Artist  string  `json:"artist"`
-	Seconds float64 `json:"seconds,omitempty"`
+	Disc    int               `json:"disc"`
+	Track   int               `json:"track"`
+	Title   string            `json:"title"`
+	Artist  string            `json:"artist"`
+	Seconds float64           `json:"seconds,omitempty"`
+	Brainz  *mediatags.Brainz `json:"brainz,omitempty"`
 }
 
 // offer is an album, or a song, as a place describes it.
 type offer struct {
-	ID          string       `json:"id"` // for lookupMore
-	Source      string       `json:"source"`
-	Title       string       `json:"title,omitempty"` // of a song
-	Artist      string       `json:"artist,omitempty"`
-	Album       string       `json:"album"`
-	AlbumArtist string       `json:"albumArtist"`
-	Year        string       `json:"year,omitempty"`
-	Genre       string       `json:"genre,omitempty"`
-	Kind        string       `json:"kind,omitempty"`
-	Track       string       `json:"track,omitempty"`
-	Disc        string       `json:"disc,omitempty"`
-	Cover       string       `json:"cover,omitempty"`   // for coverFrom
-	Edition     string       `json:"edition,omitempty"` // "CD, PT, 1987, Polydor"
-	Songs       int          `json:"songs,omitempty"`
-	Seconds     float64      `json:"seconds,omitempty"`
-	Tracks      []offerTrack `json:"tracks,omitempty"`
+	ID          string            `json:"id"` // for lookupMore
+	Source      string            `json:"source"`
+	Title       string            `json:"title,omitempty"` // of a song
+	Artist      string            `json:"artist,omitempty"`
+	Album       string            `json:"album"`
+	AlbumArtist string            `json:"albumArtist"`
+	Year        string            `json:"year,omitempty"`
+	Genre       string            `json:"genre,omitempty"`
+	Kind        string            `json:"kind,omitempty"`
+	Track       string            `json:"track,omitempty"`
+	Disc        string            `json:"disc,omitempty"`
+	Cover       string            `json:"cover,omitempty"`   // for coverFrom
+	Edition     string            `json:"edition,omitempty"` // "CD, PT, 1987, Polydor"
+	Songs       int               `json:"songs,omitempty"`
+	Seconds     float64           `json:"seconds,omitempty"`
+	Tracks      []offerTrack      `json:"tracks,omitempty"`
+	Brainz      *mediatags.Brainz `json:"brainz,omitempty"` // of the song, or of the album alone
 }
 
 type unanswered struct {
@@ -482,7 +486,15 @@ var (
 )
 
 type mbCredit []struct {
-	Name string
+	Name   string
+	Artist struct{ ID string }
+}
+
+func (c mbCredit) numbers() (out []string) {
+	for _, a := range c {
+		out = append(out, a.Artist.ID)
+	}
+	return out
 }
 
 func (c mbCredit) String() string {
@@ -539,22 +551,26 @@ type mbRelease struct {
 		Count    int `json:"track-count"`
 		Tracks   []mbTrack
 		Track    []struct { // in a search: the one found
-			Number, Title string
+			ID, Number, Title string
 		}
 	}
 }
 
 type mbTrack struct {
-	Position int
-	Title    string
-	Length   float64
-	Credit   mbCredit `json:"artist-credit"`
+	ID        string
+	Recording struct{ ID string }
+	Position  int
+	Title     string
+	Length    float64
+	Credit    mbCredit `json:"artist-credit"`
 }
 
 func (r mbRelease) offer() offer {
 	o := offer{ID: "mb:" + r.ID, Album: r.Title, AlbumArtist: r.Credit.String(), Year: cmp.Or(r.Group.First, r.Date), Genre: cmp.Or(r.Genres.String(), r.Group.Genres.String()),
 		Kind: strings.ToLower(strings.Join(append([]string{r.Group.Type}, r.Group.Others...), "; "))}
 	o.Kind = strings.Trim(o.Kind, "; ")
+	b := mediatags.Brainz{Release: r.ID, ReleaseGroup: r.Group.ID}.Tidy()
+	o.Brainz = &b
 	if mbidRe.MatchString(r.ID) && mbidRe.MatchString(r.Group.ID) {
 		o.Cover = "mb:" + r.ID + "/" + r.Group.ID
 	}
@@ -616,7 +632,12 @@ func (c *call) brainzAlbum(ctx context.Context, id string) (offer, error) {
 	o := r.offer()
 	for _, m := range r.Media {
 		for _, t := range m.Tracks {
-			o.Tracks = append(o.Tracks, offerTrack{m.Position, t.Position, t.Title, t.Credit.String(), t.Length / 1000})
+			by := t.Credit
+			if len(by) == 0 {
+				by = r.Credit
+			}
+			b := mediatags.Brainz{Recording: t.Recording.ID, Track: t.ID, Release: r.ID, ReleaseGroup: r.Group.ID, Artists: by.numbers()}.Tidy()
+			o.Tracks = append(o.Tracks, offerTrack{m.Position, t.Position, t.Title, t.Credit.String(), t.Length / 1000, &b})
 		}
 	}
 	return o, nil
@@ -625,11 +646,11 @@ func (c *call) brainzAlbum(ctx context.Context, id string) (offer, error) {
 func (c *call) brainzSongs(ctx context.Context, q lookupQuery) ([]offer, error) {
 	var a struct {
 		Recordings []struct {
-			Title    string
-			Length   float64
-			First    string   `json:"first-release-date"`
-			Credit   mbCredit `json:"artist-credit"`
-			Releases []mbRelease
+			ID, Title string
+			Length    float64
+			First     string   `json:"first-release-date"`
+			Credit    mbCredit `json:"artist-credit"`
+			Releases  []mbRelease
 		}
 	}
 	err := c.mbSearch(ctx, "recording", [][2]string{{"recording", q.Title}, {"artist", q.Artist}}, &a, func() bool { return len(a.Recordings) > 0 })
@@ -659,12 +680,15 @@ func (c *call) brainzSongs(ctx context.Context, q lookupQuery) ([]offer, error) 
 		if o.Year == "" || r.First != "" && r.First[:min(4, len(r.First))] < o.Year[:min(4, len(o.Year))] && best.Group.Type != "Album" {
 			o.Year = cmp.Or(o.Year, r.First)
 		}
+		o.Brainz.Recording, o.Brainz.Artists = r.ID, r.Credit.numbers()
 		if len(best.Media) > 0 && len(best.Media[0].Track) > 0 {
+			o.Brainz.Track = best.Media[0].Track[0].ID
 			o.Disc = noZero(best.Media[0].Position)
 			if n, err := strconv.Atoi(best.Media[0].Track[0].Number); err == nil {
 				o.Track = noZero(n)
 			}
 		}
+		*o.Brainz = o.Brainz.Tidy()
 		out = append(out, o)
 	}
 	return out, err
@@ -771,7 +795,7 @@ func (c *call) deezerAlbum(ctx context.Context, id string) (offer, error) {
 	}
 	o := a.offer()
 	for _, x := range t.Data {
-		o.Tracks = append(o.Tracks, offerTrack{x.Disc, x.Position, x.Title, x.Artist.Name, x.Duration})
+		o.Tracks = append(o.Tracks, offerTrack{x.Disc, x.Position, x.Title, x.Artist.Name, x.Duration, nil})
 	}
 	return o, nil
 }

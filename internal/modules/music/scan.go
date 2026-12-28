@@ -414,8 +414,13 @@ func (l *library) take(ctx context.Context, j *job) error {
 		picture, _ = strconv.ParseInt(chose[:12], 16, 64)
 	}
 	words := info.Lyrics != ""
+	own, _ := json.Marshal(info.Brainz)
 	info = fixed
-	brainz, _ := json.Marshal(info.Brainz)
+	numbers, err := chosenNumbers(ctx, tx, id, string(own), info.Brainz)
+	if err != nil {
+		return err
+	}
+	brainz, _ := json.Marshal(numbers)
 	vals := []any{j.folder, at.disk, at.path, s.size, s.mtime, s.ctime, s.ino, x.title, x.artist, x.album, x.albumArtist, x.genre, x.year,
 		info.Track, info.Disc, info.Duration, info.Bitrate, info.SampleRate, info.Channels, info.Bits, info.BPM, info.ISRC, info.Compilation, x.gain,
 		picture, cover, j.lrc, x.albumKey, x.match, x.find, fold(x.title), fold(x.album), fold(x.albumArtist), clean(info.ReleaseType, 100), info.TrackTotal, words, string(brainz)}
@@ -583,6 +588,7 @@ func (l *library) join(ctx context.Context, old, now int64) error {
 		`UPDATE music_playlist_songs SET song_id = ?1 WHERE song_id = ?2`,
 		`UPDATE OR IGNORE music_bookmarks SET song_id = ?1 WHERE song_id = ?2`,
 		`UPDATE OR IGNORE music_fixes SET song_id = ?1 WHERE song_id = ?2`,
+		`UPDATE OR IGNORE music_brainz_ids SET song_id = ?1 WHERE song_id = ?2`,
 		`DELETE FROM music_artists WHERE song_id = ?1 AND ?2`,
 		`DELETE FROM music_genres WHERE song_id = ?1 AND ?2`,
 		`UPDATE music_artists SET song_id = ?1 WHERE song_id = ?2`,

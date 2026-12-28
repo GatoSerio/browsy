@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Import, ListPlus, Pencil, Plus, RefreshCw, Search, Settings2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trash2, Users } from 'lucide-react'
+import { Hand, Import, ListPlus, Pencil, Plus, RefreshCw, Search, Settings2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trash2, Users } from 'lucide-react'
 import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
@@ -367,6 +367,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
   const songs = p.entry ?? []
   const own = p.owner === user.username
   const rules = smart.get(id)
+  const made = own && !!p.readonly && smart.ready && rules === undefined // by ListenBrainz
   const change = (f: () => Promise<unknown>) =>
     run(async () => {
       await f()
@@ -374,7 +375,7 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
     })
   return (
     <>
-      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && tr('By {owner}', { owner: p.owner }), rules !== undefined && described(rules), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && tr('everyone sees it')].filter(Boolean).join(' · ')]}>
+      <Top cover={songs.length ? coverUrl(p.coverArt) : undefined} title={p.name} lines={[!own && tr('By {owner}', { owner: p.owner }), rules !== undefined && described(rules), made && tr('Made for you by ListenBrainz, with the songs that are here'), [count(p.songCount, 'song'), p.songCount > 0 && lasts(p.duration), own && p.public && tr('everyone sees it')].filter(Boolean).join(' · ')]}>
         <PlayBoth id={id} get={() => songs}>
           {own && (
             <>
@@ -389,6 +390,16 @@ function PlaylistPage({ id, user, onGone }: { id: string; user: User; onGone: ()
                     </IconButton>
                   )}
                 </>
+              )}
+              {made && (
+                <IconButton
+                  label={tr('Make it a normal playlist')}
+                  onClick={async () => {
+                    if (await dialogs.confirm({ title: tr('Make it a normal playlist?'), message: tr('It keeps the songs it has now, and you change them by hand. No other of its kind comes from ListenBrainz.'), confirm: tr('Make it normal') })) change(() => musicApi.smartStop(id))
+                  }}
+                >
+                  <Hand className="h-5 w-5" />
+                </IconButton>
               )}
               <IconButton
                 label={tr('Rename')}

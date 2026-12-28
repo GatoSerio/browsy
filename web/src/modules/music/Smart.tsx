@@ -21,8 +21,8 @@ const params = (r: Rules): Params => ({ ...r, genre: r.genre ? r.genre.split(SEP
 const write = (r: Rules) => form(params(r)).toString()
 
 export function useSmart() {
-  const { data } = useQuery({ queryKey: ['music', 'smart'], queryFn: musicApi.smart, staleTime: 60_000 })
-  return new Map(data?.map((s) => [s.id, s.rules]))
+  const { data, isSuccess } = useQuery({ queryKey: ['music', 'smart'], queryFn: musicApi.smart, staleTime: 60_000 })
+  return Object.assign(new Map(data?.map((s) => [s.id, s.rules])), { ready: isSuccess })
 }
 
 const HEARD: Choice = [
