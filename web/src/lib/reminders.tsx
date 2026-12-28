@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { calendarsApi } from '../api'
 import { useToast } from '../components/ui'
 import { parseICS } from './ical'
-import { notify } from './timers'
+import { mayNotify, notify } from './timers'
 import { locale, tr } from './i18n'
 import { count } from './counts'
 
@@ -62,11 +62,8 @@ export const useRemindHere = () =>
 
 // Answers with what went wrong, or nothing.
 export async function setRemindHere(on: boolean): Promise<string | undefined> {
-  if (on) {
-    if (typeof Notification === 'undefined') return window.isSecureContext ? tr('This browser can’t show notifications') : tr('Notifications need Browsy to be opened over HTTPS')
-    const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
-    if (perm !== 'granted') return tr('Notifications are blocked for this site in your browser')
-  }
+  const wrong = on ? await mayNotify() : undefined
+  if (wrong) return wrong
   localStorage.setItem(ON_KEY, on ? '1' : '0')
   listeners.forEach((f) => f())
 }

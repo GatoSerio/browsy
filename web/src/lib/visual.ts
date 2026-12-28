@@ -7,16 +7,16 @@ import { tr } from './i18n'
 export const VISUALS = { off: tr('None'), bars: tr('Bars'), mirror: tr('Mirror'), wave: tr('Wave'), ring: tr('Ring'), dust: tr('Particles') }
 export type VisualKind = keyof typeof VISUALS
 
-const KEY = 'browsy.player.visual'
-export function useVisual(): [VisualKind, (v: VisualKind) => void] {
+// The small player has its own choice, under another key.
+export function useVisual(key = 'browsy.player.visual'): [VisualKind, (v: VisualKind) => void] {
   const [kind, setKind] = useState<VisualKind>(() => {
-    const k = localStorage.getItem(KEY) as VisualKind | null
+    const k = localStorage.getItem(key) as VisualKind | null
     return !FIXED && k && k in VISUALS ? k : 'off'
   })
   return [
     kind,
     (v) => {
-      localStorage.setItem(KEY, v)
+      localStorage.setItem(key, v)
       setKind(v)
     },
   ]

@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.39.0] - 2026-12-28
+
+The small player does more, and shows less if you like.
+
+- **Moving pictures of the sound in the small player:** with the mouse in it, the button on the cover goes through bars, mirror, wave, ring and particles, or none. It has its own choice, apart from the large player's.
+- **Only the cover:** the other button there leaves just the picture, with play and pause when the mouse is over it. Browsy remembers which you had.
+- **A notification when the song changes,** with its name and cover, while you are in another window. Turn it on in the player's **Sound**, on a computer.
+
 ## [1.38.0] - 2026-12-28
 
 - **ListenBrainz knows exactly what you played:** if a song's file has its MusicBrainz numbers, as Picard writes them, they go with each play, so ListenBrainz doesn't have to guess by the names. Numbers for what you corrected in Browsy (title and artist, or album) stay out. After the update every song is read once more, for this.

@@ -8,6 +8,7 @@ import { canMini, closeMini, openMini, useMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
 import { isBook, nowPlaying, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
 import { playerKey } from '../lib/playerKeys'
+import { useSongNotices } from '../lib/songNotice'
 import { useTimers } from '../lib/timers'
 import { IconButton, cx, useToast } from './ui'
 import Artwork from './Artwork'
@@ -31,6 +32,7 @@ export default function PlayerBar() {
   const glow = useGlow(t?.cover)
   const toast = useToast()
   useEffect(withBar, [])
+  useSongNotices(t)
   const on = !!t
   useEffect(() => {
     if (!on) setOpen(false)

@@ -96,6 +96,13 @@ function ring() {
   navigator.vibrate?.([300, 150, 300, 150, 300])
 }
 
+// Asks to show notifications. Answers with what went wrong, or nothing.
+export async function mayNotify(): Promise<string | undefined> {
+  if (typeof Notification === 'undefined') return window.isSecureContext ? tr('This browser can’t show notifications') : tr('Notifications need Browsy to be opened over HTTPS')
+  const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
+  if (perm !== 'granted') return tr('Notifications are blocked for this site in your browser')
+}
+
 // A notification, where this site was already allowed to show them.
 export async function notify(title: string, body: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return

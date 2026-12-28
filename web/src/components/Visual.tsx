@@ -56,10 +56,12 @@ export function Visual({ kind, className, hole = 0 }: { kind: VisualKind; classN
     const notes = new Uint8Array(m.frequencyBinCount)
     const wave = new Uint8Array(m.fftSize)
     const draw = drawer(kind)
+    // The window it is in, as the small player's goes on with the page hidden.
+    const win = cv.ownerDocument.defaultView ?? window
     let id = 0
     const frame = () => {
-      id = requestAnimationFrame(frame)
-      const dpr = Math.min(2, devicePixelRatio)
+      id = win.requestAnimationFrame(frame)
+      const dpr = Math.min(2, win.devicePixelRatio)
       const w = Math.round(cv.clientWidth * dpr)
       const h = Math.round(cv.clientHeight * dpr)
       if (!w || !h) return
@@ -67,12 +69,12 @@ export function Visual({ kind, className, hole = 0 }: { kind: VisualKind; classN
       else g.clearRect(0, 0, w, h)
       m.getByteFrequencyData(notes)
       if (kind === 'wave') m.getByteTimeDomainData(wave)
-      g.fillStyle = g.strokeStyle = getComputedStyle(cv).color
+      g.fillStyle = g.strokeStyle = win.getComputedStyle(cv).color
       draw({ g, w, h, dpr, notes, wave, hz: m.context.sampleRate / 2 / notes.length, hole: free.current })
     }
     frame()
     return () => {
-      cancelAnimationFrame(id)
+      win.cancelAnimationFrame(id)
       stop()
     }
   }, [kind])
