@@ -173,6 +173,14 @@ Before you turn it on:
 
 What protects a public Browsy: passwords hashed with Argon2id; failed logins limited per address, per account and address, and per account. When an account is under attack from many addresses, only browsers that have logged in to it before may keep trying, so attackers can't lock you out. Also: HTTPS-only cookies that scripts can't read, protection against cross-site requests, a strict Content-Security-Policy and HSTS, and a read-only, unprivileged container. Every login (and refused login) is in the Activity log with its address.
 
+**Quantum-safe connections.** Someone who records your traffic today could decrypt it years from now with a quantum computer ("harvest now, decrypt later"). What Browsy itself does to protect passwords, sessions, links and cookies isn't open to that: it uses hashes (Argon2id, SHA-256), random values and AES-256. The risk is in the HTTPS connection, which the tunnel or proxy in front of Browsy sets up, not Browsy. Current browsers, Cloudflare, and Caddy and Tailscale built with Go 1.24 or later all agree on a post-quantum key exchange (X25519MLKEM768) by themselves, so:
+
+- Keep Caddy, `cloudflared` and Tailscale up to date. Updates are what bring this protection.
+- Use the `https://` address on the tailnet too (step 5), not `http://<server>:8080`. WireGuard, which carries tailnet traffic, is not post-quantum, but HTTPS inside it is.
+- Don't set your own list of TLS curves in a proxy without X25519MLKEM768 in it, or `GODEBUG=tlsmlkem=0`: either turns the post-quantum exchange off.
+- Browsy's own encrypted connections to other servers (email, ntfy, Telegram) use it whenever the other server supports it.
+- Passkeys use signatures that a quantum computer could forge one day, but only at the time of the attack, not from recorded traffic.
+
 ## 11. Mount and unmount disks from Browsy (optional)
 
 Most setups don't need this: disks in `/etc/fstab` (step 2) are mounted at every boot by the system. Use the helper only if you often plug disks in and out, or want to switch them between read-only and writable from the app.

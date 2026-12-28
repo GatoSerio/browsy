@@ -33,7 +33,7 @@ PY
 mkdir -p "$WORK/data"
 
 BROWSY_ADDR=127.0.0.1:$PORT BROWSY_DATA=$WORK/data BROWSY_DISKS_ROOT=$WORK/disks BROWSY_REQUIRE_MOUNT=false \
-  BROWSY_HEALTH_MINUTES=0 "$BIN" >"$WORK/log" 2>&1 &
+  BROWSY_HEALTH_MINUTES=0 BROWSY_SETUP_TOKEN=measure-setup-token "$BIN" >"$WORK/log" 2>&1 &
 PID=$!
 for _ in $(seq 50); do curl -sf "$B/api/health" >/dev/null && break; sleep 0.2; done
 
@@ -57,7 +57,7 @@ sleep "$IDLE"
 echo "Idle ${IDLE}s: $(pct "$c0" "$(cpu)" "$IDLE")% of one core, $(rss) MB"
 
 J="$WORK/jar"
-curl -sf -c "$J" -H 'X-Browsy: 1' -H 'Content-Type: application/json' -d '{"username":"admin","password":"measure-password"}' "$B/api/setup" >/dev/null
+curl -sf -c "$J" -H 'X-Browsy: 1' -H 'Content-Type: application/json' -d '{"username":"admin","password":"measure-password","code":"measure-setup-token"}' "$B/api/setup" >/dev/null
 AP=$(curl -sf -b "$J" -H 'X-Browsy: 1' -H 'Content-Type: application/json' -d '{"name":"measure"}' "$B/api/me/app-passwords" | python3 -c 'import json,sys; print(json.load(sys.stdin)["password"])')
 
 worker() {
