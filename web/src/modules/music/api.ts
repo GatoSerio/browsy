@@ -164,7 +164,7 @@ export const musicApi = {
   everything: (id: string) => request<Everything>('GET', `${at}/songs/${id}`),
   findBy: () => request<FindBy>('GET', `${at}/find/by`),
   findSongs: (p: Params, offset = 0, size = SONGS) => request<Song[]>('GET', `${at}/find/songs?${form({ ...p, offset, size })}`),
-  findAlbums: (p: Params, offset = 0) => request<Album[]>('GET', `${at}/find/albums?${form({ ...p, offset, size: ALBUMS })}`),
+  findAlbums: (p: Params, offset = 0, size = ALBUMS) => request<Album[]>('GET', `${at}/find/albums?${form({ ...p, offset, size })}`),
   editLook: (what: { songs?: string[]; album?: string }) => request<EditSong[]>('POST', `${at}/edit/look`, what),
   edit: (songs: { id: string; set?: Partial<Record<FieldName, string | null>>; brainz?: Numbers }[], cover?: string) => request<{ songs: number; albums: string[] }>('PUT', `${at}/edit`, { songs, cover }),
   ownCover: (song: string, file: File) => request<{ id: string }>('POST', `${at}/covers?${form({ song })}`, file),

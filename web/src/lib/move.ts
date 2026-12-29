@@ -113,12 +113,12 @@ const marks = new WeakMap<Element, { left: number; width: number }>()
 export function useSlide(mark: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = mark.current!
-    const button = el.parentElement!
+    const button = el.closest<HTMLElement>('a, button')!
     const bar = button.parentElement!
     const was = marks.get(bar)
     const now = { left: button.offsetLeft, width: button.offsetWidth }
     marks.set(bar, now)
-    if (!was || !now.width || still() || (was.left === now.left && was.width === now.width)) return
+    if (!was?.width || !now.width || still() || (was.left === now.left && was.width === now.width)) return
     el.animate([{ transformOrigin: '0 0', transform: `translateX(${was.left - now.left}px) scaleX(${was.width / now.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: SLIDE, easing: EASE })
   }, [mark])
 }

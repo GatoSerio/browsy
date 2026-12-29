@@ -7,6 +7,7 @@ import { api, type User } from '../api'
 import { useActivity } from '../lib/activity'
 import { formatBytes } from '../lib/format'
 import { showActivity, useActivityShown } from '../lib/dock'
+import { Mark } from './Choice'
 import { cx } from './ui'
 import { layerOpen } from '../lib/layers'
 import { filesUrl } from '../pages/Browser'
@@ -176,7 +177,8 @@ function Tab({ to, Icon, label, also = [] }: { to: string; Icon: ComponentType<{
   const active = [...(to === '/' ? [] : [to]), ...also].some((p) => pathname === p || pathname.startsWith(p + '/')) || pathname === to
   return (
     <Link to={to} aria-current={active ? 'page' : undefined} className={cx('flex flex-1 flex-col items-center justify-center text-tiny', active ? 'text-ink' : 'text-soft')}>
-      <span className={cx('flex h-7 w-14 items-center justify-center rounded-full transition-colors', active && 'bg-wash text-accent')}>
+      <span className={cx('relative flex h-7 w-14 items-center justify-center transition-colors', active && 'text-accent')}>
+        {active && <Mark className="rounded-full bg-wash" />}
         <Icon className="h-5 w-5" />
       </span>
       {label}

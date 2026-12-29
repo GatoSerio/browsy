@@ -260,7 +260,7 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 
 - A library of the songs (MP3, FLAC, M4A, AAC, OGG, Opus, WAV) in the folders an admin chooses. The files are never changed or moved.
 - Details, covers and lyrics put right by hand, or found on MusicBrainz, the Cover Art Archive, Deezer and LRCLIB, beside what you have. For a song, an album or several songs; kept in Browsy, not in the files (lyrics in a file beside the song).
-- **Tidy up:** what has no cover, year, genre or lyrics, albums in pieces, and names written in two ways.
+- **Tidy up:** what has no cover, year, genre or lyrics, albums in pieces, and names written in two ways. Covers, years, genres and lyrics can be looked up for all at once.
 - **Save inside the files** (admins): corrections and covers written in the MP3, FLAC and M4A themselves. The sound and the other tags stay the same, and the old file is kept as a version.
 - **Songs you have twice** (admins): an MP3 beside a FLAC, or a song on two albums. What people had in the one that goes passes to the one that stays.
 - By album, artist, song and genre; search; newest, played lately and most played; favourites.
