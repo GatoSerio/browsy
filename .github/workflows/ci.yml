@@ -11,7 +11,47 @@ permissions:
   contents: read
 
 jobs:
+  # A merge often leaves main with exactly the files its pull request was
+  # tested with. Testing those again takes 10 to 15 minutes and finds nothing,
+  # so the test job is left out then. Anything unclear is tested: a direct
+  # push, a squash, a branch that was behind main, a run that isn't there.
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read   # the pull request's test run
+    outputs:
+      same: ${{ steps.look.outputs.same }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: look
+        name: Did the pull request pass with these same files?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          again() { echo "Testing: $1"; exit 0; }
+          base=$(git rev-parse -q --verify "$GITHUB_SHA^1") && head=$(git rev-parse -q --verify "$GITHUB_SHA^2") || again "not a merge"
+          # With all of main in the branch, what the pull request tested (the
+          # branch merged into main) is the branch itself.
+          git merge-base --is-ancestor "$base" "$head" || again "the branch was behind main"
+          git diff --quiet "$head" "$GITHUB_SHA" || again "the merge changed files"
+          # Pull requests can only use the caches main has saved.
+          git diff --quiet "$base" "$GITHUB_SHA" -- go.mod go.sum web/package-lock.json || again "new dependencies, to save in main's cache"
+          # Not older than a day, as new vulnerabilities become known.
+          since=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$head" \
+            --jq "[.workflow_runs[] | select(.updated_at > \"$since\")][0].html_url // empty") || again "GitHub didn't say"
+          [ -n "$run" ] || again "no run that passed in the last day"
+          echo "Already tested: $run"
+          echo "same=true" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: tested
+    # Also runs when the job above was left out (pull requests) or failed.
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -41,8 +81,12 @@ jobs:
   # the top, the image is also tagged with it (:1.2.3 and :1.2), and the
   # version is tagged in git and published as a GitHub release with its notes.
   image:
-    needs: test
-    if: github.event_name == 'push'
+    needs: [tested, test]
+    # Only after the tests passed, here or on the pull request.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' &&
+      (needs.test.result == 'success' ||
+      (needs.test.result == 'skipped' && needs.tested.outputs.same == 'true')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write   # git tag + GitHub release
