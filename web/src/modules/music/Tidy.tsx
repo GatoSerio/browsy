@@ -5,6 +5,7 @@ import { Button, LoadError, Waiting } from '../../components/ui'
 import { ALBUMS, SONGS, musicApi, type Lack, type TwoWays } from './api'
 import { AlbumGrid, Section, SongList, useRun } from './parts'
 import { Empty, End, Heading, Task, Tasks } from '../../components/Listing'
+import Batch from './Batch'
 import Copies from './Copies'
 import Inside from './Inside'
 import { useEdits } from './Edit'
@@ -13,12 +14,12 @@ import { locale, tr, trc, trn } from '../../lib/i18n'
 // What the library lacks, to put right.
 
 const LACKS: { id: Lack; label: string; songs?: boolean; help: string }[] = [
-  { id: 'cover', label: tr('Without a cover'), help: tr('Open an album, then Edit and Find online.') },
-  { id: 'year', label: tr('Without a year'), help: tr('Open an album, then Edit and Find online.') },
-  { id: 'genre', label: tr('Without a genre'), help: tr('Open an album, then Edit and Find online.') },
+  { id: 'cover', label: tr('Without a cover'), help: tr('For one album: open it, then Edit and Find online.') },
+  { id: 'year', label: tr('Without a year'), help: tr('For one album: open it, then Edit and Find online.') },
+  { id: 'genre', label: tr('Without a genre'), help: tr('For one album: open it, then Edit and Find online.') },
   { id: 'names', label: tr('Without artist or album'), songs: true, help: tr('In the song’s menu, Edit details. To change several at once, Select them first.') },
   { id: 'whole', label: tr('Split albums'), help: tr('Songs of one folder and album that show apart, because their album artist differs. In the song’s menu choose Select, or edit each piece, and write the same album artist.') },
-  { id: 'lyrics', label: tr('Without lyrics'), songs: true, help: tr('In the song’s menu, Lyrics.') },
+  { id: 'lyrics', label: tr('Without lyrics'), songs: true, help: tr('For one song: in its menu, Lyrics.') },
 ]
 
 export default function Tidy() {
@@ -32,6 +33,9 @@ export default function Tidy() {
 function Overview() {
   const q = useQuery({ queryKey: ['music', 'health'], queryFn: musicApi.health })
   const admin = useEdits()?.admin
+  // Comparing them all takes longer than the rest, which doesn't wait for it.
+  const copies = useQuery({ queryKey: ['music', 'copies'], queryFn: musicApi.copies, enabled: !!admin }).data
+  const twice = copies && copies.same + copies.albums
   if (q.isLoading) return <Waiting className="py-12" label={tr('Looking through the library…')} />
   if (q.isError || !q.data) return <LoadError query={q} />
   const h = q.data
@@ -52,8 +56,8 @@ function Overview() {
           <Task label={tr('Save inside the files')} to="/music?view=tidy&lacks=inside" done={!h.inside}>
             {h.inside ? trn(h.inside, '{n} song has corrections that only Browsy knows', '{n} songs have corrections that only Browsy knows') : tr('The files say all that Browsy does')}
           </Task>
-          <Task label={tr('Songs you have twice')} to="/music?view=tidy&lacks=copies">
-            {tr('An MP3 beside a FLAC, or on two albums')}
+          <Task label={tr('Songs you have twice')} to="/music?view=tidy&lacks=copies" done={twice === 0}>
+            {twice ? trn(twice, '{n} song is here more than once', '{n} songs are here more than once') : twice === 0 ? tr('No song is here twice.') : tr('An MP3 beside a FLAC, or on two albums')}
           </Task>
         </Tasks>
       )}
@@ -116,11 +120,13 @@ function Lacking({ id, label, songs, help }: (typeof LACKS)[number]) {
     <>
       <Heading back="/music?view=tidy">{label}</Heading>
       <p className="mt-1 mb-4 max-w-2xl text-read text-faint">{help}</p>
-      {list.isLoading && <Waiting className="py-12" label={tr('Loading…')} />}
-      {list.isError && !list.data && <LoadError query={list} />}
-      {list.data && !all.songs.length && !all.albums.length && <Empty>{tr('None left.')}</Empty>}
-      {songs ? <SongList songs={all.songs} id={`lacks:${id}`} /> : <AlbumGrid albums={all.albums} />}
-      <End list={list} />
+      <Batch lack={id} some={all.songs.length + all.albums.length > 0}>
+        {list.isLoading && <Waiting className="py-12" label={tr('Loading…')} />}
+        {list.isError && !list.data && <LoadError query={list} />}
+        {list.data && !all.songs.length && !all.albums.length && <Empty>{tr('None left.')}</Empty>}
+        {songs ? <SongList songs={all.songs} id={`lacks:${id}`} /> : <AlbumGrid albums={all.albums} />}
+        <End list={list} />
+      </Batch>
     </>
   )
 }

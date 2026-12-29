@@ -199,6 +199,10 @@
   "one": "{n} álbum",
   "other": "{n} álbuns"
  },
+ "{n} albums saved{x}": {
+  "one": "{n} álbum guardado{x}",
+  "other": "{n} álbuns guardados{x}"
+ },
  "{n} artists": {
   "one": "{n} artista",
   "other": "{n} artistas"
@@ -320,6 +324,10 @@
   "one": "{n} livro novo espera ser posto na biblioteca",
   "other": "{n} livros novos esperam ser postos na biblioteca"
  },
+ "{n} not found with certainty. Open them to search yourself": {
+  "one": "{n} não encontrado com certeza. Abra-o para procurar",
+  "other": "{n} não encontrados com certeza. Abra-os para procurar"
+ },
  "{n} of ": "{n} de ",
  "{n} of {goal}": "{n} de {goal}",
  "{n} of {n2}": "{n} de {n2}",
@@ -362,9 +370,17 @@
   "one": "{n} música",
   "other": "{n} músicas"
  },
+ "{n} songs are here more than once": {
+  "one": "{n} música está cá mais de uma vez",
+  "other": "{n} músicas estão cá mais de uma vez"
+ },
  "{n} songs have corrections that only Browsy knows": {
   "one": "{n} música tem correções que só o Browsy conhece",
   "other": "{n} músicas têm correções que só o Browsy conhece"
+ },
+ "{n} songs saved{x}": {
+  "one": "{n} música guardada{x}",
+  "other": "{n} músicas guardadas{x}"
  },
  "{n} songs written{x}": {
   "one": "{n} música escrita{x}",
@@ -620,6 +636,7 @@
  "All music": "Toda a música",
  "all of {disk}": "tudo em {disk}",
  "all of it": "tudo",
+ "All of them were looked up lately. Tick the box to look again.": "Já foram todos procurados há pouco tempo. Marque a caixa para procurar de novo.",
  "All their downloads together, in the web app and the apps.": "Todas as transferências juntas, na versão web e nas aplicações.",
  "All their uploads together.": "Todos os envios juntos.",
  "All time, since {since}": "Desde sempre, desde {since}",
@@ -638,6 +655,7 @@
  "Also remove my passkeys": "Remover também as minhas chaves de acesso",
  "Also remove this account’s passkeys": "Remover também as chaves de acesso desta conta",
  "Also removes from the copy what was deleted from the original (into that disk’s trash).": "Também retira da cópia o que foi eliminado do original (para o lixo desse disco).",
+ "Also those not found in the last {n} days": "Também os que não foram encontrados nos últimos {n} dias",
  "Also to read": "Também para ler",
  "Among the new books": "Entre os livros novos",
  "Amounts": "Quantidades",
@@ -1360,10 +1378,14 @@
  "Folders with the same files": "Pastas com os mesmos ficheiros",
  "follows the singing": "acompanha a voz",
  "for {for}": "para {for}",
+ "For all: sends the title and artist of one album after the other to {x}. Only what is missing is filled in, cover, year and genre at once, and nothing is saved until you press Save.": "Para todos: envia o título e o artista de um álbum de cada vez a {x}. Só é preenchido o que falta, capa, ano e género de uma vez, e nada é guardado até carregar em Guardar.",
+ "For all: sends the title and artist of one song after the other to {x}. Only lyrics of the same song and length are taken, and nothing is saved until you press Save.": "Para todas: envia o título e o artista de uma música de cada vez a {x}. Só são aceites letras da mesma música e com a mesma duração, e nada é guardado até carregar em Guardar.",
  "For audiobooks: narrators, series and covers. Reads the service its own apps use, which isn’t promised to others.": "Para audiolivros: narradores, séries e capas. Lê o serviço que as aplicações deles usam, que não está prometido a outros.",
  "For everyone": "Para todos",
  "For new books, until you put them in the library": "Para livros novos, até os pôr na biblioteca",
  "For new links.": "Para as ligações novas.",
+ "For one album: open it, then Edit and Find online.": "Para um álbum: abra-o, depois Editar e Procurar online.",
+ "For one song: in its menu, Lyrics.": "Para uma música: no menu dela, Letra.",
  "For running": "Para correr",
  "For single folders, open the folder in Files and use “Who can use this folder”.": "Para pastas soltas, abra a pasta em Ficheiros e use “Quem pode usar esta pasta”.",
  "For what you keep from now on": "Para o que guardar a partir de agora",
@@ -1511,7 +1533,6 @@
  "in the pantry": "na despensa",
  "In the pantry file, under {section}": "No ficheiro da despensa, em {section}",
  "In the song’s menu, Edit details. To change several at once, Select them first.": "No menu da música, Editar os dados. Para mudar várias de uma vez, use primeiro Selecionar.",
- "In the song’s menu, Lyrics.": "No menu da música, Letra.",
  "In this folder": "Nesta pasta",
  "In your library": "Na sua biblioteca",
  "Indexed": "Indexado",
@@ -1718,6 +1739,7 @@
  "Look": "Procurar",
  "Look by another name": "Procurar por outro nome",
  "Look for changes": "Procurar alterações",
+ "Look them all up": "Procurar todos",
  "Look them up": "Procurar",
  "Look up “{base}”": "Procurar “{base}”",
  "Looking at the library…": "A ver a biblioteca…",
@@ -1726,6 +1748,7 @@
  "Looking for duplicates…": "À procura de duplicados…",
  "Looking for links here…": "A procurar ligações para aqui…",
  "Looking for songs": "À procura de músicas",
+ "Looking them up…": "A procurar…",
  "Looking through the library…": "A percorrer a biblioteca…",
  "Looks identical": "Parece igual",
  "Lossless": "Sem perdas",
@@ -2033,6 +2056,7 @@
  "No upload links yet. To let people send you files, open a folder’s menu and choose <s>Request files…</s>": "Ainda não há ligações de envio. Para que outras pessoas lhe enviem ficheiros, abra o menu de uma pasta e escolha <s>Pedir ficheiros…</s>",
  "No voice here speaks the book’s language. Choose another, or add one in the device’s settings.": "Nenhuma voz daqui fala a língua do livro. Escolha outra, ou acrescente uma nas definições do dispositivo.",
  "No warning signs in the SMART data.": "Não há sinais de aviso nos dados SMART.",
+ "Nobody answers. Try again later.": "Ninguém responde. Tente mais tarde.",
  "Nobody else sees these.": "Mais ninguém vê estas.",
  "Nobody will be able to change files on it, whatever their access.": "Ninguém vai poder alterar os seus ficheiros, seja qual for o acesso.",
  "none": "nenhum",
@@ -2190,7 +2214,6 @@
  "Only you see your tags and colours. Search for them with tag:name.": "Só você vê as suas etiquetas e cores. Procure por elas com tag:nome.",
  "Open": "Abrir",
  "Open {x}": "Abrir {x}",
- "Open an album, then Edit and Find online.": "Abra um álbum, depois Editar e Procurar online.",
  "Open books in full screen": "Abrir os livros em ecrã inteiro",
  "Open files": "Ficheiros abertos",
  "Open folder": "Abrir a pasta",
@@ -2529,6 +2552,10 @@
  "Saturday|the second last {day}": "no penúltimo {day}",
  "Saturday|the third {day}": "no terceiro {day}",
  "Save": "Guardar",
+ "Save {n} albums": {
+  "one": "Guardar {n} álbum",
+  "other": "Guardar {n} álbuns"
+ },
  "Save {n} books": {
   "one": "Guardar {n} livro",
   "other": "Guardar {n} livros"
@@ -2536,6 +2563,10 @@
  "Save {n} files": {
   "one": "Guardar {n} ficheiro",
   "other": "Guardar {n} ficheiros"
+ },
+ "Save {n} songs": {
+  "one": "Guardar {n} música",
+  "other": "Guardar {n} músicas"
  },
  "Save and send": "Guardar e enviar",
  "Save as a new PDF": "Guardar como um novo PDF",
@@ -2612,6 +2643,7 @@
  "Section": "Secção",
  "Section (==)": "Secção (==)",
  "See and change its details": "Ver e alterar os dados",
+ "See and change its lyrics": "Ver e mudar a letra",
  "See what happened": "Ver o que aconteceu",
  "See what would come": "Ver o que viria",
  "Select": "Selecionar",
@@ -3591,6 +3623,7 @@
  "They have several covers.": "Têm várias capas.",
  "They keep only the disks and folders set for them or their groups, and can no longer manage Browsy.": "Fica só com os discos e pastas definidos para si ou para os seus grupos, e deixa de poder gerir o Browsy.",
  "They see it in Browsy and in their calendar apps.": "Veem-no no Browsy e nas suas aplicações de calendário.",
+ "They take no more questions for now. Go on later.": "Não aceitam mais perguntas por agora. Continue mais tarde.",
  "They type a name and edit alongside you. Their changes are saved under your name, and earlier versions are kept.": "Escrevem um nome e editam ao mesmo tempo que você. As alterações ficam guardadas em seu nome, e as versões anteriores são mantidas.",
  "They won’t be shown together again": "Não voltam a ser mostrados juntos",
  "This book couldn’t be opened.": "Não foi possível abrir este livro.",

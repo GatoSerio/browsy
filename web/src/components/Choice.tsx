@@ -35,10 +35,10 @@ function each<T extends Value>({ value, options, onChange, disabled }: Pick<Prop
 }
 
 // What is chosen lies on it; it slides there from the one before.
-export function Mark() {
+export function Mark({ className = 'rounded-[9px] bg-edge' }: { className?: string }) {
   const mark = useRef<HTMLSpanElement>(null)
   useSlide(mark)
-  return <span ref={mark} aria-hidden className="absolute inset-0 -z-10 rounded-[9px] bg-edge" />
+  return <span ref={mark} aria-hidden className={cx('absolute inset-0 -z-10', className)} />
 }
 
 // With `tabs` it changes what is shown below it rather than a setting. With

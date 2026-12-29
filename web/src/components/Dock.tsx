@@ -37,18 +37,23 @@ const makeRoom = () => {
 }
 
 // A panel is what the bar shows. While it waits (`off`) it keeps its state.
-export function Panel({ off, float, short, label, role, className, style, children }: { off?: boolean; float?: boolean; short?: boolean; label?: string; role?: string; className?: string; style?: React.CSSProperties; children: ReactNode }) {
+// When `look` changes, the bar grows or shrinks to fit what is in it now.
+export function Panel({ off, look, float, short, label, role, className, style, children }: { off?: boolean; look?: string; float?: boolean; short?: boolean; label?: string; role?: string; className?: string; style?: React.CSSProperties; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
+  const had = useRef(new Set<Element>()) // what was in it, which doesn't come in again
   useSoftLeave(box, 'down')
   useLayoutEffect(() => {
     const el = box.current!
+    const old = had.current
+    had.current = new Set(off ? [] : el.children)
     if (off) return
     const now = el.getBoundingClientRect()
     if (!still() && now.width) {
       const from = !float && (here > 0 || Date.now() - leaving < 100) ? last : null
       if (from) {
-        el.animate([{ width: `${from.width}px`, minWidth: 0 }, { width: `${now.width}px`, minWidth: 0 }], { duration: 220, easing: EASE })
-        for (const c of el.children) c.animate([{ opacity: 0 }, {}], { duration: 220, easing: EASE })
+        const size = (r: DOMRect) => ({ width: `${r.width}px`, height: `${r.height}px`, minWidth: 0, overflow: 'clip' })
+        el.animate([size(from), size(now)], { duration: 220, easing: EASE })
+        for (const c of el.children) if (!old.has(c)) c.animate([{ opacity: 0 }, {}], { duration: 220, easing: EASE })
       } else el.animate([{ opacity: 0, transform: 'translateY(2rem)' }, {}], { duration: 220, easing: EASE })
     }
     if (float) return
@@ -67,7 +72,7 @@ export function Panel({ off, float, short, label, role, className, style, childr
       leaving = Date.now()
       size.disconnect()
     }
-  }, [off, float, short])
+  }, [off, look, float, short])
   useLayoutEffect(() => {
     const el = box.current!
     return () => {

@@ -217,7 +217,7 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
 - An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
 
-**Tidy up** counts what is missing. **Split albums** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
+**Tidy up** counts what is missing. **Look them all up**, in the lists without a cover, year, genre or lyrics, asks the same places about one album or song after the other, for as long as the page is open. An album counts as found if its title and artist are the same (and, for one by several artists, the number of songs); lyrics if the title, artist and length are. Only what is missing is filled in, when you press **Save**. What isn't found is left out for 30 days in that browser, unless you tick the box. **Split albums** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
 
 ### Saving inside the files
 
