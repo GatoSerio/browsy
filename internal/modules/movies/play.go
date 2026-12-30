@@ -2,6 +2,7 @@ package movies
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"io"
@@ -320,20 +321,30 @@ func inUTF8(b []byte) []byte {
 // picture sends the poster, a frame of the film if it has none, or the
 // picture behind it.
 func (c *call) picture() error {
-	f, err := c.film()
+	f, err := c.any()
 	if err != nil {
 		return err
+	}
+	if i := chi.URLParam(c.r, "index"); i != "" && i != "0" {
+		return notFound
 	}
 	p, size := "", "600"
 	switch chi.URLParam(c.r, "type") {
 	case "primary":
-		if p = f.poster; p == "" {
-			p = f.path
+		p = cmp.Or(f.poster, f.path)
+		if p == "" && f.kind == "Series" {
+			first, err := c.filmsOf(c.r, `f.show_id = ?`, f.id)
+			if err != nil {
+				return err
+			}
+			if len(first) > 0 {
+				p = cmp.Or(first[0].poster, first[0].path)
+			}
 		}
 	case "backdrop":
 		p, size = f.backdrop, "1600"
 	}
-	if i := chi.URLParam(c.r, "index"); p == "" || i != "" && i != "0" {
+	if p == "" {
 		return notFound
 	}
 	c.w.Header().Del("Cache-Control")

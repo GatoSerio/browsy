@@ -16,8 +16,10 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// film is one as a person sees it.
+// film is one as a person sees it, or an episode. So that all can be listed
+// together, a series is one too, and so is a season: they have no file.
 type film struct {
+	kind                     string // Movie, Episode, Series or Season
 	id                       int64
 	uid, disk, path          string
 	folder                   string // uid of its folder
@@ -36,11 +38,39 @@ type film struct {
 	plays    int
 	played   int64
 	favorite bool
+
+	show              show // of an episode, a season or a series
+	season            int
+	episode, last     int    // 0 if its name doesn't say; last is for a file with several
+	aired             string // 2001-02-03
+	episodes, seasons int    // of a series or season: how many the person may see
+	unseen            int
+}
+
+// show is what an episode says of its series.
+type show struct {
+	id                       int64
+	uid, title, disk         string
+	poster, backdrop         string
+	posterTime, backdropTime int64
+	seasons                  map[int]picture
+}
+
+func (s *show) readSeasons(b string) error {
+	return json.Unmarshal([]byte(b), &s.seasons)
 }
 
 const filmCols = `f.id, f.uid, f.disk, f.path, d.uid, f.size, f.mtime, f.added_at, f.title, f.sort_title, f.year, f.plot, f.tagline, f.official, f.rating, f.seconds,
 	f.genres, f.ids, f.subs, f.inside, f.poster, f.poster_time, f.backdrop, f.backdrop_time,
-	coalesce(m.position, 0), coalesce(m.seen, 0), coalesce(m.plays, 0), coalesce(m.played, 0), coalesce(m.favorite, 0)`
+	coalesce(m.position, 0), coalesce(m.seen, 0), coalesce(m.plays, 0), coalesce(m.played, 0), coalesce(m.favorite, 0),
+	f.season, f.episode, f.episode_to, f.aired, coalesce(s.id, 0), coalesce(s.uid, ''), coalesce(s.title, ''), coalesce(s.disk, ''), coalesce(s.poster, ''), coalesce(s.poster_time, 0),
+	coalesce(s.backdrop, ''), coalesce(s.backdrop_time, 0), coalesce(s.seasons, '{}')`
+
+// The kinds of file, for filmsOf.
+const (
+	isMovie   = `f.show_id IS NULL`
+	isEpisode = `f.show_id IS NOT NULL`
+)
 
 // films are those the person asking may read, that also match where.
 func (l *library) filmsOf(r *http.Request, where string, args ...any) ([]*film, error) {
@@ -50,20 +80,30 @@ func (l *library) filmsOf(r *http.Request, where string, args ...any) ([]*film, 
 	}
 	all := append(append([]any{l.User(r).ID}, may...), args...)
 	rows, err := l.DB().QueryContext(r.Context(), `SELECT `+filmCols+` FROM movies_films f JOIN movies_folders d ON d.id = f.folder_id
-		LEFT JOIN movies_marks m ON m.film_id = f.id AND m.user_id = ? WHERE f.missing_since IS NULL AND (`+cond+`) AND (`+where+`) ORDER BY f.sort_title, f.year, f.id`, all...)
+		LEFT JOIN movies_shows s ON s.id = f.show_id LEFT JOIN movies_marks m ON m.film_id = f.id AND m.user_id = ?
+		WHERE f.missing_since IS NULL AND (`+cond+`) AND (`+where+`)
+		ORDER BY f.show_id IS NOT NULL, s.sort_title, s.id, f.season = 0, f.season, f.episode = 0, f.episode, f.sort_title, f.year, f.id`, all...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []*film{}
 	for rows.Next() {
-		f := &film{}
-		var genres string
+		f := &film{kind: "Movie"}
+		var genres, seasons string
 		var mtime int64
 		if err := rows.Scan(&f.id, &f.uid, &f.disk, &f.path, &f.folder, &f.size, &mtime, &f.added, &f.title, &f.sort, &f.year, &f.plot, &f.tagline, &f.official, &f.rating, &f.seconds,
 			&genres, &f.ids, &f.subs, &f.inside, &f.poster, &f.posterTime, &f.backdrop, &f.backdropTime,
-			&f.position, &f.seen, &f.plays, &f.played, &f.favorite); err != nil {
+			&f.position, &f.seen, &f.plays, &f.played, &f.favorite,
+			&f.season, &f.episode, &f.last, &f.aired, &f.show.id, &f.show.uid, &f.show.title, &f.show.disk, &f.show.poster, &f.show.posterTime,
+			&f.show.backdrop, &f.show.backdropTime, &seasons); err != nil {
 			return nil, err
+		}
+		if f.show.id != 0 {
+			f.asEpisode()
+			if err := f.show.readSeasons(seasons); err != nil {
+				return nil, err
+			}
 		}
 		if err := json.Unmarshal([]byte(genres), &f.genres); err != nil {
 			return nil, err
@@ -78,8 +118,24 @@ func (l *library) filmsOf(r *http.Request, where string, args ...any) ([]*film, 
 
 func plainID(s string) string { return strings.ToLower(strings.ReplaceAll(s, "-", "")) }
 
-// film is the one the address names.
+// film is the film or episode the address names.
 func (c *call) film() (*film, error) { return c.filmBy(chi.URLParam(c.r, "id")) }
+
+// any is what the address names, a series or a season too.
+func (c *call) any() (*film, error) {
+	id := plainID(chi.URLParam(c.r, "id"))
+	fs, err := c.filmsOf(c.r, `f.uid = ?`, id)
+	if err == nil && len(fs) == 0 {
+		fs, err = c.showsOf(c.r, `s.uid = ?`, id)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(fs) > 0 {
+		return fs[0], nil
+	}
+	return c.seasonBy(id)
+}
 
 func (c *call) filmBy(uid string) (*film, error) {
 	fs, err := c.filmsOf(c.r, `f.uid = ?`, plainID(uid))
@@ -104,6 +160,12 @@ func (f *film) mark() obj {
 	if f.position > 0 && f.seconds > 0 {
 		out["PlayedPercentage"] = min(100, f.position/f.seconds*100)
 	}
+	if f.episodes > 0 {
+		out["UnplayedItemCount"] = f.unseen
+		if f.unseen < f.episodes {
+			out["PlayedPercentage"] = float64(f.episodes-f.unseen) / float64(f.episodes) * 100
+		}
+	}
 	return out
 }
 
@@ -115,30 +177,43 @@ func (c *call) base(id, kind, name string) obj {
 
 // entry is a film in a list; whole adds what is in its file.
 func (c *call) entry(f *film, whole bool) (obj, error) {
-	out := c.base(f.uid, "Movie", f.title)
+	out := c.base(f.uid, f.kind, f.title)
 	ids := map[string]string{}
 	if err := json.Unmarshal([]byte(f.ids), &ids); err != nil {
 		return nil, err
 	}
 	ticket := c.ticket(c.key)
 	for k, v := range map[string]any{
-		"MediaType": "Video", "VideoType": "VideoFile", "IsFolder": false, "ParentId": f.folder, "SortName": f.sort, "DateCreated": stamp(f.added),
-		"Container": formatOf(f.path), "ProviderIds": ids, "Genres": f.genres, "GenreItems": genreItems(f.genres), "UserData": f.mark(),
-		"MediaSourceCount": 1, "PlayAccess": "Full", "SpecialFeatureCount": 0, "LocalTrailerCount": 0,
-		"ImageTags": obj{"Primary": ticket + "." + strconv.FormatInt(f.posterTime, 36)},
+		"IsFolder": false, "ParentId": f.folder, "SortName": f.sort, "DateCreated": stamp(f.added), "ProviderIds": ids, "Genres": f.genres,
+		"GenreItems": genreItems(f.genres), "UserData": f.mark(), "PlayAccess": "Full", "SpecialFeatureCount": 0, "LocalTrailerCount": 0,
 	} {
 		out[k] = v
 	}
-	// Posters are tall, a picture out of the film is wide.
+	// Posters are tall, a picture out of a film or an episode is wide.
 	out["PrimaryImageAspectRatio"] = 2.0 / 3
-	if f.poster == "" {
-		out["ImageTags"] = obj{"Primary": ticket + ".frame2"} // changes when they are chosen another way
+	if f.kind == "Episode" || f.poster == "" && f.path != "" {
 		out["PrimaryImageAspectRatio"] = 16.0 / 9
 	}
-	if f.backdrop != "" {
-		out["BackdropImageTags"] = []string{ticket + "." + strconv.FormatInt(f.backdropTime, 36)}
+	switch {
+	case f.poster != "":
+		out["ImageTags"] = obj{"Primary": c.tagOf(f.posterTime)}
+	case f.path != "":
+		out["ImageTags"] = obj{"Primary": ticket + ".frame2"} // changes when they are chosen another way
+	case f.kind == "Series":
+		out["ImageTags"], out["PrimaryImageAspectRatio"] = obj{"Primary": ticket + ".first2"}, 16.0/9 // its first episode's
 	}
-	if f.year > 0 {
+	if f.path != "" {
+		out["MediaType"], out["VideoType"], out["Container"], out["MediaSourceCount"] = "Video", "VideoFile", formatOf(f.path), 1
+	}
+	if f.kind != "Movie" {
+		c.ofShow(f, out)
+	}
+	if f.backdrop != "" {
+		out["BackdropImageTags"] = []string{c.tagOf(f.backdropTime)}
+	}
+	if len(f.aired) > 4 {
+		out["PremiereDate"], out["ProductionYear"] = f.aired+"T00:00:00.0000000Z", atoi(f.aired[:4])
+	} else if f.year > 0 {
 		out["ProductionYear"] = f.year
 		out["PremiereDate"] = strconv.Itoa(f.year) + "-01-01T00:00:00.0000000Z"
 	}
@@ -157,7 +232,7 @@ func (c *call) entry(f *film, whole bool) (obj, error) {
 	if f.rating > 0 {
 		out["CommunityRating"] = f.rating
 	}
-	if !whole {
+	if !whole || f.path == "" {
 		return out, nil
 	}
 	source, in, err := c.source(f)
@@ -193,31 +268,48 @@ func (c *call) entries(fs []*film, whole bool) ([]obj, error) {
 
 // ---- folders and genres ----
 
-func (c *call) viewOf(f folder, films int) obj {
-	o := c.base(f.uid, "CollectionFolder", f.name())
-	o["CollectionType"], o["IsFolder"], o["ChildCount"], o["SortName"] = "movies", true, films, fold(f.name())
-	o["DisplayPreferencesId"] = f.uid
+// showsView is what apps call the series of a folder: to them its films and
+// its series are two libraries.
+func showsView(folder string) string { return hashID("series of " + folder) }
+
+func hashID(what string) string {
+	sum := sha256.Sum256([]byte(what))
+	return hex.EncodeToString(sum[:16])
+}
+
+func (c *call) viewOf(uid, name, kind string, n int) obj {
+	o := c.base(uid, "CollectionFolder", name)
+	o["CollectionType"], o["IsFolder"], o["ChildCount"], o["SortName"] = kind, true, n, fold(name)
+	o["DisplayPreferencesId"] = uid
 	return o
 }
 
-// myFolders are those with a film the person may read.
+// myFolders are those with a film or a series the person may read.
 func (c *call) myFolders() ([]obj, error) {
 	all, err := c.folders(c.r.Context())
 	if err != nil {
 		return nil, err
 	}
-	fs, err := c.filmsOf(c.r, `1`)
+	films, shows, err := c.counts()
 	if err != nil {
 		return nil, err
 	}
-	n := map[string]int{}
-	for _, f := range fs {
-		n[f.folder]++
-	}
 	out := []obj{}
 	for _, f := range all {
-		if n[f.uid] > 0 {
-			out = append(out, c.viewOf(f, n[f.uid]))
+		n, s := films[f.uid], shows[f.uid]
+		filmsName, showsName := f.name(), f.name()
+		if n > 0 && s > 0 { // the fewer say what they are
+			if n < s {
+				filmsName += " (Films)"
+			} else {
+				showsName += " (TV)"
+			}
+		}
+		if n > 0 {
+			out = append(out, c.viewOf(f.uid, filmsName, "movies", n))
+		}
+		if s > 0 {
+			out = append(out, c.viewOf(showsView(f.uid), showsName, "tvshows", s))
 		}
 	}
 	return out, nil
@@ -228,10 +320,7 @@ func (c *call) views() (any, error) {
 	return list(out, len(out), 0), err
 }
 
-func genreID(name string) string {
-	sum := sha256.Sum256([]byte("genre " + fold(name)))
-	return hex.EncodeToString(sum[:16])
-}
+func genreID(name string) string { return hashID("genre " + fold(name)) }
 
 func genreItems(names []string) []obj {
 	out := []obj{}
@@ -328,46 +417,149 @@ func (c *call) page(n int) (to, from int) {
 	return from + limit, from
 }
 
-// isFilmAsked: an app asks for series, songs and people the same way.
-func (c *call) isFilmAsked() bool {
-	if t := c.many("includeitemtypes"); len(t) > 0 && !has(t, "Movie") && !has(t, "Video") {
-		return false
-	}
-	if t := c.many("mediatypes"); len(t) > 0 && !has(t, "Video") {
-		return false
-	}
-	return !has(c.many("excludeitemtypes"), "Movie") && len(c.many("personids"))+len(c.many("studioids"))+len(c.many("artistids")) == 0
+// within is what a parentId names.
+type within struct {
+	kind   string // "" for everything, movies, tvshows, Series or Season
+	folder int64
+	show   int64
+	season int
 }
 
-// listed are the films the app asks for, in order.
-func (c *call) listed() ([]*film, error) {
-	if !c.isFilmAsked() {
-		return nil, nil
+func (c *call) within(id string) (in within, err error) {
+	if id == "" {
+		return in, nil
 	}
-	where, args := []string{"1"}, []any{}
-	add := func(q string, a ...any) { where, args = append(where, q), append(args, a...) }
-	if p := plainID(c.q.Get("parentid")); p != "" {
-		add(`d.uid = ?`, p)
+	folders, err := c.folders(c.r.Context())
+	if err != nil {
+		return in, err
 	}
-	among := func(name, q string, on []string) {
-		marks := strings.TrimSuffix(strings.Repeat("?,", len(on)), ",")
-		add(name + q + "(" + marks + ")")
-		for _, x := range on {
-			args = append(args, plainID(x))
+	for _, f := range folders {
+		switch id {
+		case f.uid:
+			return within{kind: "movies", folder: f.ID}, nil
+		case showsView(f.uid):
+			return within{kind: "tvshows", folder: f.ID}, nil
 		}
 	}
-	if ids := c.many("ids"); len(ids) > 0 {
-		among("f.uid", " IN ", ids)
+	shows, err := c.showsOf(c.r, `s.uid = ?`, id)
+	if err != nil {
+		return in, err
 	}
-	if ids := c.many("excludeitemids"); len(ids) > 0 {
-		among("f.uid", " NOT IN ", ids)
+	if len(shows) > 0 {
+		return within{kind: "Series", show: shows[0].id}, nil
 	}
-	if ys := c.many("years"); len(ys) > 0 {
-		among("f.year", " IN ", ys)
+	s, err := c.seasonBy(id)
+	if err != nil {
+		return in, err
 	}
-	fs, err := c.filmsOf(c.r, strings.Join(where, " AND "), args...)
+	return within{kind: "Season", show: s.show.id, season: s.season}, nil
+}
+
+// kinds are what the app asks for: apps ask for songs and people the same way.
+func (c *call) kinds(in within) []string {
+	if len(c.many("personids"))+len(c.many("studioids"))+len(c.many("artistids")) > 0 {
+		return nil
+	}
+	out := c.many("includeitemtypes")
+	switch {
+	case len(out) > 0:
+	case in.kind == "movies":
+		out = []string{"Movie"}
+	case in.kind == "tvshows":
+		out = []string{"Series"}
+	case in.kind == "Series" && c.q.Get("recursive") != "true":
+		out = []string{"Season"}
+	case in.kind == "Series" || in.kind == "Season":
+		out = []string{"Episode"}
+	default:
+		out = []string{"Movie", "Series", "Episode"}
+	}
+	if has(out, "Video") {
+		out = append(out, "Movie", "Episode")
+	}
+	no := c.many("excludeitemtypes")
+	files := has(c.many("mediatypes"), "Video")
+	return slices.DeleteFunc([]string{"Movie", "Series", "Season", "Episode"}, func(k string) bool {
+		return !has(out, k) || has(no, k) || len(c.many("mediatypes")) > 0 && (!files || k == "Series" || k == "Season")
+	})
+}
+
+// all are the films, series, seasons and episodes the app asks for, that also
+// match where, before its other filters.
+func (c *call) all(where string, args ...any) ([]*film, error) {
+	in, err := c.within(plainID(c.q.Get("parentid")))
+	if err != nil {
+		if err == error(notFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	ids, not := c.many("ids"), c.many("excludeitemids")
+	var out []*film
+	for _, kind := range c.kinds(in) {
+		q, a := []string{"(" + where + ")"}, slices.Clone(args)
+		add := func(s string, v ...any) { q, a = append(q, s), append(a, v...) }
+		uid, from := `f.uid`, c.filmsOf
+		switch kind {
+		case "Movie":
+			add(isMovie)
+		case "Episode":
+			add(isEpisode)
+		case "Series":
+			uid, from = `s.uid`, c.showsOf
+		case "Season":
+			from = c.seasonsOf
+		}
+		switch in.kind {
+		case "movies", "tvshows":
+			if (kind == "Movie") != (in.kind == "movies") {
+				continue
+			}
+			add(`f.folder_id = ?`, in.folder)
+		case "Series", "Season":
+			if kind == "Movie" || kind == "Series" || kind == in.kind {
+				continue
+			}
+			add(`f.show_id = ?`, in.show)
+			if in.kind == "Season" {
+				add(`f.season = ?`, in.season)
+			}
+		}
+		among := func(op string, on []string) {
+			if len(on) == 0 || kind == "Season" {
+				return
+			}
+			add(uid + op + "(" + strings.TrimSuffix(strings.Repeat("?,", len(on)), ",") + ")")
+			for _, x := range on {
+				a = append(a, plainID(x))
+			}
+		}
+		among(" IN ", ids)
+		among(" NOT IN ", not)
+		fs, err := from(c.r, strings.Join(q, " AND "), a...)
+		if err != nil {
+			return nil, err
+		}
+		if kind == "Season" && len(ids) > 0 {
+			fs = slices.DeleteFunc(fs, func(f *film) bool {
+				return !slices.ContainsFunc(ids, func(x string) bool { return plainID(x) == f.uid })
+			})
+		}
+		out = append(out, fs...)
+	}
+	return out, nil
+}
+
+// listed are those the app asks for, in order.
+func (c *call) listed() ([]*film, error) { return c.listedOf(`1`) }
+
+func (c *call) listedOf(where string, args ...any) ([]*film, error) {
+	fs, err := c.all(where, args...)
 	if err != nil {
 		return nil, err
+	}
+	if ys := c.many("years"); len(ys) > 0 {
+		fs = slices.DeleteFunc(fs, func(f *film) bool { return !slices.Contains(ys, strconv.Itoa(f.year)) })
 	}
 	filters := c.many("filters")
 	is := func(filter, param string, on func(*film) bool) {
@@ -381,10 +573,10 @@ func (c *call) listed() ([]*film, error) {
 	is("IsPlayed", "isplayed", func(f *film) bool { return f.seen })
 	is("IsUnplayed", "isunplayed", func(f *film) bool { return !f.seen })
 	is("IsResumable", "isresumable", func(f *film) bool { return f.position > 0 })
-	is("IsFolder", "isfolder", func(*film) bool { return false })
+	is("IsFolder", "isfolder", func(f *film) bool { return f.path == "" })
 	if s := strings.Fields(fold(c.q.Get("searchterm"))); len(s) > 0 {
 		fs = slices.DeleteFunc(fs, func(f *film) bool {
-			in := fold(f.title) + " " + strconv.Itoa(f.year)
+			in := fold(f.name()) + " " + strconv.Itoa(f.year)
 			return slices.ContainsFunc(s, func(w string) bool { return !strings.Contains(in, w) })
 		})
 	}
@@ -407,21 +599,24 @@ func (c *call) listed() ([]*film, error) {
 	if rs := append(c.q["officialratings"], c.many("officialratings")...); len(rs) > 0 {
 		fs = slices.DeleteFunc(fs, func(f *film) bool { return !has(rs, f.official) })
 	}
-	c.sort(fs)
+	if len(c.many("sortby")) > 0 {
+		c.sort(fs)
+	}
 	return fs, nil
 }
 
 var orders = map[string]func(a, b *film) int{
-	"sortname":        func(a, b *film) int { return cmp.Compare(a.sort, b.sort) },
-	"name":            func(a, b *film) int { return cmp.Compare(a.sort, b.sort) },
-	"datecreated":     func(a, b *film) int { return cmp.Compare(a.added, b.added) },
-	"dateplayed":      func(a, b *film) int { return cmp.Compare(a.played, b.played) },
-	"premieredate":    func(a, b *film) int { return cmp.Compare(a.year, b.year) },
-	"productionyear":  func(a, b *film) int { return cmp.Compare(a.year, b.year) },
-	"communityrating": func(a, b *film) int { return cmp.Compare(a.rating, b.rating) },
-	"officialrating":  func(a, b *film) int { return cmp.Compare(a.official, b.official) },
-	"runtime":         func(a, b *film) int { return cmp.Compare(a.seconds, b.seconds) },
-	"playcount":       func(a, b *film) int { return cmp.Compare(a.plays, b.plays) },
+	"sortname":             func(a, b *film) int { return cmp.Compare(a.sort, b.sort) },
+	"name":                 func(a, b *film) int { return cmp.Compare(a.sort, b.sort) },
+	"datecreated":          func(a, b *film) int { return cmp.Compare(a.added, b.added) },
+	"datelastcontentadded": func(a, b *film) int { return cmp.Compare(a.added, b.added) },
+	"dateplayed":           func(a, b *film) int { return cmp.Compare(a.played, b.played) },
+	"premieredate":         func(a, b *film) int { return cmp.Compare(a.year, b.year) },
+	"productionyear":       func(a, b *film) int { return cmp.Compare(a.year, b.year) },
+	"communityrating":      func(a, b *film) int { return cmp.Compare(a.rating, b.rating) },
+	"officialrating":       func(a, b *film) int { return cmp.Compare(a.official, b.official) },
+	"runtime":              func(a, b *film) int { return cmp.Compare(a.seconds, b.seconds) },
+	"playcount":            func(a, b *film) int { return cmp.Compare(a.plays, b.plays) },
 }
 
 // sort puts the films in the order asked: each sortBy with its sortOrder, or
@@ -475,15 +670,18 @@ func (c *call) item() (any, error) {
 			return f, nil
 		}
 	}
-	f, err := c.film()
+	f, err := c.any()
 	if err != nil {
 		return nil, err
 	}
 	return c.entry(f, true)
 }
 
-// latest are the newest films the person didn't see.
+// latest are the newest films and series the person didn't see.
 func (c *call) latest() (any, error) {
+	if len(c.many("includeitemtypes")) == 0 || has(c.many("includeitemtypes"), "Episode") && c.q.Get("groupitems") != "false" {
+		c.q["includeitemtypes"] = []string{"Movie,Series"}
+	}
 	fs, err := c.listed()
 	if err != nil {
 		return nil, err
@@ -498,24 +696,30 @@ func (c *call) latest() (any, error) {
 }
 
 func (c *call) resume() (any, error) {
-	fs, err := c.listed()
+	fs, err := c.listedOf(`m.position > 0`)
 	if err != nil {
 		return nil, err
 	}
-	fs = slices.DeleteFunc(fs, func(f *film) bool { return f.position == 0 })
+	fs = slices.DeleteFunc(fs, func(f *film) bool { return f.position == 0 }) // a series has none
 	slices.SortStableFunc(fs, func(a, b *film) int { return cmp.Compare(b.played, a.played) })
 	to, from := c.page(len(fs))
 	out, err := c.entries(fs[from:to], false)
 	return list(out, len(fs), from), err
 }
 
-// similar are films with the most genres in common.
+// similar are films, or series, with the most genres in common.
 func (c *call) similar() (any, error) {
-	f, err := c.film()
+	f, err := c.any()
 	if err != nil {
 		return nil, err
 	}
-	fs, err := c.filmsOf(c.r, `f.id != ?`, f.id)
+	var fs []*film
+	switch f.kind {
+	case "Movie":
+		fs, err = c.filmsOf(c.r, isMovie+` AND f.id != ?`, f.id)
+	case "Series":
+		fs, err = c.showsOf(c.r, `s.id != ?`, f.id)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -538,12 +742,15 @@ func (c *call) similar() (any, error) {
 // ---- each person's own ----
 
 func (c *call) mark(what string, on bool) (any, error) {
-	f, err := c.film()
+	f, err := c.any()
 	if err != nil {
 		return nil, err
 	}
 	ctx, done := background(c.r)
 	defer done()
+	if f.path == "" {
+		return c.markShow(ctx, f, what, on)
+	}
 	switch {
 	case what == "favorite":
 		f.favorite = on

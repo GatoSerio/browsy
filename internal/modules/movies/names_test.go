@@ -42,20 +42,19 @@ func TestSortTitle(t *testing.T) {
 	}
 }
 
-func TestIsFilm(t *testing.T) {
+func TestIsExtra(t *testing.T) {
 	for p, want := range map[string]bool{
 		"/Film (2019)/Film.mkv":              true,
 		"Film.mkv":                           true,
 		"/Film/Film-trailer.mkv":             false,
 		"/Film/sample.mkv":                   false,
 		"/Film/Extras/Making of.mkv":         false,
-		"/Show/Season 1/Show.S01E02.mkv":     false,
-		"/Show/Show 1x02.mkv":                false,
+		"/Show/Season 1/Show.S01E02.mkv":     true,
 		"/Film/BDMV/STREAM/00001.m2ts":       false,
 		"/Trailer Park Boys The Movie.mkv":   true,
 		"/Ocean's 8 (2018)/oceans8.x264.mkv": true,
 	} {
-		if got := isFilm(p); got != want {
+		if got := !isExtra(p); got != want {
 			t.Errorf("%q: %v", p, got)
 		}
 	}

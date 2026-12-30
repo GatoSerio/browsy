@@ -88,8 +88,14 @@ type tFilm struct {
 		PlaybackPositionTicks int64
 		Played, IsFavorite    bool
 		PlayCount             int
+		UnplayedItemCount     int
 	}
-	MediaSources []tSource
+	MediaSources                                []tSource
+	SeriesID, SeriesName, SeasonID, SeasonName  string
+	SeriesPrimaryImageTag, ParentBackdropItemID string
+	IndexNumber, IndexNumberEnd, ChildCount     int
+	ParentIndexNumber                           *int
+	PremiereDate                                string
 }
 
 type tSource struct {
@@ -216,7 +222,7 @@ func TestMoviesOnTV(t *testing.T) {
 	}
 	var views tFilms
 	m.rita.get("/UserViews", &views)
-	if views.names() != "Films|Private" || views.Items[0].CollectionType != "movies" || views.Items[0].Type != "CollectionFolder" {
+	if views.names() != "Films|Films (TV)|Private" || views.Items[0].CollectionType != "movies" || views.Items[0].Type != "CollectionFolder" {
 		t.Fatalf("%+v", views)
 	}
 	// By name, without the article it has in the file's own name.
@@ -225,7 +231,7 @@ func TestMoviesOnTV(t *testing.T) {
 	}
 	for q, want := range map[string]string{
 		"sortBy=ProductionYear,SortName&sortOrder=Descending,Ascending": "Segredo|O Mar|Barco",
-		"parentId=" + views.Items[1].ID:                                 "Segredo",
+		"parentId=" + views.Items[2].ID:                                 "Segredo",
 		"searchTerm=ma":                                                 "O Mar",
 		"startIndex=1&limit=1&sortBy=SortName":                          "O Mar",
 		"genres=" + url.QueryEscape("Comédia"):                          "O Mar",
@@ -343,7 +349,7 @@ func TestMoviesPlace(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 	var latest []tFilm
-	if m.rita.get("/Items/Latest", &latest); len(latest) != 2 {
+	if m.rita.get("/Items/Latest?includeItemTypes=Movie", &latest); len(latest) != 2 {
 		t.Fatal(latest)
 	}
 	m.rita.is(200, "DELETE", "/UserPlayedItems/"+sea.ID, nil)
@@ -368,7 +374,7 @@ func TestMoviesAccess(t *testing.T) {
 		t.Fatal(got)
 	}
 	var views tFilms
-	if m.bia.get("/UserViews", &views); views.names() != "Films" {
+	if m.bia.get("/UserViews", &views); views.names() != "Films|Films (TV)" {
 		t.Fatal(views.names())
 	}
 	for _, p := range []string{"/Items/" + secret.ID, "/Items/" + secret.ID + "/PlaybackInfo", "/Videos/" + secret.ID + "/stream", "/Items/" + secret.ID + "/Images/Primary", "/Items/" + secret.ParentID} {

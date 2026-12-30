@@ -31,7 +31,7 @@ func (l *library) adminRoutes(r chi.Router) {
 }
 
 func (l *library) webFilms(w http.ResponseWriter, r *http.Request) {
-	fs, err := l.filmsOf(r, `1`)
+	fs, err := l.filmsOf(r, isMovie)
 	if err != nil {
 		l.Error(w, err)
 		return
