@@ -51,9 +51,11 @@ func LookOnlineAt(a OnlineAt) (old OnlineAt) {
 const (
 	onlineEvery = 6 * time.Hour
 	askAgain    = 120 * 24 * time.Hour // of one that is known
+	goingAgain  = 4 * 24 * time.Hour   // of a series with more to come
 	tryAgain    = 30 * 24 * time.Hour  // of one that wasn't found
 	keepPicture = 170 * 24 * time.Hour // they may be kept for half a year
 	keyFor      = "movies: tmdb"
+	form        = 1 // goes up when more is asked for: see 0005_manage.sql
 )
 
 // online is the state of it.
@@ -253,6 +255,46 @@ type said struct {
 	Poster   string         `json:"poster,omitempty"`
 	Backdrop string         `json:"backdrop,omitempty"`
 	Seasons  map[int]season `json:"seasons,omitempty"`
+
+	Original  string      `json:"original,omitempty"` // its title where it was made
+	Released  string      `json:"released,omitempty"` // 2001-02-03
+	Countries []string    `json:"countries,omitempty"`
+	Studios   []string    `json:"studios,omitempty"`
+	Trailer   string      `json:"trailer,omitempty"` // on YouTube
+	Set       set         `json:"set,omitzero"`      // the collection it is part of
+	People    []credit    `json:"people,omitempty"`
+	Ended     bool        `json:"ended,omitempty"` // a series with no more to come
+	Next      coming      `json:"next,omitzero"`
+	All       map[int]run `json:"all,omitempty"` // all its seasons, here or not
+}
+
+// set is a collection of films: all of a saga.
+type set struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// credit is what someone did in a film or a series.
+type credit struct {
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Job     string `json:"job"`
+	Role    string `json:"role,omitempty"`
+	Picture string `json:"picture,omitempty"`
+}
+
+// coming is an episode still to be shown.
+type coming struct {
+	Season  int    `json:"season"`
+	Episode int    `json:"episode"`
+	Title   string `json:"title,omitempty"`
+	Aired   string `json:"aired"`
+}
+
+// run is a season: how many episodes it has, and when it began.
+type run struct {
+	Episodes int    `json:"episodes"`
+	Aired    string `json:"aired,omitempty"`
 }
 
 type season struct {
@@ -389,6 +431,7 @@ func (s said) whole(seasons []int) bool {
 
 func (s *said) fill(o said) {
 	s.Plot, s.Tagline, s.Poster, s.Backdrop = cmp.Or(s.Plot, o.Plot), cmp.Or(s.Tagline, o.Tagline), cmp.Or(s.Poster, o.Poster), cmp.Or(s.Backdrop, o.Backdrop)
+	s.Trailer = cmp.Or(s.Trailer, o.Trailer)
 	for n, x := range s.Seasons {
 		for i, e := range x.Episodes {
 			other := o.Seasons[n].Episodes[i]
@@ -430,17 +473,18 @@ func (a asker) aboutIn(lang, kind string, id int, seasons []int) (said, error) {
 				Age     string `json:"rating"`
 			} `json:"results"`
 		} `json:"content_ratings"`
+		more
 	}
-	more := []string{"release_dates"}
+	more := []string{"release_dates", "credits", "videos"}
 	if kind == "tv" {
-		more = []string{"content_ratings", "external_ids"}
+		more = []string{"content_ratings", "external_ids", "aggregate_credits", "videos"}
 	}
-	first := seasons[:min(len(seasons), 18)] // twenty things at once is the most
+	first := seasons[:min(len(seasons), 20-len(more))] // twenty things at once is the most
 	for _, n := range first {
 		more = append(more, "season/"+strconv.Itoa(n))
 	}
 	var raw json.RawMessage
-	if err := a.ask("/"+kind+"/"+strconv.Itoa(id), url.Values{"language": {lang}, "append_to_response": {strings.Join(more, ",")}}, &raw); err != nil {
+	if err := a.ask("/"+kind+"/"+strconv.Itoa(id), url.Values{"language": {lang}, "include_video_language": {lang[:2] + ",en"}, "append_to_response": {strings.Join(more, ",")}}, &raw); err != nil {
 		return said{}, err
 	}
 	if err := json.Unmarshal(raw, &x); err != nil {
@@ -468,6 +512,13 @@ func (a asker) aboutIn(lang, kind string, id int, seasons []int) (said, error) {
 	}
 	_, country, _ := strings.Cut(a.lang, "-")
 	out.Official = cmp.Or(ages[country], ages["US"])
+	x.more.into(&out, lang[:2])
+	if out.Original = clean(cmp.Or(x.Original, x.OriginalName), 300); out.Original == out.Title {
+		out.Original = ""
+	}
+	if day := cmp.Or(x.Released, x.Aired); isDay(day) {
+		out.Released = day
+	}
 	if len(seasons) == 0 {
 		return out, nil
 	}
@@ -528,7 +579,7 @@ type lost struct {
 	ids          map[string]string
 }
 
-// lookOnline asks about all that lack something, or were asked about long ago.
+// lookOnline asks about all that weren't asked about, or were long ago.
 func (l *library) lookOnline(ctx context.Context) {
 	key, err := l.key(ctx)
 	if err == nil && key != "" {
@@ -572,17 +623,17 @@ func (l *library) lookRound(ctx context.Context, a asker) error {
 
 func (l *library) toAsk(ctx context.Context, lang string) ([]lost, error) {
 	now := time.Now().Unix()
-	old, none := now-int64(askAgain/time.Second), now-int64(tryAgain/time.Second)
+	old, none, going := now-int64(askAgain/time.Second), now-int64(tryAgain/time.Second), now-int64(goingAgain/time.Second)
 	// One that wasn't found is looked for again if its name changed: see below.
-	const again = `(o.lang != ? OR o.at < ? OR o.tmdb = 0 AND o.picked = 0`
+	const again = `(o.item IS NULL OR o.lang != ? OR o.form < ? OR o.at < ? OR o.tmdb = 0 AND o.picked = 0`
 	rows, err := l.DB().QueryContext(ctx, `
 		SELECT 'movie', f.id, f.title, f.year, f.ids, coalesce(o.tmdb, 0), coalesce(o.picked, 0), coalesce(o.asked, ''), coalesce(o.lang, ''), coalesce(o.at, 0), f.added_at AS new FROM movies_films f LEFT JOIN movies_online o ON o.kind = 'movie' AND o.item = f.id
-			WHERE f.show_id IS NULL AND f.missing_since IS NULL AND CASE WHEN o.item IS NULL THEN f.plot = '' OR f.poster = '' OR f.backdrop = '' ELSE `+again+`) END
+			WHERE f.show_id IS NULL AND f.missing_since IS NULL AND `+again+`)
 		UNION ALL
 		SELECT 'tv', s.id, s.title, s.year, s.ids, coalesce(o.tmdb, 0), coalesce(o.picked, 0), coalesce(o.asked, ''), coalesce(o.lang, ''), coalesce(o.at, 0), MAX(f.added_at) FROM movies_shows s JOIN movies_films f ON f.show_id = s.id AND f.missing_since IS NULL
 			LEFT JOIN movies_online o ON o.kind = 'tv' AND o.item = s.id
-			GROUP BY s.id HAVING CASE WHEN o.item IS NULL THEN s.plot = '' OR s.poster = '' OR s.backdrop = '' OR MIN(f.plot) = '' ELSE `+again+` OR MAX(f.added_at) > o.at) END
-		ORDER BY new DESC`, lang, old, lang, old)
+			GROUP BY s.id HAVING `+again+` OR MAX(f.added_at) > o.at OR o.tmdb > 0 AND o.at < ? AND NOT coalesce(json_extract(o.data, '$.ended'), 0))
+		ORDER BY new DESC`, lang, form, old, lang, form, old, going)
 	if err != nil {
 		return nil, err
 	}
@@ -641,7 +692,19 @@ func (l *library) askAbout(ctx context.Context, a asker, x lost) error {
 			return err
 		}
 	}
-	return l.keepSaid(ctx, a, x, id, s)
+	var was *said // as it was the last time, if it is the same series
+	if x.kind == "tv" && id > 0 {
+		if was, err = l.saidBefore(ctx, x.item, id); err != nil {
+			return err
+		}
+	}
+	if err := l.keepSaid(ctx, a, x, id, s); err != nil {
+		return err
+	}
+	if was != nil {
+		l.tellSeries(ctx, x.item, seriesNews(*was, s))
+	}
+	return nil
 }
 
 func (l *library) seasonsHere(ctx context.Context, show int64) (out []int, err error) {
@@ -662,12 +725,18 @@ func (l *library) seasonsHere(ctx context.Context, show int64) (out []int, err e
 
 // keepSaid keeps an answer. The library takes the film again, to show it.
 func (l *library) keepSaid(ctx context.Context, a asker, x lost, id int, s said) error {
+	people := s.People
+	s.People = nil // they have a table
 	b, _ := json.Marshal(s)
 	l.syncing.Lock()
 	defer l.syncing.Unlock()
-	if _, err := l.DB().ExecContext(ctx, `INSERT INTO movies_online(kind, item, tmdb, picked, asked, lang, at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (kind, item) DO UPDATE SET tmdb = excluded.tmdb, picked = excluded.picked, asked = excluded.asked, lang = excluded.lang, at = excluded.at, data = excluded.data`,
-		x.kind, x.item, id, x.picked, x.asked(), a.lang, time.Now().Unix(), b); err != nil {
+	if _, err := l.DB().ExecContext(ctx, `INSERT INTO movies_online(kind, item, tmdb, picked, asked, lang, at, form, part_of, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (kind, item) DO UPDATE SET tmdb = excluded.tmdb, picked = excluded.picked, asked = excluded.asked, lang = excluded.lang, at = excluded.at,
+			form = excluded.form, part_of = excluded.part_of, data = excluded.data`,
+		x.kind, x.item, id, x.picked, x.asked(), a.lang, time.Now().Unix(), form, s.Set.ID, b); err != nil {
+		return err
+	}
+	if err := l.keepPeople(ctx, x.kind, x.item, people); err != nil {
 		return err
 	}
 	if x.kind == "movie" {
@@ -740,7 +809,7 @@ func (l *library) matchList(w http.ResponseWriter, r *http.Request) {
 		l.Fail(w, http.StatusConflict, "there is no key for The Movie Database yet")
 		return
 	}
-	hits, err := asker{r.Context(), key, l.language()}.search(x.kind, clean(cmp.Or(r.URL.Query().Get("q"), x.title), 200), 0)
+	hits, err := asker{r.Context(), key, l.language()}.which(x.kind, clean(cmp.Or(r.URL.Query().Get("q"), x.title), 200))
 	if err != nil {
 		slog.Warn("movies: online", "err", err)
 		l.Fail(w, http.StatusBadGateway, "The Movie Database didn't answer, try again in a while")
@@ -751,6 +820,38 @@ func (l *library) matchList(w http.ResponseWriter, r *http.Request) {
 		out = append(out, obj{"id": h.ID, "title": clean(cmp.Or(h.Title, h.Name), 300), "year": h.year(), "plot": clean(h.Plot, 400), "poster": aPicture(h.Poster)})
 	}
 	l.JSON(w, http.StatusOK, out)
+}
+
+var (
+	anIMDb = regexp.MustCompile(`\btt\d{5,10}\b`)
+	aLink  = regexp.MustCompile(`themoviedb\.org/(movie|tv)/(\d{1,9})`)
+)
+
+// which looks for a title, or for the address or number of its page at IMDb,
+// or its address at TMDB.
+func (a asker) which(kind, text string) ([]hit, error) {
+	id := 0
+	if m := aLink.FindStringSubmatch(text); m != nil {
+		if m[1] != kind {
+			return nil, nil
+		}
+		id, _ = strconv.Atoi(m[2])
+	} else if tt := anIMDb.FindString(text); tt != "" {
+		var err error
+		if id, err = a.byIMDB(kind, tt); err != nil || id == 0 {
+			return nil, err
+		}
+	} else {
+		return a.search(kind, text, 0)
+	}
+	var h hit
+	if err := a.ask("/"+kind+"/"+strconv.Itoa(id), url.Values{"language": {a.lang}}, &h); err != nil {
+		if err == error(notFound) {
+			err = nil
+		}
+		return nil, err
+	}
+	return []hit{h}, nil
 }
 
 // matchSet says which one it is; 0 for none.

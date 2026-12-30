@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError } from '../../api'
 import { toVTT } from '../../lib/subtitles'
-import { WORDS_AT_ONCE, fileUrl, liveUrl, moviesApi, partsUrl, wordsUrl, type Item, type Sound, type Words } from './api'
+import type { FilmFile, From, Item, Sound, Words } from './api'
 import { canPlay, cuesOf, ways, type Cue } from './choose'
 
 // Plays a film in a <video>, one way or another (choose.ts). One that is made
@@ -9,7 +9,9 @@ import { canPlay, cuesOf, ways, type Cue } from './choose'
 
 export type Trouble = 'format' | 'hours' | 'busy' | 'lost'
 
-export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | undefined, sound: Sound | undefined, words: Words | undefined, start: number) {
+const waysOf = (src: From, file: FilmFile, sound: Sound | undefined) => ways(file, sound, canPlay).filter((w) => w.how === 'direct' || src[w.how])
+
+export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | undefined, sound: Sound | undefined, words: Words | undefined, start: number, src: From) {
   const base = useRef(0)
   const way = useRef(0) // of ways(), the one in use
   const parts = useRef('')
@@ -31,38 +33,38 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
       const el = video.current
       if (!el || !item || !file) return
       const me = ++turn.current
-      const w = ways(file, sound, canPlay)[way.current]
+      const w = waysOf(src, file, sound)[way.current]
       goal.current = at
       coming.current = true
       setTime(at)
       setWaiting(true)
       if (!w) return setTrouble('format')
       setTrouble(undefined)
-      const go = (src: string, from: number) => {
+      const go = (at: string, from: number) => {
         base.current = from
         setMoved((n) => n + 1)
         coming.current = false
-        el.src = src
+        el.src = at
         el.play().catch(() => {}) // not without a tap, perhaps
       }
       try {
-        if (w.how === 'direct') return go(fileUrl(item.id), 0)
+        if (w.how === 'direct') return go(src.file(item.id), 0)
         if (w.how === 'live') {
           el.pause()
-          const { from } = await moviesApi.from(item.id, at)
-          if (me === turn.current) go(liveUrl(item.id, from, sound?.n, w.sound), from)
+          const { from } = await src.from!(item.id, at)
+          if (me === turn.current) go(src.live!(item.id, from, sound?.n, w.sound), from)
           return
         }
-        const p = await moviesApi.parts(item.id, at, sound?.n, w.sound, parts.current)
+        const p = await src.parts!(item.id, at, sound?.n, w.sound, parts.current)
         parts.current = p.id
-        if (me === turn.current) go(partsUrl(p.list), p.from)
+        if (me === turn.current) go(p.src, p.from)
       } catch (e) {
         if (me !== turn.current) return
         const status = e instanceof ApiError ? e.status : 0
         setTrouble(status === 403 ? 'hours' : status === 429 ? 'busy' : 'lost')
       }
     },
-    [video, item, file, sound],
+    [video, item, file, sound, src],
   )
 
   // Another film, or another sound of it: there, or where one is.
@@ -86,7 +88,7 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
     const offs = [
       on('loadedmetadata', () => {
         const to = goal.current - base.current
-        const direct = ways(file, sound, canPlay)[way.current]?.how === 'direct'
+        const direct = waysOf(src, file, sound)[way.current]?.how === 'direct'
         // One made as it is sent begins a little before, and stays there.
         if (to > 0.5 && (direct || el.seekable.length > 0)) el.currentTime = to
       }),
@@ -102,13 +104,12 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
       on('waiting', () => setWaiting(true)),
       on('seeked', () => setWaiting(false)),
       on('error', () => {
-        const all = ways(file, sound, canPlay)
+        const all = waysOf(src, file, sound)
         const at = goal.current
         void (async () => {
           // Not at this hour any more, or the login is over? Else another way.
-          const now = await moviesApi.home().catch(() => undefined)
-          if (now && !now.open) return setTrouble('hours')
-          if (!now) return setTrouble('lost')
+          const still = await src.still()
+          if (still !== 'yes') return setTrouble(still)
           const cut = played.current || el.error?.code === MediaError.MEDIA_ERR_NETWORK
           if (cut) {
             failed.current = at
@@ -122,7 +123,7 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
       }),
     ]
     return () => offs.forEach((off) => off())
-  }, [video, item, file, sound, load])
+  }, [video, item, file, sound, load, src])
 
   // The browser ends nothing by itself when the page goes.
   useEffect(() => {
@@ -142,7 +143,7 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
       const el = video.current
       if (!el || !file) return
       to = Math.max(0, length ? Math.min(to, length - 1) : to)
-      const direct = ways(file, sound, canPlay)[way.current]?.how === 'direct'
+      const direct = waysOf(src, file, sound)[way.current]?.how === 'direct'
       const x = to - base.current
       const has = (r: TimeRanges) => {
         for (let i = 0; i < r.length; i++) if (x >= r.start(i) && x <= r.end(i) - 0.5) return true
@@ -153,10 +154,10 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>, item: Item | 
       if (direct || (x >= 0 && has(el.seekable) && has(el.buffered))) el.currentTime = x
       else void load(to)
     },
-    [video, file, sound, length, load],
+    [video, file, sound, length, load, src],
   )
 
-  useWords(video, item, words, base, time, moved)
+  useWords(video, item, words, base, time, moved, src)
   return { time, waiting, trouble, seek, retry: () => ((again.current = 0), void load(goal.current)), base }
 }
 
@@ -165,11 +166,12 @@ const goalOr = (el: HTMLVideoElement | null, base: number, goal: number) => (el 
 // The subtitles, as cues of the video: so that they show also where the
 // system plays it in its own window (iPhone, picture in picture). Those
 // inside the film come some minutes at a time, as one gets there.
-function useWords(video: RefObject<HTMLVideoElement | null>, item: Item | undefined, words: Words | undefined, base: RefObject<number>, time: number, moved: number) {
+function useWords(video: RefObject<HTMLVideoElement | null>, item: Item | undefined, words: Words | undefined, base: RefObject<number>, time: number, moved: number, src: From) {
   const track = useRef<TextTrack>(null)
   const cues = useRef(new Map<string, Cue>())
-  const n = words ? (words.beside ? 0 : Math.floor(time / WORDS_AT_ONCE)) : -1
-  const soon = n >= 0 && !words?.beside && time % WORDS_AT_ONCE > WORDS_AT_ONCE - 60 // and the next ones
+  const some = words?.beside ? 0 : src.wordsAtOnce
+  const n = words ? (some ? Math.floor(time / some) : 0) : -1
+  const soon = n >= 0 && some > 0 && time % some > some - 60 // and the next ones
   const had = useRef(new Map<number, AbortController>())
 
   const show = useCallback((list: Iterable<Cue>) => {
@@ -209,7 +211,7 @@ function useWords(video: RefObject<HTMLVideoElement | null>, item: Item | undefi
       if (had.current.has(n)) return
       const stop = new AbortController()
       had.current.set(n, stop)
-      const from = Math.max(0, n * WORDS_AT_ONCE - 10) // one said across the border
+      const from = Math.max(0, n * some - 10) // one said across the border
       const add = (list: Cue[]) => {
         if (stop.signal.aborted) return
         const fresh = list.map((c) => ({ ...c, from: c.from + from, to: c.to + from })).filter((c) => !cues.current.has(key(c)))
@@ -217,7 +219,7 @@ function useWords(video: RefObject<HTMLVideoElement | null>, item: Item | undefi
         show(fresh)
       }
       try {
-        const res = await fetch(wordsUrl(item.id, words.n, from), { signal: stop.signal, credentials: 'same-origin' })
+        const res = await src.words(item.id, words.n, from, stop.signal)
         if (!res.ok || !res.body) throw new Error(String(res.status))
         const format = res.headers.get('X-Format')
         if (format) return add(cuesOf(toVTT(`x.${format}`, await res.text()), true).cues)
@@ -236,7 +238,7 @@ function useWords(video: RefObject<HTMLVideoElement | null>, item: Item | undefi
     }
     void get(n)
     if (soon) void get(n + 1)
-  }, [item, words, n, soon, show])
+  }, [item, words, n, some, soon, show, src])
 }
 
 const key = (c: Cue) => `${Math.round(c.from * 10)} ${c.text}`

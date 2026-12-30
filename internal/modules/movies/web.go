@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,7 +29,21 @@ func (l *library) webRoutes(r chi.Router) {
 	get("/item/{id}", (*call).webItem)
 	put("/item/{id}/seen", (*call).webMark)
 	put("/item/{id}/favorite", (*call).webMark)
+	put("/item/{id}/want", (*call).webMark)
+	put("/item/{id}/follow", (*call).webFollow)
+	get("/person/{id}", (*call).webPerson)
+	get("/person/{id}/more", (*call).webPersonMore)
+	send("/person/{id}/picture", (*call).webPersonPicture)
+	get("/sets", (*call).webSets)
+	get("/sets/{id}/more", (*call).webSetMore)
+	send("/poster/{name}", (*call).awayPicture)
+	get("/notices", (*call).noticesGet)
+	put("/notices", (*call).noticesPut)
 	put("/item/{id}/place", (*call).webPlace)
+	l.diaryRoutes(r)
+	l.wordsRoutes(r)
+	l.pickRoutes(r)
+	get("/calendar", (*call).webCalendar)
 	send("/item/{id}/picture/{kind}", (*call).webPicture)
 	send("/item/{id}/file", (*call).stream)
 	get("/item/{id}/from", (*call).liveFrom)
@@ -52,12 +67,19 @@ func (l *library) fromWeb(fn func(*call) (any, error)) http.HandlerFunc {
 		c := &call{library: l, w: w, r: r, q: q, user: l.User(r)}
 		v, err := fn(c)
 		var no refused
+		var said refusal
 		switch {
 		case err != nil && r.Context().Err() != nil: // gone already
 		case err == errTooMany:
 			l.Fail(w, http.StatusTooManyRequests, "too many are watching at once; try again in a while")
 		case err == error(refused(http.StatusForbidden)):
 			l.Fail(w, http.StatusForbidden, "not at this hour")
+		case err == error(refused(http.StatusBadGateway)):
+			l.Fail(w, http.StatusBadGateway, "The Movie Database didn't answer, try again in a while")
+		case err == error(refused(http.StatusBadRequest)):
+			l.Fail(w, http.StatusBadRequest, "bad request")
+		case errors.As(err, &said):
+			l.Fail(w, http.StatusBadRequest, said.Error())
 		case errors.As(err, &no):
 			l.Fail(w, int(no), "not found")
 		case err != nil:
@@ -89,6 +111,12 @@ func (f *film) card() obj {
 	}
 	if f.favorite {
 		o["favorite"] = true
+	}
+	if f.want {
+		o["want"] = true
+	}
+	if f.stars > 0 {
+		o["stars"] = f.stars
 	}
 	if f.backdrop != "" {
 		o["backdrop"] = version(f.backdrop, f.backdropTime)
@@ -149,7 +177,15 @@ func (c *call) webHome() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := obj{"goOn": cards(goOn[:min(len(goOn), 20)]), "next": cards(next[:min(len(next), 20)]), "films": newest(films), "shows": newest(shows), "open": open}
+	wanted, err := c.wanted()
+	if err != nil {
+		return nil, err
+	}
+	soon, err := c.soon(shows)
+	if err != nil {
+		return nil, err
+	}
+	out := obj{"want": wanted, "soon": soon, "goOn": cards(goOn[:min(len(goOn), 20)]), "next": cards(next[:min(len(next), 20)]), "films": newest(films), "shows": newest(shows), "open": open}
 	if !until.IsZero() {
 		out["until"] = until.Unix()
 	}
@@ -187,6 +223,20 @@ func (c *call) webItem() (any, error) {
 	if back != "" {
 		o["backdrop"] = version(back, backTime)
 	}
+	if err := c.webAbout(f, o); err != nil {
+		return nil, err
+	}
+	locked, err := c.isLocked(c.r.Context(), f)
+	if err != nil {
+		return nil, err
+	}
+	o["locked"] = locked
+	// Kept on a device it plays at any hour: not for who has hours.
+	_, limited, err := c.hoursOf(c.r.Context(), c.user.ID)
+	if err != nil {
+		return nil, err
+	}
+	o["keeps"] = !limited
 	if f.path == "" {
 		return c.webShow(f, o)
 	}
@@ -227,7 +277,12 @@ func (c *call) webShow(f *film, o obj) (any, error) {
 			seasons, in = append(seasons, s), nil
 		}
 	}
-	o["seasons"] = seasons
+	if o["seasons"], err = c.withAway(f, seasons, eps); err != nil {
+		return nil, err
+	}
+	if o["follow"], err = c.isFollowed(c.r.Context(), c.user.ID, f.show.id); err != nil {
+		return nil, err
+	}
 	next, err := c.next(c.r, f.show.uid, "", true)
 	if err != nil {
 		return nil, err
@@ -245,11 +300,7 @@ func (c *call) webMark() (any, error) {
 	if err := readBody(c.r, &req); err != nil {
 		return nil, err
 	}
-	what := "seen"
-	if strings.HasSuffix(c.r.URL.Path, "/favorite") {
-		what = "favorite"
-	}
-	if _, err := c.mark(what, req.On); err != nil {
+	if _, err := c.mark(path.Base(c.r.URL.Path), req.On); err != nil {
 		return nil, err
 	}
 	return obj{"ok": true}, nil
@@ -260,6 +311,7 @@ func (c *call) webPlace() (any, error) {
 	var req struct {
 		At   float64 `json:"at"`
 		Done bool    `json:"done"`
+		When int64   `json:"when"` // unix time; 0 for now
 	}
 	if err := readBody(c.r, &req); err != nil {
 		return nil, err
@@ -269,7 +321,11 @@ func (c *call) webPlace() (any, error) {
 		return nil, err
 	}
 	at := ticks(min(max(req.At, 0), 1e6))
-	return obj{"ok": true}, c.setPlace(f, &at, req.Done)
+	when := time.Now()
+	if t := time.Unix(req.When, 0); req.When > 0 && t.Before(when) {
+		when = t
+	}
+	return obj{"ok": true}, c.setPlaceAt(f, &at, req.Done, when)
 }
 
 func (c *call) webPicture() error {
@@ -312,7 +368,7 @@ func (c *call) playable(f *film) (obj, error) {
 		return nil, err
 	}
 	o := obj{"kind": video[formatOf(f.path)].kind, "bitrate": in.Bitrate, "converts": c.ffmpeg != ""}
-	audio, words := []obj{}, []obj{}
+	audio, words, apps := []obj{}, []obj{}, []obj{}
 	n := 0
 	for i, s := range in.Streams {
 		switch {
@@ -321,6 +377,8 @@ func (c *call) playable(f *film) (obj, error) {
 		case s.Type == "audio":
 			audio = append(audio, obj{"n": i, "codec": s.Codec, "code": codeOf(s), "lang": s.Lang, "title": s.Title, "channels": s.Channels, "default": s.Default, "first": n == 0})
 			n++
+		case s.Type == "subtitle" && (!textSubs[s.Codec] || c.ffmpeg == ""): // a browser can't show them
+			apps = append(apps, obj{"lang": s.Lang, "title": s.Title, "forced": s.Forced, "deaf": s.Deaf})
 		case s.Type == "subtitle" && textSubs[s.Codec] && c.ffmpeg != "":
 			words = append(words, obj{"n": i, "lang": s.Lang, "title": s.Title, "forced": s.Forced, "deaf": s.Deaf})
 		}
@@ -332,7 +390,7 @@ func (c *call) playable(f *film) (obj, error) {
 	for _, ch := range in.Chapters {
 		chapters = append(chapters, obj{"at": ch.Start, "name": ch.Name})
 	}
-	o["audio"], o["subtitles"], o["chapters"] = audio, words, chapters
+	o["audio"], o["subtitles"], o["inApps"], o["chapters"] = audio, words, apps, chapters
 	return o, nil
 }
 

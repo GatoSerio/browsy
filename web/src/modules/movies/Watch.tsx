@@ -11,8 +11,9 @@ import { clock } from '../../lib/subtitles'
 import { useTitle } from '../../lib/useTitle'
 import { language, tr } from '../../lib/i18n'
 import Choice from '../../components/Choice'
-import { moviesApi, pictureUrl, type Item, type Sound, type Words } from './api'
+import { moviesApi, server, type Card, type From, type Item, type Sound, type Words } from './api'
 import { firstSound, firstWords, like, likes } from './choose'
+import { device, keptItem, tellPlace, useKept } from './device'
 import { episodeCode, soundName, titleOf, wordsName } from './names'
 import { useFilm, type Trouble } from './useFilm'
 
@@ -27,12 +28,8 @@ function Round({ label, on, big, className, children, ...rest }: React.ButtonHTM
   )
 }
 
-export default function Watch() {
-  const { id = '' } = useParams()
-  const [params] = useSearchParams()
-  const film = useQuery({ queryKey: ['movies', 'item', id], queryFn: () => moviesApi.item(id), staleTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false })
-  const navigate = useNavigate()
-  const leave = useCallback(() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(`/movies/i/${id}`, { replace: true })), [navigate, id])
+// The whole screen, for a film.
+export function Screen({ children }: { children: ReactNode }) {
   useAwake()
   useEffect(() => {
     const layer = openLayer()
@@ -41,15 +38,33 @@ export default function Watch() {
   }, [])
   return (
     <div role="dialog" aria-modal aria-label={tr('Player')} className="keep-dark fixed inset-0 z-50 bg-black text-white">
-      {film.data?.file && !film.isPlaceholderData ? (
-        <Playing key={id} item={film.data} start={params.has('start') ? 0 : params.has('at') ? Number(params.get('at')) || 0 : undefined} onLeave={leave} />
+      {children}
+    </div>
+  )
+}
+
+export default function Watch() {
+  const { id = '' } = useParams()
+  const [params] = useSearchParams()
+  // What is on this device plays from it, with or without a connection.
+  const kept = useKept()
+  const own = useMemo(() => (kept.ready ? keptItem(id) : undefined), [kept.ready, id])
+  const film = useQuery({ queryKey: ['movies', 'item', id], queryFn: () => moviesApi.item(id), staleTime: 0, enabled: kept.ready && !own, refetchOnWindowFocus: false, refetchOnReconnect: false })
+  const navigate = useNavigate()
+  const leave = useCallback(() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(`/movies/i/${id}`, { replace: true })), [navigate, id])
+  const start = params.has('start') ? 0 : params.has('at') ? Number(params.get('at')) || 0 : undefined
+  const item = own ?? (film.data?.file && !film.isPlaceholderData ? film.data : undefined)
+  return (
+    <Screen>
+      {item ? (
+        <Playing key={id} item={item} src={own ? device : server} start={start} onLeave={leave} onNext={(n) => navigate(`/movies/watch/${n.id}?start`, { replace: true })} />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-4">
           {film.isError ? <p>{errorText(film.error)}</p> : <Spinner className="h-10 w-10" />}
           <Button onClick={leave}>{tr('Back')}</Button>
         </div>
       )}
-    </div>
+    </Screen>
   )
 }
 
@@ -60,16 +75,16 @@ const said: Record<Trouble, () => string> = {
   lost: () => tr('The film stopped coming. Is there a connection?'),
 }
 
-function Playing({ item: now, start, onLeave }: { item: Item; start?: number; onLeave: () => void }) {
+// quiet: nothing is said of where one is, as for someone with a link.
+export function Playing({ item: now, src, start, quiet, onLeave, onNext }: { item: Item; src: From; start?: number; quiet?: boolean; onLeave: () => void; onNext?: (c: Card) => void }) {
   const [item] = useState(now) // as it was at first: what is kept meanwhile doesn't begin it again
   const file = item.file!
   const video = useRef<HTMLVideoElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const qc = useQueryClient()
-  const navigate = useNavigate()
   const [sound, setSound] = useState<Sound | undefined>(() => firstSound(file.audio, likes()))
   const [words, setWords] = useState<Words | undefined>(() => firstWords(file.subtitles, firstSound(file.audio, likes()), likes(), language))
-  const { time, waiting, trouble, seek, retry } = useFilm(video, item, sound, words, start ?? item.position ?? 0)
+  const { time, waiting, trouble, seek, retry } = useFilm(video, item, sound, words, start ?? item.position ?? 0, src)
   const [paused, setPaused] = useState(true)
   const [menu, setMenu] = useState(false)
   const [awake, setAwake] = useState(true) // the buttons show
@@ -86,7 +101,7 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
   const at = useRef(0)
   at.current = time
   const begun = useRef(false)
-  const keep = useCallback((done: boolean) => (begun.current ? moviesApi.place(item.id, at.current, done) : undefined), [item.id])
+  const keep = useCallback((done: boolean) => (begun.current && !quiet ? tellPlace(item, at.current, done) : undefined), [item, quiet])
   useEffect(() => {
     const t = setInterval(() => !video.current?.paused && void keep(false), KEEP)
     const gone = () => void keep(true)
@@ -94,9 +109,11 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
     return () => {
       clearInterval(t)
       window.removeEventListener('pagehide', gone)
-      void Promise.resolve(keep(true)).then(() => qc.invalidateQueries({ queryKey: ['movies'] }))
+      void Promise.resolve(keep(true)).then(() => {
+        if (!quiet) void qc.invalidateQueries({ queryKey: ['movies'] })
+      })
     }
-  }, [keep, qc])
+  }, [keep, qc, quiet])
 
   const toggle = useCallback(() => {
     const el = video.current
@@ -136,8 +153,10 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
     }
   }, [])
 
-  const next = item.next
-  const goNext = useCallback(() => next && navigate(`/movies/watch/${next.id}?start`, { replace: true }), [navigate, next])
+  const next = onNext && item.next
+  const goOn = useRef(onNext)
+  goOn.current = onNext
+  const goNext = useCallback(() => next && goOn.current?.(next), [next])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -171,7 +190,7 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
   useEffect(() => {
     const s = navigator.mediaSession
     if (!s) return
-    s.metadata = new MediaMetadata({ title: item.kind === 'Episode' ? `${episodeCode(item)} · ${titleOf(item)}` : item.title, artist: item.show ?? '', artwork: [{ src: new URL(pictureUrl(item), location.href).href }] })
+    s.metadata = new MediaMetadata({ title: item.kind === 'Episode' ? `${episodeCode(item)} · ${titleOf(item)}` : item.title, artist: item.show ?? '', artwork: [{ src: new URL(src.picture(item), location.href).href }] })
     const acts: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ['play', toggle], ['pause', toggle], ['seekbackward', () => skip(-10)], ['seekforward', () => skip(30)],
       ['seekto', (d) => d.seekTime !== undefined && seek(d.seekTime)], ['nexttrack', next ? () => void goNext() : null],
@@ -185,7 +204,7 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
     })
     set(true)
     return () => (set(false), void (s.metadata = null))
-  }, [item, next, toggle, skip, seek, goNext])
+  }, [item, src, next, toggle, skip, seek, goNext])
 
   const value = drag ?? time
   const part = (n: number) => `${length ? Math.min(100, (n / length) * 100) : 0}%`
@@ -298,7 +317,7 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
           )}
         </div>
       )}
-      {ended && <After next={next} onNext={() => void goNext()} onLeave={onLeave} />}
+      {ended && <After next={next} src={src} onNext={() => void goNext()} onLeave={onLeave} />}
       {menu && (
         <Modal title={tr('Sound, subtitles and speed')} onClose={() => setMenu(false)}>
           <div className="space-y-5">
@@ -339,7 +358,7 @@ function Pick({ title, all, value, onPick }: { title: string; all: [number, stri
 }
 
 // At the end: the next episode begins by itself, unless stopped.
-function After({ next, onNext, onLeave }: { next?: Item['next']; onNext: () => void; onLeave: () => void }) {
+function After({ next, src, onNext, onLeave }: { next?: Item['next']; src: From; onNext: () => void; onLeave: () => void }) {
   const [left, setLeft] = useState(next ? 10 : 0)
   const [stopped, setStopped] = useState(false)
   const go = useMemo(() => ({ onNext }), [onNext])
@@ -354,7 +373,7 @@ function After({ next, onNext, onLeave }: { next?: Item['next']; onNext: () => v
       {next ? (
         <>
           <p className="text-read text-white/75">{stopped ? tr('Next episode') : tr('Next episode in {left} s', { left })}</p>
-          <img src={pictureUrl(next)} alt="" className="aspect-video w-64 max-w-full rounded-card object-cover" />
+          <img src={src.picture(next)} alt="" className="aspect-video w-64 max-w-full rounded-card object-cover" />
           <p className="font-medium">{episodeCode(next)} · {titleOf(next)}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="primary" onClick={onNext} autoFocus>

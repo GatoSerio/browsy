@@ -21,6 +21,9 @@ func (l *library) routes(r chi.Router) {
 	r.Get("/bring", l.bringState)
 	r.Post("/bring", l.bringRead)
 	r.Post("/bring/save", l.bringSave)
+	l.traktRoutes(r)
+	r.Get("/letterboxd", l.boxdSend)
+	r.Post("/letterboxd", l.fromWeb((*call).boxdBring))
 }
 
 func (l *library) adminRoutes(r chi.Router) {
@@ -29,6 +32,12 @@ func (l *library) adminRoutes(r chi.Router) {
 	r.Delete("/folders/{id}", l.folderRemove)
 	r.Get("/unknown", l.unknownList)
 	l.onlineRoutes(r)
+	l.keepRoutes(r)
+	l.orderRoutes(r)
+	r.Get("/words", l.wordsGet)
+	r.Put("/words", l.wordsSet)
+	r.Get("/trakt", l.traktApp)
+	r.Put("/trakt", l.traktAppSet)
 	r.Get("/people", l.hoursList)
 	r.Put("/people/{id}/hours", l.hoursSet)
 	r.Delete("/people/{id}/hours", l.hoursClear)

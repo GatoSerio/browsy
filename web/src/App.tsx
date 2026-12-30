@@ -5,8 +5,10 @@ import { api, ApiError, type User } from './api'
 import { Button, Spinner, Waiting } from './components/ui'
 import { EventReminders } from './lib/reminders'
 import { ActivityProvider } from './lib/activity'
+import { pushAgain } from './lib/push'
 import Shell from './components/Shell'
 import { modulesFor, type WebModule } from './modules'
+import { useKept as useFilms } from './modules/movies/device'
 import { unreachable, useKept } from './modules/music/device'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
@@ -66,7 +68,7 @@ function LoggedIn() {
     refetchOnReconnect: (q) => q.state.data !== undefined,
   })
 
-  // Without the server there is the music kept here. That stays, playing,
+  // Without the server there is the music and the films kept here. That stays, playing,
   // until the server has answered.
   const lost = !me.data && [setup, me].some((q) => !q.data && (q.fetchStatus === 'paused' || (q.failureCount > 0 && !navigator.onLine) || (q.isError && unreachable(q.error))))
   const [away, setAway] = useState(false)
@@ -74,6 +76,10 @@ function LoggedIn() {
     if (lost) setAway(true)
     else if (me.data) setAway(false)
   }, [lost, me.data])
+  const id = me.data?.id
+  useEffect(() => {
+    if (id) void pushAgain()
+  }, [id])
   if ((away || lost) && !me.data && !setup.data?.needed && !(me.isError && !unreachable(me.error)))
     return (
       <Suspense fallback={<FullScreen><Spinner className="h-8 w-8" /></FullScreen>}>
@@ -202,15 +208,16 @@ function AppsOnly({ user }: { user: User }) {
   )
 }
 
-// While the server takes long: the music kept here.
+// While the server takes long: what is kept here.
 function Instead({ onPress }: { onPress: () => void }) {
   const [late, setLate] = useState(false)
   const { sets } = useKept()
+  const { films } = useFilms()
   useEffect(() => {
     const t = setTimeout(() => setLate(true), 4000)
     return () => clearTimeout(t)
   }, [])
-  return late && sets.length > 0 ? <Button onClick={onPress}>{tr('Play what is on this device')}</Button> : null
+  return late && (sets.length > 0 || films.size > 0) ? <Button onClick={onPress}>{tr('Play what is on this device')}</Button> : null
 }
 
 export function FullScreen({ children }: { children: React.ReactNode }) {

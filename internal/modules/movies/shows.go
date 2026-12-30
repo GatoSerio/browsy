@@ -180,9 +180,30 @@ func (l *library) syncShows(ctx context.Context, here map[place]*found, beside m
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, s := range showsIn(here) {
+	shows := showsIn(here)
+	still := map[int64]bool{}
+	for _, s := range shows {
+		still[known[name{s.folder.ID, s.key}].id] = true
+	}
+	var were map[place]int64 // which series each episode was in
+	for _, s := range shows {
 		s.pair(beside)
 		k, ok := known[name{s.folder.ID, s.key}]
+		was := int64(0)
+		if !ok {
+			if were == nil {
+				if were, err = l.seriesOf(ctx); err != nil {
+					return err
+				}
+			}
+			// Its folder has another name now: it is the same one still.
+			if was = s.was(here, were); was != 0 && !still[was] {
+				if _, err := l.DB().ExecContext(ctx, `UPDATE movies_shows SET folder_id = ?, key = ? WHERE id = ?`, s.folder.ID, s.key, was); err != nil {
+					return err
+				}
+				still[was], ok, k.id, was = true, true, was, 0
+			}
+		}
 		var tmdb int
 		if ok {
 			if s.said, tmdb, err = l.saidOf(ctx, "tv", k.id); err != nil {
@@ -193,6 +214,58 @@ func (l *library) syncShows(ctx context.Context, here map[place]*found, beside m
 			continue
 		}
 		if err := l.takeShow(ctx, s, tmdb); err != nil {
+			return err
+		}
+		if was != 0 { // only some of its episodes went to another folder yet
+			if err := l.copyShow(ctx, was, s.id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (l *library) seriesOf(ctx context.Context) (map[place]int64, error) {
+	rows, err := l.DB().QueryContext(ctx, `SELECT f.disk, f.path, f.show_id FROM movies_films f JOIN movies_shows s ON s.id = f.show_id WHERE f.missing_since IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[place]int64{}
+	for rows.Next() {
+		var at place
+		var id int64
+		if err := rows.Scan(&at.disk, &at.path, &id); err != nil {
+			return nil, err
+		}
+		out[at] = id
+	}
+	return out, rows.Err()
+}
+
+// was is the series all its episodes that were known before were in; 0 if
+// there is none, or several.
+func (s *foundShow) was(here map[place]*found, were map[place]int64) (was int64) {
+	for at, f := range here {
+		if id := were[at]; f.show == s && id != 0 {
+			if was != 0 && was != id {
+				return 0
+			}
+			was = id
+		}
+	}
+	return was
+}
+
+// copyShow gives a series what is known of another, and what people marked.
+func (l *library) copyShow(ctx context.Context, from, to int64) error {
+	for _, q := range []string{
+		`INSERT OR IGNORE INTO movies_show_marks(user_id, show_id, favorite, want, follow, stars, stars_at) SELECT user_id, ?2, favorite, want, follow, stars, stars_at FROM movies_show_marks WHERE show_id = ?1`,
+		`INSERT OR IGNORE INTO movies_online(kind, item, tmdb, picked, asked, lang, at, data, form, part_of) SELECT kind, ?2, tmdb, picked, asked, lang, at, data, form, part_of FROM movies_online WHERE kind = 'tv' AND item = ?1`,
+		`INSERT OR IGNORE INTO movies_credits(kind, item, person, job, role, place) SELECT kind, ?2, person, job, role, place FROM movies_credits WHERE kind = 'tv' AND item = ?1`,
+		`UPDATE movies_shows SET beside = '', locked = (SELECT locked FROM movies_shows WHERE id = ?1) WHERE id = ?2`,
+	} {
+		if _, err := l.DB().ExecContext(ctx, q, from, to); err != nil {
 			return err
 		}
 	}
@@ -311,13 +384,14 @@ const showCols = `s.id, s.uid, d.uid, s.title, s.sort_title, s.year, s.plot, s.o
 // showsOf are the series with an episode the person asking may read, that
 // also match where.
 func (l *library) showsOf(r *http.Request, where string, args ...any) ([]*film, error) {
-	return l.grouped(r, showCols+`0, coalesce((SELECT favorite FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0)`,
+	return l.grouped(r, showCols+`0, coalesce((SELECT favorite FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0), coalesce((SELECT want FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0),
+		coalesce((SELECT stars FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0)`,
 		`s.id ORDER BY s.sort_title, s.year, s.id`, "Series", where, args)
 }
 
 // seasonsOf are their seasons.
 func (l *library) seasonsOf(r *http.Request, where string, args ...any) ([]*film, error) {
-	return l.grouped(r, showCols+`f.season, 0`, `s.id, f.season ORDER BY s.sort_title, s.id, f.season = 0, f.season`, "Season", where, args)
+	return l.grouped(r, showCols+`f.season, 0, 0, 0`, `s.id, f.season ORDER BY s.sort_title, s.id, f.season = 0, f.season`, "Season", where, args)
 }
 
 func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []any) ([]*film, error) {
@@ -338,7 +412,7 @@ func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []
 		f := &film{kind: kind}
 		var genres, seasons string
 		if err := rows.Scan(&f.id, &f.uid, &f.folder, &f.title, &f.sort, &f.year, &f.plot, &f.official, &f.rating, &genres, &f.ids, &f.disk,
-			&f.poster, &f.posterTime, &f.backdrop, &f.backdropTime, &seasons, &f.episodes, &f.unseen, &f.added, &f.played, &f.season, &f.favorite, &f.seasons); err != nil {
+			&f.poster, &f.posterTime, &f.backdrop, &f.backdropTime, &seasons, &f.episodes, &f.unseen, &f.added, &f.played, &f.season, &f.favorite, &f.want, &f.stars, &f.seasons); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(genres), &f.genres); err != nil {
@@ -578,13 +652,17 @@ func (l *library) next(r *http.Request, show, view string, resumable bool) ([]*f
 }
 
 // markShow marks all of a series, or of a season. Only a series can be a
-// favourite.
+// favourite, or one to watch.
 func (c *call) markShow(ctx context.Context, f *film, what string, on bool) (any, error) {
-	if what == "favorite" {
+	if what == "favorite" || what == "want" {
 		if f.kind == "Series" {
-			f.favorite = on
-			if _, err := c.DB().ExecContext(ctx, `INSERT INTO movies_show_marks(user_id, show_id, favorite) VALUES (?, ?, ?)
-				ON CONFLICT (user_id, show_id) DO UPDATE SET favorite = excluded.favorite`, c.user.ID, f.id, on); err != nil {
+			if what == "favorite" {
+				f.favorite = on
+			} else {
+				f.want = on
+			}
+			if _, err := c.DB().ExecContext(ctx, `INSERT INTO movies_show_marks(user_id, show_id, favorite, want) VALUES (?, ?, ?, ?)
+				ON CONFLICT (user_id, show_id) DO UPDATE SET favorite = excluded.favorite, want = excluded.want`, c.user.ID, f.id, f.favorite, f.want); err != nil {
 				return nil, err
 			}
 		}

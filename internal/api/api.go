@@ -76,6 +76,7 @@ type Server struct {
 	ncFlows           ncFlows
 	shareKeyOnce      sync.Once
 	appKeyMu          sync.Mutex
+	pushMu            sync.Mutex
 	appAEAD           cipher.AEAD // seals app passwords (modules_apps.go)
 	shareKey          []byte
 	readOnly          sync.Map    // disk name → roEntry: is it mounted read-only (cached briefly)
@@ -277,6 +278,9 @@ func (s *Server) Router() http.Handler {
 			r.Get("/me/app-passwords", s.appPasswordsList)
 			r.Post("/me/app-passwords", s.appPasswordCreate)
 			r.Delete("/me/app-passwords/{id}", s.appPasswordDelete)
+			r.Get("/me/push", s.pushGet) // push.go
+			r.Put("/me/push", s.pushPut)
+			r.Delete("/me/push", s.pushDelete)
 
 			r.Get("/favorites", s.favoritesList)
 			r.Put("/favorites", s.favoriteSet)

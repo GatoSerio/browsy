@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -78,13 +79,21 @@ func TestMoviesHours(t *testing.T) {
 	set := func(from, to int, want int) {
 		m.admin.ok("PUT", at, map[string]any{"zone": "UTC", "spans": []any{map[string]any{"days": []int{0, 1, 2, 3, 4, 5, 6}, "from": from, "to": to}}}, want)
 	}
+	keeps := func(want string) {
+		t.Helper()
+		if b := string(m.ana.ok("GET", "/api/m/movies/item/"+id, nil, 200)); !strings.Contains(b, want) {
+			t.Fatal(b)
+		}
+	}
 	m.bia.is(200, "GET", stream, nil)
+	keeps(`"keeps":true`)
 	m.ana.ok("PUT", at, map[string]any{}, 403)
 	set(-1, 0, 400)
 	now := time.Now().UTC()
 	minute := now.Hour()*60 + now.Minute()
 	set((minute+600)%1440, (minute+660)%1440, 200) // ten hours from now
 	m.bia.is(403, "GET", stream, nil)
+	keeps(`"keeps":false`) // on a device it would play at any hour
 	if got := why(m.bia); got != "NotAllowed0" {
 		t.Fatal(got)
 	}

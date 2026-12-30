@@ -131,6 +131,15 @@ var ErrMailTooBig = notify.ErrTooBig
 // Attachment is a file sent by e-mail. Name is plain letters.
 type Attachment = notify.Attachment
 
+// Notice is what Host.Tell shows. Path is the page a press on it opens; one
+// with the same Tag takes the other's place.
+type Notice struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+	Path  string `json:"path"`
+	Tag   string `json:"tag"`
+}
+
 // Host is what Browsy offers a module.
 //
 // Folder, Readable, CanRead and CanWrite apply the person's access. Files
@@ -231,6 +240,10 @@ type Host interface {
 	// Mail sends one e-mail, with a file or nil. It waits until the mail
 	// server has it all. ErrMailTooBig if that server says so.
 	Mail(ctx context.Context, to, subject, body string, file *Attachment) error
+	// Tell shows a notice on the devices where the person turned them on,
+	// also with Browsy closed, and says how many it went to. What it says is
+	// not translated: write it in their language.
+	Tell(ctx context.Context, user int64, n Notice) (devices int, err error)
 
 	// Link is the item a request to LinkRoutes is for. LinkDownloaded counts
 	// a download of it.

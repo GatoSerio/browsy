@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -70,9 +71,20 @@ func newMovieDB(t *testing.T) *movieDB {
 				plot = "A boat."
 			}
 			fmt.Fprintf(w, `{"id":5,"title":"O Barco","release_date":"1999-05-05","overview":%q,"poster_path":"/barco.jpg","backdrop_path":"/../../etc/passwd","vote_average":7.25,"vote_count":10,"imdb_id":"tt5",
+				"production_countries":[{"iso_3166_1":"PT"}],"production_companies":[{"name":"Tejo Filmes"}],"belongs_to_collection":{"id":3,"name":"Barcos"},
+				"credits":{"cast":[{"id":11,"name":"Inês Rio","character":"Capitã","profile_path":"/ines.jpg"},{"id":12,"name":"Zé Foz","character":"Moço"}],"crew":[{"id":11,"name":"Inês Rio","job":"Director"},{"id":13,"name":"Outro","job":"Gaffer"}]},
+				"videos":{"results":[{"key":"teaser11","site":"YouTube","type":"Teaser","iso_639_1":"en"},{"key":"trailer22","site":"YouTube","type":"Trailer","iso_639_1":"en","official":true}]},
 				"genres":[{"name":"Aventura"}],"release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"PG"}]},{"iso_3166_1":"PT","release_dates":[{"certification":""},{"certification":"M/12"}]}]}}`, plot)
 		case "/movie/8":
 			fmt.Fprint(w, `{"id":8,"title":"Outra Coisa","release_date":"1950-01-01","overview":"Escolhido.","poster_path":"/outra.jpg"}`)
+		case "/find/tt0000005":
+			fmt.Fprint(w, `{"movie_results":[{"id":5}],"tv_results":[]}`)
+		case "/person/11":
+			fmt.Fprint(w, `{"biography":"Filma o mar.","birthday":"1970-02-03","place_of_birth":"Aveiro","combined_credits":{"cast":[
+				{"id":21,"media_type":"movie","title":"Pouco Visto","release_date":"2011-01-01","vote_count":3},{"id":22,"media_type":"movie","title":"Muito Visto","release_date":"2012-01-01","vote_count":900,"character":"Ela","poster_path":"/muito.jpg"},
+				{"id":5,"media_type":"movie","title":"O Barco","vote_count":10},{"id":23,"media_type":"tv","name":"Conversas","genre_ids":[10767],"vote_count":50}],"crew":[{"id":22,"media_type":"movie","title":"Muito Visto","job":"Director","vote_count":900}]}}`)
+		case "/collection/3":
+			fmt.Fprint(w, `{"parts":[{"id":31,"title":"Barco Três","release_date":"2003-01-01"},{"id":5,"title":"O Barco","release_date":"1999-05-05"}]}`)
 		case "/search/tv":
 			fmt.Fprint(w, `{"results":[{"id":77,"name":"Série","first_air_date":"2015-01-01"}]}`)
 		case "/tv/77":
@@ -81,7 +93,9 @@ func newMovieDB(t *testing.T) *movieDB {
 				name, plot = "The Start", "It starts."
 			}
 			fmt.Fprintf(w, `{"id":77,"name":"Série","first_air_date":"2015-01-01","overview":"Uma série.","poster_path":"/serie.jpg","content_ratings":{"results":[{"iso_3166_1":"US","rating":"TV-14"}]},
-				"season/1":{"poster_path":"/s1.jpg","episodes":[{"episode_number":1,"name":%q,"overview":%q,"air_date":"2015-02-03","still_path":"/still.jpg"}]}}`, name, plot)
+				"status":"Returning Series","next_episode_to_air":{"season_number":3,"episode_number":1,"name":"Mais","air_date":"2099-01-02"},"seasons":[{"season_number":0,"episode_count":4,"air_date":"2015-01-01"},{"season_number":1,"episode_count":3,"air_date":"2015-02-03"},{"season_number":2,"episode_count":8,"air_date":"2016-02-03"},{"season_number":3,"episode_count":0,"air_date":"2099-01-02"}],
+				"aggregate_credits":{"cast":[{"id":12,"name":"Zé Foz","roles":[{"character":"Pai"}]}],"crew":[]},"created_by":[{"id":14,"name":"Rosa"}],
+				"season/1":{"poster_path":"/s1.jpg","episodes":[{"episode_number":1,"name":%q,"overview":%q,"air_date":"2015-02-03","still_path":"/still.jpg"},{"episode_number":2,"name":"Falta","overview":"x","air_date":"2015-02-10"},{"episode_number":3,"name":"Um Dia","overview":"x","air_date":"2099-02-10"}]}}`, name, plot)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -140,6 +154,11 @@ func TestMoviesOnline(t *testing.T) {
 	var hits []struct{ ID, Year int }
 	if json.Unmarshal(m.admin.ok("GET", match, nil, 200), &hits); len(hits) != 1 || hits[0].ID != 8 || hits[0].Year != 1950 {
 		t.Fatal(hits)
+	}
+	for q, id := range map[string]int{"https://www.themoviedb.org/movie/5-o-barco": 5, "https://www.imdb.com/title/tt0000005/": 5, "themoviedb.org/tv/5": 0} {
+		if json.Unmarshal(m.admin.ok("GET", match+"?q="+url.QueryEscape(q), nil, 200), &hits); (len(hits) == 1) != (id != 0) || id != 0 && hits[0].ID != id {
+			t.Fatal(q, hits)
+		}
 	}
 	m.ana.ok("PUT", match, map[string]int{"id": 8}, 403)
 	m.admin.ok("PUT", match, map[string]int{"id": 8}, 200)

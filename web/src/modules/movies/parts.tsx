@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Clock, Heart, Play } from 'lucide-react'
+import { Bookmark, Check, Clock, Heart, Play, UserRound } from 'lucide-react'
 import { Button, cx, errorText, useToast } from '../../components/ui'
 import { locale, tr, trn } from '../../lib/i18n'
-import { backdropUrl, moviesApi, pictureUrl, type Card } from './api'
+import { backdropUrl, faceUrl, moviesApi, pictureUrl, type Card } from './api'
 import { titleOf, under } from './names'
+import { Stars } from './Stars'
 
 // What the pages of the Movies part are made of.
 
@@ -13,6 +14,16 @@ export const itemLink = (id: string) => `/movies/i/${id}`
 export const watchLink = (id: string, start?: boolean) => `/movies/watch/${id}${start ? '?start' : ''}`
 
 export const partSeen = (c: Card) => (c.seconds && c.position ? Math.min(1, c.position / c.seconds) : 0)
+
+// Smaller posters, for more of them in each row. Kept on this device.
+const SMALL = 'browsy.movies.smallPosters'
+const told = new Set<() => void>()
+export const useSmall = () => useSyncExternalStore((f) => (told.add(f), () => void told.delete(f)), () => !!localStorage.getItem(SMALL))
+export function setSmall(on: boolean) {
+  if (on) localStorage.setItem(SMALL, '1')
+  else localStorage.removeItem(SMALL)
+  told.forEach((f) => f())
+}
 
 export function Bar({ at }: { at: number }) {
   if (at <= 0) return null
@@ -50,10 +61,11 @@ function Badge({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // A film or a series, as its poster.
-export function Tile({ c }: { c: Card }) {
+export function Tile({ c, under }: { c: Card; under?: ReactNode }) {
+  const small = useSmall()
   return (
     <Link to={itemLink(c.id)} className="block min-w-0">
-      <Picture c={c} className="aspect-[2/3] w-full">
+      <Picture c={c} small={small} className="aspect-[2/3] w-full">
         {c.seen ? (
           <Badge label={tr('Seen')}>
             <Check className="mx-auto h-3.5 w-3.5" />
@@ -63,8 +75,14 @@ export function Tile({ c }: { c: Card }) {
         )}
         <Bar at={partSeen(c)} />
       </Picture>
-      <span className="mt-1.5 line-clamp-2 text-read break-words text-ink">{c.title}</span>
-      {c.year && <span className="block text-label text-faint">{c.year}</span>}
+      <span className={cx('break-words text-ink', small ? 'mt-1 line-clamp-1 text-label' : 'mt-1.5 line-clamp-2 text-read')}>{c.title}</span>
+      {!small && c.year && <span className="block text-label text-faint">{c.year}</span>}
+      {!small && !!c.stars && (
+        <span className="mt-0.5 block">
+          <Stars value={c.stars} />
+        </span>
+      )}
+      {under && <span className="block text-label break-words text-faint">{under}</span>}
     </Link>
   )
 }
@@ -91,6 +109,7 @@ export function Wide({ c }: { c: Card }) {
 }
 
 export function Row({ title, all, wide, more }: { title: string; all: Card[]; wide?: boolean; more?: ReactNode }) {
+  const small = useSmall()
   if (!all.length) return null
   return (
     <section aria-label={title} className="mb-6 min-w-0">
@@ -98,9 +117,9 @@ export function Row({ title, all, wide, more }: { title: string; all: Card[]; wi
         <h2 className="text-base font-semibold text-ink">{title}</h2>
         {more}
       </div>
-      <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+      <ul className={cx('-mx-4 flex snap-x overflow-x-auto px-4 pb-2', small ? 'gap-2 sm:gap-3' : 'gap-4')}>
         {all.map((c) => (
-          <li key={c.id} className={cx('shrink-0 snap-start scroll-ml-4', wide ? 'w-56 sm:w-64' : 'w-28 sm:w-36')}>
+          <li key={c.id} className={cx('shrink-0 snap-start scroll-ml-4', wide ? (small ? 'w-40 sm:w-52' : 'w-56 sm:w-64') : small ? 'w-18 sm:w-24' : 'w-28 sm:w-36')}>
             {wide ? <Wide c={c} /> : <Tile c={c} />}
           </li>
         ))}
@@ -109,15 +128,27 @@ export function Row({ title, all, wide, more }: { title: string; all: Card[]; wi
   )
 }
 
-export const Grid = ({ all }: { all: Card[] }) => (
-  <ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
-    {all.map((c) => (
-      <li key={c.id} className="min-w-0">
-        <Tile c={c} />
-      </li>
-    ))}
-  </ul>
-)
+export function Grid({ all, under }: { all: Card[]; under?: (c: Card) => ReactNode }) {
+  const small = useSmall()
+  return (
+    <ul className={cx('grid', small ? 'grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:gap-3' : 'grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]')}>
+      {all.map((c) => (
+        <li key={c.id} className="min-w-0">
+          <Tile c={c} under={under?.(c)} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function Face({ p, className }: { p: { id: number; name: string; picture?: string }; className?: string }) {
+  const [bad, setBad] = useState(false)
+  return (
+    <span className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-faint', className)}>
+      {p.picture && !bad ? <img src={faceUrl(p)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top" onError={() => setBad(true)} /> : <UserRound className="h-2/5 w-2/5" />}
+    </span>
+  )
+}
 
 // Marks something, and has the pages say so.
 export function useMark() {
@@ -147,6 +178,15 @@ export function FavoriteButton({ c }: { c: Card }) {
   return (
     <Button aria-pressed={!!c.favorite} aria-label={tr('Favourite')} title={c.favorite ? tr('Take out of favourites') : tr('Add to favourites')} onClick={() => mark(() => moviesApi.favorite(c.id, !c.favorite))}>
       <Heart className={cx('h-4 w-4', c.favorite && 'fill-current text-rose-400')} />
+    </Button>
+  )
+}
+
+export function WantButton({ c }: { c: Card }) {
+  const mark = useMark()
+  return (
+    <Button aria-pressed={!!c.want} onClick={() => mark(() => moviesApi.want(c.id, !c.want))}>
+      <Bookmark className={cx('h-4 w-4', c.want && 'fill-current text-accent')} /> {tr('To watch')}
     </Button>
   )
 }

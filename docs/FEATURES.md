@@ -288,8 +288,18 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 
 - The films and series in the folders an admin chooses, in the browser and in Jellyfin's apps: for Android TV, Swiftfin (iPhone, iPad, Apple TV), and the ones for Windows, Android and iPhone, which show Browsy's own pages. They can keep a Jellyfin server beside it.
 - A player with sound tracks, subtitles, speed, going on where you were, and the next episode by itself.
-- Titles, stories and posters from the files beside them, and, if an admin gives a free key, what is missing from The Movie Database (TMDB), in your language. The files are never changed.
+- Titles, stories and posters from the files beside them, and, if an admin gives a free key, what is missing from The Movie Database (TMDB), in your language.
 - Each person has their own list, favourites and what they have seen, and sees only what they can open in Files. What they had in a Jellyfin can come along.
+- A page for each film and series with cast and makers, trailer, collection, sound and subtitles; a page for each person with what is here of theirs; missing and coming episodes of a series; **To watch**.
+- Films and episodes kept on a device, to watch without a connection.
+- What to watch tonight, by the time there is and the mood, and films like the ones you liked.
+- Subtitles from a file or from OpenSubtitles, added beside the film.
+- Your own stars, the days you watched each film, and your year added up. To and from Trakt, and Letterboxd by file.
+- Links to a film or a series, for people without an account.
+- Names and folders put in order after a pattern, with every move shown first.
+- The episodes of the series you follow in the calendar, in one that can be turned off.
+- Notices of new episodes and films, and of series that are renewed or end, on the devices each person chooses (also with Browsy closed) or by e-mail.
+- **Tidy up** for admins: not found at TMDB, missing episodes, here more than once, without subtitles and more. **Make room** offers what was seen and nobody holds on to; **Lock** keeps something for good.
 - Hours: an admin says when each person may watch. And accounts that have only Movies, and nothing else of Browsy.
 - A TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
 - The picture is never converted, so it stays light on a small server: a device that can't play a film says so.

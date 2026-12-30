@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input, LoadError, Modal, Spinner } from '../../components/ui'
 import { tr } from '../../lib/i18n'
-import { moviesApi, type Item } from './api'
+import { moviesApi, type Card } from './api'
 import { useMark } from './parts'
 
 // Which film or series of The Movie Database this one is.
-export default function MatchDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+export default function MatchDialog({ item, onClose }: { item: Card; onClose: () => void }) {
   const [text, setText] = useState(item.title)
   const [asked, setAsked] = useState(item.title)
   const [busy, setBusy] = useState(false)
@@ -28,6 +28,7 @@ export default function MatchDialog({ item, onClose }: { item: Item; onClose: ()
             <Input type="search" aria-label={tr('Title')} value={text} onChange={(e) => setText(e.target.value)} />
             <Button type="submit" variant="primary">{tr('Search')}</Button>
           </form>
+          <p className="mb-3 text-side text-faint">{tr('Not in the list? Paste the address of its page at IMDb or TMDB.')}</p>
           {hits.isError ? (
             <LoadError query={hits} />
           ) : !hits.data ? (

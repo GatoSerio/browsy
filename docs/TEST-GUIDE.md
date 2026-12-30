@@ -464,6 +464,20 @@ Do these from outside the home network as well as from home.
 - [ ] **19.10 Only Movies.** Make a user with **Only Movies** and read access to the folder. They see Movies and their account, and the address of any other page leads back there.
 - [ ] **19.11 Jellyfin's own apps.** In Jellyfin for Windows, Android or iPhone, add the server with Browsy's address and `/jellyfin`. Browsy's login shows, then Movies. A film plays, and Android's back button goes back a page.
 - [ ] **19.12 From Jellyfin.** **Bring what you have seen from Jellyfin** shows how many would come, and then they are marked here. Doing it again finds nothing new.
+- [ ] **19.13 A film's page.** With TMDB on, a film shows its cast, director, trailer and collection, and all its subtitles. Choose an actor: what is here with them shows, and the rest when you open it. A series shows a missing episode dimmed, and one still to come with its date.
+- [ ] **19.14 Tidy up.** As admin, the list at the top of **Movies**. A film that wasn't found is in **Not found**: choose the right one, and it leaves the list. Put a film twice: **Here more than once** shows both; keep one, and the other is in the trash with its subtitles, and still counts as seen if it was.
+- [ ] **19.15 Make room.** See a film to the end, and choose **at any time**: it is offered. Lock it, or have someone else like it or put it in **To watch**: it isn't. Move one to the trash, and restore it from there.
+- [ ] **19.16 Notices.** With the bell, turn on new episodes and this device. Close Browsy, add an episode of a series you watch, and within a quarter of an hour the notice comes; it opens the series. Do it on a computer, an Android phone, and an iPhone with Browsy on the Home Screen. After logging out, none comes.
+- [ ] **19.17 Hide what I have seen**, in **Films** and in **Series**, is still on after closing Browsy.
+- [ ] **19.18 On this device.** Keep a film, and one the browser can't play as it is. Both arrive under **On this device**. Turn the network off, open Browsy: they play, with subtitles, and move forward and back. Turn it on again: the film goes on from there on another device. Logging out asks, and deletes them.
+- [ ] **19.19 What to watch.** With 1 h 30, only films that fit show, and none you have seen. **Others** changes them.
+- [ ] **19.20 Subtitles.** Add an `.srt` from a file: it plays, and the TV has it. With a key for OpenSubtitles, look for one in your language and add it. Someone who can't change the folder can't add any.
+- [ ] **19.21 Stars and year.** Give stars, see a film to the end, and add another day by hand: **My year** has it all, and nobody else sees it.
+- [ ] **19.22 Filters and small posters**, on a phone and a computer. The filters stay after going back from a film.
+- [ ] **19.23 By link.** Share a film and a series. In a private window they play and download, and nothing else of the library can be opened. Turn the link off: it stops.
+- [ ] **19.24 Put in order.** Try it with a copy of a few films: the files get the names listed, with their subtitles, and are still seen and with their stars.
+- [ ] **19.25 Calendar.** Follow a series with episodes to come: they show in **Calendar**, open its page, and go away when **Episodes** is unticked.
+- [ ] **19.26 Trakt and Letterboxd.** Connect Trakt with the code, see a film to the end, and it is in your history there within minutes. Bring your `.zip` from Letterboxd: films here are marked, and the others listed.
 
 ## After testing
 

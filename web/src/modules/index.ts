@@ -16,8 +16,14 @@ export type WebModule = {
   Link?: ComponentType<{ token: string }> // what a share link to something of its shows a stranger
   linkTo?: (item: string) => string // and where that is, for who made it
   Always?: ComponentType // what it does on every page, showing nothing
+  calendar?: PartCalendar // days of its own, in the calendar
   standsAlone?: boolean // a person can have it without the rest of Browsy
 }
+
+export type DayEvent = { key: string; day: string; title: string; more: string; to: string }
+// A calendar that only shows, and each person turns off. id: below 0, and
+// always the same.
+export type PartCalendar = { id: number; name: string; color: string; load: (from: string, to: string) => Promise<DayEvent[]> }
 
 const musicAt = (item: string) => {
   const kind = { al: 'album', ar: 'artist', pl: 'playlist' }[item.split('-')[0]]
@@ -27,7 +33,19 @@ const musicAt = (item: string) => {
 export const MODULES: WebModule[] = [
   { id: 'books', label: tr('Books'), Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
   { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')), Link: lazy(() => import('./music/LinkPage')), linkTo: musicAt },
-  { id: 'movies', label: tr('Movies'), Icon: Clapperboard, Page: lazy(() => import('./movies/Movies')), GoOn: lazy(() => import('./movies/GoOnMovies')), Home: lazy(() => import('./movies/HomeMovies')), standsAlone: true },
+  {
+    id: 'movies',
+    label: tr('Movies'),
+    Icon: Clapperboard,
+    Page: lazy(() => import('./movies/Movies')),
+    GoOn: lazy(() => import('./movies/GoOnMovies')),
+    Home: lazy(() => import('./movies/HomeMovies')),
+    Always: lazy(() => import('./movies/Always')),
+    Link: lazy(() => import('./movies/LinkPage')),
+    linkTo: (item) => `/movies/i/${item}`,
+    calendar: { id: -1, name: tr('Episodes'), color: '#f43f5e', load: (from, to) => import('./movies/calendar').then((m) => m.episodes(from, to)) },
+    standsAlone: true,
+  },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

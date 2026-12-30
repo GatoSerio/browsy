@@ -341,7 +341,7 @@ Not there yet: podcasts, internet radio, and sending plays to Last.fm.
 
 Turn it on with `BROWSY_MODULES: movies`. Your films and series, to watch in the browser and in **Jellyfin's apps**: Browsy answers those as a Jellyfin server would. The apps keep several servers side by side, so a Jellyfin you have stays as it is, and both can read the same folders.
 
-As admin, open **Movies**, **Choose folders**, and add the folders with your films and series. Each folder shows as a library of its own on the TV. Everyone sees only what they can open in Files. Browsy never changes, moves or renames the files.
+As admin, open **Movies**, **Choose folders**, and add the folders with your films and series. Each folder shows as a library of its own on the TV. Everyone sees only what they can open in Files. Browsy doesn't touch the files unless asked: an admin can have some moved to the trash or put in order in **Tidy up**, and subtitles can be added beside a film.
 
 It is made to be light: films are never converted. Browsy gives the file as it is, or puts the same picture in another box for the browser, with only the sound made anew if the browser can't play it. That is little work for a small server.
 
@@ -354,19 +354,68 @@ It is made to be light: films are never converted. Browsy gives the file as it i
 ### Posters and descriptions
 
 - What is beside the files comes first: `poster.jpg`, `folder.jpg` or a picture named as the film, `fanart.jpg` or `backdrop.jpg`, `season01-poster.jpg`, `tvshow.nfo`. Programs that write them go well with Browsy, such as Mediarium, Radarr, Sonarr or tinyMediaManager. Jellyfin does it too, if its library has **Save artwork into media folders** and the **Nfo** metadata saver turned on; what it already has is written when you refresh the library's metadata.
-- **From The Movie Database (TMDB)**, for what is missing: posters, descriptions, genres and the names of episodes, in your language. An admin turns it on in **Movies**, **Settings**, **Posters**, with a free key from [themoviedb.org](https://www.themoviedb.org/settings/api). Browsy sends titles and years there, nothing about people or files, and keeps what comes back, so the TV and your browser never ask it themselves.
-- **If it found the wrong one**, an admin opens the film or series and chooses the right one.
+- **From The Movie Database (TMDB)**, for what is missing: posters, descriptions, genres and the names of episodes, in your language. An admin turns it on in **Movies**, **Settings**, **Posters**, with a free key from [themoviedb.org](https://www.themoviedb.org/settings/api). Browsy sends titles and years there, or the number of a film, a series, an actor or a collection, and nothing about you or your files. It keeps what comes back, so the TV and your browser never ask it themselves.
+- **If it found the wrong one, or none**, an admin opens the film or series and chooses the right one, by its title or by pasting the address of its page at IMDb or TMDB. **Tidy up** lists them.
 - With neither, a moment of the film is shown.
 
 This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 
+### A film's page, and who is in it
+
+- **The page of a film or series** has who made it and who is in it, its original title, when it was first shown, where it comes from, the trailer (on YouTube), its pages at IMDb and TMDB, and every sound track and subtitle of the file. Subtitles that only the apps can show are marked so.
+- **Choose someone** to see all that is here with them. Their life, and the films of theirs that aren't here, are asked of TMDB only when you open that part.
+- **Collections**: a film shows the others of the same one, such as a trilogy, and which aren't here. **Films**, **Collections** has all with more than one film here.
+- **A series** shows its missing episodes in their place, dimmed, and the ones still to come with their date. **Coming soon**, in **For you**, has the next one of each series you follow.
+- **To watch** keeps what you mean to see at hand, in **For you**.
+- **Your stars**, from half a star to 5: press the same star again for half of it, and again to take them off. Only you see them.
+
+This comes from TMDB, so it needs the key above. After updating Browsy, or turning the key on, it takes a while to be asked for the whole library.
+
 ### In the browser
 
-**For you** has what you are in the middle of, the next episodes and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
+**For you** has what you are in the middle of, the next episodes, what you mean to watch and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. **Hide what I have seen** and **Small posters** stay on until you turn them off, on each device. **Filters** has the decade, the length, the language of the sound and of the subtitles, and who directed it. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
 
 - Subtitles inside the film show if they are text, and so do `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Ones that are pictures (from discs) don't show in the browser; the apps have them.
 - Some browsers can't play some films, mostly 4K ones in HEVC. Browsy says so. The app on a TV, or Swiftfin, usually can.
 - On a phone, a tablet or a computer, install Browsy as an app from the browser's menu: Movies is in it.
+
+### What to watch
+
+**What to watch**, in **For you**, asks how much time you have and what you are in the mood for, and offers three films or series you haven't seen. **Others** offers three more. It leans towards the genres you give stars to and like, and what is in **To watch**. **For you** also has films close to the ones you liked lately, under **Because you watched**. All of it is worked out from what Browsy already has: nothing is sent anywhere.
+
+### Subtitles
+
+On the page of a film or episode, **Subtitles** adds them beside the file, so that the TV has them too. It needs permission to change the folder.
+
+- **From a file**: `.srt`, `.vtt` or `.ass`.
+- **From OpenSubtitles**: an admin puts a key in **Settings**, **Services**, with the username and password of an account at [opensubtitles.com](https://www.opensubtitles.com/consumers). Those **made for this very file** come first. The site lets each account take only some in a day.
+
+Only when someone looks there, Browsy sends the site the film's numbers in TMDB and IMDb or its title, the language, and a number worked out from the file (its hash). Nothing about who is looking.
+
+### On this device
+
+**Keep on this device**, on the page of a film or episode, brings it to the browser or the installed app, to watch without a connection; a series can bring all the episodes of a season you haven't seen. **On this device**, in **For you**, has them.
+
+- It comes as it is if this browser can play it. If not, Browsy puts it in a box it can play, as it does to watch it; one that is cut short then starts again from the beginning.
+- It goes on coming while Browsy is open. A phone that locks stops it, and it goes on afterwards.
+- Open Browsy without a connection, and it shows what is on the device. Where you were is told to the server once there is a connection.
+- They take their whole size, and the browser says how much room there is. They belong to one person: logging out deletes them from the device.
+- It needs HTTPS. Those with hours to watch don't have it, as it would play at any hour.
+
+### By link
+
+**Share**, in the menu (**⋯**) of a film, an episode or a series, makes a link for someone without an account: they watch it in their browser or download it. A link to a series shows new episodes as they arrive. It can have a password and an end date, and **Shares** lists it. On an iPhone some films only download.
+
+### Your year
+
+**My year**, in **For you**, adds up what you watched: films, episodes, hours, genres, actors and directors, month by month. A film you see here or on the TV to the end enters by itself. **When I watched it**, in the menu of a film, adds or changes days by hand. Only you see it.
+
+### Trakt and Letterboxd
+
+At the end of **For you**. Each person connects their own.
+
+- **Trakt**: an admin first makes an app at [trakt.tv](https://trakt.tv/oauth/applications), with `urn:ietf:wg:oauth:2.0:oob` as its redirect address, and puts its two keys in **Settings**, **Services**. Then each person chooses **Connect** and types a code at Trakt. From then on, what they see to the end and their stars are sent there: the numbers of the film or episode, when, and the stars. What was seen before goes, or comes, only when they ask.
+- **Letterboxd** takes files, films only: download the one for it here, or bring the `.zip` it gives you with your data.
 
 ### On the TV
 
@@ -383,6 +432,35 @@ Without Quick Connect, make a password there and type it on the TV with your use
 ### Jellyfin's apps for Windows, Android and iPhone
 
 Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
+
+### New episodes and films
+
+The bell in **Movies** is for each person to say what they want to be told of: new episodes of the series they follow, new films, and series that are renewed, get a date for a new season, or end (this last one needs the key for TMDB). You follow the series you have watched something of, liked or put in **To watch**. The bell on a series' page changes it for that one.
+
+- **On a device**, turn it on in that same window. The notices come also with Browsy closed. It needs HTTPS, and on an iPhone or iPad, Browsy added to the Home Screen. Logging out there ends them.
+- **By e-mail**, if an admin set up e-mail in Browsy and your account has an address.
+- They come about 10 minutes after the files, so that a whole season is one notice. You are told only of what you can open.
+
+A notice to a device goes through the maker of its browser (Google, Mozilla, Apple or Microsoft), as with any site. It is sealed, so they can't read it, and Browsy needs to reach the Internet to send it.
+
+### In the calendar
+
+Browsy's **Calendar** shows the episodes of the series you follow on the day they come out, those here and those not. They are in a calendar of their own, **Episodes**, under **From Browsy**: untick it and they don't show, on that device. It only shows there: the apps connected to your calendars don't get it.
+
+### Tidy up
+
+For admins, the list at the top of **Movies**. Each has the films or series it is about, and what to do:
+
+- **Not found** at TMDB, and **Is it this one?** for those found under another title. Choose the right one, or say that it is fine as it is and it isn't shown again.
+- **Missing episodes**: shown already, and not here.
+- **Here more than once**: the same film or episode in more than one file, side by side, with their size, picture, sound and subtitles. Keep one, and the others go to the trash. What people saw, liked and where they were passes to the one that stays.
+- **Without subtitles** (nor sound) in your language, without a poster, a description or a year, episodes without a number, and files that can't be read.
+
+**Put in order** gives films and episodes the right names, each film in its folder and each episode in that of its season, as in `The Sea (2001)/The Sea (2001).mkv`. Change the pattern if you like another. It lists every move first, and moves only what you leave ticked; the subtitles, posters and `.nfo` go along. What people saw, their stars and links stay. What TMDB didn't find, or whose number isn't known, stays where it is. Don't use it on folders that Radarr, Sonarr or another program manages.
+
+**Make room** offers what was seen and nobody holds on to. Nothing goes by itself. It leaves out what is locked, what is a favourite or in **To watch** of anyone, what someone is in the middle of, an episode that someone who watches the series hasn't reached, and what was seen in the last days (you say how many). **Lock**, there or on the page of a film or series, keeps it from ever being offered.
+
+What goes to the trash takes its own subtitles, pictures and `.nfo` along, and folders left empty. It can be restored until the trash is emptied.
 
 ### Hours to watch
 
@@ -404,7 +482,7 @@ It finds them by the names of the files, their numbers in IMDb, TMDB and TVDB, o
 
 - **Convert the picture.** Whoever plays it gets it as it is, at its full size. On a slow connection a large film may stop to load.
 - **Another player.** Opening the film from the TV app in VLC or another player doesn't work.
-- Live TV, watching together, or films kept on the device to see without a connection.
+- Live TV, or watching together.
 
 If something doesn't work on the TV, **Settings**, **Folders** lists for admins what it asked for and Browsy doesn't know.
 
@@ -414,7 +492,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 
 1. **The Go package**, in `internal/modules/<id>`. Its `init` calls `module.Register` with an ID, a name, its migrations and a `New` function. `New` gets a `module.Host` and returns a `module.Running`: routes (served under `/api/m/<id>`, behind the login), admin routes (`/api/m/<id>/admin`), background work, a hook for files moved by Browsy, and routes for devices that can't use the web app (`/m/<id>`, see `DeviceRoutes`). With `Linked` and `LinkRoutes`, people can share its things by link.
 2. **One import** in `cmd/browsy/modules.go`.
-3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page. `Link` is what a share link of its shows.
+3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page. `Link` is what a share link of its shows, and `calendar` gives it a calendar of its own, which only shows and each person can turn off.
 
 Rules:
 

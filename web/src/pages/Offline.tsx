@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { WifiOff } from 'lucide-react'
 import PlayerBar from '../components/PlayerBar'
 import { Button, Spinner } from '../components/ui'
@@ -6,11 +6,18 @@ import { ActivityProvider } from '../lib/activity'
 import { tr } from '../lib/i18n'
 import OnDevice from '../modules/music/OnDevice'
 import { useKept } from '../modules/music/device'
+import { useKept as useFilms } from '../modules/movies/device'
+import Choice from '../components/Choice'
 
-// What Browsy is when it opens without its server: the music kept on this
-// device. It becomes all of Browsy once the server answers.
+const OfflineFilms = lazy(() => import('./OfflineFilms'))
+
+// What Browsy is when it opens without its server: the music and films kept on
+// this device. It becomes all of Browsy once the server answers.
 export default function Offline({ busy, retry }: { busy: boolean; retry: () => void }) {
   const k = useKept()
+  const f = useFilms()
+  const films = [...f.films.values()].some((x) => x.done)
+  const [at, setAt] = useState<'music' | 'films'>()
   const again = useRef(retry)
   again.current = retry
   useEffect(() => {
@@ -24,8 +31,8 @@ export default function Offline({ busy, retry }: { busy: boolean; retry: () => v
       {tr('Try again')}
     </Button>
   )
-  if (!k.ready) return <Spinner className="m-8" />
-  if (!k.sets.length)
+  if (!k.ready || !f.ready) return <Spinner className="m-8" />
+  if (!k.sets.length && !films)
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 text-center">
         <p className="text-bad">{tr('Cannot reach the Browsy server.')}</p>
@@ -43,7 +50,14 @@ export default function Offline({ busy, retry }: { busy: boolean; retry: () => v
           </span>
           {top}
         </header>
-        <OnDevice />
+        {k.sets.length > 0 && films && <Choice tabs label={tr('What to show')} className="mb-4 w-fit" value={at ?? 'music'} onChange={setAt} options={[['music', tr('Music')], ['films', tr('Movies')]]} />}
+        {films && (at === 'films' || !k.sets.length) ? (
+          <Suspense fallback={<Spinner className="m-8" />}>
+            <OfflineFilms />
+          </Suspense>
+        ) : (
+          <OnDevice />
+        )}
       </div>
       <PlayerBar />
     </ActivityProvider>
