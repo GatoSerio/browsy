@@ -56,12 +56,31 @@ func (l *library) appRoutes(r chi.Router) {
 	})
 }
 
+// webApps is for those of Jellyfin's apps that show the pages of the server
+// in a window of their own: on Windows, Mac and Linux, Android phones and
+// iPhones. They get Browsy's pages for films, and its login. The one for
+// Windows wants an address that ends in /web/, which must not send it
+// elsewhere; the one for Android waits for a file by such a name, and then
+// answers it itself (web/src/lib/app.ts).
+func (l *library) webApps(r chi.Router) {
+	both := func(p string, h http.HandlerFunc) { r.Get(p, h); r.Head(p, h) }
+	both("/", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/jellyfin/web/", http.StatusFound)
+	})
+	page := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=/movies"><title>Browsy</title><a href="/movies">Browsy</a>`)
+	}
+	both("/web", page)
+	both("/web/index.html", page)
+	r.Get("/web/main.browsy.bundle.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	})
+}
+
 func (l *library) jellyfin(r chi.Router) {
 	// Before anyone logs in.
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) { // someone tries it in a browser
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = io.WriteString(w, "This address works. It is for the Jellyfin app on a TV: type it there, not in a browser.\n")
-	})
+	l.webApps(r)
 	r.Get("/system/info/public", l.publicInfo)
 	r.Get("/system/ping", func(w http.ResponseWriter, r *http.Request) { l.JSON(w, http.StatusOK, "Jellyfin Server") })
 	r.Get("/branding/configuration", func(w http.ResponseWriter, r *http.Request) {

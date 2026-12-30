@@ -6,7 +6,7 @@ import type { User } from '../../api'
 import PageHeader from '../../components/PageHeader'
 import Choice from '../../components/Choice'
 import { Button, IconButton, LoadError, Spinner } from '../../components/ui'
-import { locale, tr } from '../../lib/i18n'
+import { locale, tr, trc } from '../../lib/i18n'
 import { TvDialog } from './Dialogs'
 import SettingsDialog from './Settings'
 import ItemPage from './ItemPage'
@@ -56,7 +56,7 @@ function Lists({ user }: { user: User }) {
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <Choice label={tr('What to show')} value={at} onChange={(v) => navigate(v === 'home' ? '/movies' : `/movies/${v}`)} options={[['home', tr('For you')], ['films', tr('Films')], ['series', tr('Series')]]} />
+              <Choice label={tr('What to show')} value={at} onChange={(v) => navigate(v === 'home' ? '/movies' : `/movies/${v}`)} options={[['home', tr('For you')], ['films', tr('Films')], ['series', trc('many', 'Series')]]} />
               {list.data.todo > 0 && (
                 <span role="status" className="flex items-center gap-2 text-read text-faint">
                   <Spinner className="h-4 w-4" /> {tr('Reading movies, {left} to go', { left: list.data.todo.toLocaleString(locale) })}

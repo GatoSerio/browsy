@@ -473,3 +473,26 @@ func TestMoviesSwiftfin(t *testing.T) {
 		t.Fatal(st, len(b))
 	}
 }
+
+// The apps that show the server's own pages get Browsy's.
+func TestMoviesWebApps(t *testing.T) {
+	a := newMovies(t)
+	c := &http.Client{} // no login
+	for _, method := range []string{"HEAD", "GET"} {
+		req, _ := http.NewRequest(method, a.ts.URL+"/jellyfin/", nil)
+		res, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 || res.Request.URL.Path != "/jellyfin/web/" || method == "GET" && !strings.Contains(string(b), "url=/movies") {
+			t.Fatalf("%s: %d at %s: %s", method, res.StatusCode, res.Request.URL, b)
+		}
+	}
+	res, err := c.Get(a.ts.URL + "/jellyfin/web/main.browsy.bundle.js")
+	if err != nil || res.StatusCode != 200 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/javascript") {
+		t.Fatal(res, err)
+	}
+	res.Body.Close()
+}

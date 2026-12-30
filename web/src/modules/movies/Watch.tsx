@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Captions, FastForward, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, Rewind, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { Button, Modal, Spinner, cx, errorText } from '../../components/ui'
+import { appFullscreen } from '../../lib/app'
 import { useAwake } from '../../lib/awake'
 import { lockScroll, openLayer } from '../../lib/layers'
 import { FIXED } from '../../lib/sound'
@@ -114,10 +115,17 @@ function Playing({ item: now, start, onLeave }: { item: Item; start?: number; on
   const shown = awake || paused || menu || drag !== undefined || !!trouble || ended
 
   const toFull = useCallback(() => {
+    if (appFullscreen) return setFull((on) => (appFullscreen!(!on), !on))
     const el = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
     if (document.fullscreenElement) void document.exitFullscreen()
     else if (box.current?.requestFullscreen) void box.current.requestFullscreen().catch(() => {})
     else el?.webkitEnterFullscreen?.() // an iPhone
+  }, [])
+  useEffect(() => {
+    if (!appFullscreen) return
+    appFullscreen(true)
+    setFull(true)
+    return () => appFullscreen!(false)
   }, [])
   useEffect(() => {
     const f = () => setFull(!!document.fullscreenElement)
