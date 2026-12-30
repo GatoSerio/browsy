@@ -431,7 +431,7 @@ Without Quick Connect, make a password there and type it on the TV with your use
 
 ### Jellyfin's apps for Windows, Android and iPhone
 
-Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
+Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. On Android, iPhone and iPad they show only that and your account, whoever logs in; the rest of Browsy is in the browser as always. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
 
 ### New episodes and films
 

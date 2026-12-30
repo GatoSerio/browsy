@@ -8,6 +8,7 @@ import { formatBytes, formatDate } from '../lib/format'
 import { cx, Spinner } from '../components/ui'
 import { digits, locale, tr } from '../lib/i18n'
 import { count } from '../lib/counts'
+import { partOf } from '../lib/app'
 
 // About Browsy: the app and how it was built for everyone; the machine, the
 // process, the traffic records and what Browsy keeps, for admins.
@@ -63,11 +64,13 @@ export default function About({ user }: { user: User }) {
           ) : (
             <Spinner className="mt-4" />
           )}
-          <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control bg-lift/50 p-3 hover:bg-lift">
-            <Sparkles className="h-4 w-4 text-accent" />
-            <span className="flex-1 text-read">{tr('What’s new: every release and what changed')}</span>
-            <ChevronRight className="h-4 w-4 text-faint" />
-          </Link>
+          {!partOf(user) && (
+            <Link to="/whats-new" className="mt-4 flex items-center gap-3 rounded-control bg-lift/50 p-3 hover:bg-lift">
+              <Sparkles className="h-4 w-4 text-accent" />
+              <span className="flex-1 text-read">{tr('What’s new: every release and what changed')}</span>
+              <ChevronRight className="h-4 w-4 text-faint" />
+            </Link>
+          )}
         </Card>
 
         {user.role === 'admin' && (sys.data ? <SystemCards s={sys.data} /> : sys.isError ? <Card>{tr('Couldn’t read the system information.')}</Card> : <Spinner />)}

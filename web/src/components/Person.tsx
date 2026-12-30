@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, CalendarDays, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
 import { api } from '../api'
 import { useActivity } from '../lib/activity'
+import { partOf } from '../lib/app'
 import { showActivity } from '../lib/dock'
 import { clearCuts } from '../lib/cuts'
 import { stop } from '../lib/player'
@@ -46,7 +47,7 @@ export default function Person({ search = true }: { search?: boolean }) {
   const navigate = useNavigate()
   const logout = useLogout()
   if (!user) return null
-  const few = user.role !== 'admin' && (!!user.only || user.clients === 'apps')
+  const few = !!partOf(user) || (user.role !== 'admin' && user.clients === 'apps')
   const all = [
     [tr('Account'), UserIcon, () => navigate('/account')],
     [tr('Calendar'), CalendarDays, () => navigate('/calendar')],
