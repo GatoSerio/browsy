@@ -324,6 +324,13 @@ func inUTF8(b []byte) []byte {
 // picture behind it.
 func (c *call) picture() error {
 	f, err := c.any()
+	if err == error(notFound) {
+		p, _, err := c.personHere(chi.URLParam(c.r, "id"))
+		if err != nil {
+			return err
+		}
+		return c.sendPerson(p)
+	}
 	if err != nil {
 		return err
 	}

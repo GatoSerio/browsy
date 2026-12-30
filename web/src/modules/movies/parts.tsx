@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Clock, Heart, Play } from 'lucide-react'
+import { Bookmark, Check, Clock, Heart, Play, UserRound } from 'lucide-react'
 import { Button, cx, errorText, useToast } from '../../components/ui'
 import { locale, tr, trn } from '../../lib/i18n'
-import { backdropUrl, moviesApi, pictureUrl, type Card } from './api'
+import { backdropUrl, faceUrl, moviesApi, pictureUrl, type Card } from './api'
 import { titleOf, under } from './names'
 
 // What the pages of the Movies part are made of.
@@ -50,7 +50,7 @@ function Badge({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // A film or a series, as its poster.
-export function Tile({ c }: { c: Card }) {
+export function Tile({ c, under }: { c: Card; under?: ReactNode }) {
   return (
     <Link to={itemLink(c.id)} className="block min-w-0">
       <Picture c={c} className="aspect-[2/3] w-full">
@@ -65,6 +65,7 @@ export function Tile({ c }: { c: Card }) {
       </Picture>
       <span className="mt-1.5 line-clamp-2 text-read break-words text-ink">{c.title}</span>
       {c.year && <span className="block text-label text-faint">{c.year}</span>}
+      {under && <span className="block text-label break-words text-faint">{under}</span>}
     </Link>
   )
 }
@@ -109,15 +110,24 @@ export function Row({ title, all, wide, more }: { title: string; all: Card[]; wi
   )
 }
 
-export const Grid = ({ all }: { all: Card[] }) => (
+export const Grid = ({ all, under }: { all: Card[]; under?: (c: Card) => ReactNode }) => (
   <ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
     {all.map((c) => (
       <li key={c.id} className="min-w-0">
-        <Tile c={c} />
+        <Tile c={c} under={under?.(c)} />
       </li>
     ))}
   </ul>
 )
+
+export function Face({ p, className }: { p: { id: number; name: string; picture?: string }; className?: string }) {
+  const [bad, setBad] = useState(false)
+  return (
+    <span className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-faint', className)}>
+      {p.picture && !bad ? <img src={faceUrl(p)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top" onError={() => setBad(true)} /> : <UserRound className="h-2/5 w-2/5" />}
+    </span>
+  )
+}
 
 // Marks something, and has the pages say so.
 export function useMark() {
@@ -147,6 +157,15 @@ export function FavoriteButton({ c }: { c: Card }) {
   return (
     <Button aria-pressed={!!c.favorite} aria-label={tr('Favourite')} title={c.favorite ? tr('Take out of favourites') : tr('Add to favourites')} onClick={() => mark(() => moviesApi.favorite(c.id, !c.favorite))}>
       <Heart className={cx('h-4 w-4', c.favorite && 'fill-current text-rose-400')} />
+    </Button>
+  )
+}
+
+export function WantButton({ c }: { c: Card }) {
+  const mark = useMark()
+  return (
+    <Button aria-pressed={!!c.want} onClick={() => mark(() => moviesApi.want(c.id, !c.want))}>
+      <Bookmark className={cx('h-4 w-4', c.want && 'fill-current text-accent')} /> {tr('To watch')}
     </Button>
   )
 }

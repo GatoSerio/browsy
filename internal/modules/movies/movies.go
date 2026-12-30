@@ -75,6 +75,7 @@ func start(h module.Host) (*module.Running, error) {
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Run: func(ctx context.Context) {
+			go module.Every(ctx, min(tellEvery, TellAfter), nil, func() { l.tellNews(ctx) })
 			go module.Every(ctx, onlineEvery, l.online.wake, func() {
 				l.lookOnline(ctx)
 				l.tidyPictures()

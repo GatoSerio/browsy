@@ -370,7 +370,9 @@ func (l *library) listAll(ctx context.Context, folders []folder) error {
 		return err
 	}
 	for _, q := range []string{`DELETE FROM movies_shows WHERE id NOT IN (SELECT show_id FROM movies_films WHERE show_id IS NOT NULL)`,
-		`DELETE FROM movies_online WHERE kind = 'movie' AND item NOT IN (SELECT id FROM movies_films WHERE show_id IS NULL) OR kind = 'tv' AND item NOT IN (SELECT id FROM movies_shows)`} {
+		`DELETE FROM movies_online WHERE kind = 'movie' AND item NOT IN (SELECT id FROM movies_films WHERE show_id IS NULL) OR kind = 'tv' AND item NOT IN (SELECT id FROM movies_shows)`,
+		`DELETE FROM movies_credits WHERE NOT EXISTS (SELECT 1 FROM movies_online o WHERE o.kind = movies_credits.kind AND o.item = movies_credits.item)`,
+		`DELETE FROM movies_people WHERE id NOT IN (SELECT person FROM movies_credits)`} {
 		if _, err := l.DB().ExecContext(ctx, q); err != nil {
 			return err
 		}

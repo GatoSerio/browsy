@@ -38,6 +38,7 @@ type film struct {
 	plays    int
 	played   int64
 	favorite bool
+	want     bool // they mean to watch it
 
 	show              show // of an episode, a season or a series
 	season            int
@@ -63,7 +64,7 @@ func (s *show) readSeasons(b string) error {
 
 const filmCols = `f.id, f.uid, f.disk, f.path, d.uid, f.size, f.mtime, f.added_at, f.title, f.sort_title, f.year, f.plot, f.tagline, f.official, f.rating, f.seconds,
 	f.genres, f.ids, f.subs, f.inside, f.poster, f.poster_time, f.backdrop, f.backdrop_time,
-	coalesce(m.position, 0), coalesce(m.seen, 0), coalesce(m.plays, 0), coalesce(m.played, 0), coalesce(m.favorite, 0),
+	coalesce(m.position, 0), coalesce(m.seen, 0), coalesce(m.plays, 0), coalesce(m.played, 0), coalesce(m.favorite, 0), coalesce(m.want, 0),
 	f.season, f.episode, f.episode_to, f.aired, coalesce(s.id, 0), coalesce(s.uid, ''), coalesce(s.title, ''), coalesce(s.disk, ''), coalesce(s.poster, ''), coalesce(s.poster_time, 0),
 	coalesce(s.backdrop, ''), coalesce(s.backdrop_time, 0), coalesce(s.seasons, '{}')`
 
@@ -95,7 +96,7 @@ func (l *library) filmsOf(r *http.Request, where string, args ...any) ([]*film, 
 		var mtime int64
 		if err := rows.Scan(&f.id, &f.uid, &f.disk, &f.path, &f.folder, &f.size, &mtime, &f.added, &f.title, &f.sort, &f.year, &f.plot, &f.tagline, &f.official, &f.rating, &f.seconds,
 			&genres, &f.ids, &f.subs, &f.inside, &f.poster, &f.posterTime, &f.backdrop, &f.backdropTime,
-			&f.position, &f.seen, &f.plays, &f.played, &f.favorite,
+			&f.position, &f.seen, &f.plays, &f.played, &f.favorite, &f.want,
 			&f.season, &f.episode, &f.last, &f.aired, &f.show.id, &f.show.uid, &f.show.title, &f.show.disk, &f.show.poster, &f.show.posterTime,
 			&f.show.backdrop, &f.show.backdropTime, &seasons); err != nil {
 			return nil, err
@@ -232,6 +233,11 @@ func (c *call) entry(f *film, whole bool) (obj, error) {
 	}
 	if f.rating > 0 {
 		out["CommunityRating"] = f.rating
+	}
+	if whole && f.kind != "Season" {
+		if err := c.withPeople(f, out); err != nil {
+			return nil, err
+		}
 	}
 	if !whole || f.path == "" {
 		return out, nil
@@ -458,7 +464,7 @@ func (c *call) within(id string) (in within, err error) {
 
 // kinds are what the app asks for: apps ask for songs and people the same way.
 func (c *call) kinds(in within) []string {
-	if len(c.many("personids"))+len(c.many("studioids"))+len(c.many("artistids")) > 0 {
+	if len(c.many("studioids"))+len(c.many("artistids")) > 0 {
 		return nil
 	}
 	out := c.many("includeitemtypes")
@@ -532,6 +538,15 @@ func (c *call) all(where string, args ...any) ([]*film, error) {
 			}
 			add(uid + op + "(" + strings.TrimSuffix(strings.Repeat("?,", len(on)), ",") + ")")
 			for _, x := range on {
+				a = append(a, plainID(x))
+			}
+		}
+		if who := c.many("personids"); len(who) > 0 {
+			if kind == "Season" || kind == "Episode" { // people are of the whole series
+				continue
+			}
+			add(inCredits(kind, len(who)))
+			for _, x := range who {
 				a = append(a, plainID(x))
 			}
 		}
@@ -672,6 +687,13 @@ func (c *call) item() (any, error) {
 		}
 	}
 	f, err := c.any()
+	if err == error(notFound) {
+		p, _, err := c.personHere(id)
+		if err != nil {
+			return nil, err
+		}
+		return c.personEntry(p), nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -755,6 +777,8 @@ func (c *call) mark(what string, on bool) (any, error) {
 	switch {
 	case what == "favorite":
 		f.favorite = on
+	case what == "want":
+		f.want = on
 	default:
 		f.seen, f.position = on, 0
 		if on {
@@ -767,9 +791,9 @@ func (c *call) mark(what string, on bool) (any, error) {
 }
 
 func (c *call) keep(ctx context.Context, f *film) error {
-	_, err := c.DB().ExecContext(ctx, `INSERT INTO movies_marks(user_id, film_id, position, seen, plays, played, favorite) VALUES (?, ?, ?, ?, ?, nullif(?, 0), ?)
-		ON CONFLICT (user_id, film_id) DO UPDATE SET position = excluded.position, seen = excluded.seen, plays = excluded.plays, played = excluded.played, favorite = excluded.favorite`,
-		c.user.ID, f.id, f.position, f.seen, f.plays, f.played, f.favorite)
+	_, err := c.DB().ExecContext(ctx, `INSERT INTO movies_marks(user_id, film_id, position, seen, plays, played, favorite, want) VALUES (?, ?, ?, ?, ?, nullif(?, 0), ?, ?)
+		ON CONFLICT (user_id, film_id) DO UPDATE SET position = excluded.position, seen = excluded.seen, plays = excluded.plays, played = excluded.played, favorite = excluded.favorite, want = excluded.want`,
+		c.user.ID, f.id, f.position, f.seen, f.plays, f.played, f.favorite, f.want && !f.seen)
 	return err
 }
 

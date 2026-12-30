@@ -124,7 +124,7 @@ func (l *library) jellyfin(r chi.Router) {
 	get("/videos/{id}/additionalparts", none)
 	get("/items/filters", (*call).filters)
 	get("/items/filters2", (*call).filters2)
-	get("/persons", none)
+	get("/persons", (*call).persons)
 	get("/studios", none)
 	get("/shows/nextup", (*call).nextUp)
 	get("/shows/{id}/seasons", (*call).showSeasons)

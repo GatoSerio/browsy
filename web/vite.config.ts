@@ -61,7 +61,7 @@ export default defineConfig({
         },
       },
       workbox: {
-        importScripts: ['/share-target.js', '/kept-covers.js'],
+        importScripts: ['/share-target.js', '/kept-covers.js', '/push.js'],
         globPatterns: ['**/*.{js,css,html,woff2}'],
         // Only app pages fall back to the cached app. API calls, file
         // downloads, WebDAV, calendar links and the Nextcloud endpoints (whose

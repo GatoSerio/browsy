@@ -290,6 +290,9 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 - A player with sound tracks, subtitles, speed, going on where you were, and the next episode by itself.
 - Titles, stories and posters from the files beside them, and, if an admin gives a free key, what is missing from The Movie Database (TMDB), in your language. The files are never changed.
 - Each person has their own list, favourites and what they have seen, and sees only what they can open in Files. What they had in a Jellyfin can come along.
+- A page for each film and series with cast and makers, trailer, collection, sound and subtitles; a page for each person with what is here of theirs; missing and coming episodes of a series; **To watch**.
+- Notices of new episodes and films, on the devices each person chooses (also with Browsy closed) or by e-mail.
+- **Tidy up** for admins: not found at TMDB, missing episodes, here more than once, without subtitles and more. **Make room** offers what was seen and nobody holds on to; **Lock** keeps something for good.
 - Hours: an admin says when each person may watch. And accounts that have only Movies, and nothing else of Browsy.
 - A TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
 - The picture is never converted, so it stays light on a small server: a device that can't play a film says so.

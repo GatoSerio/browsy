@@ -4,6 +4,22 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.46.0] - 2026-12-30
+
+Movies looks after your films: who is in them, what is missing, what can go, and a notice when a new episode arrives.
+
+- **Tidy up**, for admins, as in Music: what The Movie Database didn't find, or may have mistaken; missing episodes; films and episodes here more than once; what has no subtitles in your language, poster, description or year. Each can be put right there, or left as it is for good. If the name isn't enough to find a film, paste the address of its page at IMDb or TMDB.
+- **Make room** offers films and episodes that were seen and that nobody holds on to. Nothing goes by itself, and what goes can be restored from the trash. **Lock** keeps a film or series from ever being offered.
+- **The page of a film or series** has its cast and makers, original title, first showing, countries, studio, trailer, links to IMDb and TMDB, and every sound track and subtitle, without having to open anything.
+- **Actors and directors** have a page with all that is here of theirs. What isn't here shows only if you ask for it.
+- **Collections**: the films that go together, and which aren't here.
+- **A series shows its missing episodes** in their place, and the ones to come with their date. **Coming soon** has the next one of each series you follow.
+- **Notices** of new episodes of the series you follow, and of new films: on the devices you choose, also with Browsy closed, or by e-mail. The bell in **Movies** turns them on.
+- **To watch** keeps what you mean to see at hand.
+- **Hide what I have seen** in **Films** and **Series**, remembered on each device.
+- Jellyfin's apps for the TV and Swiftfin show the cast, the trailer and the pages of people too.
+- For a library that already had descriptions, Browsy asks The Movie Database once more for the cast and the rest, little by little.
+
 ## [1.45.0] - 2026-12-30
 
 Movies grows up: series, posters, watching in the browser, hours, and accounts with nothing else. What was called a trial can now stand in for a Jellyfin, as long as nothing needs its picture converted.

@@ -29,6 +29,7 @@ func (l *library) adminRoutes(r chi.Router) {
 	r.Delete("/folders/{id}", l.folderRemove)
 	r.Get("/unknown", l.unknownList)
 	l.onlineRoutes(r)
+	l.keepRoutes(r)
 	r.Get("/people", l.hoursList)
 	r.Put("/people/{id}/hours", l.hoursSet)
 	r.Delete("/people/{id}/hours", l.hoursClear)

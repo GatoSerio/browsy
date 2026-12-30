@@ -5,6 +5,7 @@ import { api, ApiError, type User } from './api'
 import { Button, Spinner, Waiting } from './components/ui'
 import { EventReminders } from './lib/reminders'
 import { ActivityProvider } from './lib/activity'
+import { pushAgain } from './lib/push'
 import Shell from './components/Shell'
 import { modulesFor, type WebModule } from './modules'
 import { unreachable, useKept } from './modules/music/device'
@@ -74,6 +75,10 @@ function LoggedIn() {
     if (lost) setAway(true)
     else if (me.data) setAway(false)
   }, [lost, me.data])
+  const id = me.data?.id
+  useEffect(() => {
+    if (id) void pushAgain()
+  }, [id])
   if ((away || lost) && !me.data && !setup.data?.needed && !(me.isError && !unreachable(me.error)))
     return (
       <Suspense fallback={<FullScreen><Spinner className="h-8 w-8" /></FullScreen>}>

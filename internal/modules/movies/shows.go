@@ -311,13 +311,13 @@ const showCols = `s.id, s.uid, d.uid, s.title, s.sort_title, s.year, s.plot, s.o
 // showsOf are the series with an episode the person asking may read, that
 // also match where.
 func (l *library) showsOf(r *http.Request, where string, args ...any) ([]*film, error) {
-	return l.grouped(r, showCols+`0, coalesce((SELECT favorite FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0)`,
+	return l.grouped(r, showCols+`0, coalesce((SELECT favorite FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0), coalesce((SELECT want FROM movies_show_marks x WHERE x.show_id = s.id AND x.user_id = m0.id), 0)`,
 		`s.id ORDER BY s.sort_title, s.year, s.id`, "Series", where, args)
 }
 
 // seasonsOf are their seasons.
 func (l *library) seasonsOf(r *http.Request, where string, args ...any) ([]*film, error) {
-	return l.grouped(r, showCols+`f.season, 0`, `s.id, f.season ORDER BY s.sort_title, s.id, f.season = 0, f.season`, "Season", where, args)
+	return l.grouped(r, showCols+`f.season, 0, 0`, `s.id, f.season ORDER BY s.sort_title, s.id, f.season = 0, f.season`, "Season", where, args)
 }
 
 func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []any) ([]*film, error) {
@@ -338,7 +338,7 @@ func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []
 		f := &film{kind: kind}
 		var genres, seasons string
 		if err := rows.Scan(&f.id, &f.uid, &f.folder, &f.title, &f.sort, &f.year, &f.plot, &f.official, &f.rating, &genres, &f.ids, &f.disk,
-			&f.poster, &f.posterTime, &f.backdrop, &f.backdropTime, &seasons, &f.episodes, &f.unseen, &f.added, &f.played, &f.season, &f.favorite, &f.seasons); err != nil {
+			&f.poster, &f.posterTime, &f.backdrop, &f.backdropTime, &seasons, &f.episodes, &f.unseen, &f.added, &f.played, &f.season, &f.favorite, &f.want, &f.seasons); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(genres), &f.genres); err != nil {
@@ -578,13 +578,17 @@ func (l *library) next(r *http.Request, show, view string, resumable bool) ([]*f
 }
 
 // markShow marks all of a series, or of a season. Only a series can be a
-// favourite.
+// favourite, or one to watch.
 func (c *call) markShow(ctx context.Context, f *film, what string, on bool) (any, error) {
-	if what == "favorite" {
+	if what == "favorite" || what == "want" {
 		if f.kind == "Series" {
-			f.favorite = on
-			if _, err := c.DB().ExecContext(ctx, `INSERT INTO movies_show_marks(user_id, show_id, favorite) VALUES (?, ?, ?)
-				ON CONFLICT (user_id, show_id) DO UPDATE SET favorite = excluded.favorite`, c.user.ID, f.id, on); err != nil {
+			if what == "favorite" {
+				f.favorite = on
+			} else {
+				f.want = on
+			}
+			if _, err := c.DB().ExecContext(ctx, `INSERT INTO movies_show_marks(user_id, show_id, favorite, want) VALUES (?, ?, ?, ?)
+				ON CONFLICT (user_id, show_id) DO UPDATE SET favorite = excluded.favorite, want = excluded.want`, c.user.ID, f.id, f.favorite, f.want); err != nil {
 				return nil, err
 			}
 		}

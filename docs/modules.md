@@ -341,7 +341,7 @@ Not there yet: podcasts, internet radio, and sending plays to Last.fm.
 
 Turn it on with `BROWSY_MODULES: movies`. Your films and series, to watch in the browser and in **Jellyfin's apps**: Browsy answers those as a Jellyfin server would. The apps keep several servers side by side, so a Jellyfin you have stays as it is, and both can read the same folders.
 
-As admin, open **Movies**, **Choose folders**, and add the folders with your films and series. Each folder shows as a library of its own on the TV. Everyone sees only what they can open in Files. Browsy never changes, moves or renames the files.
+As admin, open **Movies**, **Choose folders**, and add the folders with your films and series. Each folder shows as a library of its own on the TV. Everyone sees only what they can open in Files. Browsy never changes or renames the files. It moves some to the trash only when an admin asks, in **Tidy up**.
 
 It is made to be light: films are never converted. Browsy gives the file as it is, or puts the same picture in another box for the browser, with only the sound made anew if the browser can't play it. That is little work for a small server.
 
@@ -354,15 +354,25 @@ It is made to be light: films are never converted. Browsy gives the file as it i
 ### Posters and descriptions
 
 - What is beside the files comes first: `poster.jpg`, `folder.jpg` or a picture named as the film, `fanart.jpg` or `backdrop.jpg`, `season01-poster.jpg`, `tvshow.nfo`. Programs that write them go well with Browsy, such as Mediarium, Radarr, Sonarr or tinyMediaManager. Jellyfin does it too, if its library has **Save artwork into media folders** and the **Nfo** metadata saver turned on; what it already has is written when you refresh the library's metadata.
-- **From The Movie Database (TMDB)**, for what is missing: posters, descriptions, genres and the names of episodes, in your language. An admin turns it on in **Movies**, **Settings**, **Posters**, with a free key from [themoviedb.org](https://www.themoviedb.org/settings/api). Browsy sends titles and years there, nothing about people or files, and keeps what comes back, so the TV and your browser never ask it themselves.
-- **If it found the wrong one**, an admin opens the film or series and chooses the right one.
+- **From The Movie Database (TMDB)**, for what is missing: posters, descriptions, genres and the names of episodes, in your language. An admin turns it on in **Movies**, **Settings**, **Posters**, with a free key from [themoviedb.org](https://www.themoviedb.org/settings/api). Browsy sends titles and years there, or the number of a film, a series, an actor or a collection, and nothing about you or your files. It keeps what comes back, so the TV and your browser never ask it themselves.
+- **If it found the wrong one, or none**, an admin opens the film or series and chooses the right one, by its title or by pasting the address of its page at IMDb or TMDB. **Tidy up** lists them.
 - With neither, a moment of the film is shown.
 
 This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 
+### A film's page, and who is in it
+
+- **The page of a film or series** has who made it and who is in it, its original title, when it was first shown, where it comes from, the trailer (on YouTube), its pages at IMDb and TMDB, and every sound track and subtitle of the file. Subtitles that only the apps can show are marked so.
+- **Choose someone** to see all that is here with them. Their life, and the films of theirs that aren't here, are asked of TMDB only when you open that part.
+- **Collections**: a film shows the others of the same one, such as a trilogy, and which aren't here. **Films**, **Collections** has all with more than one film here.
+- **A series** shows its missing episodes in their place, dimmed, and the ones still to come with their date. **Coming soon**, in **For you**, has the next one of each series you follow.
+- **To watch** keeps what you mean to see at hand, in **For you**.
+
+This comes from TMDB, so it needs the key above. After updating Browsy, or turning the key on, it takes a while to be asked for the whole library.
+
 ### In the browser
 
-**For you** has what you are in the middle of, the next episodes and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
+**For you** has what you are in the middle of, the next episodes, what you mean to watch and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. **Hide what I have seen** stays on until you turn it off, on each device. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
 
 - Subtitles inside the film show if they are text, and so do `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Ones that are pictures (from discs) don't show in the browser; the apps have them.
 - Some browsers can't play some films, mostly 4K ones in HEVC. Browsy says so. The app on a TV, or Swiftfin, usually can.
@@ -383,6 +393,29 @@ Without Quick Connect, make a password there and type it on the TV with your use
 ### Jellyfin's apps for Windows, Android and iPhone
 
 Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
+
+### New episodes and films
+
+The bell in **Movies** is for each person to say what they want to be told of: new episodes of the series they follow, new films, or both. You follow the series you have watched something of, liked or put in **To watch**. The bell on a series' page changes it for that one.
+
+- **On a device**, turn it on in that same window. The notices come also with Browsy closed. It needs HTTPS, and on an iPhone or iPad, Browsy added to the Home Screen. Logging out there ends them.
+- **By e-mail**, if an admin set up e-mail in Browsy and your account has an address.
+- They come about 10 minutes after the files, so that a whole season is one notice. You are told only of what you can open.
+
+A notice to a device goes through the maker of its browser (Google, Mozilla, Apple or Microsoft), as with any site. It is sealed, so they can't read it, and Browsy needs to reach the Internet to send it.
+
+### Tidy up
+
+For admins, the list at the top of **Movies**. Each has the films or series it is about, and what to do:
+
+- **Not found** at TMDB, and **Is it this one?** for those found under another title. Choose the right one, or say that it is fine as it is and it isn't shown again.
+- **Missing episodes**: shown already, and not here.
+- **Here more than once**: the same film or episode in more than one file, side by side, with their size, picture, sound and subtitles. Keep one, and the others go to the trash. What people saw, liked and where they were passes to the one that stays.
+- **Without subtitles** (nor sound) in your language, without a poster, a description or a year, episodes without a number, and files that can't be read.
+
+**Make room** offers what was seen and nobody holds on to. Nothing goes by itself. It leaves out what is locked, what is a favourite or in **To watch** of anyone, what someone is in the middle of, an episode that someone who watches the series hasn't reached, and what was seen in the last days (you say how many). **Lock**, there or on the page of a film or series, keeps it from ever being offered.
+
+What goes to the trash takes its own subtitles, pictures and `.nfo` along, and folders left empty. It can be restored until the trash is emptied.
 
 ### Hours to watch
 

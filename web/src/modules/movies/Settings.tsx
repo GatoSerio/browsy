@@ -5,6 +5,7 @@ import FolderPicker from '../../components/FolderPicker'
 import Choice from '../../components/Choice'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, cx, errorText } from '../../components/ui'
 import { locale, rich, tr, trServer, trc } from '../../lib/i18n'
+import { Link } from 'react-router'
 import { Credit } from './parts'
 import { moviesApi, type Hours, type Span, type Watcher } from './api'
 
@@ -45,7 +46,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={tr('Movies: settings')} onClose={onClose} wide>
       <Choice fill label={tr('What to set')} value={tab} onChange={(t) => (setError(''), setTab(t))} options={[['folders', tr('Folders')], ['online', tr('Posters')], ['hours', tr('Hours')]]} className="mb-4" />
-      {tab === 'folders' ? <Folders change={change} onAdd={() => setPicking(true)} /> : tab === 'online' ? <OnlineForm change={change} /> : <People change={change} />}
+      {tab === 'folders' ? <Folders change={change} onAdd={() => setPicking(true)} /> : tab === 'online' ? <OnlineForm change={change} onClose={onClose} /> : <People change={change} />}
       {error && (
         <p role="alert" className="mt-3 text-read text-bad">
           {error}
@@ -108,7 +109,7 @@ const tongue = (code: string) => {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1)
 }
 
-function OnlineForm({ change }: { change: Change }) {
+function OnlineForm({ change, onClose }: { change: Change; onClose: () => void }) {
   const q = useQuery({ queryKey: ['movies', 'online'], queryFn: moviesApi.online, refetchInterval: (s) => (s.state.data?.left ? 3000 : false) })
   const [key, setKey] = useState('')
   const [lang, setLang] = useState('')
@@ -144,6 +145,11 @@ function OnlineForm({ change }: { change: Change }) {
             {o.left > 0 && <Spinner className="h-4 w-4" />}
             {o.left > 0 ? tr('Looking up, {left} to go', { left: o.left.toLocaleString(locale) }) : tr('Found: {known}. Not found: {unknown}.', { known: o.known.toLocaleString(locale), unknown: o.unknown.toLocaleString(locale) })}
           </p>
+          {o.unknown > 0 && (
+            <Link to="/movies/tidy?lacks=found" onClick={onClose} className="text-accent hover:underline">
+              {tr('See which weren’t found')}
+            </Link>
+          )}
           {o.trouble && <p className="text-warn">{trServer(o.trouble)}</p>}
           <Button busy={busy} onClick={() => save({ key: '' })}>
             {tr('Take the key out')}
