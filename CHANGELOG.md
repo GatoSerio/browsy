@@ -4,10 +4,21 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
-## [1.44.2] - 2026-12-30
+## [1.45.0] - 2026-12-30
 
-- **Movies** goes on where you were after a minute of watching. In a long movie it took over three minutes, and before that it began again.
-- A movie without a poster is shown by a moment well inside it, not by the logos or the black of its first seconds. The same goes for the pictures of long videos in Files. They are made again as they are needed.
+Movies grows up: series, posters, watching in the browser, hours, and accounts with nothing else. What was called a trial can now stand in for a Jellyfin, as long as nothing needs its picture converted.
+
+- **Series**, with seasons, episodes and what comes next, in the browser and on the TV. Files are known by their names, such as `S01E02`, and a folder called TV, Series or Shows holds one folder for each series. Episodes that showed as films move to their series.
+- **Posters and descriptions**: what is beside your files comes first, and what is missing can come from The Movie Database (TMDB), in your language. An admin turns it on with a free key in **Movies**, **Settings**, **Posters**. If it takes one film for another, choose the right one on its page.
+- **Watch in the browser**: **Movies** has pages for films, series and what you are in the middle of, and a player with sound tracks, subtitles, speed and the next episode by itself. The picture is never converted, so a small server hardly notices.
+- **Jellyfin's apps for Windows, Android and iPhone** work with the same address as the TV: they show these pages.
+- **Hours**: an admin says when each person may watch, here and in the apps. Outside them nothing plays, and what is playing stops.
+- **Only Movies**: a person can have Movies and nothing else of Browsy. It is in **Admin**, **Users**.
+- **Bring from Jellyfin** what you have seen, where you are and your favourites, after you see what would come.
+- A film goes on where you were after a minute of watching. In a long one it took over three minutes, and before that it began again.
+- A film without a poster is shown by a moment well inside it, not by the logos or the black of its first seconds. The same goes for the pictures of long videos in Files. They are made again as they are needed.
+- People who only use apps can open their **Account** page again: it broke before it showed.
+- Music's **Bring from another server** says what went wrong in Portuguese too.
 
 ## [1.44.1] - 2026-12-30
 
@@ -23,7 +34,7 @@ A trial: your movies on the TV. And **Sound** in the bar at the bottom.
 - **Connect a TV** by typing the code the TV shows, or with a password that opens only the movies. **Account** lists it, to disconnect it.
 - On the TV: posters, search, genres, chapters, sound tracks and subtitles, going on where you were, favourites and what you have seen. Each person has their own, and sees only what they can open in Files.
 - Titles, stories and posters come from what is beside the movie (`.nfo`, `poster.jpg`). Your files are never changed.
-- Movies only for now, played as they are: no series, no converting, and not for the Jellyfin apps on phones and tablets ([docs/modules.md](docs/modules.md#movies-a-trial)).
+- Movies only for now, played as they are: no series, no converting, and not for the Jellyfin apps on phones and tablets ([docs/modules.md](docs/modules.md#movies)).
 - **Sound** opens from the bar at the bottom too, without opening the player first. On a phone, touch the song in the bar and it is there, as before.
 - **Bar at the bottom**, in **Sound**: choose which buttons the bar has, and what a press on the song opens: the player, full screen or the small player.
 - **Song notifications** carry the album's picture inside them, for programs that show Browsy in a window of their own and couldn't get it.
