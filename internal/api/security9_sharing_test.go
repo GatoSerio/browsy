@@ -202,7 +202,7 @@ func TestSec9GzExtractCancelReleases(t *testing.T) {
 	for srv.writing.get("disk:media") == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
-	time.Sleep(200 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond) // a fast disk has it all in under 200
 	v.kid.do("DELETE", "/api/jobs/"+res.Job.ID, nil)
 	s8Jobs(t, v.kid)
 	if h := srv.writing.get("disk:media"); h != 0 {
