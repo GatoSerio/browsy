@@ -123,6 +123,13 @@ export function TvDialog({ user, onClose }: { user: User; onClose: () => void })
           </p>
         )}
         <details>
+          <summary className="cursor-pointer text-soft">{tr('On a computer, a phone or a tablet')}</summary>
+          <div className="mt-3 space-y-3 text-faint">
+            <p>{tr('Open Browsy in the browser there, and install it as an app if you like: Movies plays there by itself.')}</p>
+            <p>{tr('Jellyfin’s own app for Windows, Android or iPhone works too: give it the address above, and log in with your Browsy username and password. It shows these pages.')}</p>
+          </div>
+        </details>
+        <details>
           <summary className="cursor-pointer text-soft">{tr('With a password instead')}</summary>
           <div className="mt-3 space-y-3">
             <p className="text-faint">{rich('Your Browsy password doesn’t work there. This one opens your movies and nothing else. <a>Account</a> lists it under app passwords, to disconnect it.', { a: (x) => <Link to="/account" className="text-accent underline">{x}</Link> })}</p>

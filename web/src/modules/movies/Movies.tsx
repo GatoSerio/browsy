@@ -8,6 +8,7 @@ import Choice from '../../components/Choice'
 import { Button, IconButton, LoadError, Spinner } from '../../components/ui'
 import { locale, tr, trc } from '../../lib/i18n'
 import { TvDialog } from './Dialogs'
+import BringDialog from './BringDialog'
 import SettingsDialog from './Settings'
 import ItemPage from './ItemPage'
 import Library from './Library'
@@ -30,6 +31,7 @@ const PAGES = { '/movies': 'home', '/movies/films': 'films', '/movies/series': '
 function Lists({ user }: { user: User }) {
   const [settings, setSettings] = useState(false)
   const [tv, setTv] = useState(false)
+  const [bring, setBring] = useState(false)
   const at = PAGES[useLocation().pathname.replace(/\/$/, '') as keyof typeof PAGES] ?? 'home'
   const navigate = useNavigate()
   const list = useQuery({ queryKey: ['movies', 'all'], queryFn: moviesApi.all, refetchInterval: (q) => (q.state.data?.todo ? 3000 : 60_000) })
@@ -66,11 +68,17 @@ function Lists({ user }: { user: User }) {
             {!admin && !list.data.films.length && !list.data.shows.length ? (
               <p className="py-16 text-center text-read text-faint">{tr('There are no films or series you can see. An admin can give you access to their folders.')}</p>
             ) : at === 'home' ? <ForYou all={list.data} /> : <Library key={at} all={at === 'films' ? list.data.films : list.data.shows} series={at === 'series'} />}
+            {at === 'home' && (
+              <button type="button" onClick={() => setBring(true)} className="mt-6 text-read text-accent hover:underline">
+                {tr('Bring what you have seen from Jellyfin')}
+              </button>
+            )}
             {list.data.online && <Credit />}
           </>
         )}
       </div>
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
+      {bring && <BringDialog admin={admin} onClose={() => setBring(false)} />}
       {tv && <TvDialog user={user} onClose={() => setTv(false)} />}
     </div>
   )

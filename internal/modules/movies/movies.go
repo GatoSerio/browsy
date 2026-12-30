@@ -49,10 +49,11 @@ type library struct {
 
 	syncing sync.Mutex // while the lists change
 	online  online
+	brings  brings
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute), brings: brings{wrong: auth.NewThrottle(10, 15*time.Minute)}}
 	l.ffprobe, _ = exec.LookPath("ffprobe")
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
 	l.making = module.NewSlots(8, 4)

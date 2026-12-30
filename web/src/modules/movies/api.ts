@@ -75,6 +75,9 @@ export const liveUrl = (id: string, from: number, audio: number | undefined, sou
 export const wordsUrl = (id: string, n: number, from: number) => `${item(id)}/subtitle/${n}?at=${from}&for=${WORDS_AT_ONCE}`
 export const partsUrl = (list: string) => `${at}/${list}`
 
+// What a person has in a Jellyfin that isn't here yet.
+export type Bring = { seen: number; episodes: number; going: number; favorites: number; missing: number; missingList: { title: string; year?: number; show?: string }[] }
+
 export const moviesApi = {
   home: () => request<Home>('GET', `${at}/home`),
   all: () => request<All>('GET', `${at}/all`),
@@ -106,6 +109,9 @@ export const moviesApi = {
     const res = await fetch('/jellyfin/System/Info/Public', { credentials: 'omit', redirect: 'manual', cache: 'no-store' })
     return res.ok && !!res.headers.get('Content-Type')?.includes('json')
   },
+  bringing: () => request<{ server: string }>('GET', `${at}/bring`),
+  bring: (server: string, username: string, password: string) => request<Bring>('POST', `${at}/bring`, { server, username, password }),
+  bringSave: () => request<Bring>('POST', `${at}/bring/save`),
   look: (code: string) => request<Shown>('POST', `${at}/code`, { code }),
   connect: (code: string) => request('POST', `${at}/code/connect`, { code }),
   app: (name: string) => request<{ username: string; password: string }>('POST', `${at}/apps`, { name }),

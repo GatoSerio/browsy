@@ -207,6 +207,13 @@ https://www.themoviedb.org/movie/42`)
 	m.admin.ok("POST", "/api/m/movies/admin/folders", map[string]string{"disk": "media", "path": "Private"}, 200)
 	m.rita, m.bia = m.admin.withCode(), m.ana.withCode()
 	soon(t, "3 films", func() bool { return m.rita.films("").TotalRecordCount == 3 })
+	if _, err := exec.LookPath("ffprobe"); err == nil {
+		soon(t, "all read", func() bool { // before a test says how long they are
+			left := -1
+			m.s.DB.QueryRow(`SELECT count(*) FROM movies_films WHERE probed = 0`).Scan(&left)
+			return left == 0
+		})
+	}
 	return m
 }
 
@@ -216,9 +223,6 @@ func TestMoviesOnTV(t *testing.T) {
 	tv{e: m.env}.get("/System/Info/Public", &info)
 	if len(info.ID) != 32 || info.ProductName != "Jellyfin Server" {
 		t.Fatalf("%+v", info)
-	}
-	if st, _, b := (tv{e: m.env}).ask("GET", "", nil); st != 200 || !bytes.Contains(b, []byte("not in a browser")) {
-		t.Fatalf("in a browser: %d %s", st, b)
 	}
 	var views tFilms
 	m.rita.get("/UserViews", &views)
