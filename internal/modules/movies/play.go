@@ -1,0 +1,371 @@
+package movies
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/encoding/unicode"
+)
+
+// ---- what is in a film's file ----
+
+var streamTypes = map[string]string{"video": "Video", "audio": "Audio", "subtitle": "Subtitle", "picture": "EmbeddedImage", "other": "Data"}
+
+// Subtitles that are words; the others are pictures of them.
+var textSubs = map[string]bool{"subrip": true, "ass": true, "ssa": true, "webvtt": true, "mov_text": true, "text": true}
+
+// What people call the languages they are likeliest to meet.
+var langShown = map[string]string{
+	"por": "Português", "eng": "English", "spa": "Español", "fra": "Français", "deu": "Deutsch", "ita": "Italiano", "nld": "Nederlands",
+	"jpn": "日本語", "kor": "한국어", "zho": "中文", "rus": "Русский", "swe": "Svenska", "dan": "Dansk", "nor": "Norsk", "fin": "Suomi", "pol": "Polski",
+}
+
+func shownLang(code string) string {
+	if n := langShown[code]; n != "" {
+		return n
+	}
+	return strings.ToUpper(code)
+}
+
+// shown is the line an app's menu has for a stream.
+func shown(parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, " - ")
+}
+
+func flags(forced, deaf, isDefault bool) string {
+	var out []string
+	if forced {
+		out = append(out, "Forced")
+	}
+	if deaf {
+		out = append(out, "SDH")
+	}
+	if isDefault {
+		out = append(out, "Default")
+	}
+	return strings.Join(out, ", ")
+}
+
+func streamOf(i int, s stream) obj {
+	o := obj{
+		"Index": i, "Type": streamTypes[s.Type], "Codec": s.Codec, "Title": s.Title, "Language": s.Lang, "IsDefault": s.Default, "IsForced": s.Forced,
+		"IsHearingImpaired": s.Deaf, "IsInterlaced": s.Interlace, "IsExternal": false, "IsTextSubtitleStream": textSubs[s.Codec],
+		"SupportsExternalStream": false, "VideoRange": "Unknown", "VideoRangeType": "Unknown", "AudioSpatialFormat": "None",
+	}
+	if s.Profile != "" {
+		o["Profile"] = s.Profile
+	}
+	if s.Bitrate > 0 {
+		o["BitRate"] = s.Bitrate
+	}
+	codec := strings.ToUpper(s.Codec)
+	switch s.Type {
+	case "video":
+		o["Width"], o["Height"], o["AspectRatio"], o["Level"], o["BitDepth"], o["PixelFormat"] = s.Width, s.Height, s.Aspect, s.Level, s.Bits, s.Pixels
+		if s.FPS > 0 {
+			o["AverageFrameRate"], o["RealFrameRate"], o["ReferenceFrameRate"] = s.FPS, s.FPS, s.FPS
+		}
+		o["VideoRange"], o["VideoRangeType"] = "SDR", "SDR"
+		if s.Range != "" {
+			o["VideoRange"], o["VideoRangeType"] = "HDR", s.Range
+		}
+		o["DisplayTitle"] = shown(strconv.Itoa(s.Height)+"p "+codec, s.Range)
+	case "audio":
+		o["Channels"], o["ChannelLayout"], o["SampleRate"] = s.Channels, s.Layout, s.Rate
+		if strings.Contains(s.Profile, "Atmos") {
+			o["AudioSpatialFormat"] = "DolbyAtmos"
+		} else if strings.Contains(s.Profile, "DTS:X") {
+			o["AudioSpatialFormat"] = "DTSX"
+		}
+		o["DisplayTitle"] = shown(shownLang(s.Lang), s.Title, codec, s.Layout, flags(false, false, s.Default))
+	case "subtitle":
+		o["DeliveryMethod"] = "Embed"
+		o["DisplayTitle"] = shown(shownLang(s.Lang), s.Title, flags(s.Forced, s.Deaf, s.Default), codec)
+	}
+	return o
+}
+
+// source describes a film's file, as it will be played. The place of a stream
+// in the list is its number: apps count on it.
+func (c *call) source(f *film) (obj, inside, error) {
+	var in inside
+	var subs []subtitle
+	if err := json.Unmarshal([]byte(f.inside), &in); err != nil {
+		return nil, in, err
+	}
+	if err := json.Unmarshal([]byte(f.subs), &subs); err != nil {
+		return nil, in, err
+	}
+	streams := []obj{}
+	audio, sub := -1, -1
+	for i, s := range in.Streams {
+		streams = append(streams, streamOf(i, s))
+		if s.Type == "audio" && (audio < 0 || s.Default && !in.Streams[audio].Default) {
+			audio = i
+		}
+		if s.Type == "subtitle" && s.Forced && sub < 0 {
+			sub = i
+		}
+	}
+	ticket := c.ticket(c.key)
+	for i, s := range subs {
+		n := len(in.Streams) + i
+		ext := formatOf(s.Path)
+		streams = append(streams, obj{
+			"Index": n, "Type": "Subtitle", "Codec": subtitles[ext].codec, "Title": s.Title, "Language": s.Lang, "IsDefault": s.Default, "IsForced": s.Forced,
+			"IsHearingImpaired": s.Deaf, "IsInterlaced": false, "IsExternal": true, "IsTextSubtitleStream": true, "SupportsExternalStream": true,
+			"VideoRange": "Unknown", "VideoRangeType": "Unknown", "AudioSpatialFormat": "None", "Path": nameOf(s.Path), "DeliveryMethod": "External", "IsExternalUrl": false,
+			"DeliveryUrl":  "/Videos/" + f.uid + "/" + f.uid + "/Subtitles/" + strconv.Itoa(n) + "/0/Stream." + ext + "?tag=" + ticket,
+			"DisplayTitle": shown(shownLang(s.Lang), s.Title, flags(s.Forced, s.Deaf, s.Default), strings.ToUpper(ext)),
+		})
+	}
+	o := obj{
+		"Protocol": "File", "Id": f.uid, "Path": nameOf(f.path), "Type": "Default", "Container": formatOf(f.path), "Size": f.size, "Name": stem(nameOf(f.path)),
+		"IsRemote": false, "ETag": ticket, "ReadAtNativeFramerate": false, "IgnoreDts": false, "IgnoreIndex": false, "GenPtsInput": false,
+		"SupportsTranscoding": false, "SupportsDirectStream": false, "SupportsDirectPlay": true, "IsInfiniteStream": false, "RequiresOpening": false,
+		"RequiresClosing": false, "RequiresLooping": false, "SupportsProbing": true, "VideoType": "VideoFile", "MediaStreams": streams,
+		"MediaAttachments": []obj{}, "Formats": []string{}, "RequiredHttpHeaders": obj{}, "TranscodingSubProtocol": "http", "HasSegments": false,
+	}
+	if f.seconds > 0 {
+		o["RunTimeTicks"] = ticks(f.seconds)
+	}
+	if in.Bitrate > 0 {
+		o["Bitrate"] = in.Bitrate
+	}
+	if audio >= 0 {
+		o["DefaultAudioStreamIndex"] = audio
+	}
+	if sub >= 0 {
+		o["DefaultSubtitleStreamIndex"] = sub
+	}
+	return o, in, nil
+}
+
+// playbackInfo tells an app how to play a film: as it is. An app that tried
+// that and couldn't asks again without it, and is told there is no other way.
+func (c *call) playbackInfo() (any, error) {
+	f, err := c.film()
+	if err != nil {
+		return nil, err
+	}
+	var req struct {
+		EnableDirectPlay                      *bool
+		AudioStreamIndex, SubtitleStreamIndex *int
+	}
+	if c.r.Method == http.MethodPost {
+		if err := readBody(c.r, &req); err != nil {
+			return nil, err
+		}
+	}
+	o, in, err := c.source(f)
+	if err != nil {
+		return nil, err
+	}
+	if req.EnableDirectPlay != nil && !*req.EnableDirectPlay {
+		o["SupportsDirectPlay"] = false
+	}
+	if i := req.AudioStreamIndex; i != nil && *i >= 0 && *i < len(in.Streams) && in.Streams[*i].Type == "audio" {
+		o["DefaultAudioStreamIndex"] = *i
+	}
+	if i := req.SubtitleStreamIndex; i != nil {
+		o["DefaultSubtitleStreamIndex"] = *i
+	}
+	return obj{"MediaSources": []obj{o}, "PlaySessionId": f.uid}, nil
+}
+
+// ---- the files ----
+
+// stream sends the film's file as it is, or the part asked for.
+func (c *call) stream() error {
+	f, err := c.film()
+	if err != nil {
+		return err
+	}
+	r, err := c.Open(f.disk, f.path)
+	if err != nil {
+		return notFound
+	}
+	defer r.Close()
+	st, err := r.Stat()
+	if err != nil {
+		return err
+	}
+	h := c.w.Header()
+	h.Set("Content-Type", video[formatOf(f.path)].kind)
+	h.Set("Cache-Control", "private, no-cache")
+	h.Set("ETag", `"`+strconv.FormatInt(st.ModTime().UnixNano(), 36)+"-"+strconv.FormatInt(st.Size(), 36)+`"`)
+	http.ServeContent(c.w, c.r, "", st.ModTime(), r)
+	return nil
+}
+
+const maxSubtitle = 10 << 20
+
+// subtitle sends one beside the film.
+func (c *call) subtitle() error {
+	f, err := c.film()
+	if err != nil {
+		return err
+	}
+	var in inside
+	var subs []subtitle
+	if err := json.Unmarshal([]byte(f.inside), &in); err != nil {
+		return err
+	}
+	if err := json.Unmarshal([]byte(f.subs), &subs); err != nil {
+		return err
+	}
+	i, err := strconv.Atoi(chi.URLParam(c.r, "index"))
+	if i -= len(in.Streams); err != nil || i < 0 || i >= len(subs) {
+		return notFound
+	}
+	p := subs[i].Path
+	if formatOf(p) != chi.URLParam(c.r, "ext") || !c.CanRead(c.r, f.disk, p) {
+		return notFound
+	}
+	r, err := c.Open(f.disk, p)
+	if err != nil {
+		return notFound
+	}
+	defer r.Close()
+	b, err := io.ReadAll(io.LimitReader(r, maxSubtitle))
+	if err != nil {
+		return err
+	}
+	c.w.Header().Set("Content-Type", subtitles[formatOf(p)].kind+"; charset=utf-8")
+	c.w.Header().Set("Cache-Control", "private, no-cache")
+	http.ServeContent(c.w, c.r, "", time.Time{}, bytes.NewReader(inUTF8(b)))
+	return nil
+}
+
+// inUTF8: players take subtitles for UTF-8, and old ones are in the letters
+// of Windows, where ã and ç come out wrong.
+func inUTF8(b []byte) []byte {
+	if bytes.HasPrefix(b, []byte{0xff, 0xfe}) || bytes.HasPrefix(b, []byte{0xfe, 0xff}) {
+		if out, err := unicode.UTF16(unicode.LittleEndian, unicode.UseBOM).NewDecoder().Bytes(b); err == nil {
+			return out
+		}
+	}
+	if utf8.Valid(b) {
+		return b
+	}
+	out, err := charmap.Windows1252.NewDecoder().Bytes(b)
+	if err != nil {
+		return b
+	}
+	return out
+}
+
+// picture sends the poster, a frame of the film if it has none, or the
+// picture behind it.
+func (c *call) picture() error {
+	f, err := c.film()
+	if err != nil {
+		return err
+	}
+	p, size := "", "600"
+	switch chi.URLParam(c.r, "type") {
+	case "primary":
+		if p = f.poster; p == "" {
+			p = f.path
+		}
+	case "backdrop":
+		p, size = f.backdrop, "1600"
+	}
+	if i := chi.URLParam(c.r, "index"); p == "" || i != "" && i != "0" {
+		return notFound
+	}
+	c.w.Header().Del("Cache-Control")
+	r := c.r.Clone(c.r.Context())
+	r.URL.RawQuery = "size=" + size
+	c.Thumb(c.w, r, f.disk, p)
+	return nil
+}
+
+// ---- where they are in it ----
+
+// A film left near its start wasn't begun, and one left in the credits was seen.
+const (
+	begun  = 0.03
+	almost = 0.92
+)
+
+type report struct {
+	ItemID        string `json:"ItemId"`
+	PositionTicks *int64
+	Failed        bool
+}
+
+func (c *call) report() (*film, *report, error) {
+	var req report
+	if err := readBody(c.r, &req); err != nil {
+		return nil, nil, err
+	}
+	f, err := c.filmBy(req.ItemID)
+	return f, &req, err
+}
+
+// playing: the film began, or goes on. If the TV is turned off, this is the
+// last that is heard of it.
+func (c *call) playing() (any, error) {
+	f, req, err := c.report()
+	if err != nil {
+		return nil, err
+	}
+	ctx, done := background(c.r)
+	defer done()
+	f.place(req.PositionTicks)
+	f.played = time.Now().Unix()
+	if f.atEnd() {
+		f.position, f.seen = 0, true
+	}
+	return nil, c.keep(ctx, f)
+}
+
+func (c *call) stopped() (any, error) {
+	f, req, err := c.report()
+	if err != nil {
+		return nil, err
+	}
+	if req.Failed {
+		return nil, nil
+	}
+	ctx, done := background(c.r)
+	defer done()
+	was := f.position
+	f.place(req.PositionTicks)
+	f.played = time.Now().Unix()
+	if f.atEnd() {
+		f.position, f.seen = 0, true
+		f.plays++
+	} else if f.position == 0 && was == 0 && f.plays == 0 {
+		f.played = 0 // only looked in
+	}
+	return nil, c.keep(ctx, f)
+}
+
+func (f *film) atEnd() bool { return f.seconds > 0 && f.position >= f.seconds*almost }
+
+func (f *film) place(at *int64) {
+	if at == nil || *at < 0 {
+		return
+	}
+	s := float64(*at) / ticksPerSecond
+	if f.seconds > 0 && s < f.seconds*begun || f.seconds == 0 && s < 60 {
+		s = 0
+	}
+	f.position = s
+}

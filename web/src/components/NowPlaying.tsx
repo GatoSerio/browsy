@@ -21,7 +21,7 @@ const Stage = lazy(() => import('./Stage'))
 
 // The song that plays, over the page: its picture, what comes next, and its
 // words.
-export default function NowPlaying({ onClose }: { onClose: () => void }) {
+export default function NowPlaying({ full, onClose }: { full?: boolean; onClose: () => void }) {
   const s = usePlayer()
   const t = nowPlaying(s)
   const { time } = usePlayerTime()
@@ -29,7 +29,7 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
   const wide = useRef(window.matchMedia('(min-width: 64rem)').matches).current
   const left = useSleepLeft()
   const [visual, setVisual] = useVisual()
-  const [stage, setStage] = useState(false)
+  const [stage, setStage] = useState(!!full)
   const [sung, setSung] = useState(true) // the words, over the whole screen
   const [help, setHelp] = useState(false)
   const glow = useGlow(t?.cover)

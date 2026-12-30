@@ -17,6 +17,7 @@ An unknown name, or a module that can't start, is logged and left off; the rest 
 |---|---|
 | `books` | A library of e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). [See below](#books). |
 | `music` | A library of songs, played in Browsy and by any Subsonic app. [See below](#music). |
+| `movies` | **Trial.** Your movies on the TV, in the Jellyfin app for Android TV. [See below](#movies-a-trial). |
 
 ## Books
 
@@ -258,7 +259,9 @@ In the player's full view:
 - **Sound**, **Tell me when the song changes** shows a notification with each new song while you are in another window, on a computer and over HTTPS. The browser asks you to allow it. Chapters of a book don't count.
 - The keyboard button lists the keys. Space, M and Shift with the arrows also work on the pages of **Music**.
 
-In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+**Sound**, in the bar at the bottom (not on phones) and in the player's full view, has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+
+**Sound** also says how the bar at the bottom is, on every device: which buttons it has, and what a press on the song opens: the player, full screen or the small player. In a narrow window only the buttons that fit show, and a phone has room for none of these.
 
 ### On this device
 
@@ -333,6 +336,39 @@ Programs that change tags or add songs can work on the same folders. On local di
 If they connect to Navidrome or another Subsonic server, for a scan, playlists or play counts, give them Browsy's address and a password from **Apps**. They do what the person it belongs to can do. A program that uses Navidrome's own interface or its database won't work.
 
 Not there yet: podcasts, internet radio, and sending plays to Last.fm.
+
+## Movies (a trial)
+
+Turn it on with `BROWSY_MODULES: movies`. It is a first try at watching what is on Browsy from a TV, with an app that already exists: **Jellyfin for Android TV** (also Google TV and Fire TV). Browsy answers it as a Jellyfin server would. The app keeps several servers side by side, so a Jellyfin you have stays as it is, and both can read the same folders.
+
+As admin, open **Movies**, **Choose folders**, and add the folders with your movies. Each folder shows as a library on the TV. Everyone sees only the movies they can open in Files. Browsy never changes, moves or renames the files.
+
+### On the TV
+
+1. In the Jellyfin app, add a server with the address **Movies**, **Connect a TV** shows: Browsy's address followed by `/jellyfin`.
+2. Choose **Use Quick Connect**. The TV shows a code of 6 digits, good for some minutes.
+3. In **Connect a TV**, type the code. Browsy says which device is asking, and connects it once you confirm.
+
+Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in the app. Each TV is listed in **Account** under app passwords, where you can disconnect it.
+
+Then the app has your movies by name, year, genre or newest, with search, posters, chapters, sound tracks and subtitles, what you were watching, favourites and what you have seen.
+
+### Names, posters and subtitles
+
+- The title and the year come from the `.nfo` beside the movie (as Kodi, Jellyfin and most downloaders write), or else from the name of its folder or file: `The Sea (2001)/The.Sea.2001.1080p.mkv`. An `.nfo` also gives the story, genres and rating.
+- The poster is `poster.jpg`, `folder.jpg` or a picture named as the movie, and the background `fanart.jpg` or `backdrop.jpg`. Without a poster, a moment of the movie is shown.
+- Subtitles inside the movie, and `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Older ones that aren't in UTF-8 are put right on the way.
+- Browsy looks nothing up on the internet. Programs that name movies and write `.nfo` files and posters go well with it, such as Mediarium, Radarr or tinyMediaManager.
+
+### What it doesn't do
+
+- **Series.** Files that look like episodes are left out.
+- **Convert.** The TV gets the file as it is. If it can't play it, the app says so.
+- **Other apps.** Only the app for Android TV was made to work. The Jellyfin apps for iPhone, iPad, Android phones and tablets, and computers mostly show Jellyfin's own web page, which Browsy doesn't have.
+- **Another player.** Opening the movie from the app in VLC or another player doesn't work.
+- Bring over what you have seen in Jellyfin, live TV, or watching together.
+
+If something doesn't work on the TV, **Movie folders** lists for admins what it asked for and Browsy doesn't know.
 
 ## Writing a module
 

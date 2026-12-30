@@ -448,6 +448,16 @@ Do these from outside the home network as well as from home.
 - [ ] **18.31 Share music.** Share an album with the link button, and open the link in a private window: it plays, goes on to the next song, and **Download all** gives a zip with the songs in order. Do it with a song, an artist and a playlist; add a song to the playlist and open its link again: the song is there. Turn a link off in **Shares**: it no longer opens.
 - [ ] **18.32 Share from an app.** In a music app that can share, share an album: its link opens, and is in **Shares**.
 - [ ] **18.33 A poor connection.** Play an album for half a minute, then turn the network off: the song goes on, and so do the next three. Skip to one that isn't loaded, or play long enough: it says **Loading…**, and with the network back it goes on from the same moment. **Sound**, **Interruptions** lists it. With **Load ahead** at **Nothing**, no next song is loaded.
+- [ ] **18.34 The bar.** While a song plays, **Sound** opens from the bar at the bottom. There, take out some buttons and put them back: the bar follows at once, and keeps it after loading the page again. With **A press on the song opens** at **Full screen**, pressing the song goes there.
+
+## 19. Movies (optional module, a trial)
+
+- [ ] **19.1 Set up.** Set `BROWSY_MODULES: movies` and restart. As admin, open **Movies**, **Choose folders**, and add a folder with movies. They appear with title, year and poster; episodes of series don't.
+- [ ] **19.2 Connect a TV.** In the Jellyfin app on Android TV, add the server that **Connect a TV** shows and choose **Use Quick Connect**. A wrong code in Browsy is refused; the right one says which TV asks, and after **Yes, connect it** the TV goes on by itself. The Jellyfin server you had is still there.
+- [ ] **19.3 Look around.** On the TV: the library, its posters, sorting, genres and search. A movie's page has its story, length, sound and subtitles.
+- [ ] **19.4 Watch.** Play, jump ahead and back, change sound and subtitles (also a `.srt` with accents). Stop halfway: it is in **Continue watching** and goes on from there, and **Movies** in Browsy shows how far you are. At the end it counts as seen.
+- [ ] **19.5 Each their own.** Someone who can't open the folder in Files doesn't see its movies on the TV.
+- [ ] **19.6 Disconnect.** Take the TV's app password out in **Account**: the TV has to log in again, and pictures and movies stop loading.
 
 ## After testing
 

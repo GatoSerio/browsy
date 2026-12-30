@@ -282,6 +282,16 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 - Everyone hears only the songs they can open, and can leave folders out of their own library.
 - Changes by taggers and downloaders show within seconds on local disks. A song that is moved, renamed or replaced keeps its favourites, plays and playlists.
 
+### Movies (optional module, a trial)
+
+Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#movies-a-trial)).
+
+- The movies in the folders an admin chooses, on a TV with the Jellyfin app for Android TV, which can keep a Jellyfin server beside it.
+- The TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
+- By name, year, genre and newest; search; posters, chapters, sound tracks and subtitles; going on where you were, favourites and what you have seen, for each person.
+- Titles, stories and posters from the files beside the movie. Nothing is looked up on the internet, and the files are never changed.
+- Movies only, played as they are: no series, no converting, and not for the Jellyfin apps on phones.
+
 ### Sharing
 
 - **Share with people and groups:** share a file or folder in My files to look at or to change.

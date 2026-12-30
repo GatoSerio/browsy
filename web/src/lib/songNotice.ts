@@ -22,11 +22,35 @@ export async function setSongNotice(on: boolean): Promise<string | undefined> {
   listeners.forEach((l) => l())
 }
 
+// The picture itself instead of its address, in browsers like Chrome: some
+// programs that wrap a web app show the notification themselves, and can't get
+// a picture that needs a login.
+async function picture(t: Track): Promise<string | undefined> {
+  if (!t.cover) return undefined
+  const src = new URL(t.cover, location.href).href
+  if (!('userAgentData' in navigator)) return src
+  try {
+    const res = await fetch(src, { signal: AbortSignal.timeout(3000) })
+    if (!res.ok) return src
+    const blob = await res.blob()
+    return await new Promise((done) => {
+      const r = new FileReader()
+      r.onload = () => done(r.result as string)
+      r.onerror = () => done(src)
+      r.readAsDataURL(blob)
+    })
+  } catch {
+    return src
+  }
+}
+
 let shown: Notification | null = null
-function show(t: Track) {
+async function show(t: Track) {
+  const icon = await picture(t)
+  if (nowPlaying()?.key !== t.key) return // another one by now
   shown?.close() // one at a time; with a tag the next wouldn't come up again
   try {
-    const n = new Notification(t.title, { body: [t.artist, t.album].filter(Boolean).join(' · '), icon: t.cover && new URL(t.cover, location.href).href, silent: true })
+    const n = new Notification(t.title, { body: [t.artist, t.album].filter(Boolean).join(' · '), icon, silent: true })
     n.onclick = () => (window.focus(), n.close())
     shown = n
     setTimeout(() => n.close(), 8000)
@@ -53,7 +77,7 @@ export function useSongNotices(t: Track | undefined) {
         last.current = key
         const now = nowPlaying()
         if (first || !now || isBook(now) || !playerState().playing || !wanted()) return
-        if (!document.hasFocus() && !win.current?.document.hasFocus()) show(now)
+        if (!document.hasFocus() && !win.current?.document.hasFocus()) void show(now)
       },
       named ? 500 : 2500,
     )

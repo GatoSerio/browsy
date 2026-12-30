@@ -5,6 +5,7 @@ import { BANDS, FIXED, PRESETS, SOUND_NAMES, getSound, onSound, setSound } from 
 import { canMini } from '../lib/mini'
 import { setSongNotice, useSongNotice } from '../lib/songNotice'
 import { Button, Input, Modal, cx } from './ui'
+import BarOptions from './BarOptions'
 import { chip } from './Choice'
 import Cuts from './Cuts'
 import { tr } from '../lib/i18n'
@@ -78,6 +79,7 @@ export default function SoundDialog({ onClose }: { onClose: () => void }) {
               </span>
             </label>
           )}
+          <BarOptions />
           <Cuts />
         </div>
         {!FIXED && (
