@@ -34,7 +34,7 @@ services:
       # BROWSY_HOMES: homes          # a private "My files" folder per user, on the disk named here (step 12)
       # BROWSY_SPACES: spaces        # top-level folders admins make under Admin -> Spaces, inside this folder (step 12)
       # Public access (deploy/host-setup.md, step 10):
-      # BROWSY_MODULES: books        # optional parts, comma-separated: books (docs/modules.md)
+      # BROWSY_MODULES: books        # optional parts, comma-separated: books, music, movies (docs/modules.md)
       # BROWSY_REQUIRE_2FA: outside  # off | outside (logins from public addresses need a passkey or code) | all
       # BROWSY_TRUSTED_PROXIES: loopback,private  # proxies whose X-Forwarded-For is believed (CIDRs too)
       # BROWSY_CLIENT_IP_HEADER: CF-Connecting-IP # behind Cloudflare Tunnel

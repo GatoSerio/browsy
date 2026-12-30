@@ -1,0 +1,104 @@
+// Package movies is a trial of a film library: films from the folders an
+// admin chose, for the Jellyfin app on a TV. It answers the part of
+// Jellyfin's API that app needs to list films and play them as they are;
+// nothing is converted. The files are only read.
+package movies
+
+import (
+	"context"
+	"embed"
+	"io/fs"
+	"log/slog"
+	"os/exec"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/GatoSerio/browsy/internal/auth"
+	"github.com/GatoSerio/browsy/internal/module"
+)
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+func init() {
+	sub, _ := fs.Sub(migrations, "migrations")
+	module.Register(module.Module{ID: "movies", Name: "Movies", Migrations: sub, New: start})
+}
+
+// LookEvery is how often the library looks whether the file index changed. Tests shorten it.
+var LookEvery = 5 * time.Second
+
+type library struct {
+	module.Host
+	server  string // its id, to the apps
+	ffprobe string // "" if there is none
+
+	wake  chan struct{}
+	dirty atomic.Bool      // look again even if the index didn't change
+	seen  map[string]int64 // disk → index version at the last look
+	todo  atomic.Int64     // films still to be read
+
+	codes   codes
+	guesses *auth.Throttle // codes typed that weren't there
+	tickets sync.Map       // an app's password → its ticket
+	unknown unknown
+}
+
+func start(h module.Host) (*module.Running, error) {
+	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute)}
+	l.ffprobe, _ = exec.LookPath("ffprobe")
+	if err := l.DB().QueryRow(`SELECT id FROM movies_server`).Scan(&l.server); err != nil {
+		return nil, err
+	}
+	return &module.Running{
+		Routes:      l.routes,
+		AdminRoutes: l.adminRoutes,
+		AppPath:     "jellyfin",
+		AppRoutes:   l.appRoutes,
+		Moved:       l.moved,
+		Run: func(ctx context.Context) {
+			module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) })
+		},
+	}, nil
+}
+
+// changed makes the library look again now.
+func (l *library) changed() {
+	l.dirty.Store(true)
+	select {
+	case l.wake <- struct{}{}:
+	default:
+	}
+}
+
+// look brings the library up to date, if anything happened.
+func (l *library) look(ctx context.Context) {
+	folders, err := l.folders(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("movies: sync", "err", err)
+		}
+		return
+	}
+	dirty := l.dirty.Swap(false)
+	now := map[string]int64{}
+	for _, f := range folders {
+		v := l.IndexVersion(f.Disk)
+		now[f.Disk] = v
+		if old, ok := l.seen[f.Disk]; !ok || old != v {
+			dirty = true
+		}
+	}
+	if !dirty {
+		return
+	}
+	if err := l.sync(ctx, folders); err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("movies: sync", "err", err)
+		}
+		l.seen = nil // all of it again
+		return
+	}
+	l.seen = now
+}

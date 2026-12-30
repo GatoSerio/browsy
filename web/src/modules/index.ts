@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react'
-import { LibraryBig, Music } from 'lucide-react'
+import { Clapperboard, LibraryBig, Music } from 'lucide-react'
 import type { User } from '../api'
 import { tr } from '../lib/i18n'
 
@@ -26,6 +26,7 @@ const musicAt = (item: string) => {
 export const MODULES: WebModule[] = [
   { id: 'books', label: tr('Books'), Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
   { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')), Link: lazy(() => import('./music/LinkPage')), linkTo: musicAt },
+  { id: 'movies', label: tr('Movies'), Icon: Clapperboard, Page: lazy(() => import('./movies/Movies')) },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))
