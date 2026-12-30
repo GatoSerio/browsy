@@ -58,6 +58,10 @@ func (l *library) appRoutes(r chi.Router) {
 
 func (l *library) jellyfin(r chi.Router) {
 	// Before anyone logs in.
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) { // someone tries it in a browser
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, "This address works. It is for the Jellyfin app on a TV: type it there, not in a browser.\n")
+	})
 	r.Get("/system/info/public", l.publicInfo)
 	r.Get("/system/ping", func(w http.ResponseWriter, r *http.Request) { l.JSON(w, http.StatusOK, "Jellyfin Server") })
 	r.Get("/branding/configuration", func(w http.ResponseWriter, r *http.Request) {
@@ -99,10 +103,15 @@ func (l *library) jellyfin(r chi.Router) {
 	get("/items/{id}/localtrailers", empty)
 	get("/items/{id}/specialfeatures", empty)
 	get("/videos/{id}/additionalparts", none)
+	get("/items/filters", (*call).filters)
+	get("/items/filters2", (*call).filters2)
+	get("/persons", none)
+	get("/studios", none)
 	get("/shows/nextup", none)
 	get("/shows/upcoming", none)
 	get("/mediasegments/{id}", none)
 
+	r.Get("/playback/bitratetest", l.ticketed((*call).speedTest))
 	post("/items/{id}/playbackinfo", (*call).playbackInfo)
 	get("/items/{id}/playbackinfo", (*call).playbackInfo)
 	r.Delete("/videos/activeencodings", l.loggedOnly(nothing))
@@ -201,7 +210,8 @@ func (l *library) who(w http.ResponseWriter, r *http.Request, key string) (*call
 	return &call{library: l, w: w, r: r, q: q, user: l.User(r), key: key}, true
 }
 
-var pair = regexp.MustCompile(`(\w+)="([^"]*)"`)
+// Swiftfin sends the values as they are, without quotes.
+var pair = regexp.MustCompile(`(\w+)=(?:"([^"]*)"|([^",]*))`)
 
 // sent is what an app says about itself in its header: Client, Version,
 // Device, DeviceId and, once logged in, Token.
@@ -214,6 +224,9 @@ func sent(r *http.Request) map[string]string {
 				v, err := url.QueryUnescape(m[2]) // a space comes as a +
 				if err != nil {
 					v = m[2]
+				}
+				if m[3] != "" {
+					v = strings.TrimSpace(m[3])
 				}
 				out[m[1]] = v
 			}

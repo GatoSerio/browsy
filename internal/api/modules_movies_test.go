@@ -23,6 +23,7 @@ func init() { movies.LookEvery = 30 * time.Millisecond }
 
 // tv is the Jellyfin app on a TV.
 type tv struct {
+	bare  bool // says who it is as Swiftfin does
 	e     *env
 	token string
 }
@@ -41,6 +42,12 @@ func (a tv) ask(method, path string, body any, head ...string) (int, http.Header
 	about := `MediaBrowser Client="Jellyfin+for+Android+TV", Version="0.20.3", DeviceId="abc", Device="Sala+TV"`
 	if a.token != "" {
 		about += `, Token="` + a.token + `"`
+	}
+	if a.bare {
+		about = "MediaBrowser Version=1.7.2, Client=Swiftfin iOS, Token=" + a.token + ", Device=iPhone (Ana), DeviceId=iOS_1B-2"
+		if a.token == "" {
+			about = "MediaBrowser DeviceId=iOS_1B-2, Device=iPhone (Ana), Client=Swiftfin iOS, Version=1.7.2"
+		}
 	}
 	req.Header.Set("Authorization", about)
 	for i := 0; i < len(head); i += 2 {
@@ -203,6 +210,9 @@ func TestMoviesOnTV(t *testing.T) {
 	tv{e: m.env}.get("/System/Info/Public", &info)
 	if len(info.ID) != 32 || info.ProductName != "Jellyfin Server" {
 		t.Fatalf("%+v", info)
+	}
+	if st, _, b := (tv{e: m.env}).ask("GET", "", nil); st != 200 || !bytes.Contains(b, []byte("not in a browser")) {
+		t.Fatalf("in a browser: %d %s", st, b)
 	}
 	var views tFilms
 	m.rita.get("/UserViews", &views)
@@ -388,4 +398,64 @@ func TestMoviesAccess(t *testing.T) {
 	}
 	m.bia.is(401, "GET", "/Items", nil)
 	nobody.is(401, "GET", at, nil)
+}
+
+// Swiftfin, on an iPhone: its own way to say who it is, and what it asks.
+func TestMoviesSwiftfin(t *testing.T) {
+	m := newMovies(t)
+	var q struct{ Secret, Code, DeviceName string }
+	a := tv{e: m.env, bare: true}
+	_, _, b := a.ask("POST", "/QuickConnect/Initiate", nil)
+	if json.Unmarshal(b, &q); q.DeviceName != "iPhone (Ana)" {
+		t.Fatalf("%s", b)
+	}
+	m.admin.ok("POST", "/api/m/movies/code/connect", map[string]string{"code": q.Code}, 200)
+	var in struct {
+		AccessToken string
+		User        struct{ ID string }
+	}
+	_, _, b = a.ask("POST", "/Users/AuthenticateWithQuickConnect", map[string]string{"Secret": q.Secret})
+	if json.Unmarshal(b, &in); in.AccessToken == "" {
+		t.Fatalf("%s", b)
+	}
+	a.token = in.AccessToken
+	var me struct{ ID string }
+	if a.get("/Users/"+in.User.ID, &me); me.ID != in.User.ID {
+		t.Fatal(me)
+	}
+	if x := a.films("sortBy=Name&sortOrder=Ascending&startIndex=0&limit=50&enableUserData=true"); x.TotalRecordCount != 3 {
+		t.Fatalf("%+v", x)
+	}
+	var f struct {
+		Genres, OfficialRatings []string
+		Years                   []int
+	}
+	if a.get("/Items/Filters?includeItemTypes=Movie", &f); len(f.Years) == 0 || len(f.Genres) == 0 || len(f.OfficialRatings) != 1 {
+		t.Fatalf("%+v", f)
+	}
+	if x := a.films("officialRatings=" + url.QueryEscape(f.OfficialRatings[0])); x.TotalRecordCount != 1 {
+		t.Fatalf("%+v", x)
+	}
+	var f2 struct{ Genres []struct{ Name, ID string } }
+	if a.get("/Items/Filters2?recursive=true", &f2); len(f2.Genres) != len(f.Genres) || f2.Genres[0].ID == "" {
+		t.Fatalf("%+v", f2)
+	}
+	for _, p := range []string{"/Persons?limit=20", "/Studios"} {
+		var none tFilms
+		if a.get(p, &none); none.TotalRecordCount != 0 {
+			t.Fatal(p, none)
+		}
+	}
+	if st, _, b := a.ask("GET", "/Playback/BitrateTest?size=1000000", nil); st != 200 || len(b) != 1_000_000 {
+		t.Fatal(st, len(b))
+	}
+	a.is(400, "GET", "/Playback/BitrateTest?size=900000000", nil)
+	// The film itself, by a player that sends nothing but the address.
+	id := a.films("limit=1").Items[0].ID
+	stranger := tv{e: m.env, bare: true}
+	stranger.is(401, "GET", "/Playback/BitrateTest", nil)
+	stranger.is(401, "GET", "/Videos/"+id+"/stream?static=true", nil)
+	if st, _, b := stranger.ask("GET", "/Videos/"+id+"/stream?static=true&ApiKey="+a.token, nil, "Range", "bytes=0-3"); st != 206 || len(b) != 4 {
+		t.Fatal(st, len(b))
+	}
 }
