@@ -43,6 +43,9 @@ type Module struct {
 
 // Running is a module that is on. Every field may be nil.
 type Running struct {
+	// Alone: its pages need nothing of Browsy but its own Routes, so that an
+	// admin can let someone use it and nothing else.
+	Alone bool
 	// Routes adds routes under /api/m/<ID>, for people who are logged in.
 	Routes func(chi.Router)
 	// AdminRoutes adds routes under /api/m/<ID>/admin, for admins.

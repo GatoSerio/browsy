@@ -52,6 +52,7 @@ func start(h module.Host) (*module.Running, error) {
 		return nil, err
 	}
 	return &module.Running{
+		Alone:       true,
 		Routes:      l.routes,
 		AdminRoutes: l.adminRoutes,
 		AppPath:     "jellyfin",

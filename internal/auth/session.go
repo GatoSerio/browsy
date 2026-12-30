@@ -43,6 +43,7 @@ type User struct {
 	Avatar      int64  `json:"avatar"`    // when their picture was set; 0 = none
 	ExpiresAt   int64  `json:"expiresAt"` // unix seconds the account stops working; 0 = never
 	Limits      string `json:"-"`         // their own limits, JSON (see api/limits.go)
+	Only        string `json:"only"`      // the one module they may use, and nothing else; "" = all of Browsy
 
 	// From the session cookie (unset for app passwords).
 	SessionID int64     `json:"-"`
@@ -58,11 +59,14 @@ func (u *User) RecentlyConfirmed() bool {
 func (u *User) IsAdmin() bool { return u.Role == "admin" }
 
 // UsesWeb: the person may use the web app (admins always may).
-func (u *User) UsesWeb() bool { return u.IsAdmin() || u.Clients != "apps" }
+func (u *User) UsesWeb() bool { return u.IsAdmin() || u.Only == "" && u.Clients != "apps" }
 
 // UsesApps: the person may use app passwords: the Nextcloud apps, the
 // network drive and desktop sync (admins always may).
-func (u *User) UsesApps() bool { return u.IsAdmin() || u.Clients != "web" }
+func (u *User) UsesApps() bool { return u.IsAdmin() || u.Only == "" && u.Clients != "web" }
+
+// OnlyHas: a module is all the person may use, and this is the one.
+func (u *User) OnlyHas(module string) bool { return !u.IsAdmin() && u.Only != "" && u.Only == module }
 
 // Active is the SQL condition for an account that may be used: not disabled
 // and, unless an admin's, not past its end date. a is the users table alias.
@@ -71,12 +75,12 @@ func Active(a string) string {
 }
 
 // UserCols are the users columns every lookup loads, in ScanUser's order.
-const UserCols = `u.id, u.username, u.role, u.totp_secret, u.clients, u.show_homes, u.email, u.avatar, u.expires_at, u.limits`
+const UserCols = `u.id, u.username, u.role, u.totp_secret, u.clients, u.show_homes, u.email, u.avatar, u.expires_at, u.limits, u.only_module`
 
 // UserDest is the scan destinations for UserCols; call done after Scan.
 func UserDest(u *User) (dest []any, done func()) {
 	var totp sql.NullString
-	return []any{&u.ID, &u.Username, &u.Role, &totp, &u.Clients, &u.ShowHomes, &u.Email, &u.Avatar, &u.ExpiresAt, &u.Limits}, func() {
+	return []any{&u.ID, &u.Username, &u.Role, &totp, &u.Clients, &u.ShowHomes, &u.Email, &u.Avatar, &u.ExpiresAt, &u.Limits, &u.Only}, func() {
 		u.TOTPEnabled = totp.Valid && totp.String != ""
 	}
 }

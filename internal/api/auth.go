@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -367,7 +368,9 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		failErr(w, err)
 		return
 	}
-	if d, p, ok := s.home(u); ok {
+	if !u.IsAdmin() && u.Only != "" {
+		out.Modules = slices.DeleteFunc(out.Modules, func(id string) bool { return id != u.Only })
+	} else if d, p, ok := s.home(u); ok {
 		s.ensureHome(u)
 		if s.permsFor(u).Visible(d) {
 			out.Home = &home{d, p}

@@ -172,6 +172,11 @@ func (c *call) playbackInfo() (any, error) {
 			return nil, err
 		}
 	}
+	if _, ok, err := c.mayWatch(c.r); err != nil {
+		return nil, err
+	} else if !ok {
+		return obj{"MediaSources": []obj{}, "PlaySessionId": f.uid, "ErrorCode": "NotAllowed"}, nil
+	}
 	o, in, err := c.source(f)
 	if err != nil {
 		return nil, err
@@ -223,7 +228,18 @@ func (c *call) stream() error {
 	if err != nil {
 		return err
 	}
-	r, err := c.Open(f.disk, f.path)
+	return c.sendFilm(c.w, c.r, f)
+}
+
+func (l *library) sendFilm(w http.ResponseWriter, req *http.Request, f *film) error {
+	until, ok, err := l.mayWatch(req)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return refused(http.StatusForbidden)
+	}
+	r, err := l.Open(f.disk, f.path)
 	if err != nil {
 		return notFound
 	}
@@ -232,11 +248,15 @@ func (c *call) stream() error {
 	if err != nil {
 		return err
 	}
-	h := c.w.Header()
+	h := w.Header()
 	h.Set("Content-Type", video[formatOf(f.path)].kind)
 	h.Set("Cache-Control", "private, no-cache")
 	h.Set("ETag", `"`+strconv.FormatInt(st.ModTime().UnixNano(), 36)+"-"+strconv.FormatInt(st.Size(), 36)+`"`)
-	http.ServeContent(c.w, c.r, "", st.ModTime(), r)
+	var from io.ReadSeeker = r
+	if !until.IsZero() {
+		from = timed{r, until}
+	}
+	http.ServeContent(w, req, "", st.ModTime(), from)
 	return nil
 }
 
