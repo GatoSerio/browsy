@@ -26,6 +26,17 @@ var extraDirs = map[string]bool{
 	"bdmv": true, "video_ts": true, "certificate": true,
 }
 
+var anIDTag = regexp.MustCompile(`(?i)[\[{(]\s*(tmdb|imdb)(?:id)?[-=: ]\s*((?:tt)?\d{1,12})\s*[\]})]`)
+
+// idIn reads a "{tmdb-1234}" or "[imdbid-tt1234]" in a name.
+func idIn(name string) (kind, id string) {
+	m := anIDTag.FindStringSubmatch(name)
+	if m == nil {
+		return "", ""
+	}
+	return map[string]string{"tmdb": "Tmdb", "imdb": "Imdb"}[strings.ToLower(m[1])], m[2]
+}
+
 func stem(p string) string { return strings.TrimSuffix(p, path.Ext(p)) }
 
 func dirOf(p string) string {

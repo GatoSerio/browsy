@@ -100,7 +100,7 @@ func (l *library) filmsOf(r *http.Request, where string, args ...any) ([]*film, 
 			return nil, err
 		}
 		if f.show.id != 0 {
-			f.asEpisode()
+			l.asEpisode(f)
 			if err := f.show.readSeasons(seasons); err != nil {
 				return nil, err
 			}
@@ -196,7 +196,7 @@ func (c *call) entry(f *film, whole bool) (obj, error) {
 	}
 	switch {
 	case f.poster != "":
-		out["ImageTags"] = obj{"Primary": c.tagOf(f.posterTime)}
+		out["ImageTags"] = obj{"Primary": c.tagOf(f.poster, f.posterTime)}
 	case f.path != "":
 		out["ImageTags"] = obj{"Primary": ticket + ".frame2"} // changes when they are chosen another way
 	case f.kind == "Series":
@@ -209,7 +209,7 @@ func (c *call) entry(f *film, whole bool) (obj, error) {
 		c.ofShow(f, out)
 	}
 	if f.backdrop != "" {
-		out["BackdropImageTags"] = []string{c.tagOf(f.backdropTime)}
+		out["BackdropImageTags"] = []string{c.tagOf(f.backdrop, f.backdropTime)}
 	}
 	if len(f.aired) > 4 {
 		out["PremiereDate"], out["ProductionYear"] = f.aired+"T00:00:00.0000000Z", atoi(f.aired[:4])
@@ -300,7 +300,7 @@ func (c *call) myFolders() ([]obj, error) {
 		filmsName, showsName := f.name(), f.name()
 		if n > 0 && s > 0 { // the fewer say what they are
 			if n < s {
-				filmsName += " (Films)"
+				filmsName += " (" + c.word(3) + ")"
 			} else {
 				showsName += " (TV)"
 			}

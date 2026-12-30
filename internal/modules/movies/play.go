@@ -347,10 +347,18 @@ func (c *call) picture() error {
 	if p == "" {
 		return notFound
 	}
-	c.w.Header().Del("Cache-Control")
-	r := c.r.Clone(c.r.Context())
+	return c.sendPicture(c.w, c.r, f.disk, p, size)
+}
+
+func (l *library) sendPicture(w http.ResponseWriter, req *http.Request, disk, p, size string) error {
+	w.Header().Del("Cache-Control")
+	if isOnline(p) {
+		wide := map[string]string{"600": "w500", "1600": "w1280"}
+		return l.sendOnline(w, req, p, cmp.Or(wide[size], "w342"))
+	}
+	r := req.Clone(req.Context())
 	r.URL.RawQuery = "size=" + size
-	c.Thumb(c.w, r, f.disk, p)
+	l.Thumb(w, r, disk, p)
 	return nil
 }
 

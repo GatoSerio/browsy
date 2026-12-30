@@ -43,11 +43,20 @@ type library struct {
 	guesses *auth.Throttle // codes typed that weren't there
 	tickets sync.Map       // an app's password → its ticket
 	unknown unknown
+
+	syncing sync.Mutex // while the lists change
+	online  online
 }
 
 func start(h module.Host) (*module.Running, error) {
 	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute)}
 	l.ffprobe, _ = exec.LookPath("ffprobe")
+	l.online.wake, l.online.pictures = make(chan struct{}, 1), make(chan struct{}, 4)
+	if lang, err := l.setting(context.Background(), "language"); err != nil {
+		return nil, err
+	} else if lang != "" {
+		l.online.lang.Store(lang)
+	}
 	if err := l.DB().QueryRow(`SELECT id FROM movies_server`).Scan(&l.server); err != nil {
 		return nil, err
 	}
@@ -59,6 +68,10 @@ func start(h module.Host) (*module.Running, error) {
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Run: func(ctx context.Context) {
+			go module.Every(ctx, onlineEvery, l.online.wake, func() {
+				l.lookOnline(ctx)
+				l.tidyPictures()
+			})
 			module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) })
 		},
 	}, nil
@@ -102,4 +115,5 @@ func (l *library) look(ctx context.Context) {
 		return
 	}
 	l.seen = now
+	l.askSoon()
 }

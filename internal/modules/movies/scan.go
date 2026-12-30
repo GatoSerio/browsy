@@ -1,6 +1,7 @@
 package movies
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"encoding/xml"
@@ -306,6 +307,15 @@ type have struct {
 }
 
 func (l *library) sync(ctx context.Context, folders []folder) error {
+	if err := l.listAll(ctx, folders); err != nil {
+		return err
+	}
+	return l.probeAll(ctx)
+}
+
+func (l *library) listAll(ctx context.Context, folders []folder) error {
+	l.syncing.Lock()
+	defer l.syncing.Unlock()
 	here := map[place]*found{}
 	beside := map[place][]module.File{} // a folder → what is in it besides films
 	sort.Slice(folders, func(a, b int) bool { return len(folders[a].Path) < len(folders[b].Path) })
@@ -359,10 +369,13 @@ func (l *library) sync(ctx context.Context, folders []folder) error {
 	if _, err := l.DB().ExecContext(ctx, `DELETE FROM movies_films WHERE missing_since < ?`, now-int64(keepMissing/time.Second)); err != nil {
 		return err
 	}
-	if _, err := l.DB().ExecContext(ctx, `DELETE FROM movies_shows WHERE id NOT IN (SELECT show_id FROM movies_films WHERE show_id IS NOT NULL)`); err != nil {
-		return err
+	for _, q := range []string{`DELETE FROM movies_shows WHERE id NOT IN (SELECT show_id FROM movies_films WHERE show_id IS NOT NULL)`,
+		`DELETE FROM movies_online WHERE kind = 'movie' AND item NOT IN (SELECT id FROM movies_films WHERE show_id IS NULL) OR kind = 'tv' AND item NOT IN (SELECT id FROM movies_shows)`} {
+		if _, err := l.DB().ExecContext(ctx, q); err != nil {
+			return err
+		}
 	}
-	return l.probeAll(ctx)
+	return nil
 }
 
 func (l *library) known(ctx context.Context) (map[place]*have, error) {
@@ -407,9 +420,6 @@ func renamed(known map[place]*have, here map[place]*found, f *found) *have {
 // take puts a film in the library, or up to date. was is the same film at
 // another place, if it was moved.
 func (l *library) take(ctx context.Context, f *found, k, was *have) error {
-	d := l.details(f)
-	genres, _ := json.Marshal(d.genres)
-	ids, _ := json.Marshal(d.ids)
 	subs, _ := json.Marshal(f.subs)
 	if k == nil {
 		k = was
@@ -426,17 +436,23 @@ func (l *library) take(ctx context.Context, f *found, k, was *have) error {
 			return err
 		}
 	}
+	d, err := l.details(ctx, f, k.id)
+	if err != nil {
+		return err
+	}
+	genres, _ := json.Marshal(d.genres)
+	ids, _ := json.Marshal(d.ids)
 	var show any // none
 	var e episode
 	if f.episode != nil {
 		show, e = f.show.id, *f.episode
 	}
-	_, err := l.DB().ExecContext(ctx, `UPDATE movies_films SET folder_id = ?, disk = ?, path = ?, size = ?, mtime = ?, missing_since = NULL, beside = ?,
+	_, err = l.DB().ExecContext(ctx, `UPDATE movies_films SET folder_id = ?, disk = ?, path = ?, size = ?, mtime = ?, missing_since = NULL, beside = ?,
 		title = ?, sort_title = ?, year = ?, plot = ?, tagline = ?, genres = ?, official = ?, rating = ?, ids = ?,
 		poster = ?, poster_time = ?, backdrop = ?, backdrop_time = ?, subs = ?, probed = probed AND ?,
 		show_id = ?, season = ?, episode = ?, episode_to = ?, aired = ? WHERE id = ?`,
 		f.folder.ID, f.Disk, f.Path, f.Size, f.MTime, f.beside(), d.title, sortTitle(d.title), d.year, d.plot, d.tagline, genres, d.official, d.rating, ids,
-		f.poster.Path, f.poster.MTime, f.backdrop.Path, f.backdrop.MTime, subs, k.size == f.Size && k.mtime == f.MTime,
+		d.poster.Path, d.poster.Time, d.backdrop.Path, d.backdrop.Time, subs, k.size == f.Size && k.mtime == f.MTime,
 		show, e.season, e.first, e.last, d.aired, k.id)
 	return err
 }
@@ -460,11 +476,22 @@ type details struct {
 	rating                         float64
 	genres                         []string
 	ids                            map[string]string
+	poster, backdrop               picture
+}
+
+func (d *details) pictures(poster, backdrop module.File, onlinePoster, onlineBackdrop string) {
+	d.poster, d.backdrop = picture{poster.Path, poster.MTime}, picture{backdrop.Path, backdrop.MTime}
+	if d.poster.Path == "" {
+		d.poster = picture{Path: onlinePoster}
+	}
+	if d.backdrop.Path == "" {
+		d.backdrop = picture{Path: onlineBackdrop}
+	}
 }
 
 // details come from the film's .nfo file and, for what that doesn't say, from
-// the name of its folder or its own.
-func (l *library) details(f *found) details {
+// The Movie Database, then from the name of its folder or its own.
+func (l *library) details(ctx context.Context, f *found, id int64) (details, error) {
 	d := details{genres: []string{}, ids: map[string]string{}}
 	if f.nfo.Path != "" {
 		kind := "movie"
@@ -475,11 +502,28 @@ func (l *library) details(f *found) details {
 			slog.Debug("movies: nfo not read", "path", f.nfo.Path, "err", err)
 		}
 	}
-	if f.episode != nil {
-		if d.title == "" {
-			d.title = f.episode.title
+	if e := f.episode; e != nil {
+		s := f.show.said.Seasons[e.season].Episodes[e.first]
+		if d.title == "" && !noName.MatchString(s.Title) {
+			d.title = s.Title
 		}
-		return d
+		if d.title == "" {
+			d.title = e.title
+		}
+		d.plot, d.aired, d.rating = cmp.Or(d.plot, s.Plot), cmp.Or(d.aired, s.Aired), cmp.Or(d.rating, s.Rating)
+		d.pictures(f.poster, f.backdrop, s.Still, "")
+		return d, nil
+	}
+	s, tmdb, err := l.saidOf(ctx, "movie", id)
+	if err != nil {
+		return d, err
+	}
+	d.or(s, tmdb)
+	d.pictures(f.poster, f.backdrop, s.Poster, s.Backdrop)
+	for _, name := range []string{path.Base(f.Path), path.Base(dirOf(f.Path))} {
+		if kind, id := idIn(name); kind != "" && (f.alone || name == path.Base(f.Path)) {
+			d.ids[kind] = cmp.Or(d.ids[kind], id)
+		}
 	}
 	title, year := titleOf(stem(path.Base(f.Path)))
 	if f.alone {
@@ -493,7 +537,7 @@ func (l *library) details(f *found) details {
 	if d.year == 0 {
 		d.year = year
 	}
-	return d
+	return d, nil
 }
 
 // nfo is Kodi's file about a film, which other programs write too.

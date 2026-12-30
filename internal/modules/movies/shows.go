@@ -28,6 +28,7 @@ type foundShow struct {
 	nfo              module.File
 	poster, backdrop module.File
 	seasons          map[int]module.File // the pictures of its seasons
+	said             said                // of it, online
 }
 
 func (s *foundShow) beside() string {
@@ -182,21 +183,34 @@ func (l *library) syncShows(ctx context.Context, here map[place]*found, beside m
 	for _, s := range showsIn(here) {
 		s.pair(beside)
 		k, ok := known[name{s.folder.ID, s.key}]
+		var tmdb int
+		if ok {
+			if s.said, tmdb, err = l.saidOf(ctx, "tv", k.id); err != nil {
+				return err
+			}
+		}
 		if s.id = k.id; ok && k.beside == s.beside() {
 			continue
 		}
-		if err := l.takeShow(ctx, s); err != nil {
+		if err := l.takeShow(ctx, s, tmdb); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (l *library) takeShow(ctx context.Context, s *foundShow) error {
+func (l *library) takeShow(ctx context.Context, s *foundShow, tmdb int) error {
 	d := details{genres: []string{}, ids: map[string]string{}}
 	if s.nfo.Path != "" {
 		if err := l.readNFO(s.nfo, "tvshow", &d); err != nil {
 			slog.Debug("movies: nfo not read", "path", s.nfo.Path, "err", err)
+		}
+	}
+	d.or(s.said, tmdb)
+	d.pictures(s.poster, s.backdrop, s.said.Poster, s.said.Backdrop)
+	for _, dir := range s.dirs {
+		if kind, id := idIn(path.Base(dir)); kind != "" {
+			d.ids[kind] = cmp.Or(d.ids[kind], id)
 		}
 	}
 	if d.title == "" {
@@ -208,6 +222,11 @@ func (l *library) takeShow(ctx context.Context, s *foundShow) error {
 	genres, _ := json.Marshal(d.genres)
 	ids, _ := json.Marshal(d.ids)
 	seasons := map[string]picture{}
+	for n, x := range s.said.Seasons {
+		if x.Poster != "" {
+			seasons[strconv.Itoa(n)] = picture{Path: x.Poster}
+		}
+	}
 	for n, x := range s.seasons {
 		seasons[strconv.Itoa(n)] = picture{x.Path, x.MTime}
 	}
@@ -220,7 +239,7 @@ func (l *library) takeShow(ctx context.Context, s *foundShow) error {
 			poster = excluded.poster, poster_time = excluded.poster_time, backdrop = excluded.backdrop, backdrop_time = excluded.backdrop_time, seasons = excluded.seasons
 		RETURNING id`,
 		s.folder.ID, s.key, s.beside(), d.title, sortTitle(d.title), d.year, d.plot, genres, d.official, d.rating, ids,
-		s.folder.Disk, s.poster.Path, s.poster.MTime, s.backdrop.Path, s.backdrop.MTime, pics).Scan(&s.id)
+		s.folder.Disk, d.poster.Path, d.poster.Time, d.backdrop.Path, d.backdrop.Time, pics).Scan(&s.id)
 }
 
 // picture is one beside a series, and its date.
@@ -239,10 +258,10 @@ func (s *film) name() string {
 }
 
 // asEpisode gives an episode the names and the pictures it is shown with.
-func (f *film) asEpisode() {
+func (l *library) asEpisode(f *film) {
 	f.kind = "Episode"
 	if f.title == "" {
-		f.title = "Episode " + strconv.Itoa(f.episode)
+		f.title = l.word(2) + " " + strconv.Itoa(f.episode)
 		if f.episode == 0 {
 			f.title = stem(path.Base(f.path))
 		}
@@ -250,17 +269,40 @@ func (f *film) asEpisode() {
 	f.sort = fmt.Sprintf("%s %04d %04d %s", f.show.title, f.season, f.episode, f.title)
 }
 
-func seasonName(n int) string {
-	if n == 0 {
-		return "Specials"
+// words are the few that apps show as they come, in the language an admin chose.
+var words = map[string][4]string{
+	"en": {"Season", "Specials", "Episode", "Films"},
+	"pt": {"Temporada", "Especiais", "Episódio", "Filmes"},
+	"es": {"Temporada", "Especiales", "Episodio", "Películas"},
+	"fr": {"Saison", "Épisodes spéciaux", "Épisode", "Films"},
+	"de": {"Staffel", "Extras", "Folge", "Filme"},
+	"it": {"Stagione", "Speciali", "Episodio", "Film"},
+}
+
+func (l *library) word(i int) string {
+	w, ok := words[l.language()[:2]]
+	if !ok {
+		w = words["en"]
 	}
-	return "Season " + strconv.Itoa(n)
+	return w[i]
+}
+
+func (l *library) seasonName(n int) string {
+	if n == 0 {
+		return l.word(1)
+	}
+	return l.word(0) + " " + strconv.Itoa(n)
 }
 
 func seasonID(show string, n int) string { return hashID("season " + show + " " + strconv.Itoa(n)) }
 
 // tagOf is what an app shows for a picture: it changes when the picture does.
-func (c *call) tagOf(time int64) string { return c.ticket(c.key) + "." + strconv.FormatInt(time, 36) }
+func (c *call) tagOf(p string, time int64) string {
+	if isOnline(p) {
+		return c.ticket(c.key) + "." + hashID(p)[:12]
+	}
+	return c.ticket(c.key) + "." + strconv.FormatInt(time, 36)
+}
 
 const showCols = `s.id, s.uid, d.uid, s.title, s.sort_title, s.year, s.plot, s.official, s.rating, s.genres, s.ids, s.disk, s.poster, s.poster_time, s.backdrop, s.backdrop_time, s.seasons,
 	COUNT(*), SUM(NOT coalesce(m.seen, 0)), MAX(f.added_at), MAX(coalesce(m.played, 0)), `
@@ -307,7 +349,7 @@ func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []
 			return nil, err
 		}
 		if kind == "Season" {
-			f.asSeason()
+			l.asSeason(f)
 		}
 		out = append(out, f)
 	}
@@ -315,8 +357,8 @@ func (l *library) grouped(r *http.Request, cols, by, kind, where string, args []
 }
 
 // asSeason keeps of the series only what is the season's.
-func (f *film) asSeason() {
-	f.uid, f.title, f.sort = seasonID(f.show.uid, f.season), seasonName(f.season), fmt.Sprintf("%04d", f.season)
+func (l *library) asSeason(f *film) {
+	f.uid, f.title, f.sort = seasonID(f.show.uid, f.season), l.seasonName(f.season), fmt.Sprintf("%04d", f.season)
 	f.plot, f.ids, f.genres, f.rating, f.year, f.seasons = "", "{}", []string{}, 0, 0, 0
 	p := f.show.seasons[f.season]
 	f.poster, f.posterTime, f.backdrop = p.Path, p.Time, ""
@@ -368,10 +410,10 @@ func (c *call) ofShow(f *film, out obj) {
 	}
 	out["SeriesId"], out["SeriesName"] = f.show.uid, f.show.title
 	if f.show.poster != "" {
-		out["SeriesPrimaryImageTag"] = c.tagOf(f.show.posterTime)
+		out["SeriesPrimaryImageTag"] = c.tagOf(f.show.poster, f.show.posterTime)
 	}
 	if f.show.backdrop != "" {
-		out["ParentBackdropItemId"], out["ParentBackdropImageTags"] = f.show.uid, []string{c.tagOf(f.show.backdropTime)}
+		out["ParentBackdropItemId"], out["ParentBackdropImageTags"] = f.show.uid, []string{c.tagOf(f.show.backdrop, f.show.backdropTime)}
 	}
 	if f.kind == "Season" {
 		out["IsFolder"], out["ChildCount"], out["RecursiveItemCount"] = true, f.episodes, f.episodes
@@ -379,7 +421,7 @@ func (c *call) ofShow(f *film, out obj) {
 		return
 	}
 	season := seasonID(f.show.uid, f.season)
-	out["SeasonId"], out["ParentId"], out["SeasonName"], out["ParentIndexNumber"] = season, season, seasonName(f.season), f.season
+	out["SeasonId"], out["ParentId"], out["SeasonName"], out["ParentIndexNumber"] = season, season, c.seasonName(f.season), f.season
 	if f.episode > 0 {
 		out["IndexNumber"] = f.episode
 		if f.last > f.episode {
@@ -387,7 +429,7 @@ func (c *call) ofShow(f *film, out obj) {
 		}
 	}
 	if p := f.show.seasons[f.season]; p.Path != "" {
-		out["ParentPrimaryImageItemId"], out["ParentPrimaryImageTag"] = season, c.tagOf(p.Time)
+		out["ParentPrimaryImageItemId"], out["ParentPrimaryImageTag"] = season, c.tagOf(p.Path, p.Time)
 	}
 }
 
