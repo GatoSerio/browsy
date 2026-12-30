@@ -73,7 +73,7 @@ export default function MiniPlayer({ win }: { win: Window }) {
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1 portrait:w-full portrait:flex-none">
         <p className="truncate text-read font-semibold">{t.title}</p>
-        <p className="truncate text-side text-soft">{t.artist}</p>
+        <p className="truncate text-side text-soft">{s.waiting ? tr('Loading…') : t.artist}</p>
         {words.synced && <p className="truncate text-side text-[var(--glow-bright)]">{line || '♪'}</p>}
         <SeekBar />
         <div className="flex items-center justify-center">

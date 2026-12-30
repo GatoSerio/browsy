@@ -255,3 +255,11 @@
 /* Notes: [[wiki links]]; those leading nowhere yet are dashed and dimmer. */
 .md a.wikilink { cursor: pointer; text-decoration-style: solid; }
 .md a.wikilink.missing { color: var(--color-faint); text-decoration-style: dashed; }
+
+/* How far a song is, and how much of it is loaded. */
+.seek { appearance: none; background: none; }
+.seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-accent) var(--at), var(--color-faint) var(--at) var(--here), var(--color-edge) var(--here)); }
+.seek::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-accent) var(--at), var(--color-faint) var(--at) var(--here), var(--color-edge) var(--here)); }
+.seek::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--color-accent); }
+.seek::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--color-accent); }
+@media (forced-colors: active) { .seek, .seek::-webkit-slider-thumb { appearance: auto; } }

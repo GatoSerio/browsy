@@ -156,6 +156,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - a folder plays as a playlist, with shuffle and repeat
   - goes on playing on other pages, in the bar at the bottom: queue, lyrics, volume, sleep timer
   - songs that blend into each other, the same volume for all (ReplayGain), a ten-band equaliser with presets and your own, and five moving pictures of the sound (not on iPhone and iPad)
+  - on a poor connection: the next songs of Music loaded ahead (as many as you choose), a wait instead of stutters, going on where it broke off, what is loaded shown, and a list of the interruptions
   - full screen with large synced lyrics, in the colours of the cover
   - a small player in its own window, over the others in Chrome and Edge, with moving pictures or only the cover; a notification with each new song; keys for everything
   - next up: put in order by dragging, saved as a playlist

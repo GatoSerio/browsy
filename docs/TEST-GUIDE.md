@@ -447,6 +447,7 @@ Do these from outside the home network as well as from home.
 - [ ] **18.30 Kept music goes.** Log out: it asks, and says how many songs are deleted. Keep an album as another person, then take their access to its folder away: an hour later at most, with Browsy opened again, it is gone from the device.
 - [ ] **18.31 Share music.** Share an album with the link button, and open the link in a private window: it plays, goes on to the next song, and **Download all** gives a zip with the songs in order. Do it with a song, an artist and a playlist; add a song to the playlist and open its link again: the song is there. Turn a link off in **Shares**: it no longer opens.
 - [ ] **18.32 Share from an app.** In a music app that can share, share an album: its link opens, and is in **Shares**.
+- [ ] **18.33 A poor connection.** Play an album for half a minute, then turn the network off: the song goes on, and so do the next three. Skip to one that isn't loaded, or play long enough: it says **Loading…**, and with the network back it goes on from the same moment. **Sound**, **Interruptions** lists it. With **Load ahead** at **Nothing**, no next song is loaded.
 
 ## After testing
 

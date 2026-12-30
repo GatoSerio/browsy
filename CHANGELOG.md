@@ -4,6 +4,17 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.43.0] - 2026-12-30
+
+Music on a poor connection.
+
+- **The next songs load while this one plays:** 3 of them, so they start at once and a connection that comes and goes isn't heard. In **Sound**, **Load ahead** changes it to nothing, the next song or the whole list. They are held in memory only, and go when you close Browsy.
+- **It waits instead of stuttering:** when the connection is weak, a song starts, or goes on, once about 10 seconds of it are here. **Loading…** says so meanwhile. On iPhone and iPad the system does this by itself.
+- **It goes on where it was:** a song that broke off started again from the beginning. Now it waits up to 2 minutes for the connection and goes on from there. After that it stops, and play takes it up again.
+- **What is loaded shows** in the line of the song, in a lighter colour.
+- **Interruptions**, in **Sound**: when the music had to stop, in which song, for how long, and whether the connection was slow or gone. The last 200 are kept in this browser only, until you clear them or log out.
+- **Sound** is now also on iPhone and iPad, with these two.
+
 ## [1.42.0] - 2026-12-29
 
 Music: look everything up at once.

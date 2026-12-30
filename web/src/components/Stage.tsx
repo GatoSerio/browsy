@@ -60,7 +60,7 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
           <>
             <CoverArt src={t.cover} visual={visual} className="w-[min(80vw,52dvh)]" />
             <p className="mt-6 line-clamp-2 max-w-4xl text-center text-2xl font-semibold sm:text-4xl">{t.title}</p>
-            <p className="mt-2 max-w-4xl truncate text-center text-soft sm:text-xl">{[t.artist, t.album].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 max-w-4xl truncate text-center text-soft sm:text-xl">{s.waiting ? tr('Loading…') : [t.artist, t.album].filter(Boolean).join(' · ')}</p>
           </>
         )}
       </div>
