@@ -544,6 +544,7 @@
  "A press on the song opens": "Tocar na música abre",
  "A scheduled copy to another disk of this server helps when a disk fails. Against theft, fire or a broken server, only a copy somewhere else does.": "Uma cópia agendada para outro disco deste servidor ajuda quando um disco avaria. Contra roubo, incêndio ou um servidor avariado, só uma cópia noutro sítio.",
  "A TV": "Uma TV",
+ "A TV can’t get through at this address: something in front of Browsy asks for a login first, or sends it elsewhere. Let <a>/jellyfin</a> through there without a login (Browsy has its own), or use Browsy’s address on your home network.": "Uma TV não consegue passar neste endereço: alguma coisa à frente do Browsy pede um login primeiro, ou manda-a para outro sítio. Deixe lá passar <a>/jellyfin</a> sem login (o Browsy tem o seu), ou use o endereço do Browsy na rede de casa.",
  "A web or e-mail address that goes with every question. Wikipedia may refuse less often a program that gives one.": "Um endereço web ou de e-mail que vai com cada pergunta. A Wikipédia pode recusar menos vezes um programa que indique um.",
  "A year in music": "Um ano em música",
  "About": "Acerca de",

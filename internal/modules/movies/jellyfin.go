@@ -58,6 +58,10 @@ func (l *library) appRoutes(r chi.Router) {
 
 func (l *library) jellyfin(r chi.Router) {
 	// Before anyone logs in.
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) { // someone tries it in a browser
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, "This address works. It is for the Jellyfin app on a TV: type it there, not in a browser.\n")
+	})
 	r.Get("/system/info/public", l.publicInfo)
 	r.Get("/system/ping", func(w http.ResponseWriter, r *http.Request) { l.JSON(w, http.StatusOK, "Jellyfin Server") })
 	r.Get("/branding/configuration", func(w http.ResponseWriter, r *http.Request) {

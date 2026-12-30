@@ -4,6 +4,11 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.44.1] - 2026-12-30
+
+- **Connect a TV** says when a TV can't get through to Browsy, because something in front of it (such as Cloudflare Access) asks for a login first. The [host setup guide](deploy/host-setup.md) now lists all the addresses to let through for music apps, e-readers and TVs.
+- Opening the TV's address in a browser says what it is for, instead of an empty page.
+
 ## [1.44.0] - 2026-12-30
 
 A trial: your movies on the TV. And **Sound** in the bar at the bottom.

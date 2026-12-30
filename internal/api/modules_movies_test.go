@@ -204,6 +204,9 @@ func TestMoviesOnTV(t *testing.T) {
 	if len(info.ID) != 32 || info.ProductName != "Jellyfin Server" {
 		t.Fatalf("%+v", info)
 	}
+	if st, _, b := (tv{e: m.env}).ask("GET", "", nil); st != 200 || !bytes.Contains(b, []byte("not in a browser")) {
+		t.Fatalf("in a browser: %d %s", st, b)
+	}
 	var views tFilms
 	m.rita.get("/UserViews", &views)
 	if views.names() != "Films|Private" || views.Items[0].CollectionType != "movies" || views.Items[0].Type != "CollectionFolder" {

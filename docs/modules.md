@@ -349,6 +349,8 @@ As admin, open **Movies**, **Choose folders**, and add the folders with your mov
 2. Choose **Use Quick Connect**. The TV shows a code of 6 digits, good for some minutes.
 3. In **Connect a TV**, type the code. Browsy says which device is asking, and connects it once you confirm.
 
+If the TV doesn't find the server, look whether something in front of Browsy has a login of its own (Cloudflare Access, Authelia, Authentik): the app can't get past it. **Connect a TV** says so when it notices. Let `/jellyfin/*` through there, as Browsy asks for a login itself, or give the TV Browsy's address on your home network, such as `http://192.168.1.10:8080/jellyfin`. At home that is also the shortest way for the films. It works only if the compose file opens Browsy's port to the network (`"8080:8080"`, not `"127.0.0.1:8080:8080"`; see [how Browsy is reached](install.md)).
+
 Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in the app. Each TV is listed in **Account** under app passwords, where you can disconnect it.
 
 Then the app has your movies by name, year, genre or newest, with search, posters, chapters, sound tracks and subtitles, what you were watching, favourites and what you have seen.

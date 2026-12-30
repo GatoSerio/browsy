@@ -14,6 +14,12 @@ export const moviesApi = {
   addFolder: (disk: string, path: string) => request<Folder[]>('POST', `${at}/admin/folders`, { disk, path }),
   removeFolder: (id: number) => request<Folder[]>('DELETE', `${at}/admin/folders/${id}`),
   unknown: () => request<Ask[]>('GET', `${at}/admin/unknown`),
+  // Whether the TV gets through: asked without a login, as it does. What stands
+  // before Browsy may want one of its own.
+  open: async () => {
+    const res = await fetch('/jellyfin/System/Info/Public', { credentials: 'omit', redirect: 'manual', cache: 'no-store' })
+    return res.ok && !!res.headers.get('Content-Type')?.includes('json')
+  },
   look: (code: string) => request<Shown>('POST', `${at}/code`, { code }),
   connect: (code: string) => request('POST', `${at}/code/connect`, { code }),
   app: (name: string) => request<{ username: string; password: string }>('POST', `${at}/apps`, { name }),
