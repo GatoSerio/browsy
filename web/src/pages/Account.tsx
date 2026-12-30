@@ -13,6 +13,7 @@ import { CopyButton } from '../components/ShareDialog'
 import { cancelled, createPasskey, passkeysSupported } from '../lib/webauthn'
 import { useConfirmed } from '../lib/reauth'
 import { MODULES } from '../modules'
+import { partOf } from '../lib/app'
 import Avatar, { AvatarEditor } from '../components/Avatar'
 import { SpaceBar } from '../components/Space'
 import { LimitsSummary, hasLimits } from '../components/Limits'
@@ -21,7 +22,7 @@ import { LANGUAGES, browserLanguage, chooseLanguage, chosenLanguage, language, r
 
 export default function Account({ user }: { user: User }) {
   const logout = useLogout()
-  const only = user.role !== 'admin' && !!user.only
+  const only = !!partOf(user)
   return (
     <div>
       <PageHeader title={tr('Account')}>
@@ -48,7 +49,7 @@ export default function Account({ user }: { user: User }) {
             </span>
             <ChevronRight className="h-5 w-5 text-faint" />
           </Link>
-          {user.role === 'admin' && (
+          {user.role === 'admin' && !only && (
             <Link to="/admin" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift md:hidden">
               <Shield className="h-5 w-5 text-warn" />
               <span className="flex-1">{tr('Admin: users, access, indexing, activity log')}</span>
@@ -62,7 +63,7 @@ export default function Account({ user }: { user: User }) {
               <ChevronRight className="h-5 w-5 text-faint" />
             </Link>
           ) : null}
-          {user.role === 'admin' && <ShowHomesSection user={user} />}
+          {user.role === 'admin' && !only && <ShowHomesSection user={user} />}
         </div>
         <div className="space-y-6 xl:row-span-2 2xl:row-span-1">
           <PasswordForm />

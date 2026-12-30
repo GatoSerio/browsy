@@ -5,6 +5,7 @@ import { api, ApiError, type User } from './api'
 import { Button, Spinner, Waiting } from './components/ui'
 import { EventReminders } from './lib/reminders'
 import { ActivityProvider } from './lib/activity'
+import { partOf } from './lib/app'
 import { pushAgain } from './lib/push'
 import Shell from './components/Shell'
 import { modulesFor, type WebModule } from './modules'
@@ -103,7 +104,8 @@ function LoggedIn() {
   if (setup.data?.needed) return <Setup />
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />
   if (!me.data) return <FullScreen><p className="text-bad">{String(me.error)}</p></FullScreen>
-  const one = me.data.only && me.data.role !== 'admin' && modulesFor(me.data).find((m) => m.id === me.data.only)
+  const part = partOf(me.data)
+  const one = part && modulesFor(me.data).find((m) => m.id === part)
   if (one)
     return (
       <ActivityProvider>
@@ -152,10 +154,12 @@ function LoggedIn() {
   )
 }
 
-// For people who have one part of Browsy only: it, and their account.
+// For people who have one part of Browsy only, or see it in Jellyfin's app:
+// it, and their account.
 function OnePart({ user, part }: { user: User; part: WebModule }) {
   return (
     <main className="min-h-dvh pb-[env(safe-area-inset-bottom)]">
+      <Suspense fallback={null}>{part.Always && <part.Always />}</Suspense>
       <Suspense fallback={<Spinner className="m-8" />}>
         <Routes>
           <Route path={`/${part.id}/*`} element={<part.Page user={user} />} />

@@ -7,6 +7,7 @@ import { Button, IconButton, LoadError, Menu, MenuItem, Spinner, cx } from '../.
 import Choice from '../../components/Choice'
 import Person from '../../components/Person'
 import ShareDialog from '../../components/ShareDialog'
+import { partOf } from '../../lib/app'
 import { count } from '../../lib/counts'
 import { formatBytes } from '../../lib/format'
 import { clock } from '../../lib/subtitles'
@@ -234,7 +235,7 @@ function FileFacts({ item, user }: { item: Item; user: User }) {
           </div>
         ))}
       </dl>
-      {!user.only && (
+      {!partOf(user) && (
         <p className="mt-3 flex flex-wrap gap-4">
           <Link to={`/files/${parts.map(encodeURIComponent).join('/')}`} className="inline-flex items-center gap-2 text-accent hover:underline">
             <FolderOpen className="h-4 w-4" /> {tr('Open its folder')}

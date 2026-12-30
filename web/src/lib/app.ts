@@ -1,8 +1,16 @@
+import type { User } from '../api'
+
 // Jellyfin's app for Android phones and tablets can show Browsy in its window
 // (internal/modules/movies/jellyfin.go). This is what it wants of a page, and
 // what it can do for one.
 type App = { enableFullscreen: () => boolean; disableFullscreen: () => boolean; exitApp: () => void }
 const app = (window as { NativeInterface?: App }).NativeInterface
+
+// In that app, and in Jellyfin's for iPhone and iPad, Browsy is its films only.
+export const inJellyfin = !!app || 'ExpoAppInfo' in window
+
+// Whether the person sees one part of Browsy, and which.
+export const partOf = (user: User) => (user.role !== 'admin' && user.only) || (inJellyfin && (user.role === 'admin' || user.clients !== 'apps') ? 'movies' : '')
 
 export function greetApp() {
   if (!app) return

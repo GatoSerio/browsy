@@ -4,6 +4,11 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.46.2] - 2026-12-30
+
+- **Jellyfin's app for Android, iPhone and iPad** shows only Movies and your account, not the rest of Browsy.
+- People who have only Movies: films kept on the device go on coming when Browsy is opened again, and what was seen without a connection is told to Browsy.
+
 ## [1.46.1] - 2026-12-30
 
 - **Trakt** can be set up with the apps it makes now, which have only a client ID and no secret. Logins go to its new address, as the old one may stop working in February 2027.
