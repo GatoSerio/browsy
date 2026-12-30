@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock, Folder, FolderPlus, Plus, X } from 'lucide-react'
 import FolderPicker from '../../components/FolderPicker'
@@ -11,7 +11,7 @@ import { moviesApi, type Hours, type Span, type Watcher } from './api'
 
 // What admins set: the folders, where posters come from, and who may watch when.
 export default function SettingsDialog({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<'folders' | 'online' | 'hours'>('folders')
+  const [tab, setTab] = useState<'folders' | 'online' | 'services' | 'hours'>('folders')
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
   const qc = useQueryClient()
@@ -45,8 +45,8 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
     )
   return (
     <Modal title={tr('Movies: settings')} onClose={onClose} wide>
-      <Choice fill label={tr('What to set')} value={tab} onChange={(t) => (setError(''), setTab(t))} options={[['folders', tr('Folders')], ['online', tr('Posters')], ['hours', tr('Hours')]]} className="mb-4" />
-      {tab === 'folders' ? <Folders change={change} onAdd={() => setPicking(true)} /> : tab === 'online' ? <OnlineForm change={change} onClose={onClose} /> : <People change={change} />}
+      <Choice fill label={tr('What to set')} value={tab} onChange={(t) => (setError(''), setTab(t))} options={[['folders', tr('Folders')], ['online', tr('Posters')], ['services', tr('Services')], ['hours', tr('Hours')]]} className="mb-4" />
+      {tab === 'folders' ? <Folders change={change} onAdd={() => setPicking(true)} /> : tab === 'online' ? <OnlineForm change={change} onClose={onClose} /> : tab === 'services' ? <ServiceForms change={change} /> : <People change={change} />}
       {error && (
         <p role="alert" className="mt-3 text-read text-bad">
           {error}
@@ -167,6 +167,81 @@ function OnlineForm({ change, onClose }: { change: Change; onClose: () => void }
       )}
       <Credit />
     </div>
+  )
+}
+
+// ---- services ----
+
+const Out = ({ to, children }: { to: string; children: ReactNode }) => (
+  <a href={to} target="_blank" rel="noreferrer" className="text-accent underline">
+    {children}
+  </a>
+)
+
+function ServiceForms({ change }: { change: Change }) {
+  const words = useQuery({ queryKey: ['movies', 'words-account'], queryFn: moviesApi.words })
+  const trakt = useQuery({ queryKey: ['movies', 'trakt-app'], queryFn: moviesApi.traktApp })
+  if (!words.data || !trakt.data) return words.isError || trakt.isError ? <LoadError query={words.isError ? words : trakt} /> : <Spinner className="m-3" />
+  return (
+    <div className="space-y-8 text-read">
+      <section aria-label="OpenSubtitles">
+        <h3 className="mb-1 text-base font-semibold">OpenSubtitles</h3>
+        <p className="mb-3 text-faint">
+          {rich('To look for subtitles in a film’s page. Make an account at <a>opensubtitles.com</a>, ask for an API key there (API consumers), and put it here with the username and password: without them it lets very few be taken. What the film is and a number made from its file are sent there, only when someone looks.', { a: (x) => <Out to="https://www.opensubtitles.com/consumers">{x}</Out> })}
+        </p>
+        <KeyForm
+          on={words.data.on && (words.data.name ? tr('Connected as {name}.', { name: words.data.name }) : tr('Connected.'))}
+          fields={[['key', tr('API key'), true], ['name', tr('Username'), false], ['password', tr('Password'), true]]}
+          needed={['key']}
+          onSave={(v) => change(() => moviesApi.setWords({ key: v.key ?? '', name: v.name ?? '', password: v.password ?? '' }))}
+        />
+      </section>
+      <section aria-label="Trakt">
+        <h3 className="mb-1 text-base font-semibold">Trakt</h3>
+        <p className="mb-3 text-faint">
+          {rich('For each person to connect their own account, in Movies. Make an app at <a>trakt.tv</a> with {address} as its redirect address, and put its two keys here.', { a: (x) => <Out to="https://trakt.tv/oauth/applications">{x}</Out>, address: <code className="font-mono select-all">urn:ietf:wg:oauth:2.0:oob</code> })}
+        </p>
+        <KeyForm
+          on={trakt.data.on && tr('Set up. Each person connects under Trakt and Letterboxd, in Movies.')}
+          fields={[['id', tr('Client ID'), false], ['secret', tr('Client secret'), true]]}
+          needed={['id', 'secret']}
+          onSave={(v) => change(() => moviesApi.setTraktApp({ id: v.id ?? '', secret: v.secret ?? '' }))}
+        />
+      </section>
+    </div>
+  )
+}
+
+function KeyForm({ on, fields, needed, onSave }: { on: string | false; fields: [string, string, boolean][]; needed: string[]; onSave: (v: Record<string, string>) => Promise<boolean> }) {
+  const [v, setV] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const save = async (x: Record<string, string>) => {
+    setBusy(true)
+    if (await onSave(x)) setV({})
+    setBusy(false)
+  }
+  if (on)
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <span role="status" className="min-w-48 flex-1">
+          {on}
+        </span>
+        <Button busy={busy} onClick={() => save({})}>
+          {tr('Take the key out')}
+        </Button>
+      </div>
+    )
+  return (
+    <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), void save(v))}>
+      {fields.map(([k, label, hidden]) => (
+        <Field key={k} label={label}>
+          <Input type={hidden ? 'password' : 'text'} autoComplete="off" autoCapitalize="none" spellCheck={false} value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+        </Field>
+      ))}
+      <Button type="submit" variant="primary" busy={busy} disabled={needed.some((k) => !v[k]?.trim())}>
+        {tr('Turn on')}
+      </Button>
+    </form>
   )
 }
 

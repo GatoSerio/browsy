@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, ListChecks, Settings2, Tv } from 'lucide-react'
+import { Bell, ChartColumn, Dices, ListChecks, Settings2, Smartphone, Tv } from 'lucide-react'
 import type { User } from '../../api'
 import PageHeader from '../../components/PageHeader'
 import Choice from '../../components/Choice'
+import { Heading } from '../../components/Listing'
 import { Button, IconButton, LoadError, Spinner } from '../../components/ui'
 import { locale, tr, trc } from '../../lib/i18n'
 import { TvDialog } from './Dialogs'
@@ -20,6 +21,11 @@ import NoticesDialog from './NoticesDialog'
 import PersonPage from './PersonPage'
 import Sets from './Sets'
 import Tidy from './Tidy'
+import Tonight from './Tonight'
+import YearPage from './Year'
+import OnDevice from './OnDevice'
+import Services from './Services'
+import { useKept } from './device'
 
 export default function Movies({ user }: { user: User }) {
   return (
@@ -32,18 +38,20 @@ export default function Movies({ user }: { user: User }) {
   )
 }
 
-const PAGES = { '/movies': 'home', '/movies/films': 'films', '/movies/series': 'series', '/movies/sets': 'sets', '/movies/tidy': 'tidy' } as const
+const PAGES = { '/movies': 'home', '/movies/films': 'films', '/movies/series': 'series', '/movies/sets': 'sets', '/movies/tidy': 'tidy', '/movies/tonight': 'tonight', '/movies/year': 'year', '/movies/device': 'device' } as const
 
 function Lists({ user }: { user: User }) {
   const [settings, setSettings] = useState(false)
   const [tv, setTv] = useState(false)
   const [bring, setBring] = useState(false)
   const [bell, setBell] = useState(false)
+  const [services, setServices] = useState(false)
   const at = PAGES[useLocation().pathname.replace(/\/$/, '') as keyof typeof PAGES] ?? 'home'
+  const kept = useKept().films.size
   const navigate = useNavigate()
   const list = useQuery({ queryKey: ['movies', 'all'], queryFn: moviesApi.all, refetchInterval: (q) => (q.state.data?.todo ? 3000 : 60_000) })
   const admin = user.role === 'admin'
-  const own = at === 'sets' || at === 'tidy' // pages with a heading of their own
+  const own = !['home', 'films', 'series'].includes(at) // pages with a heading of their own
   return (
     <div>
       <PageHeader title={tr('Movies')}>
@@ -72,11 +80,38 @@ function Lists({ user }: { user: User }) {
         ) : !list.data.setUp ? (
           <Empty admin={admin} onChoose={() => setSettings(true)} />
         ) : own ? (
-          at === 'sets' ? <Sets /> : admin ? <Tidy /> : <Navigate to="/movies" replace />
+          at === 'sets' ? (
+            <Sets />
+          ) : at === 'tonight' ? (
+            <Tonight all={list.data} />
+          ) : at === 'year' ? (
+            <YearPage />
+          ) : at === 'device' ? (
+            <Device />
+          ) : admin ? (
+            <Tidy />
+          ) : (
+            <Navigate to="/movies" replace />
+          )
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <Choice label={tr('What to show')} value={at === 'films' || at === 'series' ? at : 'home'} onChange={(v) => navigate(v === 'home' ? '/movies' : `/movies/${v}`)} options={[['home', tr('For you')], ['films', tr('Films')], ['series', trc('many', 'Series')]]} />
+              {at === 'home' && (
+                <>
+                  <Button onClick={() => navigate('/movies/tonight')}>
+                    <Dices className="h-4 w-4" /> {tr('What to watch')}
+                  </Button>
+                  <Button onClick={() => navigate('/movies/year')}>
+                    <ChartColumn className="h-4 w-4" /> {tr('My year')}
+                  </Button>
+                  {kept > 0 && (
+                    <Button onClick={() => navigate('/movies/device')}>
+                      <Smartphone className="h-4 w-4" /> {tr('On this device')}
+                    </Button>
+                  )}
+                </>
+              )}
               {list.data.todo > 0 && (
                 <span role="status" className="flex items-center gap-2 text-read text-faint">
                   <Spinner className="h-4 w-4" /> {tr('Reading movies, {left} to go', { left: list.data.todo.toLocaleString(locale) })}
@@ -87,9 +122,14 @@ function Lists({ user }: { user: User }) {
               <p className="py-16 text-center text-read text-faint">{tr('There are no films or series you can see. An admin can give you access to their folders.')}</p>
             ) : at === 'home' ? <ForYou all={list.data} /> : <Library key={at} all={at === 'films' ? list.data.films : list.data.shows} series={at === 'series'} sets={at === 'films' && list.data.online} />}
             {at === 'home' && (
-              <button type="button" onClick={() => setBring(true)} className="mt-6 text-read text-accent hover:underline">
-                {tr('Bring what you have seen from Jellyfin')}
-              </button>
+              <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-read text-accent">
+                <button type="button" onClick={() => setBring(true)} className="hover:underline">
+                  {tr('Bring what you have seen from Jellyfin')}
+                </button>
+                <button type="button" onClick={() => setServices(true)} className="hover:underline">
+                  {tr('Trakt and Letterboxd')}
+                </button>
+              </p>
             )}
             {list.data.online && <Credit />}
           </>
@@ -98,8 +138,21 @@ function Lists({ user }: { user: User }) {
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
       {bell && <NoticesDialog onClose={() => setBell(false)} />}
       {bring && <BringDialog admin={admin} onClose={() => setBring(false)} />}
+      {services && <Services admin={admin} onClose={() => setServices(false)} />}
       {tv && <TvDialog user={user} onClose={() => setTv(false)} />}
     </div>
+  )
+}
+
+function Device() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <div className="mb-4">
+        <Heading back="/movies">{tr('On this device')}</Heading>
+      </div>
+      <OnDevice onPlay={(id) => navigate(`/movies/watch/${id}`)} />
+    </>
   )
 }
 
@@ -123,6 +176,7 @@ function Empty({ admin, onChoose }: { admin: boolean; onChoose: () => void }) {
 
 function ForYou({ all }: { all: All }) {
   const q = useQuery({ queryKey: ['movies', 'home'], queryFn: moviesApi.home, refetchInterval: 60_000 })
+  const because = useQuery({ queryKey: ['movies', 'because'], queryFn: moviesApi.because, staleTime: 300_000 })
   if (q.isLoading) return <Spinner className="m-3" />
   if (!q.data) return <LoadError query={q} />
   const { goOn, next, want, soon, films, shows, open, until } = q.data
@@ -138,6 +192,7 @@ function ForYou({ all }: { all: All }) {
       <Row wide title={tr('Next episodes')} all={next} />
       <Row title={tr('To watch')} all={want} />
       <Soon all={soon} />
+      {because.data?.map((b) => <Row key={b.of.id} title={tr('Because you watched {title}', { title: b.of.title })} all={b.films} />)}
       <Row title={tr('New films')} all={films} more={every('/movies/films?sort=new', tr('All films'))} />
       <Row title={tr('New series')} all={shows} more={every('/movies/series?sort=new', tr('All series'))} />
       {!goOn.length && !next.length && !films.length && !shows.length && (

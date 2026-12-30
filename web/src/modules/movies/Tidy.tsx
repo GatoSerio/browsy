@@ -9,6 +9,7 @@ import { count } from '../../lib/counts'
 import { locale, tr, trServer, trc, trn } from '../../lib/i18n'
 import { LACKS, moviesApi, type Copy, type Done, type Lack, type Lacking } from './api'
 import Clean from './Clean'
+import Order from './Order'
 import MatchDialog from './MatchDialog'
 import { episodeCode, first, howLong, lang, seasonName, titleOf } from './names'
 import { Picture, itemLink, useMark } from './parts'
@@ -35,6 +36,7 @@ export default function Tidy() {
   const [params] = useSearchParams()
   const lack = params.get('lacks')
   if (lack === 'room') return <Clean />
+  if (lack === 'order') return <Order />
   return LACKS.includes(lack as Lack) ? <Missing key={lack} lack={lack as Lack} /> : <Overview />
 }
 
@@ -49,6 +51,9 @@ function Overview() {
       <Heading back="/movies">{tr('Tidy up')}</Heading>
       <div className="h-4" />
       <Tasks>
+        <Task to={at('order')} label={tr('Put in order')}>
+          {tr('Names and folders after one pattern')}
+        </Task>
         <Task to={at('room')} label={tr('Make room')} done={room && !room.films.length}>
           {!room ? '…' : room.films.length ? tr('{n} seen, {size}', { n: count(room.films.length, 'film'), size: formatBytes(room.films.reduce((s, f) => s + f.size, 0)) }) : tr('Nothing seen that can go')}
         </Task>

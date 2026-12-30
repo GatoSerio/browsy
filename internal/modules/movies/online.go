@@ -692,7 +692,19 @@ func (l *library) askAbout(ctx context.Context, a asker, x lost) error {
 			return err
 		}
 	}
-	return l.keepSaid(ctx, a, x, id, s)
+	var was *said // as it was the last time, if it is the same series
+	if x.kind == "tv" && id > 0 {
+		if was, err = l.saidBefore(ctx, x.item, id); err != nil {
+			return err
+		}
+	}
+	if err := l.keepSaid(ctx, a, x, id, s); err != nil {
+		return err
+	}
+	if was != nil {
+		l.tellSeries(ctx, x.item, seriesNews(*was, s))
+	}
+	return nil
 }
 
 func (l *library) seasonsHere(ctx context.Context, show int64) (out []int, err error) {

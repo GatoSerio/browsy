@@ -520,5 +520,14 @@ func (l *library) bringSave(w http.ResponseWriter, r *http.Request) {
 		l.Error(w, err)
 		return
 	}
+	defer l.brought(r.Context(), user.ID)
+	for _, m := range b.marks {
+		if m.seen && m.played > 0 {
+			if err := l.saw(r.Context(), user.ID, m.film, time.Unix(m.played, 0)); err != nil {
+				l.Error(w, err)
+				return
+			}
+		}
+	}
 	l.JSON(w, http.StatusOK, b.plan)
 }

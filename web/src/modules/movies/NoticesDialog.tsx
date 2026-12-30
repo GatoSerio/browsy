@@ -28,7 +28,7 @@ export default function NoticesDialog({ onClose }: { onClose: () => void }) {
   const set = (c: Partial<Notices>) => {
     const to = { ...n!, ...c }
     qc.setQueryData(['movies', 'notices'], to) // at once; what the server has is asked for after
-    void act(() => moviesApi.setNotices({ episodes: to.episodes, films: to.films, mail: to.mail, lang: locale }))
+    void act(() => moviesApi.setNotices({ episodes: to.episodes, films: to.films, series: to.series, mail: to.mail, lang: locale }))
   }
   const box = (on: boolean, what: string, help: string, change: (on: boolean) => void, off?: boolean) => (
     <label className="flex items-start gap-3 py-2">
@@ -47,6 +47,7 @@ export default function NoticesDialog({ onClose }: { onClose: () => void }) {
         <div className="text-read">
           {box(n.episodes, tr('New episodes'), tr('Of the series you watch, like or mean to watch. In a series’ page, the bell changes it for that one.'), (episodes) => set({ episodes }))}
           {box(n.films, tr('New films'), tr('Each film that arrives and you can see.'), (films) => set({ films }))}
+          {box(n.series, tr('Series that go on, or end'), tr('When one you follow is renewed, a new season has a date, or it ends. It needs the key for The Movie Database.'), (series) => set({ series }))}
           <h3 className="mt-4 mb-1 font-semibold">{tr('Where')}</h3>
           <div className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-48 flex-1">

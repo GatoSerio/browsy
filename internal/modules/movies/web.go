@@ -40,6 +40,10 @@ func (l *library) webRoutes(r chi.Router) {
 	get("/notices", (*call).noticesGet)
 	put("/notices", (*call).noticesPut)
 	put("/item/{id}/place", (*call).webPlace)
+	l.diaryRoutes(r)
+	l.wordsRoutes(r)
+	l.pickRoutes(r)
+	get("/calendar", (*call).webCalendar)
 	send("/item/{id}/picture/{kind}", (*call).webPicture)
 	send("/item/{id}/file", (*call).stream)
 	get("/item/{id}/from", (*call).liveFrom)
@@ -63,6 +67,7 @@ func (l *library) fromWeb(fn func(*call) (any, error)) http.HandlerFunc {
 		c := &call{library: l, w: w, r: r, q: q, user: l.User(r)}
 		v, err := fn(c)
 		var no refused
+		var said refusal
 		switch {
 		case err != nil && r.Context().Err() != nil: // gone already
 		case err == errTooMany:
@@ -73,6 +78,8 @@ func (l *library) fromWeb(fn func(*call) (any, error)) http.HandlerFunc {
 			l.Fail(w, http.StatusBadGateway, "The Movie Database didn't answer, try again in a while")
 		case err == error(refused(http.StatusBadRequest)):
 			l.Fail(w, http.StatusBadRequest, "bad request")
+		case errors.As(err, &said):
+			l.Fail(w, http.StatusBadRequest, said.Error())
 		case errors.As(err, &no):
 			l.Fail(w, int(no), "not found")
 		case err != nil:
@@ -107,6 +114,9 @@ func (f *film) card() obj {
 	}
 	if f.want {
 		o["want"] = true
+	}
+	if f.stars > 0 {
+		o["stars"] = f.stars
 	}
 	if f.backdrop != "" {
 		o["backdrop"] = version(f.backdrop, f.backdropTime)
@@ -221,6 +231,12 @@ func (c *call) webItem() (any, error) {
 		return nil, err
 	}
 	o["locked"] = locked
+	// Kept on a device it plays at any hour: not for who has hours.
+	_, limited, err := c.hoursOf(c.r.Context(), c.user.ID)
+	if err != nil {
+		return nil, err
+	}
+	o["keeps"] = !limited
 	if f.path == "" {
 		return c.webShow(f, o)
 	}
@@ -295,6 +311,7 @@ func (c *call) webPlace() (any, error) {
 	var req struct {
 		At   float64 `json:"at"`
 		Done bool    `json:"done"`
+		When int64   `json:"when"` // unix time; 0 for now
 	}
 	if err := readBody(c.r, &req); err != nil {
 		return nil, err
@@ -304,7 +321,11 @@ func (c *call) webPlace() (any, error) {
 		return nil, err
 	}
 	at := ticks(min(max(req.At, 0), 1e6))
-	return obj{"ok": true}, c.setPlace(f, &at, req.Done)
+	when := time.Now()
+	if t := time.Unix(req.When, 0); req.When > 0 && t.Before(when) {
+		when = t
+	}
+	return obj{"ok": true}, c.setPlaceAt(f, &at, req.Done, when)
 }
 
 func (c *call) webPicture() error {

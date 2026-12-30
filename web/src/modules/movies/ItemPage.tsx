@@ -1,21 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Bell, BellOff, Check, Clapperboard, Download, FolderOpen, Lock, LockOpen, Play, RotateCcw, ScanSearch, Star } from 'lucide-react'
+import { ArrowLeft, Bell, BellOff, CalendarDays, Captions, Check, Clapperboard, Download, Ellipsis, FolderOpen, Link2, Lock, LockOpen, Play, RotateCcw, ScanSearch, Star } from 'lucide-react'
 import { rawUrl, type User } from '../../api'
-import { Button, IconButton, LoadError, Spinner, cx } from '../../components/ui'
+import { Button, IconButton, LoadError, Menu, MenuItem, Spinner, cx } from '../../components/ui'
 import Choice from '../../components/Choice'
 import Person from '../../components/Person'
+import ShareDialog from '../../components/ShareDialog'
 import { count } from '../../lib/counts'
 import { formatBytes } from '../../lib/format'
 import { clock } from '../../lib/subtitles'
 import { useTitle } from '../../lib/useTitle'
 import { locale, tr, trc } from '../../lib/i18n'
 import { backdropUrl, moviesApi, type Episode, type Item, type Job, type Season } from './api'
-import { dayOf, episodeCode, howLong, jobName, seasonName, soundName, titleOf, wordsName } from './names'
+import { dayOf, episodeCode, howLong, jobName, seasonName, soundName, titleOf, today, wordsName } from './names'
 import { Bar, Credit, Face, FavoriteButton, Picture, Row, SeenButton, WantButton, itemLink, partSeen, useMark, watchLink } from './parts'
 import { AwayGrid } from './PersonPage'
 import MatchDialog from './MatchDialog'
+import DiaryDialog from './DiaryDialog'
+import WordsDialog from './WordsDialog'
+import { KeepButton, KeepSeason } from './KeepButton'
+import { StarPicker } from './Stars'
 
 export default function ItemPage({ user }: { user: User }) {
   const { id = '' } = useParams()
@@ -74,7 +79,7 @@ function About({ item, user, onMatch }: { item: Item; user: User; onMatch: () =>
           </p>
         </div>
       </div>
-      <Actions item={item} film={film} admin={user.role === 'admin'} onMatch={onMatch} />
+      <Actions item={item} film={film} user={user} onMatch={onMatch} />
       {item.tagline && <p className="mt-4 text-soft italic">{item.tagline}</p>}
       {item.plot && <p className="mt-3 max-w-3xl leading-relaxed whitespace-pre-line text-soft">{item.plot}</p>}
       <Made item={item} />
@@ -88,7 +93,11 @@ function About({ item, user, onMatch }: { item: Item; user: User; onMatch: () =>
   )
 }
 
-function Actions({ item, film, admin, onMatch }: { item: Item; film: boolean; admin: boolean; onMatch: () => void }) {
+function Actions({ item, film, user, onMatch }: { item: Item; film: boolean; user: User; onMatch: () => void }) {
+  const admin = user.role === 'admin'
+  const [open, setOpen] = useState<'more' | 'diary' | 'words' | 'share'>()
+  const [at, setAt] = useState({ x: 0, y: 0 })
+  const name = item.show ? `${item.show} · ${titleOf(item)}` : titleOf(item)
   const navigate = useNavigate()
   const mark = useMark()
   const what = film ? item : item.next
@@ -107,6 +116,7 @@ function Actions({ item, film, admin, onMatch }: { item: Item; film: boolean; ad
         </Button>
       )}
       <SeenButton c={item} />
+      {item.kind !== 'Season' && <StarPicker c={item} />}
       <FavoriteButton c={item} />
       {item.kind !== 'Season' && !item.seen && <WantButton c={item} />}
       {item.follow !== undefined && item.kind === 'Series' && (
@@ -114,20 +124,72 @@ function Actions({ item, film, admin, onMatch }: { item: Item; film: boolean; ad
           {item.follow ? <Bell className="h-4 w-4 text-accent" /> : <BellOff className="h-4 w-4" />} {item.follow ? tr('Following') : tr('Follow')}
         </Button>
       )}
+      <KeepButton item={item} />
+      {item.file && (
+        <Button onClick={() => setOpen('words')}>
+          <Captions className="h-4 w-4" /> {tr('Subtitles')}
+        </Button>
+      )}
       {item.trailer && (
         <a href={`https://www.youtube.com/watch?v=${item.trailer}`} target="_blank" rel="noreferrer" className="press inline-flex min-h-11 items-center gap-2 rounded-control bg-lift px-4 text-read hover:bg-edge">
           <Clapperboard className="h-4 w-4" /> {tr('Trailer')}
         </a>
       )}
-      {admin && item.kind !== 'Season' && (
-        <Button aria-pressed={item.locked} title={item.locked ? tr('Locked: Make room never offers it') : tr('Lock: Make room never offers it')} onClick={() => mark(() => moviesApi.lock(item.id, !item.locked))}>
-          {item.locked ? <Lock className="h-4 w-4 text-accent" /> : <LockOpen className="h-4 w-4" />} {item.locked ? tr('Locked') : trc('verb', 'Lock')}
-        </Button>
+      {item.locked && (
+        <span title={tr('Locked: Make room never offers it')} className="inline-flex min-h-11 items-center gap-2 px-2 text-read text-soft">
+          <Lock className="h-4 w-4 text-accent" /> {tr('Locked')}
+        </span>
       )}
-      {admin && item.kind !== 'Episode' && item.kind !== 'Season' && (
-        <Button onClick={onMatch}>
-          <ScanSearch className="h-4 w-4" /> {tr('Not this one?')}
-        </Button>
+      <div>
+        <IconButton
+          label={tr('More')}
+          aria-expanded={open === 'more'}
+          className="bg-lift"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            setAt({ x: r.left, y: r.bottom + 4 })
+            setOpen(open === 'more' ? undefined : 'more')
+          }}
+        >
+          <Ellipsis className="h-5 w-5" />
+        </IconButton>
+        {open === 'more' && (
+          <Menu label={tr('More')} at={at} onClose={() => setOpen((o) => (o === 'more' ? undefined : o))} className="w-64">
+            <MenuItem icon={<Link2 className="h-5 w-5" />} onClick={() => setOpen('share')}>
+              {tr('Share')}
+            </MenuItem>
+            {item.kind === 'Movie' && (
+              <MenuItem icon={<CalendarDays className="h-5 w-5" />} onClick={() => setOpen('diary')}>
+                {tr('When I watched it')}
+              </MenuItem>
+            )}
+            {admin && item.kind !== 'Season' && (
+              <MenuItem icon={item.locked ? <LockOpen className="h-5 w-5" /> : <Lock className="h-5 w-5" />} title={tr('Lock: Make room never offers it')} onClick={() => (setOpen(undefined), mark(() => moviesApi.lock(item.id, !item.locked)))}>
+                {item.locked ? tr('Unlock') : trc('verb', 'Lock')}
+              </MenuItem>
+            )}
+            {admin && item.kind !== 'Episode' && item.kind !== 'Season' && (
+              <MenuItem icon={<ScanSearch className="h-5 w-5" />} onClick={() => (setOpen(undefined), onMatch())}>
+                {tr('Not this one?')}
+              </MenuItem>
+            )}
+          </Menu>
+        )}
+      </div>
+      {open === 'diary' && <DiaryDialog c={item} onClose={() => setOpen(undefined)} />}
+      {open === 'words' && <WordsDialog item={item} admin={admin} onClose={() => setOpen(undefined)} />}
+      {open === 'share' && (
+        <ShareDialog
+          disk=""
+          path={item.id}
+          module="movies"
+          name={name}
+          isDir={false}
+          days={30}
+          note={film ? undefined : tr('It shows what is there when it is opened: episodes that arrive later too.')}
+          done={tr('Anyone with this link can watch and download')}
+          onClose={() => setOpen(undefined)}
+        />
       )}
     </div>
   )
@@ -217,6 +279,7 @@ function Seasons({ item }: { item: Item }) {
             <Check className="h-4 w-4" /> {seen ? tr('Mark the season as not seen') : tr('Mark the season as seen')}
           </Button>
         )}
+        {item.keeps && <KeepSeason season={season} />}
       </div>
       {!season.episodes.length && <p className="rounded-card bg-raised p-4 text-read text-soft">{noneHere(season)}</p>}
       <ul className="space-y-1">{rows.map((r) => ('e' in r ? <EpisodeRow key={r.e.id} e={r.e} next={item.next?.id === r.e.id} /> : <AwayRow key={`away${r.n}`} a={r.away} />))}</ul>
@@ -256,7 +319,6 @@ function EpisodeRow({ e, next }: { e: Episode; next: boolean }) {
   )
 }
 
-const today = () => new Date().toLocaleDateString('sv') // 2026-12-30, by this clock
 
 function noneHere(s: Season) {
   if (s.aired && s.aired > today()) return tr('This season begins on {date}.', { date: dayOf(s.aired) })

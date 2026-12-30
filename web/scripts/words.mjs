@@ -16,7 +16,7 @@ import { parseSync } from 'vite'
 const SRC = new URL('../src/', import.meta.url)
 const LANGS = new URL('languages/', SRC)
 const SHOWN = new Set(['title', 'label', 'aria-label', 'placeholder', 'alt', 'hint', 'reason', 'heading', 'empty', 'confirm', 'message'])
-const FINE = /^(Browsy|Kobo|OpenStreetMap|Google Maps|Audible|Wikipedia|LISTENBRAINZ|ListenBrainz|ISBN|or ISBN|TMDB|· This product uses TMDB.*|CPU|MB|GB|KB|px|ms|kg|g|A|B|Aa|Mbps|https?:.*|.*@.*\..*|abcdef.*|ABCDEF.*|\W*)$/
+const FINE = /^(Browsy|Kobo|OpenStreetMap|Google Maps|Audible|Wikipedia|LISTENBRAINZ|ListenBrainz|ISBN|or ISBN|TMDB|Trakt|Letterboxd|OpenSubtitles|· This product uses TMDB.*|CPU|MB|GB|KB|px|ms|kg|g|A|B|Aa|Mbps|https?:.*|.*@.*\..*|abcdef.*|ABCDEF.*|\W*)$/
 
 const keys = new Map() // English → { where, forms }
 const bad = []

@@ -31,6 +31,7 @@ const (
 type notices struct {
 	Episodes bool   `json:"episodes"`
 	Films    bool   `json:"films"`
+	Series   bool   `json:"series"` // one they follow is renewed, or ends
 	Mail     bool   `json:"mail"`
 	Lang     string `json:"lang"`
 }
@@ -38,9 +39,9 @@ type notices struct {
 func (c *call) noticesGet() (any, error) {
 	var n notices
 	var mail string
-	err := c.DB().QueryRowContext(c.r.Context(), `SELECT coalesce(n.episodes, 0), coalesce(n.films, 0), coalesce(n.mail, 0), coalesce(n.lang, ''), u.email FROM users u LEFT JOIN movies_notices n ON n.user_id = u.id WHERE u.id = ?`, c.user.ID).
-		Scan(&n.Episodes, &n.Films, &n.Mail, &n.Lang, &mail)
-	return obj{"episodes": n.Episodes, "films": n.Films, "mail": n.Mail, "address": mail, "canMail": c.MailFrom(c.r.Context()) != ""}, err
+	err := c.DB().QueryRowContext(c.r.Context(), `SELECT coalesce(n.episodes, 0), coalesce(n.films, 0), coalesce(n.series, 0), coalesce(n.mail, 0), coalesce(n.lang, ''), u.email FROM users u LEFT JOIN movies_notices n ON n.user_id = u.id WHERE u.id = ?`, c.user.ID).
+		Scan(&n.Episodes, &n.Films, &n.Series, &n.Mail, &n.Lang, &mail)
+	return obj{"episodes": n.Episodes, "films": n.Films, "series": n.Series, "mail": n.Mail, "address": mail, "canMail": c.MailFrom(c.r.Context()) != ""}, err
 }
 
 func (c *call) noticesPut() (any, error) {
@@ -51,8 +52,8 @@ func (c *call) noticesPut() (any, error) {
 	if len(n.Lang) > 10 {
 		return nil, refused(http.StatusBadRequest)
 	}
-	if _, err := c.DB().ExecContext(c.r.Context(), `INSERT INTO movies_notices(user_id, episodes, films, mail, lang) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (user_id) DO UPDATE SET episodes = excluded.episodes, films = excluded.films, mail = excluded.mail, lang = excluded.lang`, c.user.ID, n.Episodes, n.Films, n.Mail, n.Lang); err != nil {
+	if _, err := c.DB().ExecContext(c.r.Context(), `INSERT INTO movies_notices(user_id, episodes, films, series, mail, lang) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (user_id) DO UPDATE SET episodes = excluded.episodes, films = excluded.films, series = excluded.series, mail = excluded.mail, lang = excluded.lang`, c.user.ID, n.Episodes, n.Films, n.Series, n.Mail, n.Lang); err != nil {
 		return nil, err
 	}
 	return c.noticesGet()
@@ -167,22 +168,27 @@ type told struct {
 	mail  string
 }
 
-func (l *library) tellPeople(ctx context.Context, all []news) error {
-	rows, err := l.DB().QueryContext(ctx, `SELECT u.id, u.role = 'admin', u.email, n.episodes, n.films, n.mail, n.lang FROM movies_notices n JOIN users u ON u.id = n.user_id WHERE (n.episodes OR n.films) AND `+auth.Active("u"))
+// toldOf are the people who want some of the notices.
+func (l *library) toldOf(ctx context.Context, want string) ([]told, error) {
+	rows, err := l.DB().QueryContext(ctx, `SELECT u.id, u.role = 'admin', u.email, n.episodes, n.films, n.mail, n.lang FROM movies_notices n JOIN users u ON u.id = n.user_id WHERE (`+want+`) AND `+auth.Active("u"))
 	if err != nil {
-		return err
+		return nil, err
 	}
+	defer rows.Close()
 	var people []told
 	for rows.Next() {
 		var p told
 		if err := rows.Scan(&p.user, &p.admin, &p.mail, &p.Episodes, &p.Films, &p.Mail, &p.Lang); err != nil {
-			rows.Close()
-			return err
+			return nil, err
 		}
 		people = append(people, p)
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil || len(people) == 0 {
+	return people, rows.Err()
+}
+
+func (l *library) tellPeople(ctx context.Context, all []news) error {
+	people, err := l.toldOf(ctx, `n.episodes OR n.films`)
+	if err != nil || len(people) == 0 {
 		return err
 	}
 	may := map[int64][]int64{} // who can open each file, besides admins

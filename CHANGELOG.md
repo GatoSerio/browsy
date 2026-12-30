@@ -6,8 +6,18 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.46.0] - 2026-12-30
 
-Movies looks after your films: who is in them, what is missing, what can go, and a notice when a new episode arrives.
+Movies looks after your films: who is in them, what is missing, what can go, what to see tonight, and films to take with you.
 
+- **Keep on this device**: a film or an episode, or what you haven't seen of a season, to watch without a connection. What you see that way is told to Browsy when there is one again.
+- **What to watch**: say how much time you have and what you are in the mood for, and it offers three at a time. **For you** also has films chosen **because you watched** another.
+- **Subtitles**: add them from a file, or find them at OpenSubtitles, on the page of a film or episode. An admin puts the key in **Settings**, **Services**.
+- **Your stars**, from half to 5, and the days you watched each film. **My year** adds them up: films, hours, genres, actors and directors.
+- **Filters** by decade, length, language of the sound, subtitles and director.
+- **Small posters**, for more of them in each row, most of all on a phone.
+- **Share** a film, a season or a series by link: who has it watches or downloads without an account.
+- **Put in order**, in **Tidy up**: gives films and episodes the right names and folders, after a pattern you can change. You see each move before it is made, and what people saw isn't lost.
+- **Episodes in the calendar**: those of the series you follow, in a calendar of their own that you can turn off. The bell can also tell you when a series is renewed or ends.
+- **Trakt and Letterboxd**: what you see and your stars go to your Trakt account by themselves, and come from there if you ask. Letterboxd takes and gives a file. This is new and was tried only against stand-ins of these services, OpenSubtitles too: tell us what doesn't work.
 - **Tidy up**, for admins, as in Music: what The Movie Database didn't find, or may have mistaken; missing episodes; films and episodes here more than once; what has no subtitles in your language, poster, description or year. Each can be put right there, or left as it is for good. If the name isn't enough to find a film, paste the address of its page at IMDb or TMDB.
 - **Make room** offers films and episodes that were seen and that nobody holds on to. Nothing goes by itself, and what goes can be restored from the trash. **Lock** keeps a film or series from ever being offered.
 - **The page of a film or series** has its cast and makers, original title, first showing, countries, studio, trailer, links to IMDb and TMDB, and every sound track and subtitle, without having to open anything.

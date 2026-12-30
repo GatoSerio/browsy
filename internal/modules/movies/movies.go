@@ -50,6 +50,8 @@ type library struct {
 	syncing sync.Mutex // while the lists change
 	online  online
 	brings  brings
+	words   wordsLogin
+	trakt   trakt
 }
 
 func start(h module.Host) (*module.Running, error) {
@@ -58,6 +60,7 @@ func start(h module.Host) (*module.Running, error) {
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
 	l.making = module.NewSlots(8, 4)
 	l.clearParts()
+	l.trakt.wake = make(chan struct{}, 1)
 	l.online.wake, l.online.pictures = make(chan struct{}, 1), make(chan struct{}, 4)
 	if lang, err := l.setting(context.Background(), "language"); err != nil {
 		return nil, err
@@ -74,8 +77,11 @@ func start(h module.Host) (*module.Running, error) {
 		AppPath:     "jellyfin",
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
+		Linked:      l.linkedName,
+		LinkRoutes:  l.linkRoutes,
 		Run: func(ctx context.Context) {
 			go module.Every(ctx, min(tellEvery, TellAfter), nil, func() { l.tellNews(ctx) })
+			go module.Every(ctx, SendEvery, l.trakt.wake, func() { l.sendTrakt(ctx) })
 			go module.Every(ctx, onlineEvery, l.online.wake, func() {
 				l.lookOnline(ctx)
 				l.tidyPictures()

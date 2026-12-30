@@ -16,6 +16,7 @@ export const under = (c: Card) => (c.kind === 'Episode' ? `${episodeCode(c)} · 
 export function howLong(seconds: number) {
   const m = Math.max(1, Math.round(seconds / 60))
   const h = Math.floor(m / 60)
+  if (h && m % 60 === 0) return tr('{h} h', { h })
   return h ? tr('{h} h {m} min', { h, m: m % 60 }) : tr('{m} min', { m })
 }
 
@@ -33,3 +34,5 @@ export const jobName = (j: Job) => JOBS[j]()
 
 // "3 February 2027", from "2027-02-03".
 export const dayOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+
+export const today = () => new Date().toLocaleDateString('sv') // 2026-12-30, by this clock

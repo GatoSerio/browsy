@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { copyText } from '../lib/clipboard'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, Columns3, Copy, List, Square, Lock, Plus, Repeat, Settings, Smartphone, Trash2, Users, X } from 'lucide-react'
 import { api, calendarsApi, ApiError, type CalObject, type Calendar, type CalendarList, type EventInput, type User } from '../api'
 import { parseICS, readEvent, type CalEvent } from '../lib/ical'
@@ -11,9 +12,14 @@ import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorT
 import Choice from '../components/Choice'
 import { shortDay } from '../lib/format'
 import { locale, rich, tr, trn } from '../lib/i18n'
+import { modulesFor, type PartCalendar } from '../modules'
 
 // One showing of an event: a repeat is one occurrence each time.
-type Occ = { ev: CalEvent; obj: CalObject; cal: Calendar; end: Date }
+// to: where one of a part of Browsy leads, which isn't changed here.
+type Occ = { ev: CalEvent; obj: CalObject; cal: Calendar; end: Date; to?: string }
+
+// The calendar of a part (the episodes of Movies) as one of the others.
+const asCalendar = (c: PartCalendar): Calendar => ({ id: c.id, name: c.name, color: c.color, ownerId: 0, owner: '', slug: '', description: '', order: 0, components: [], access: 'read', events: 0, caldav: '' })
 
 const DAY = 86_400_000
 const COLORS = ['#0ea5e9', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#64748b']
@@ -137,6 +143,19 @@ export default function CalendarPage({ user }: { user: User }) {
     enabled: !!list.data,
   })
 
+  // What the parts of Browsy have by day, each with its switch.
+  const parts = useMemo(() => modulesFor(user).flatMap((m) => m.calendar ?? []), [user])
+  const own = useQueries({
+    queries: parts.map((c) => ({
+      queryKey: ['calendar-parts', c.id, ymd(from), ymd(to)],
+      queryFn: () => c.load(ymd(from), ymd(addDays(to, -1))),
+      enabled: !hidden.has(c.id),
+      staleTime: 60_000,
+    })),
+  })
+  const navigate = useNavigate()
+  const openOcc = (o: Occ) => (o.to ? navigate(o.to) : setEditing({ occ: o }))
+
   // ---- moving an event by dragging it ----
   const qc = useQueryClient()
   const toast = useToast()
@@ -184,9 +203,17 @@ export default function CalendarPage({ user }: { user: User }) {
         if (ev.start < to && end > from) out.push({ ev, obj, cal, end })
       }
     }
+    parts.forEach((c, i) => {
+      if (hidden.has(c.id)) return
+      const cal = asCalendar(c)
+      for (const d of own[i].data ?? []) {
+        const start = fromYmd(d.day)
+        out.push({ ev: { uid: d.key, summary: d.title, location: d.more, start, allDay: true }, obj: { calendar: c.id, name: d.key, uid: d.key, component: 'VEVENT', etag: '', data: '', modified: '' }, cal, end: addDays(start, 1), to: d.to })
+      }
+    })
     // All-day first, then by start.
     return out.sort((a, b) => Number(b.ev.allDay) - Number(a.ev.allDay) || a.ev.start.getTime() - b.ev.start.getTime() || a.ev.summary.localeCompare(b.ev.summary))
-  }, [events.data, cals, hidden, from.getTime(), to.getTime()])
+  }, [events.data, cals, hidden, from.getTime(), to.getTime(), parts, ...own.map((q) => q.data)])
 
   const onDay = (d: Date) => {
     const a = dayStart(d).getTime()
@@ -258,22 +285,22 @@ export default function CalendarPage({ user }: { user: User }) {
             )}
             {view === 'month' ? (
               <>
-                <MonthGrid drag={drag} onGrab={onGrab} from={gridFrom} month={cursor.getMonth()} selected={selected} onDay={onDay} onSelect={setSelected} onOpen={(o) => setEditing({ occ: o })} onNew={newAt} onPickDay={(d) => {
+                <MonthGrid drag={drag} onGrab={onGrab} from={gridFrom} month={cursor.getMonth()} selected={selected} onDay={onDay} onSelect={setSelected} onOpen={openOcc} onNew={newAt} onPickDay={(d) => {
                   setSelected(d)
                   setView('day')
                 }} />
-                <DayList day={selected} occs={onDay(selected)} onOpen={(o) => setEditing({ occ: o })} />
+                <DayList day={selected} occs={onDay(selected)} onOpen={openOcc} />
               </>
             ) : view === 'week' || view === 'day' ? (
-              <TimeGrid drag={drag} onGrab={onGrab} days={view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [selected]} onDay={onDay} onOpen={(o) => setEditing({ occ: o })} onNew={newAt} onPickDay={(d) => {
+              <TimeGrid drag={drag} onGrab={onGrab} days={view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [selected]} onDay={onDay} onOpen={openOcc} onNew={newAt} onPickDay={(d) => {
                 setSelected(d)
                 setView('day')
               }} />
             ) : (
-              <Agenda from={from} to={to} onDay={onDay} onOpen={(o) => setEditing({ occ: o })} />
+              <Agenda from={from} to={to} onDay={onDay} onOpen={openOcc} />
             )}
           </div>
-          <CalendarSidebar list={list.data} hidden={hidden} setHidden={setHidden} onSettings={setSettings} />
+          <CalendarSidebar list={list.data} parts={parts.map(asCalendar)} hidden={hidden} setHidden={setHidden} onSettings={setSettings} />
         </div>
       )}
 
@@ -667,7 +694,7 @@ function RemindHere() {
   )
 }
 
-function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: CalendarList; hidden: Set<number>; setHidden: (s: Set<number>) => void; onSettings: (c: Calendar | 'new') => void }) {
+function CalendarSidebar({ list, parts, hidden, setHidden, onSettings }: { list: CalendarList; parts: Calendar[]; hidden: Set<number>; setHidden: (s: Set<number>) => void; onSettings: (c: Calendar | 'new') => void }) {
   const toggle = (id: number) => {
     const s = new Set(hidden)
     if (s.has(id)) s.delete(id)
@@ -684,9 +711,11 @@ function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: Calend
         {c.access === 'read' && <Lock className="h-3.5 w-3.5 shrink-0 text-faint" aria-label={tr('Read only')} />}
         {c.access === 'owner' && (c.shares?.length || c.link) ? <Users className="h-3.5 w-3.5 shrink-0 text-faint" aria-label={tr('Shared')} /> : null}
       </label>
-      <IconButton label={tr('Settings for {name}', { name: c.name })} onClick={() => onSettings(c)}>
-        <Settings className="h-4 w-4" />
-      </IconButton>
+      {c.id > 0 && (
+        <IconButton label={tr('Settings for {name}', { name: c.name })} onClick={() => onSettings(c)}>
+          <Settings className="h-4 w-4" />
+        </IconButton>
+      )}
     </li>
   )
   return (
@@ -706,6 +735,12 @@ function CalendarSidebar({ list, hidden, setHidden, onSettings }: { list: Calend
           </>
         )}
         <RemindHere />
+        {parts.length > 0 && (
+          <>
+            <h3 className="mt-2 mb-1 border-t border-lift px-2 pt-3 text-read font-medium text-soft">{tr('From Browsy')}</h3>
+            <ul>{parts.map(row)}</ul>
+          </>
+        )}
       </div>
     </aside>
   )

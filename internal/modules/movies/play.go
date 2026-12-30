@@ -424,13 +424,24 @@ func (c *call) stopped() (any, error) {
 
 // setPlace keeps where someone is in a film. done: they stopped there.
 func (c *call) setPlace(f *film, at *int64, done bool) error {
+	return c.setPlaceAt(f, at, done, time.Now())
+}
+
+// setPlaceAt is setPlace for what a device without a connection kept until now.
+func (c *call) setPlaceAt(f *film, at *int64, done bool, when time.Time) error {
 	ctx, cancel := background(c.r)
 	defer cancel()
+	if when.Unix() < f.played { // something newer is known
+		return nil
+	}
 	was := f.position
 	f.place(at)
-	f.played = time.Now().Unix()
+	f.played = when.Unix()
 	if f.atEnd() {
 		f.position, f.seen = 0, true
+		if err := c.sawIt(ctx, f, when); err != nil {
+			return err
+		}
 		if done {
 			f.plays++
 		}

@@ -167,12 +167,16 @@ func (l *library) folderOf(ctx context.Context) (func(*film) folder, error) {
 // passMarks gives a film the marks of another copy of it: what people saw,
 // where they are, their favourites.
 func (l *library) passMarks(ctx context.Context, from, to int64) error {
-	if _, err := l.DB().ExecContext(ctx, `INSERT INTO movies_marks(user_id, film_id, position, seen, plays, played, favorite, want)
-		SELECT user_id, ?, position, seen, plays, played, favorite, want FROM movies_marks WHERE film_id = ?
+	if _, err := l.DB().ExecContext(ctx, `INSERT INTO movies_marks(user_id, film_id, position, seen, plays, played, favorite, want, stars, stars_at)
+		SELECT user_id, ?, position, seen, plays, played, favorite, want, stars, stars_at FROM movies_marks WHERE film_id = ?
 		ON CONFLICT (user_id, film_id) DO UPDATE SET
 			position = CASE WHEN coalesce(excluded.played, 0) > coalesce(played, 0) THEN excluded.position ELSE position END,
 			seen = max(seen, excluded.seen), plays = plays + excluded.plays, played = nullif(max(coalesce(played, 0), coalesce(excluded.played, 0)), 0),
-			favorite = max(favorite, excluded.favorite), want = max(want, excluded.want)`, to, from); err != nil {
+			favorite = max(favorite, excluded.favorite), want = max(want, excluded.want),
+			stars = CASE WHEN stars > 0 THEN stars ELSE excluded.stars END`, to, from); err != nil {
+		return err
+	}
+	if _, err := l.DB().ExecContext(ctx, `UPDATE movies_diary SET film_id = ? WHERE film_id = ?`, to, from); err != nil {
 		return err
 	}
 	_, err := l.DB().ExecContext(ctx, `UPDATE movies_films SET locked = max(locked, (SELECT locked FROM movies_films WHERE id = ?)) WHERE id = ?`, from, to)

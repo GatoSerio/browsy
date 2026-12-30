@@ -11,6 +11,7 @@ import { useUnseen } from '../lib/useWhatsNew'
 import Avatar from './Avatar'
 import { IconButton, Menu, MenuItem, cx, useDialogs } from './ui'
 import { keptCount, leave, ready } from '../modules/music/device'
+import { keptCount as filmsKept, leave as leaveFilms, ready as filmsReady } from '../modules/movies/device'
 import { tr, trn } from '../lib/i18n'
 
 export function useLogout() {
@@ -18,12 +19,16 @@ export function useLogout() {
   const navigate = useNavigate()
   const dialogs = useDialogs()
   return async () => {
-    await ready()
-    const n = keptCount()
-    if (n && !(await dialogs.confirm({ title: tr('Log out?'), message: trn(n, 'The song kept on this device is deleted from it.', 'The {n} songs kept on this device are deleted from it.'), confirm: tr('Log out') }))) return
+    await Promise.all([ready(), filmsReady()])
+    const [songs, films] = [keptCount(), filmsKept()]
+    const lost = [
+      songs && trn(songs, 'The song kept on this device is deleted from it.', 'The {n} songs kept on this device are deleted from it.'),
+      films && trn(films, 'The film kept on this device is deleted from it.', 'The {n} films kept on this device are deleted from it.'),
+    ].filter(Boolean)
+    if (lost.length && !(await dialogs.confirm({ title: tr('Log out?'), message: lost.join(' '), confirm: tr('Log out') }))) return
     stop()
     clearCuts()
-    await leave().catch(() => {})
+    await Promise.all([leave().catch(() => {}), leaveFilms().catch(() => {})])
     await api.logout().catch(() => {})
     navigate('/')
     await qc.resetQueries()
