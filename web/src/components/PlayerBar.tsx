@@ -6,7 +6,7 @@ import { showActivity, useChoosing, useCovered, useMessage } from '../lib/dock'
 import { layerOpen } from '../lib/layers'
 import { canMini, closeMini, openMini, useMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
-import { isBook, nowPlaying, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
+import { isBook, nowPlaying, onLost, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
 import { playerKey } from '../lib/playerKeys'
 import { useSongNotices } from '../lib/songNotice'
 import { useTimers } from '../lib/timers'
@@ -32,6 +32,7 @@ export default function PlayerBar() {
   const glow = useGlow(t?.cover)
   const toast = useToast()
   useEffect(withBar, [])
+  useEffect(() => onLost(() => toast(tr('There is no connection, so the music stopped. Press play to go on from there.'), 'error')), [toast])
   useSongNotices(t)
   const on = !!t
   useEffect(() => {
@@ -66,7 +67,9 @@ export default function PlayerBar() {
               <Artwork key={t.cover} src={t.cover} fly="playing" className="enter-fade h-11 w-11 shrink-0 rounded-mark" />
               <span className="min-w-0 flex-1" aria-live="polite">
                 <span key={t.key} className="enter-rise block truncate text-read font-medium">{t.title}</span>
-                {(t.artist || t.album) && (
+                {s.waiting ? (
+                  <span className="block truncate text-side text-soft">{tr('Loading…')}</span>
+                ) : (t.artist || t.album) && (
                   <span key={`${t.key} by`} className="enter-rise block truncate text-side text-soft">
                     <ArtistNames t={t} className={overRow} />
                     {t.artist && t.album && ' · '}

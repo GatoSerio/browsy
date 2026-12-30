@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { FastForward, LoaderCircle, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { back, isBook, next, nowPlaying, seek, setRepeat, setShuffle, setVolume, skip, toggle, usePlayer, usePlayerTime, volume } from '../lib/player'
 import { FIXED } from '../lib/sound'
 import { clock } from '../lib/subtitles'
@@ -11,11 +11,12 @@ import { tr } from '../lib/i18n'
 const round = (on = false) => cx('press shrink-0 rounded-full p-2 disabled:opacity-40', on ? 'bg-wash text-accent' : 'text-soft hover:bg-lift')
 
 export function PlayPause({ className, small }: { className?: string; small?: boolean }) {
-  const { playing } = usePlayer()
+  const { playing, waiting } = usePlayer()
   const Icon = playing ? Pause : Play
   return (
-    <button aria-label={playing ? tr('Pause') : tr('Play')} title={playing ? tr('Pause') : tr('Play')} onClick={toggle} className={cx('press shrink-0 rounded-full bg-ink text-ground hover:bg-soft', small ? 'p-2.5' : 'p-3.5', className)}>
+    <button aria-label={playing ? tr('Pause') : tr('Play')} title={playing ? tr('Pause') : tr('Play')} onClick={toggle} aria-busy={waiting} className={cx('press relative shrink-0 rounded-full bg-ink text-ground hover:bg-soft', small ? 'p-2.5' : 'p-3.5', className)}>
       <Icon className={cx('fill-current', small ? 'h-5 w-5' : 'h-7 w-7')} />
+      {waiting && <LoaderCircle aria-hidden strokeWidth={1.5} className="absolute inset-0 h-full w-full animate-spin text-main" />}
     </button>
   )
 }
@@ -85,9 +86,10 @@ export function PlayButtons({ again }: { again: string }) {
 }
 
 export function SeekBar({ className }: { className?: string }) {
-  const { time, duration } = usePlayerTime()
+  const { time, duration, loaded } = usePlayerTime()
   const [drag, setDrag] = useState<number | null>(null)
   const at = drag ?? time
+  const part = (s: number) => `${duration ? Math.min(100, (s / duration) * 100) : 0}%`
   const drop = () => {
     if (drag !== null) seek(drag)
     setDrag(null)
@@ -110,7 +112,8 @@ export function SeekBar({ className }: { className?: string }) {
         onTouchEnd={drop}
         onKeyUp={drop}
         onBlur={drop}
-        className="h-6 min-w-0 flex-1 cursor-pointer accent-accent"
+        style={{ '--at': part(at), '--here': part(Math.max(loaded, at)) } as CSSProperties}
+        className="seek h-6 min-w-0 flex-1 cursor-pointer accent-accent"
       />
       <span className="w-10">{clock(duration)}</span>
     </div>

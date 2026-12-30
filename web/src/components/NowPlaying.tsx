@@ -107,7 +107,8 @@ export default function NowPlaying({ onClose }: { onClose: () => void }) {
             {!!shown && !wide && <Artwork src={t.cover} className="h-14 w-14 shrink-0 rounded-mark" />}
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-xl font-semibold">{t.title}</p>
-              {t.artist && (
+              {s.waiting && <p className="text-soft">{tr('Loading…')}</p>}
+              {!s.waiting && t.artist && (
                 <p className="truncate text-soft">
                   <ArtistNames t={t} onGo={onClose} />
                 </p>

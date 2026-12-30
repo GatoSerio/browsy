@@ -11,20 +11,21 @@ import { tr } from '../lib/i18n'
 export function SoundButtons({ visual, onVisual }: { visual: VisualKind; onVisual: (v: VisualKind) => void }) {
   const [sound, setSound] = useState(false)
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
-  if (FIXED) return null
   return (
     <>
-      <IconButton
-        label={tr('Moving picture of the sound')}
-        aria-haspopup="menu"
-        className={visual !== 'off' ? 'text-accent' : undefined}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          setAt({ x: r.right, y: r.top })
-        }}
-      >
-        <AudioLines className="h-5 w-5" />
-      </IconButton>
+      {!FIXED && (
+        <IconButton
+          label={tr('Moving picture of the sound')}
+          aria-haspopup="menu"
+          className={visual !== 'off' ? 'text-accent' : undefined}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            setAt({ x: r.right, y: r.top })
+          }}
+        >
+          <AudioLines className="h-5 w-5" />
+        </IconButton>
+      )}
       <IconButton label={tr('Sound')} onClick={() => setSound(true)}>
         <SlidersHorizontal className="h-5 w-5" />
       </IconButton>

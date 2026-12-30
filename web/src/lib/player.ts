@@ -3,7 +3,9 @@ import type { Chapter, MusicInfo } from '../api'
 import { savePlace, type PlaceKeeper } from './place'
 import { chapterAt, getSleep, loadSpeed, setSleep } from './playback'
 import type { LyricLine } from './subtitles'
-import { evenness, getSound, onSound, watchMeter, wire } from './sound'
+import { FIXED, evenness, getSound, onSound, watchMeter, wire } from './sound'
+import { aheadCount, getWhole, reach, ready, want } from './ahead'
+import { noteCut, type Cut } from './cuts'
 
 // Browsy's one audio player. It isn't part of any page, so the music goes on
 // as you move about; the bar at the bottom (PlayerBar) and the page of a song
@@ -26,6 +28,7 @@ export type Track = {
   long?: { min: number; place?: PlaceKeeper } // goes on where it was left, from this many seconds
   part?: { book: string; start: number; total: number; place?: PlaceKeeper } // a chapter of a book in many files, which is kept as one
   gain?: number // dB, from its tags
+  whole?: boolean // small enough to be got before its turn
   spoken?: boolean // at the speed chosen for spoken things
   lyrics?: () => Promise<LyricLine[]> // all at 0 when they have no times
 }
@@ -45,6 +48,7 @@ export type PlayerState = {
   at: number
   source: Source
   playing: boolean // wanted, also while it loads
+  waiting: boolean // for the connection, long enough to say so
   failed: string | null // the key of the last that couldn't be played
   resumed: number | null // went on from here
   shuffle: boolean
@@ -64,9 +68,9 @@ let loud = Math.min(1, Math.max(0, Number(prefs.volume ?? 1))) // as set by the 
 const keepPrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify({ shuffle: chosen, repeat: state.repeat, volume: loud }))
 
 const NOTHING: Source = { id: '' }
-let state: PlayerState = { tracks: [], at: 0, source: NOTHING, playing: false, failed: null, resumed: null, shuffle: !!prefs.shuffle, repeat: prefs.repeat }
+let state: PlayerState = { tracks: [], at: 0, source: NOTHING, playing: false, waiting: false, failed: null, resumed: null, shuffle: !!prefs.shuffle, repeat: prefs.repeat }
 let sorted: Track[] = [] // in their own order, for when shuffle goes off
-let clockNow = { time: 0, duration: 0 }
+let clockNow = { time: 0, duration: 0, loaded: 0 } // loaded: how far it is here, in seconds
 
 const listeners = new Set<() => void>()
 const tick = new Set<() => void>()
@@ -181,15 +185,17 @@ function newPlayer(): HTMLAudioElement {
   const on = (name: string, f: () => void) => el.addEventListener(name, () => el === made && f())
   on('timeupdate', onTime)
   on('durationchange', onTime)
+  on('progress', onTime)
   on('seeked', onTime)
   on('loadedmetadata', () => {
     const t = nowPlaying()
     if (!t) return
     el.playbackRate = t.spoken ? loadSpeed() : 1
     broken = 0
-    if (from) el.currentTime = Math.max(0, Math.min(from / stretch(t), el.duration - 1))
+    const sent = from > 0 // to a moment of its own
+    if (sent) el.currentTime = Math.max(0, Math.min(from / stretch(t), el.duration - 1))
     from = 0
-    if (t.long && el.duration >= t.long.min) {
+    if (!sent && t.long && el.duration >= t.long.min) {
       const at = resumeAt(t.key, el.duration, t.long.place)
       if (at !== null) {
         el.currentTime = at
@@ -203,31 +209,204 @@ function newPlayer(): HTMLAudioElement {
     // Films and other players make way.
     document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((x) => !x.muted && x.pause())
     if (!state.playing) put({ playing: true })
+    if (rescuing && !el.error) calm() // the browser got there first
+    if (FIXED) letGo()
+    if (!holding) endCut()
+  })
+  on('waiting', () => {
+    if (!state.playing || holding || rescuing) return
+    if (clockNow.time >= 1 && Date.now() - moved > 1000) rough = Date.now()
+    beginCut()
+    hold()
   })
   on('pause', () => {
-    if (coming) return
+    if (coming || (holding && !FIXED) || rescuing || !el.paused) return
     keepPlace()
     // Not the pause between two songs, nor the one at the end.
     if (state.playing && !el.ended && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) put({ playing: false })
   })
   on('ended', onEnded)
-  on('error', () => {
-    const t = nowPlaying()
-    if (!t || !el.getAttribute('src')) return
-    if (t.other && el.src !== new URL(t.other, location.href).href) {
-      el.src = t.other
-      if (state.playing) start()
-      return
-    }
-    put({ failed: t.key })
-    // Without a connection, on to the next that is here.
-    const kept = navigator.onLine ? -1 : state.tracks.findIndex((x, i) => i > state.at && keeper?.has(x.key))
-    if (!watched && kept > 0) return go(kept)
-    // A page that shows it says so. In the bar the next one is tried.
-    if (!watched && !t.part && ++broken < Math.min(5, state.tracks.length)) next(true)
-    else put({ playing: false })
-  })
+  on('error', () => void onError())
   return el
+}
+
+// ---- a connection that comes and goes ----
+
+const ROUGH = 10 * 60_000 // for so long after it fell short, more is waited for
+let rough = -ROUGH // when it last did
+let holding = 0 // the song waits until enough of it is here
+let rescuing: AbortController | null = null // it broke off, and is taken up again
+let stuck = 0 // times in a row it broke off at the same place
+let stuckAt = -1
+let moved = 0 // when someone last went to another moment
+let cut: { began: number; first: boolean; what: Pick<Cut, 'title' | 'artist' | 'at' | 'lost'> } | null = null // no sound since
+
+function beginCut(lost = false) {
+  const t = nowPlaying()
+  if (cut) cut.what.lost ||= lost
+  else if (t && Date.now() - moved > 1000) cut = { began: Date.now(), first: !heard, what: { title: t.title, artist: t.artist, at: clockNow.time, lost } }
+}
+function endCut(gone = false) {
+  const c = cut
+  cut = null
+  if (!c) return
+  const ms = Date.now() - c.began
+  // Every start takes a moment.
+  if (gone || ms >= (c.first ? 1500 : 250)) noteCut({ ...c.what, when: c.began, ms, gone })
+}
+
+// How far the song is here, from where it plays.
+function loadedTo(el: HTMLAudioElement): number {
+  if (el.src.startsWith('blob:')) return el.duration || 0
+  const b = el.buffered
+  for (let i = 0; i < b.length; i++) if (b.start(i) <= el.currentTime + 0.5 && b.end(i) >= el.currentTime) return b.end(i)
+  return el.currentTime
+}
+function enough(el: HTMLAudioElement, seconds: number): boolean {
+  const to = loadedTo(el)
+  if (to - el.currentTime >= seconds || (el.duration > 0 && to >= el.duration - 0.5)) return true
+  // The browser stopped by itself, or can't tell how much there is.
+  return el.networkState === HTMLMediaElement.NETWORK_IDLE ? el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA : el.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA && !el.buffered.length
+}
+
+// hold keeps the song from starting until there is enough to go on with: a
+// little, or more when the connection fell short before. iPhones wait by
+// themselves, and may not start again once stopped with the screen locked:
+// there it only watches.
+function hold() {
+  const el = audio()
+  const need = () => (Date.now() - rough < ROUGH ? 10 : 2)
+  if (holding || enough(el, need())) return
+  const began = Date.now()
+  let had = loadedTo(el)
+  let grew = began
+  let asked = false
+  el.preload = 'auto'
+  holding = window.setInterval(() => {
+    const now = Date.now()
+    if (now - began > 1500) rough = now
+    if (now - began > 500 && !state.waiting) put({ waiting: true })
+    const to = loadedTo(el)
+    if (to > had) [had, grew] = [to, now]
+    if (enough(el, need())) {
+      letGo()
+      if (!FIXED) start()
+    } else if (now - grew > 8000) void rescue()
+    else if (now - grew > 2000 && !asked) {
+      asked = true
+      const c = cut
+      // Slow, or not there at all?
+      void reach(el.src, 0).then((got) => got === 'away' && c && (c.what.lost = true))
+    }
+  }, 100)
+  if (!FIXED) el.pause()
+}
+function letGo() {
+  clearInterval(holding)
+  holding = 0
+  if (state.waiting) put({ waiting: false })
+}
+// calm forgets what was waited for: another song comes, or none.
+function calm() {
+  endCut()
+  letGo()
+  rescuing?.abort()
+  rescuing = null
+}
+
+// The next that is on this device, when there is no connection.
+const nextHere = () => (navigator.onLine || watched ? -1 : state.tracks.findIndex((x, i) => i > state.at && (keeper?.has(x.key) || ready(x.key))))
+
+// rescue takes the song up again where it broke off, once there is a
+// connection.
+async function rescue() {
+  const el = audio()
+  const t = nowPlaying()
+  if (!t) return
+  letGo()
+  rescuing?.abort()
+  const mine = (rescuing = new AbortController())
+  const src = el.src
+  const at = from || el.currentTime * stretch(t)
+  rough = Date.now()
+  beginCut(true)
+  put({ playing: true, waiting: true })
+  stuck = Math.abs(at - stuckAt) < 1 ? stuck + 1 : 0
+  stuckAt = at
+  if (stuck > 5) {
+    rescuing = null
+    return cantPlay()
+  }
+  // Another of those here takes over, at once or when it lasts.
+  const wait = nextHere() < 0 ? 120_000 : at < 1 ? 0 : 10_000
+  const got = await reach(src, stuck ? wait + 1000 * stuck : wait, mine.signal)
+  if (rescuing !== mine) return
+  let now: string | undefined = src
+  // A converted one can't be gone on with, but for the whole of it.
+  if (got === 'yes' && at >= 1 && t.other && src === new URL(t.other, location.href).href) {
+    const whole = await getWhole(src, mine.signal, 100 << 20)
+    if (rescuing !== mine) return
+    now = own = whole && URL.createObjectURL(whole)
+  }
+  if (got === 'away') {
+    const kept = nextHere()
+    endCut(true)
+    calm()
+    if (kept > 0) return go(kept)
+    put({ playing: false })
+    lost()
+    return
+  }
+  rescuing = null
+  put({ waiting: false })
+  if (got === 'no' || !now) return cantPlay()
+  el.src = now
+  if (from || at) startAt(from || at)
+  start()
+}
+let own: string | undefined // of the whole one, until another song comes
+let lost = () => {}
+export const onLost = (f: () => void) => void (lost = f) // says that it stopped
+
+async function onError() {
+  const el = audio()
+  const t = nowPlaying()
+  const src = el.getAttribute('src')
+  if (!t || !src || rescuing) return
+  letGo()
+  if (!src.startsWith('blob:') && state.playing) {
+    if (el.error?.code === MediaError.MEDIA_ERR_NETWORK) return rescue()
+    // It looks the same whether the browser can't play it or can't get it.
+    const got = await reach(src, 0)
+    if (made !== el || el.getAttribute('src') !== src || !el.error || rescuing || !state.playing) return
+    if (got === 'away') return rescue()
+  }
+  cantPlay()
+}
+
+// cantPlay tries it converted, then goes on to the next.
+function cantPlay() {
+  const el = audio()
+  const t = nowPlaying()
+  if (!t) return
+  if (t.other && el.src !== new URL(t.other, location.href).href) {
+    el.src = t.other
+    if (state.playing) start()
+    return
+  }
+  put({ failed: t.key, waiting: false })
+  // A page that shows it says so. In the bar the next one is tried.
+  if (!watched && !t.part && ++broken < Math.min(5, state.tracks.length)) next(true)
+  else put({ playing: false })
+}
+
+// Gets the next ones, while this one has what it needs.
+function getAhead() {
+  const el = made
+  const n = aheadCount()
+  const next = state.tracks.slice(state.at + 1, state.at + 1 + n).filter((t) => t.whole && !keeper?.has(t.key))
+  const keep = [state.tracks[state.at - 1]?.key, nowPlaying()?.key].filter((k) => k !== undefined)
+  want(next, keep, !!el && state.playing && !holding && !rescuing && !coming && enough(el, 15))
 }
 
 // blend starts the next song while this one goes quiet.
@@ -261,10 +440,17 @@ function blend(seconds: number) {
 }
 
 const start = () => {
+  if (rescuing) return // it starts by itself
   wire(audio())
   audio()
     .play()
-    .catch((e) => e?.name === 'NotAllowedError' && put({ playing: false })) // the browser wants a press first
+    .catch((e) => {
+      if (e?.name !== 'NotAllowedError') return // the browser wants a press first
+      calm()
+      put({ playing: false })
+    })
+  if (audio().readyState < HTMLMediaElement.HAVE_FUTURE_DATA) beginCut()
+  hold()
 }
 
 function onTime() {
@@ -275,12 +461,14 @@ function onTime() {
   const before = lastTime
   lastTime = el.currentTime
   if (from) return // it isn't there yet
-  if (el.currentTime !== clockNow.time || duration !== clockNow.duration) {
-    clockNow = { time: el.currentTime, duration }
+  const loaded = Math.min(loadedTo(el), duration)
+  if (el.currentTime !== clockNow.time || duration !== clockNow.duration || loaded !== clockNow.loaded) {
+    clockNow = { time: el.currentTime, duration, loaded }
     tick.forEach((l) => l())
     position()
   }
   if (!t || el.paused) return
+  getAhead()
   const step = lastTime - before
   if (step > 0 && step < 2) heard += step
   if (!counted && duration > 0 && heard >= Math.min(duration / 2, 240)) {
@@ -352,9 +540,13 @@ function load(play: boolean) {
   const t = nowPlaying()
   if (!t) return
   const el = audio()
-  heard = lastTime = from = 0
+  calm()
+  if (own) URL.revokeObjectURL(own)
+  own = undefined
+  heard = lastTime = from = stuck = 0
+  stuckAt = -1
   counted = false
-  clockNow = { time: 0, duration: t.length ?? 0 }
+  clockNow = { time: 0, duration: t.length ?? 0, loaded: 0 }
   tick.forEach((l) => l())
   el.preload = play ? 'auto' : 'metadata'
   const give = (src: string) => {
@@ -362,7 +554,7 @@ function load(play: boolean) {
     el.defaultPlaybackRate = el.playbackRate = t.spoken ? loadSpeed() : 1
   }
   coming = null
-  const src = keeper?.has(t.key) ? keeper.url(t.key) : t.src
+  const src = keeper?.has(t.key) ? keeper.url(t.key) : (ready(t.key) ?? t.src)
   if (typeof src === 'string') give(src)
   else {
     coming = t
@@ -456,12 +648,14 @@ export function resume() {
   put({ playing: true })
   if (coming) return // it starts by itself
   const el = audio()
-  if (el.error) return load(true)
+  if (rescuing) return
+  if (el.error) return void rescue()
   start()
 }
 export function pause() {
   if (!made) return
   if (state.playing) put({ playing: false })
+  calm()
   fading?.stop()
   made.pause()
 }
@@ -499,6 +693,8 @@ export const jump = (i: number) => (i === state.at ? resume() : go(i))
 
 export function seek(t: number) {
   const el = audio()
+  moved = Date.now()
+  if (rescuing || from) return startAt(t) // once it is there again
   el.currentTime = t
   clockNow = { ...clockNow, time: t }
   tick.forEach((l) => l())
@@ -598,6 +794,8 @@ export function stop() {
   coming = null
   fading?.stop()
   keepPlace()
+  calm()
+  want([], [], false)
   put({ tracks: [], at: 0, source: NOTHING, playing: false, resumed: null, failed: null })
   sorted = []
   made.pause()

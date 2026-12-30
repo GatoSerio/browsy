@@ -262,6 +262,7 @@ export const trackOf = (s: Song): Track => ({
   key: `music:${s.id}`,
   src: streamUrl(s.id, 'raw'),
   other: streamUrl(s.id, 256),
+  whole: true,
   title: s.title,
   artist: s.artist,
   album: s.album,

@@ -5,6 +5,8 @@ import { Activity, CalendarDays, Link2, LogOut, Search, Shield, Sparkles, Trash2
 import { api } from '../api'
 import { useActivity } from '../lib/activity'
 import { showActivity } from '../lib/dock'
+import { clearCuts } from '../lib/cuts'
+import { stop } from '../lib/player'
 import { useUnseen } from '../lib/useWhatsNew'
 import Avatar from './Avatar'
 import { IconButton, Menu, MenuItem, cx, useDialogs } from './ui'
@@ -19,6 +21,8 @@ export function useLogout() {
     await ready()
     const n = keptCount()
     if (n && !(await dialogs.confirm({ title: tr('Log out?'), message: trn(n, 'The song kept on this device is deleted from it.', 'The {n} songs kept on this device are deleted from it.'), confirm: tr('Log out') }))) return
+    stop()
+    clearCuts()
     await leave().catch(() => {})
     await api.logout().catch(() => {})
     navigate('/')
