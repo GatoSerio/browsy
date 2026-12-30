@@ -34,7 +34,7 @@ func TestOnlyMovies(t *testing.T) {
 	if json.Unmarshal(m.ana.ok("GET", "/api/me", nil, 200), &me); me.Only != "movies" || len(me.Modules) != 1 || me.Home != nil {
 		t.Fatalf("%+v", me)
 	}
-	m.ana.ok("GET", "/api/m/movies/films", nil, 200)
+	m.ana.ok("GET", "/api/m/movies/all", nil, 200)
 	m.ana.ok("POST", "/api/m/movies/apps", map[string]string{"name": "TV"}, 200)
 	m.ana.ok("GET", "/api/m/movies/admin/folders", nil, 403)
 	for _, p := range []string{"/api/disks", "/api/fs/list?" + q("media", "Films"), "/api/fs/raw?" + q("media", "Films/Barco (1999).mp4"), "/api/thumb?" + q("media", "Films/Barco (1999).mp4"),

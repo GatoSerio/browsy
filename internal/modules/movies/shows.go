@@ -261,9 +261,10 @@ func (s *film) name() string {
 func (l *library) asEpisode(f *film) {
 	f.kind = "Episode"
 	if f.title == "" {
+		f.unnamed = true
 		f.title = l.word(2) + " " + strconv.Itoa(f.episode)
 		if f.episode == 0 {
-			f.title = stem(path.Base(f.path))
+			f.title, f.unnamed = stem(path.Base(f.path)), false
 		}
 	}
 	f.sort = fmt.Sprintf("%s %04d %04d %s", f.show.title, f.season, f.episode, f.title)

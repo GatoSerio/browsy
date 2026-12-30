@@ -33,6 +33,9 @@ type library struct {
 	module.Host
 	server  string // its id, to the apps
 	ffprobe string // "" if there is none
+	ffmpeg  string
+	making  *module.Slots // what ffmpeg does at once
+	parts   allParts
 
 	wake  chan struct{}
 	dirty atomic.Bool      // look again even if the index didn't change
@@ -51,6 +54,9 @@ type library struct {
 func start(h module.Host) (*module.Running, error) {
 	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute)}
 	l.ffprobe, _ = exec.LookPath("ffprobe")
+	l.ffmpeg, _ = exec.LookPath("ffmpeg")
+	l.making = module.NewSlots(8, 4)
+	l.clearParts()
 	l.online.wake, l.online.pictures = make(chan struct{}, 1), make(chan struct{}, 4)
 	if lang, err := l.setting(context.Background(), "language"); err != nil {
 		return nil, err

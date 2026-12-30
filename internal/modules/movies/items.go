@@ -43,6 +43,7 @@ type film struct {
 	season            int
 	episode, last     int    // 0 if its name doesn't say; last is for a file with several
 	aired             string // 2001-02-03
+	unnamed           bool   // an episode nothing says the title of
 	episodes, seasons int    // of a series or season: how many the person may see
 	unseen            int
 }

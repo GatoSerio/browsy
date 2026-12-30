@@ -382,7 +382,7 @@ func TestMoviesAccess(t *testing.T) {
 	}
 	m.bia.is(404, "POST", "/UserPlayedItems/"+secret.ID, nil)
 	m.bia.is(404, "POST", "/Sessions/Playing", map[string]any{"ItemId": secret.ID})
-	if b := m.ana.ok("GET", "/api/m/movies/films", nil, 200); strings.Contains(string(b), "Segredo") {
+	if b := m.ana.ok("GET", "/api/m/movies/all", nil, 200); strings.Contains(string(b), "Segredo") {
 		t.Fatalf("%s", b)
 	}
 

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -59,10 +60,10 @@ func newMovieDB(t *testing.T) *movieDB {
 		case "/configuration":
 			fmt.Fprint(w, `{}`)
 		case "/search/movie":
-			fmt.Fprint(w, map[string]string{
+			fmt.Fprint(w, cmp.Or(map[string]string{
 				"Barco":   `{"results":[{"id":9,"title":"Barco Dois","release_date":"2005-01-01"},{"id":5,"title":"O Barco","original_title":"Barco","release_date":"1999-05-05","overview":"x","poster_path":"/barco.jpg"}]}`,
 				"Segredo": `{"results":[{"id":8,"title":"Outra Coisa","release_date":"1950-01-01"}]}`,
-			}[q.Get("query")])
+			}[q.Get("query")], `{}`))
 		case "/movie/5":
 			plot := ""
 			if en {

@@ -14,7 +14,7 @@ import (
 // What the web app needs.
 
 func (l *library) routes(r chi.Router) {
-	r.Get("/films", l.webFilms)
+	l.webRoutes(r)
 	r.Post("/code", l.codeLook)
 	r.Post("/code/connect", l.codeConnect)
 	r.Post("/apps", l.newApp)
@@ -29,28 +29,6 @@ func (l *library) adminRoutes(r chi.Router) {
 	r.Get("/people", l.hoursList)
 	r.Put("/people/{id}/hours", l.hoursSet)
 	r.Delete("/people/{id}/hours", l.hoursClear)
-}
-
-func (l *library) webFilms(w http.ResponseWriter, r *http.Request) {
-	fs, err := l.filmsOf(r, isMovie)
-	if err != nil {
-		l.Error(w, err)
-		return
-	}
-	folders, err := l.folders(r.Context())
-	if err != nil {
-		l.Error(w, err)
-		return
-	}
-	films := []obj{}
-	for _, f := range fs {
-		o := obj{"id": f.uid, "title": f.title, "disk": f.disk, "path": f.path, "poster": f.poster, "seconds": f.seconds, "position": f.position, "seen": f.seen}
-		if f.year > 0 {
-			o["year"] = f.year
-		}
-		films = append(films, o)
-	}
-	l.JSON(w, http.StatusOK, obj{"films": films, "setUp": len(folders) > 0, "todo": l.todo.Load(), "reads": l.ffprobe != ""})
 }
 
 func (l *library) foldersList(w http.ResponseWriter, r *http.Request) {
