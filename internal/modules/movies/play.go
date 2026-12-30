@@ -327,8 +327,9 @@ func (c *call) picture() error {
 
 // A film left near its start wasn't begun, and one left in the credits was seen.
 const (
-	begun  = 0.03
-	almost = 0.92
+	begun     = 0.03
+	begunMost = 60 // seconds, however long the film is
+	almost    = 0.92
 )
 
 type report struct {
@@ -392,7 +393,7 @@ func (f *film) place(at *int64) {
 		return
 	}
 	s := float64(*at) / ticksPerSecond
-	if f.seconds > 0 && s < f.seconds*begun || f.seconds == 0 && s < 60 {
+	if f.seconds > 0 && s < min(f.seconds*begun, begunMost) || f.seconds == 0 && s < begunMost {
 		s = 0
 	}
 	f.position = s

@@ -320,6 +320,14 @@ func TestMoviesPlace(t *testing.T) {
 	if got := going(m.rita); got != "" {
 		t.Fatal(got)
 	}
+	m.rita.is(204, "POST", "/Sessions/Playing/Stopped", at(30)) // only looked in
+	if got := going(m.rita); got != "" {
+		t.Fatal(got)
+	}
+	m.rita.is(204, "POST", "/Sessions/Playing/Stopped", at(90)) // a minute is enough, in a long film too
+	if got := going(m.rita); got != "O Mar" {
+		t.Fatal(got)
+	}
 	m.rita.is(204, "POST", "/Sessions/Playing/Progress", at(1200))
 	if got := going(m.rita); got != "O Mar" {
 		t.Fatal(got)

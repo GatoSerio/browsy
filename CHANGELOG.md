@@ -4,6 +4,11 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.44.2] - 2026-12-30
+
+- **Movies** goes on where you were after a minute of watching. In a long movie it took over three minutes, and before that it began again.
+- A movie without a poster is shown by a moment well inside it, not by the logos or the black of its first seconds. The same goes for the pictures of long videos in Files. They are made again as they are needed.
+
 ## [1.44.1] - 2026-12-30
 
 - **Swiftfin**, the Jellyfin app for iPhone, iPad and Apple TV, can log in to **Movies**. Browsy didn't understand how it says who it is and refused it (401). Its filters by genre, year and age rating work too. This is new: tell us what doesn't work.

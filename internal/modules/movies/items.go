@@ -132,6 +132,7 @@ func (c *call) entry(f *film, whole bool) (obj, error) {
 	// Posters are tall, a picture out of the film is wide.
 	out["PrimaryImageAspectRatio"] = 2.0 / 3
 	if f.poster == "" {
+		out["ImageTags"] = obj{"Primary": ticket + ".frame2"} // changes when they are chosen another way
 		out["PrimaryImageAspectRatio"] = 16.0 / 9
 	}
 	if f.backdrop != "" {

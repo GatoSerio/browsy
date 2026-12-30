@@ -79,6 +79,9 @@ func key(abs string, info fs.FileInfo, size int) string {
 	if st, ok := info.Sys().(*syscall.Stat_t); ok && index.Kind(info.Name(), false) == "audio" {
 		id += fmt.Sprintf("\x00%d", st.Ctim.Nano())
 	}
+	if size > 0 && index.Kind(info.Name(), false) == "video" {
+		id += "\x00telling" // the ones made before were of the first seconds
+	}
 	h := sha256.Sum256([]byte(id))
 	return hex.EncodeToString(h[:16])
 }
@@ -247,6 +250,9 @@ func (t *Thumbs) generate(ctx context.Context, abs, name string, size int, out s
 		}
 		return ff(nil, "-frames:v", "1", "-vf", scale, "-y", out)
 	case "video":
+		if d, err := t.duration(ctx, abs); err == nil && d >= longVideo && t.telling(ctx, abs, d, scale, out) {
+			return nil
+		}
 		// A frame a few seconds in is usually more telling than the first one.
 		if err := ff([]string{"-ss", "3"}, "-frames:v", "1", "-vf", scale, "-y", out); err == nil {
 			if st, err := os.Stat(out); err == nil && st.Size() > 0 {

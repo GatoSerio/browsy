@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"image/jpeg"
 	"io/fs"
@@ -126,6 +127,49 @@ func (t *Thumbs) frames(ctx context.Context, abs, out string) error {
 		err = cerr
 	}
 	return err
+}
+
+const (
+	longVideo = 10 * 60 // seconds
+	tooDark   = 40      // of 255
+)
+
+// telling makes the picture of a film or an episode from well inside it: they
+// begin with logos on black. The first frame that isn't dark will do.
+func (t *Thumbs) telling(ctx context.Context, abs string, d float64, scale, out string) bool {
+	tmp := filepath.Join(filepath.Dir(out), "tmp-telling-"+filepath.Base(out))
+	defer os.Remove(tmp)
+	best := -1.0
+	for _, part := range []float64{0.1, 0.25, 0.45} {
+		args := append([]string{"-v", "error", "-ss", strconv.FormatFloat(d*part, 'f', 2, 64)}, ffmpegIn(abs)...)
+		if run(ctx, t.ffmpeg, append(args, "-frames:v", "1", "-vf", scale, "-y", tmp)...) != nil {
+			continue
+		}
+		img := decodeJPEG(tmp)
+		if img == nil {
+			continue
+		}
+		if light := brightness(img); light > best && os.Rename(tmp, out) == nil {
+			best = light
+		}
+		if best >= tooDark {
+			break
+		}
+	}
+	return best >= 0
+}
+
+// brightness is how light a picture is on average, 0 to 255.
+func brightness(img image.Image) float64 {
+	b := img.Bounds()
+	sum, n := 0.0, 0.0
+	for y := b.Min.Y; y < b.Max.Y; y += 4 {
+		for x := b.Min.X; x < b.Max.X; x += 4 {
+			sum += float64(color.GrayModel.Convert(img.At(x, y)).(color.Gray).Y)
+			n++
+		}
+	}
+	return sum / max(n, 1)
 }
 
 func decodeJPEG(p string) image.Image {

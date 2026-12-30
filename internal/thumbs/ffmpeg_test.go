@@ -125,3 +125,21 @@ func TestFFmpegThumbnailsStillWork(t *testing.T) {
 		}
 	}
 }
+
+// A film begins with logos on black: its picture comes from further in.
+func TestFilmPicture(t *testing.T) {
+	needFFmpeg(t)
+	dir := t.TempDir()
+	abs := filepath.Join(dir, "film.mkv")
+	// 1000 seconds: black for the first 200, then white.
+	makeSample(t, abs, "-f", "lavfi", "-i", "color=black:s=64x36:d=200:r=1", "-f", "lavfi", "-i", "color=white:s=64x36:d=800:r=1",
+		"-filter_complex", "[0][1]concat=n=2", "-pix_fmt", "yuv420p", "-c:v", "mpeg4", "-g", "10")
+	info, _ := os.Stat(abs)
+	p, _, err := New(filepath.Join(dir, "cache"), 2).Get(context.Background(), abs, info, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if light := brightness(decodeJPEG(p)); light < 200 {
+		t.Fatal("dark:", light)
+	}
+}

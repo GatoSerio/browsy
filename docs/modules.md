@@ -360,7 +360,7 @@ Then the app has your movies by name, year, genre or newest, with search, poster
 - The title and the year come from the `.nfo` beside the movie (as Kodi, Jellyfin and most downloaders write), or else from the name of its folder or file: `The Sea (2001)/The.Sea.2001.1080p.mkv`. An `.nfo` also gives the story, genres and rating.
 - The poster is `poster.jpg`, `folder.jpg` or a picture named as the movie, and the background `fanart.jpg` or `backdrop.jpg`. Without a poster, a moment of the movie is shown.
 - Subtitles inside the movie, and `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Older ones that aren't in UTF-8 are put right on the way.
-- Browsy looks nothing up on the internet. Programs that name movies and write `.nfo` files and posters go well with it, such as Mediarium, Radarr or tinyMediaManager.
+- Browsy looks nothing up on the internet. Programs that name movies and write `.nfo` files and posters go well with it, such as Mediarium, Radarr or tinyMediaManager. Jellyfin does it too, if its library has **Save artwork into media folders** and the **Nfo** metadata saver turned on; what it already has is written when you refresh the library's metadata.
 
 ### What it doesn't do
 
