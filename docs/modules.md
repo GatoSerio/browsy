@@ -366,7 +366,7 @@ Then the app has your movies by name, year, genre or newest, with search, poster
 
 - **Series.** Files that look like episodes are left out.
 - **Convert.** The TV gets the file as it is. If it can't play it, the app says so.
-- **Other apps.** Only the app for Android TV was made to work. The Jellyfin apps for iPhone, iPad, Android phones and tablets, and computers mostly show Jellyfin's own web page, which Browsy doesn't have.
+- **Other apps.** It was made for the app for Android TV. **Swiftfin** (iPhone, iPad, Apple TV) can log in from 1.44.1: add Browsy as a new server, with the same address and a code or an app password. It is less tried than the TV app. The official Jellyfin apps for iPhone, iPad, Android phones and tablets, and computers show Jellyfin's own web page, which Browsy doesn't have.
 - **Another player.** Opening the movie from the app in VLC or another player doesn't work.
 - Bring over what you have seen in Jellyfin, live TV, or watching together.
 

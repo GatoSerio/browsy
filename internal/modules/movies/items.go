@@ -262,6 +262,44 @@ func (c *call) genres() (any, error) {
 
 // ---- lists ----
 
+// filters is what the films can be chosen by; newer apps ask filters2 for some.
+func (c *call) filters() (any, error) {
+	fs, err := c.listed()
+	if err != nil {
+		return nil, err
+	}
+	genres, ratings, years := []string{}, []string{}, []int{}
+	for _, f := range fs {
+		for _, g := range f.genres {
+			if !has(genres, g) {
+				genres = append(genres, g)
+			}
+		}
+		if f.official != "" && !has(ratings, f.official) {
+			ratings = append(ratings, f.official)
+		}
+		if f.year > 0 && !slices.Contains(years, f.year) {
+			years = append(years, f.year)
+		}
+	}
+	slices.SortFunc(genres, func(a, b string) int { return cmp.Compare(fold(a), fold(b)) })
+	slices.Sort(ratings)
+	slices.Sort(years)
+	return obj{"Genres": genres, "Tags": []string{}, "OfficialRatings": ratings, "Years": years}, nil
+}
+
+func (c *call) filters2() (any, error) {
+	all, err := c.filters()
+	if err != nil {
+		return nil, err
+	}
+	genres := []obj{}
+	for _, g := range all.(obj)["Genres"].([]string) {
+		genres = append(genres, obj{"Name": g, "Id": genreID(g)})
+	}
+	return obj{"Genres": genres, "Tags": []string{}, "AudioLanguages": []obj{}, "SubtitleLanguages": []obj{}}, nil
+}
+
 // many reads a list, sent as "a,b" or "a|b" or several times.
 func (c *call) many(name string) (out []string) {
 	for _, v := range c.q[name] {
@@ -364,6 +402,9 @@ func (c *call) listed() ([]*film, error) {
 				return has(gs, g) || slices.Contains(gs, genreID(g)) || slices.ContainsFunc(gs, func(x string) bool { return has(strings.Split(x, "|"), g) || plainID(x) == genreID(g) })
 			})
 		})
+	}
+	if rs := append(c.q["officialratings"], c.many("officialratings")...); len(rs) > 0 {
+		fs = slices.DeleteFunc(fs, func(f *film) bool { return !has(rs, f.official) })
 	}
 	c.sort(fs)
 	return fs, nil

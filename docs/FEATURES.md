@@ -290,7 +290,7 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 - The TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
 - By name, year, genre and newest; search; posters, chapters, sound tracks and subtitles; going on where you were, favourites and what you have seen, for each person.
 - Titles, stories and posters from the files beside the movie. Nothing is looked up on the internet, and the files are never changed.
-- Movies only, played as they are: no series, no converting, and not for the Jellyfin apps on phones.
+- Movies only, played as they are: no series, no converting, and not for the official Jellyfin apps on phones. Swiftfin (iPhone, iPad, Apple TV) can log in, and is less tried.
 
 ### Sharing
 

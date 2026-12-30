@@ -6,6 +6,7 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.44.1] - 2026-12-30
 
+- **Swiftfin**, the Jellyfin app for iPhone, iPad and Apple TV, can log in to **Movies**. Browsy didn't understand how it says who it is and refused it (401). Its filters by genre, year and age rating work too. This is new: tell us what doesn't work.
 - **Connect a TV** says when a TV can't get through to Browsy, because something in front of it (such as Cloudflare Access) asks for a login first. The [host setup guide](deploy/host-setup.md) now lists all the addresses to let through for music apps, e-readers and TVs.
 - Opening the TV's address in a browser says what it is for, instead of an empty page.
 

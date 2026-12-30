@@ -2,6 +2,7 @@ package movies
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -188,6 +189,33 @@ func (c *call) playbackInfo() (any, error) {
 }
 
 // ---- the files ----
+
+const maxSpeedTest = 100_000_000 // as in Jellyfin
+
+// speedTest sends as many bytes as asked: some apps time that before a film.
+func (c *call) speedTest() error {
+	size := 100 << 10
+	if s := c.q.Get("size"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 || n > maxSpeedTest {
+			return refused(http.StatusBadRequest)
+		}
+		size = n
+	}
+	c.w.Header().Set("Content-Type", "application/octet-stream")
+	c.w.Header().Set("Content-Length", strconv.Itoa(size))
+	// At random, so that nothing on the way can make it smaller.
+	some := make([]byte, 64<<10)
+	_, _ = rand.Read(some)
+	for size > 0 {
+		n, err := c.w.Write(some[:min(size, len(some))])
+		if err != nil {
+			break // it has gone
+		}
+		size -= n
+	}
+	return nil
+}
 
 // stream sends the film's file as it is, or the part asked for.
 func (c *call) stream() error {
