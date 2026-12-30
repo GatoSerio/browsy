@@ -1,93 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Folder, FolderPlus, X } from 'lucide-react'
 import type { User } from '../../api'
-import FolderPicker from '../../components/FolderPicker'
 import { CopyButton } from '../../components/ShareDialog'
-import { Button, IconButton, Input, LoadError, Modal, Spinner, errorText } from '../../components/ui'
+import { Button, Input, Modal, errorText } from '../../components/ui'
 import { useConfirmed } from '../../lib/reauth'
 import { cancelled } from '../../lib/webauthn'
 import { rich, tr } from '../../lib/i18n'
 import { moviesApi, type Shown } from './api'
-
-export function FoldersDialog({ onClose }: { onClose: () => void }) {
-  const list = useQuery({ queryKey: ['movies', 'folders'], queryFn: moviesApi.folders })
-  const asks = useQuery({ queryKey: ['movies', 'unknown'], queryFn: moviesApi.unknown })
-  const [picking, setPicking] = useState(false)
-  const [error, setError] = useState('')
-  const qc = useQueryClient()
-  const change = async (f: () => Promise<unknown>) => {
-    setError('')
-    try {
-      await f()
-      qc.invalidateQueries({ queryKey: ['movies'] })
-      // They are found a moment later.
-      setTimeout(() => qc.invalidateQueries({ queryKey: ['movies', 'films'] }), 1500)
-    } catch (e) {
-      setError(errorText(e))
-    }
-  }
-  if (picking)
-    return (
-      <FolderPicker
-        op="choose"
-        title={tr('Choose a folder with movies')}
-        count={1}
-        initialDisk=""
-        initialPath=""
-        onClose={() => setPicking(false)}
-        onPick={(disk, dir) => {
-          setPicking(false)
-          change(() => moviesApi.addFolder(disk, dir))
-        }}
-      />
-    )
-  return (
-    <Modal title={tr('Movie folders')} onClose={onClose}>
-      <p className="mb-3 text-read text-faint">{tr('The movies in these folders, and the folders inside them, are the library. Each folder shows as a library of its own on the TV. Each person sees the movies they can open in Files.')}</p>
-      {list.isLoading && <Spinner className="m-3" />}
-      {list.isError && <LoadError query={list} />}
-      <ul className="mb-3">
-        {list.data?.map((f) => (
-          <li key={f.id} className="flex items-center gap-3 border-b border-lift py-1 text-read">
-            <Folder className="h-5 w-5 shrink-0 text-accent" />
-            <span className="min-w-0 flex-1 break-words">{[f.disk, f.path].filter(Boolean).join('/')}</span>
-            <IconButton label={tr('Take {path} out of the library', { path: f.path || f.disk })} title={tr('Take out of the library; its files are not touched')} onClick={() => change(() => moviesApi.removeFolder(f.id))}>
-              <X className="h-4 w-4" />
-            </IconButton>
-          </li>
-        ))}
-      </ul>
-      {error && (
-        <p role="alert" className="mb-3 text-read text-bad">
-          {error}
-        </p>
-      )}
-      <Button onClick={() => setPicking(true)}>
-        <FolderPlus className="h-4 w-4" /> {tr('Add folder')}
-      </Button>
-      {!!asks.data?.length && (
-        <details className="mt-6 text-read">
-          <summary className="cursor-pointer text-soft">{tr('What the TV asked for and Browsy doesn’t know')}</summary>
-          <p className="my-2 text-faint">{tr('If something doesn’t work on the TV, this helps to find out why. It goes when Browsy restarts.')}</p>
-          <ul className="font-mono text-label break-all">
-            {asks.data.map((a) => (
-              <li key={a.what}>
-                {a.what} × {a.times}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className="mt-6 flex justify-end">
-        <Button variant="primary" onClick={onClose}>
-          {tr('Done')}
-        </Button>
-      </div>
-    </Modal>
-  )
-}
 
 function Copied({ label, text }: { label: string; text: string }) {
   return (
@@ -137,7 +57,7 @@ export function TvDialog({ user, onClose }: { user: User; onClose: () => void })
   return (
     <Modal title={tr('Connect a TV')} onClose={onClose}>
       <div className="space-y-5 text-read">
-        <p className="text-faint">{tr('This is for the Jellyfin app on Android TV and Google TV. It can have several servers, so the one you use now stays there.')}</p>
+        <p className="text-faint">{tr('This is for the Jellyfin app on a TV, and for apps such as Swiftfin on an iPhone, an iPad or an Apple TV. They can have several servers, so the one you use now stays there.')}</p>
         <ol className="space-y-4">
           <Step n={1}>
             <p>{tr('On the TV, add a server with this address:')}</p>
@@ -202,6 +122,13 @@ export function TvDialog({ user, onClose }: { user: User; onClose: () => void })
             {error}
           </p>
         )}
+        <details>
+          <summary className="cursor-pointer text-soft">{tr('On a computer, a phone or a tablet')}</summary>
+          <div className="mt-3 space-y-3 text-faint">
+            <p>{tr('Open Browsy in the browser there, and install it as an app if you like: Movies plays there by itself.')}</p>
+            <p>{tr('Jellyfin’s own app for Windows, Android or iPhone works too: give it the address above, and log in with your Browsy username and password. It shows these pages.')}</p>
+          </div>
+        </details>
         <details>
           <summary className="cursor-pointer text-soft">{tr('With a password instead')}</summary>
           <div className="mt-3 space-y-3">

@@ -1,151 +1,167 @@
 package api
 
 import (
-	"archive/zip"
-	"bytes"
+	"cmp"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"image"
-	"image/png"
-	"io"
+	"image/color"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
-	"github.com/GatoSerio/browsy/internal/config"
-	"github.com/GatoSerio/browsy/internal/modules/books"
+	"github.com/GatoSerio/browsy/internal/modules/movies"
 )
 
-func TestBooksOnline(t *testing.T) {
-	key := ""
-	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/search.json":
-			io.WriteString(w, `{"docs":[{"key":"/works/OL1W","title":"Os Maias","author_name":["Eça de Queirós"],"cover_i":7}]}`)
-		case r.URL.Path == "/works/OL1W.json":
-			io.WriteString(w, `{"description":{"type":"/type/text","value":"Uma família"}}`)
-		case r.URL.Path == "/b/id/7-L.jpg" || r.URL.Path == "/b/id/7-M.jpg":
-			png.Encode(w, image.NewGray(image.Rect(0, 0, 100, 150)))
-		case r.URL.Path == "/books/v1/volumes":
-			key = r.Header.Get("X-Goog-Api-Key")
-			w.WriteHeader(429)
+// movieDB stands in for The Movie Database.
+type movieDB struct {
+	mu    sync.Mutex
+	asked []string
+}
+
+func (d *movieDB) times(what string) (n int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, a := range d.asked {
+		if strings.Contains(a, what) {
+			n++
+		}
+	}
+	return n
+}
+
+const goodKey = "0123456789abcdef0123456789abcdef"
+
+func newMovieDB(t *testing.T) *movieDB {
+	d := &movieDB{}
+	jpg := jpegOf(t, color.RGBA{0, 200, 0, 255})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		d.mu.Lock()
+		d.asked = append(d.asked, r.URL.Path+"?"+q.Get("query")+"&"+q.Get("language"))
+		d.mu.Unlock()
+		if strings.HasPrefix(r.URL.Path, "/pictures/") {
+			if q.Get("api_key") != "" {
+				t.Error("the key went to the pictures")
+			}
+			w.Header().Set("Content-Type", "image/jpeg")
+			w.Write([]byte(jpg))
+			return
+		}
+		if q.Get("api_key") != goodKey {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		en := q.Get("language") == "en-US"
+		switch p := r.URL.Path; p {
+		case "/configuration":
+			fmt.Fprint(w, `{}`)
+		case "/search/movie":
+			fmt.Fprint(w, cmp.Or(map[string]string{
+				"Barco":   `{"results":[{"id":9,"title":"Barco Dois","release_date":"2005-01-01"},{"id":5,"title":"O Barco","original_title":"Barco","release_date":"1999-05-05","overview":"x","poster_path":"/barco.jpg"}]}`,
+				"Segredo": `{"results":[{"id":8,"title":"Outra Coisa","release_date":"1950-01-01"}]}`,
+			}[q.Get("query")], `{}`))
+		case "/movie/5":
+			plot := ""
+			if en {
+				plot = "A boat."
+			}
+			fmt.Fprintf(w, `{"id":5,"title":"O Barco","release_date":"1999-05-05","overview":%q,"poster_path":"/barco.jpg","backdrop_path":"/../../etc/passwd","vote_average":7.25,"vote_count":10,"imdb_id":"tt5",
+				"genres":[{"name":"Aventura"}],"release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"PG"}]},{"iso_3166_1":"PT","release_dates":[{"certification":""},{"certification":"M/12"}]}]}}`, plot)
+		case "/movie/8":
+			fmt.Fprint(w, `{"id":8,"title":"Outra Coisa","release_date":"1950-01-01","overview":"Escolhido.","poster_path":"/outra.jpg"}`)
+		case "/search/tv":
+			fmt.Fprint(w, `{"results":[{"id":77,"name":"Série","first_air_date":"2015-01-01"}]}`)
+		case "/tv/77":
+			name, plot := "Episódio 1", ""
+			if en {
+				name, plot = "The Start", "It starts."
+			}
+			fmt.Fprintf(w, `{"id":77,"name":"Série","first_air_date":"2015-01-01","overview":"Uma série.","poster_path":"/serie.jpg","content_ratings":{"results":[{"iso_3166_1":"US","rating":"TV-14"}]},
+				"season/1":{"poster_path":"/s1.jpg","episodes":[{"episode_number":1,"name":%q,"overview":%q,"air_date":"2015-02-03","still_path":"/still.jpg"}]}}`, name, plot)
 		default:
-			w.WriteHeader(404)
+			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
-	old := books.Sources
-	books.Sources.OpenLibrary, books.Sources.OpenLibraryCovers, books.Sources.Google, books.Sources.GoogleCovers = src.URL, src.URL, src.URL, src.URL
-	t.Cleanup(func() { books.Sources = old; src.Close() })
+	old := movies.LookOnlineAt(movies.OnlineAt{API: srv.URL, Pictures: srv.URL + "/pictures"})
+	t.Cleanup(func() { movies.LookOnlineAt(old); srv.Close() })
+	return d
+}
 
-	e := newEnvWith(t, func(c *config.Config) { c.Modules = []string{"books"} })
-	s := srvOf(e)
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	file := filepath.Join(e.disks, "media", "Livros", "x.epub")
-	realEPUB(t, file, "maias_v2_FINAL", "Eca", nil)
-	orig, _ := os.ReadFile(file)
-	admin, ana := e.client(), e.client()
-	admin.ok("POST", "/api/setup", map[string]string{"username": "paulo", "password": "a-long-password"}, 200)
-	var made struct{ ID int64 }
-	json.Unmarshal(admin.ok("POST", "/api/admin/users", map[string]any{"username": "ana", "password": "ana-password-1"}, 200), &made)
-	admin.ok("PUT", "/api/admin/grants", map[string]any{"userId": made.ID, "disk": "media", "path": "Livros", "access": "read"}, 200)
-	ana.ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "ana-password-1"}, 200)
-	s.startModules(ctx)
-	s.Index.ScanDisk(ctx, "media")
-	admin.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Livros"}, 200)
-	soon(t, "a book", func() bool { return len(admin.books("")) == 1 })
-	id := admin.books("")[0].ID
-	at := fmt.Sprintf("/api/m/books/books/%d", id)
-
-	// The key is the admins' to set, and never shown.
-	set := "/api/m/books/admin/settings/"
-	ana.ok("PATCH", set+"google", map[string]string{"key": "secret-key"}, 403)
-	if b := string(admin.ok("PATCH", set+"google", map[string]string{"key": " secret-key "}, 200)); !strings.Contains(b, `"hasKey":true`) || strings.Contains(b, "secret") {
-		t.Fatal(b)
+func TestMoviesOnline(t *testing.T) {
+	d := newMovieDB(t)
+	m := newMovies(t)
+	m.ana.ok("GET", "/api/m/movies/admin/online", nil, 403)
+	m.admin.ok("PUT", "/api/m/movies/admin/online", map[string]string{"key": "wrong"}, 400)
+	m.admin.ok("PUT", "/api/m/movies/admin/online", map[string]string{"language": "../x"}, 400)
+	if d.times("/search") != 0 {
+		t.Fatal("asked without a key")
 	}
-	admin.ok("PATCH", set+"google", map[string]string{"key": "a\nb"}, 400)
-	admin.ok("PATCH", set+"goodreads", map[string]string{"key": "x"}, 400)
-	admin.ok("PATCH", set+"audible", map[string]string{"region": "com.evil"}, 400)
-	admin.ok("PATCH", set+"apple", map[string]string{"region": "p/"}, 400)
-	admin.ok("PATCH", set+"apple", map[string]string{"region": "PT"}, 200)
-	admin.ok("PATCH", set+"nobody", map[string]bool{"on": true}, 404)
-
-	// Those that don't mean to be asked by programs wait to be turned on.
-	names := func() string {
-		return strings.TrimSpace(string(ana.ok("GET", "/api/m/books/lookup/sources", nil, 200)))
+	m.admin.ok("PUT", "/api/m/movies/admin/online", map[string]string{"key": goodKey, "language": "pt-PT"}, 200)
+	barco := func() tFilm { return m.rita.films("searchTerm=barco").Items[0] }
+	soon(t, "a description", func() bool { return barco().Overview != "" })
+	b := barco()
+	if b.Name != "O Barco" || b.Overview != "A boat." || b.OfficialRating != "M/12" || b.CommunityRating != 7.25 || b.ProviderIds["Imdb"] != "tt5" || len(b.BackdropImageTags) != 0 || b.Genres[0] != "Aventura" {
+		t.Fatalf("%+v", b)
 	}
-	if n := names(); n != `["Open Library","Google Books"]` {
-		t.Fatal(n)
+	// What is beside the film goes first.
+	soon(t, "all asked", func() bool { return d.times("/search/movie?Segredo") == 1 && d.times("/tv/77") == 3 })
+	if sea := m.rita.films("searchTerm=mar").Items[0]; sea.Overview != "Água & sal." || d.times("Mar&") != 0 {
+		t.Fatalf("%+v", sea)
 	}
-	admin.ok("GET", "/api/m/books/lookup/more?id=goodreads:5", nil, 400)
-	admin.ok("PATCH", set+"goodreads", map[string]bool{"on": true}, 200)
-	if n := names(); n != `["Open Library","Google Books","Goodreads"]` {
-		t.Fatal(n)
-	}
-	admin.ok("PATCH", set+"goodreads", map[string]bool{"on": false}, 200)
-
-	// Only who may change the book looks it up.
-	q := map[string]string{"title": "Os Maias", "author": "Eça de Queirós", "isbn": ""}
-	ana.ok("POST", at+"/lookup", q, 403)
-	admin.ok("POST", at+"/lookup", map[string]string{"title": " ", "author": "", "isbn": ""}, 400)
-	admin.ok("POST", at+"/lookup", map[string]string{"title": "", "author": "", "isbn": "123"}, 400)
-	if b := string(admin.ok("POST", at+"/lookup", q, 200)); !strings.Contains(b, `"cover":"ol:7"`) || !strings.Contains(b, `{"source":"Google Books","busy":true,"key":false}`) || key != "secret-key" {
-		t.Fatal(b, key)
-	}
-	if b := string(admin.ok("GET", "/api/m/books/lookup/more?id=openlibrary:/works/OL1W", nil, 200)); !strings.Contains(b, "Uma família") {
-		t.Fatal(b)
-	}
-	admin.ok("GET", "/api/m/books/lookup/more?id=openlibrary:/../secret", nil, 400)
-	admin.ok("GET", "/api/m/books/lookup/cover?id=http://127.0.0.1/", nil, 404)
-	if b := admin.ok("GET", "/api/m/books/lookup/cover?id=ol:7", nil, 200); !bytes.HasPrefix(b, []byte("\xff\xd8")) {
-		t.Fatal("not a JPEG")
-	}
-
-	// Saved with the cover: everyone sees it, and downloads carry it.
-	edit := map[string]any{"title": "Os Maias", "authors": []string{"Eça de Queirós"}, "series": "", "seriesIndex": 0, "year": 1888, "language": "pt", "publisher": "", "description": "Uma família", "isbn": "", "cover": "ol:404"}
-	admin.ok("PATCH", at, edit, 502)
-	edit["cover"] = "ol:7"
-	admin.ok("PATCH", at, edit, 200)
-	cover := ana.ok("GET", at+"/cover", nil, 200)
-	if !bytes.HasPrefix(cover, []byte("\xff\xd8")) || !strings.Contains(string(ana.ok("GET", "/api/m/books/", nil, 200)), `"cover":`) {
-		t.Fatal("no cover")
-	}
-	var pw struct{ Password string }
-	json.Unmarshal(ana.ok("POST", "/api/m/books/devices/password", map[string]string{"name": "x"}, 200), &pw)
-	for _, format := range []string{"epub", "kepub"} {
-		c, b := e.client().do("GET", fmt.Sprintf("/m/books/get/%d/%s/x", id, format), nil, "Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("ana:"+pw.Password)))
-		z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
-		if c != 200 || err != nil {
-			t.Fatal(format, c, err)
-		}
-		read := func(name string) string {
-			f, err := z.Open(name)
-			if err != nil {
-				t.Fatal(format, err)
-			}
-			b, _ := io.ReadAll(f)
-			return string(b)
-		}
-		if opf := read("b.opf"); !strings.Contains(opf, "<dc:title>Os Maias</dc:title>") || strings.Contains(opf, "FINAL") || read("browsy-cover.jpg") != string(cover) {
-			t.Fatal(format, opf)
-		}
-		if strings.Contains(read("t.xhtml"), "koboSpan") != (format == "kepub") {
-			t.Fatal(format, "converted or not, wrongly")
+	at := "/Items/" + b.ID + "/Images/Primary?tag=" + b.ImageTags["Primary"]
+	for range 2 {
+		if code, h, _ := (tv{e: m.env}).ask("GET", at, nil); code != 200 || h.Get("Content-Type") != "image/jpeg" {
+			t.Fatal(code, h)
 		}
 	}
-	if now, _ := os.ReadFile(file); !bytes.Equal(now, orig) {
-		t.Fatal("the file on the disk changed")
+	if n := d.times("/pictures/w500/barco.jpg"); n != 1 {
+		t.Fatal("asked for the poster", n, "times")
 	}
 
-	// Back to the file's.
-	admin.ok("DELETE", at+"/edits", nil, 200)
-	ana.ok("GET", at+"/cover", nil, 404)
-	if got := titles(ana.books("")); got != "maias_v2_FINAL" {
-		t.Fatal(got)
+	var x tFilms
+	soon(t, "the series", func() bool {
+		m.rita.get("/Items?recursive=true&includeItemTypes=Episode", &x)
+		return len(x.Items) == 1 && x.Items[0].Overview != ""
+	})
+	if e := x.Items[0]; e.Name != "The Start" || e.PremiereDate[:10] != "2015-02-03" || e.SeasonName != "Temporada 1" || e.SeriesPrimaryImageTag == "" {
+		t.Fatalf("%+v", e)
+	}
+
+	// One it wasn't sure of, chosen by an admin.
+	secret := m.rita.films("searchTerm=segredo").Items[0]
+	if secret.Overview != "" {
+		t.Fatalf("%+v", secret)
+	}
+	match := "/api/m/movies/admin/match/" + secret.ID
+	var hits []struct{ ID, Year int }
+	if json.Unmarshal(m.admin.ok("GET", match, nil, 200), &hits); len(hits) != 1 || hits[0].ID != 8 || hits[0].Year != 1950 {
+		t.Fatal(hits)
+	}
+	m.ana.ok("PUT", match, map[string]int{"id": 8}, 403)
+	m.admin.ok("PUT", match, map[string]int{"id": 8}, 200)
+	soon(t, "the one chosen", func() bool { return m.rita.films("searchTerm=outra").TotalRecordCount == 1 })
+	m.admin.ok("PUT", match, map[string]int{"id": 0}, 200)
+	soon(t, "none", func() bool { return m.rita.films("searchTerm=segredo").TotalRecordCount == 1 })
+
+	// The key is kept sealed, and nothing is asked twice.
+	var kept string
+	if m.s.DB.QueryRow(`SELECT value FROM movies_settings WHERE name = 'tmdb'`).Scan(&kept); kept == "" || strings.Contains(kept, goodKey) {
+		t.Fatal(kept)
+	}
+	writeAt(t, filepath.Join(m.dir, "Films/Novo (2020).mkv"), []byte("new"))
+	if err := m.s.Index.ScanDisk(context.Background(), "media"); err != nil {
+		t.Fatal(err)
+	}
+	soon(t, "the new one", func() bool { return d.times("/search/movie?Novo") == 1 })
+	if d.times("/search/movie?Barco") != 1 || d.times("/search/movie?Segredo") != 2 {
+		t.Fatal(d.asked)
+	}
+	m.admin.ok("PUT", "/api/m/movies/admin/online", map[string]string{"key": ""}, 200)
+	if b := m.admin.ok("GET", "/api/m/movies/admin/online", nil, 200); !strings.Contains(string(b), `"on":false`) {
+		t.Fatalf("%s", b)
 	}
 }

@@ -15,7 +15,6 @@ var (
 	aYear   = regexp.MustCompile(`(?:19|20)\d\d`)
 	idTag   = regexp.MustCompile(`(?i)[\[{(]\s*(?:tmdb|imdb|tvdb)(?:id)?[-=: ][^\]})]*[\]})]`)
 	quality = regexp.MustCompile(`(?i)[\s._\[(-](?:480p|576p|720p|1080[pi]|2160p|4k|uhd|blu-?ray|bd-?rip|br-?rip|web-?dl|web-?rip|hdtv|dvd-?rip|remux|[xh]\.?26[45]|hevc|xvid|hdr10|imax|proper|repack)(?:[\s._\])-]|$)`)
-	episode = regexp.MustCompile(`(?i)(?:^|[\s._\[(-])(?:s\d{1,2}[\s._-]?e\d{1,3}|\d{1,2}x\d{2,3})(?:\D|$)`)
 	extra   = regexp.MustCompile(`(?i)(?:^|[\s._-])(?:trailer|sample|featurette|deleted|behindthescenes|interview|scene|short)\d*$`)
 	article = regexp.MustCompile(`(?i)^(?:the|an?|os?|as|el|la|le|les|los|las|il|der|die|das)\s+(\S.*)$`)
 )
@@ -25,6 +24,17 @@ var extraDirs = map[string]bool{
 	"extras": true, "extra": true, "trailers": true, "trailer": true, "featurettes": true, "behind the scenes": true,
 	"deleted scenes": true, "interviews": true, "scenes": true, "shorts": true, "sample": true, "samples": true,
 	"bdmv": true, "video_ts": true, "certificate": true,
+}
+
+var anIDTag = regexp.MustCompile(`(?i)[\[{(]\s*(tmdb|imdb)(?:id)?[-=: ]\s*((?:tt)?\d{1,12})\s*[\]})]`)
+
+// idIn reads a "{tmdb-1234}" or "[imdbid-tt1234]" in a name.
+func idIn(name string) (kind, id string) {
+	m := anIDTag.FindStringSubmatch(name)
+	if m == nil {
+		return "", ""
+	}
+	return map[string]string{"tmdb": "Tmdb", "imdb": "Imdb"}[strings.ToLower(m[1])], m[2]
 }
 
 func stem(p string) string { return strings.TrimSuffix(p, path.Ext(p)) }

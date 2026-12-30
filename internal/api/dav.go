@@ -189,8 +189,8 @@ func (s *Server) basicUser(r *http.Request, module string) (*auth.User, bool) {
 		return nil, false
 	}
 	wrong = false
-	if !u.UsesApps() {
-		slog.Info("app password refused: this account may use the web app only", "user", u.Username, "ip", clientIP(r))
+	if !u.UsesApps() && (module == "" || !u.OnlyHas(module)) {
+		slog.Info("app password refused: this account may not use the apps", "user", u.Username, "ip", clientIP(r))
 		return nil, false
 	}
 	s.Throttle.Reset(keys[0])

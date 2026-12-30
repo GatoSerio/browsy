@@ -88,8 +88,14 @@ type tFilm struct {
 		PlaybackPositionTicks int64
 		Played, IsFavorite    bool
 		PlayCount             int
+		UnplayedItemCount     int
 	}
-	MediaSources []tSource
+	MediaSources                                []tSource
+	SeriesID, SeriesName, SeasonID, SeasonName  string
+	SeriesPrimaryImageTag, ParentBackdropItemID string
+	IndexNumber, IndexNumberEnd, ChildCount     int
+	ParentIndexNumber                           *int
+	PremiereDate                                string
 }
 
 type tSource struct {
@@ -201,6 +207,13 @@ https://www.themoviedb.org/movie/42`)
 	m.admin.ok("POST", "/api/m/movies/admin/folders", map[string]string{"disk": "media", "path": "Private"}, 200)
 	m.rita, m.bia = m.admin.withCode(), m.ana.withCode()
 	soon(t, "3 films", func() bool { return m.rita.films("").TotalRecordCount == 3 })
+	if _, err := exec.LookPath("ffprobe"); err == nil {
+		soon(t, "all read", func() bool { // before a test says how long they are
+			left := -1
+			m.s.DB.QueryRow(`SELECT count(*) FROM movies_films WHERE probed = 0`).Scan(&left)
+			return left == 0
+		})
+	}
 	return m
 }
 
@@ -211,12 +224,9 @@ func TestMoviesOnTV(t *testing.T) {
 	if len(info.ID) != 32 || info.ProductName != "Jellyfin Server" {
 		t.Fatalf("%+v", info)
 	}
-	if st, _, b := (tv{e: m.env}).ask("GET", "", nil); st != 200 || !bytes.Contains(b, []byte("not in a browser")) {
-		t.Fatalf("in a browser: %d %s", st, b)
-	}
 	var views tFilms
 	m.rita.get("/UserViews", &views)
-	if views.names() != "Films|Private" || views.Items[0].CollectionType != "movies" || views.Items[0].Type != "CollectionFolder" {
+	if views.names() != "Films|Films (TV)|Private" || views.Items[0].CollectionType != "movies" || views.Items[0].Type != "CollectionFolder" {
 		t.Fatalf("%+v", views)
 	}
 	// By name, without the article it has in the file's own name.
@@ -225,7 +235,7 @@ func TestMoviesOnTV(t *testing.T) {
 	}
 	for q, want := range map[string]string{
 		"sortBy=ProductionYear,SortName&sortOrder=Descending,Ascending": "Segredo|O Mar|Barco",
-		"parentId=" + views.Items[1].ID:                                 "Segredo",
+		"parentId=" + views.Items[2].ID:                                 "Segredo",
 		"searchTerm=ma":                                                 "O Mar",
 		"startIndex=1&limit=1&sortBy=SortName":                          "O Mar",
 		"genres=" + url.QueryEscape("Comédia"):                          "O Mar",
@@ -320,6 +330,14 @@ func TestMoviesPlace(t *testing.T) {
 	if got := going(m.rita); got != "" {
 		t.Fatal(got)
 	}
+	m.rita.is(204, "POST", "/Sessions/Playing/Stopped", at(30)) // only looked in
+	if got := going(m.rita); got != "" {
+		t.Fatal(got)
+	}
+	m.rita.is(204, "POST", "/Sessions/Playing/Stopped", at(90)) // a minute is enough, in a long film too
+	if got := going(m.rita); got != "O Mar" {
+		t.Fatal(got)
+	}
 	m.rita.is(204, "POST", "/Sessions/Playing/Progress", at(1200))
 	if got := going(m.rita); got != "O Mar" {
 		t.Fatal(got)
@@ -335,7 +353,7 @@ func TestMoviesPlace(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 	var latest []tFilm
-	if m.rita.get("/Items/Latest", &latest); len(latest) != 2 {
+	if m.rita.get("/Items/Latest?includeItemTypes=Movie", &latest); len(latest) != 2 {
 		t.Fatal(latest)
 	}
 	m.rita.is(200, "DELETE", "/UserPlayedItems/"+sea.ID, nil)
@@ -360,7 +378,7 @@ func TestMoviesAccess(t *testing.T) {
 		t.Fatal(got)
 	}
 	var views tFilms
-	if m.bia.get("/UserViews", &views); views.names() != "Films" {
+	if m.bia.get("/UserViews", &views); views.names() != "Films|Films (TV)" {
 		t.Fatal(views.names())
 	}
 	for _, p := range []string{"/Items/" + secret.ID, "/Items/" + secret.ID + "/PlaybackInfo", "/Videos/" + secret.ID + "/stream", "/Items/" + secret.ID + "/Images/Primary", "/Items/" + secret.ParentID} {
@@ -368,7 +386,7 @@ func TestMoviesAccess(t *testing.T) {
 	}
 	m.bia.is(404, "POST", "/UserPlayedItems/"+secret.ID, nil)
 	m.bia.is(404, "POST", "/Sessions/Playing", map[string]any{"ItemId": secret.ID})
-	if b := m.ana.ok("GET", "/api/m/movies/films", nil, 200); strings.Contains(string(b), "Segredo") {
+	if b := m.ana.ok("GET", "/api/m/movies/all", nil, 200); strings.Contains(string(b), "Segredo") {
 		t.Fatalf("%s", b)
 	}
 
@@ -458,4 +476,27 @@ func TestMoviesSwiftfin(t *testing.T) {
 	if st, _, b := stranger.ask("GET", "/Videos/"+id+"/stream?static=true&ApiKey="+a.token, nil, "Range", "bytes=0-3"); st != 206 || len(b) != 4 {
 		t.Fatal(st, len(b))
 	}
+}
+
+// The apps that show the server's own pages get Browsy's.
+func TestMoviesWebApps(t *testing.T) {
+	a := newMovies(t)
+	c := &http.Client{} // no login
+	for _, method := range []string{"HEAD", "GET"} {
+		req, _ := http.NewRequest(method, a.ts.URL+"/jellyfin/", nil)
+		res, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 || res.Request.URL.Path != "/jellyfin/web/" || method == "GET" && !strings.Contains(string(b), "url=/movies") {
+			t.Fatalf("%s: %d at %s: %s", method, res.StatusCode, res.Request.URL, b)
+		}
+	}
+	res, err := c.Get(a.ts.URL + "/jellyfin/web/main.browsy.bundle.js")
+	if err != nil || res.StatusCode != 200 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/javascript") {
+		t.Fatal(res, err)
+	}
+	res.Body.Close()
 }

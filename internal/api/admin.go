@@ -32,6 +32,7 @@ type adminUser struct {
 	Folders     []grantView       `json:"folders"`        // grants on folders inside disks
 	Home        string            `json:"home,omitempty"` // disk/path of their home folder
 	Clients     string            `json:"clients"`        // all | web | apps
+	Only        string            `json:"only"`           // the one module they may use; "" = all of Browsy
 	Email       string            `json:"email"`
 	Limits      Limits            `json:"limits"`         // set on them
 	Effective   Effective         `json:"effective"`      // what applies, with their groups'
@@ -43,7 +44,7 @@ type adminUser struct {
 }
 
 func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.DB.Query(`SELECT id, username, role, disabled, totp_secret IS NOT NULL AND totp_secret != '', created_at, clients,
+	rows, err := s.DB.Query(`SELECT id, username, role, disabled, totp_secret IS NOT NULL AND totp_secret != '', created_at, clients, only_module,
 		email, limits, expires_at, avatar, pw_hash = '' FROM users ORDER BY username`)
 	if err != nil {
 		failErr(w, err)
@@ -55,7 +56,7 @@ func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		u := &adminUser{Permissions: map[string]string{}, Groups: []string{}, Folders: []grantView{}}
 		var lim string
-		if err := rows.Scan(&u.ID, &u.Username, &u.Role, &u.Disabled, &u.TOTPEnabled, &u.CreatedAt, &u.Clients,
+		if err := rows.Scan(&u.ID, &u.Username, &u.Role, &u.Disabled, &u.TOTPEnabled, &u.CreatedAt, &u.Clients, &u.Only,
 			&u.Email, &lim, &u.ExpiresAt, &u.Avatar, &u.Pending); err != nil {
 			failErr(w, err)
 			return
@@ -117,6 +118,7 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 		Limits    Limits `json:"limits"`
 		ExpiresAt int64  `json:"expiresAt"` // unix seconds; 0 = never
 		Clients   string `json:"clients"`
+		Only      string `json:"only"`
 		Invite    bool   `json:"invite"`    // make an invite link instead of setting a password
 		SendMail  bool   `json:"sendEmail"` // and email it
 	}
@@ -137,6 +139,10 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 	case "all", "web", "apps":
 	default:
 		fail(w, http.StatusBadRequest, "clients must be all, web or apps")
+		return
+	}
+	if req.Only != "" && !s.standsAlone(req.Only) {
+		fail(w, http.StatusBadRequest, "no such part of Browsy")
 		return
 	}
 	if !validEmail(req.Email) {
@@ -170,14 +176,14 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	res, err := s.DB.Exec(`INSERT INTO users(username, pw_hash, role, email, limits, expires_at, clients) VALUES (?,?,?,?,?,?,?)`,
-		req.Username, hash, req.Role, req.Email, req.Limits.json(), req.ExpiresAt, req.Clients)
+	res, err := s.DB.Exec(`INSERT INTO users(username, pw_hash, role, email, limits, expires_at, clients, only_module) VALUES (?,?,?,?,?,?,?,?)`,
+		req.Username, hash, req.Role, req.Email, req.Limits.json(), req.ExpiresAt, req.Clients, req.Only)
 	if err != nil {
 		fail(w, http.StatusConflict, "username already taken")
 		return
 	}
 	id, _ := res.LastInsertId()
-	s.audit(r, "user_created", "", "", map[string]any{"id": id, "username": req.Username, "role": req.Role, "invite": req.Invite, "limits": req.Limits, "expiresAt": req.ExpiresAt})
+	s.audit(r, "user_created", "", "", map[string]any{"id": id, "username": req.Username, "role": req.Role, "invite": req.Invite, "only": req.Only, "limits": req.Limits, "expiresAt": req.ExpiresAt})
 	out := map[string]any{"id": id}
 	if req.Invite {
 		link, err := s.makeLink(r, id, req.Username, req.Email, "invite", req.SendMail)
@@ -215,6 +221,7 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 		Password  *string       `json:"password"`
 		ResetTOTP bool          `json:"resetTotp"`
 		Clients   *string       `json:"clients"` // all | web | apps
+		Only      *string       `json:"only"`    // the one module they may use; "" = all of Browsy
 		Email     *string       `json:"email"`
 		Limits    *limitsUpdate `json:"limits"`
 		ExpiresAt *int64        `json:"expiresAt"` // unix seconds; 0 = never
@@ -262,6 +269,16 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, err := tx.Exec(`UPDATE users SET clients = ? WHERE id = ?`, *req.Clients, id); err != nil {
+			failErr(w, err)
+			return
+		}
+	}
+	if req.Only != nil {
+		if *req.Only != "" && !s.standsAlone(*req.Only) {
+			fail(w, http.StatusBadRequest, "no such part of Browsy")
+			return
+		}
+		if _, err := tx.Exec(`UPDATE users SET only_module = ? WHERE id = ?`, *req.Only, id); err != nil {
 			failErr(w, err)
 			return
 		}
@@ -340,7 +357,7 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	s.permsChanged()
 	s.audit(r, "user_updated", "", "", map[string]any{"id": id, "role": req.Role, "disabled": req.Disabled,
-		"passwordReset": req.Password != nil, "totpReset": req.ResetTOTP, "clients": req.Clients, "email": req.Email != nil, "limits": req.Limits, "expiresAt": req.ExpiresAt})
+		"passwordReset": req.Password != nil, "totpReset": req.ResetTOTP, "clients": req.Clients, "only": req.Only, "email": req.Email != nil, "limits": req.Limits, "expiresAt": req.ExpiresAt})
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

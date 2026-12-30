@@ -31,7 +31,8 @@ export function useLogout() {
 }
 
 // On a phone, at the top of every page: search, and behind your picture what
-// a computer has in its menu at the side.
+// a computer has in its menu at the side. Who doesn't have all of Browsy has
+// no such menu, and this on every screen.
 export default function Person({ search = true }: { search?: boolean }) {
   const [open, setOpen] = useState(false)
   const { data: user } = useQuery({ queryKey: ['me'], queryFn: api.me })
@@ -40,7 +41,8 @@ export default function Person({ search = true }: { search?: boolean }) {
   const navigate = useNavigate()
   const logout = useLogout()
   if (!user) return null
-  const items = [
+  const few = user.role !== 'admin' && (!!user.only || user.clients === 'apps')
+  const all = [
     [tr('Account'), UserIcon, () => navigate('/account')],
     [tr('Calendar'), CalendarDays, () => navigate('/calendar')],
     [tr('Shares'), Link2, () => navigate('/shares')],
@@ -50,18 +52,19 @@ export default function Person({ search = true }: { search?: boolean }) {
     [fresh ? tr('What’s new in this version') : tr('What’s new'), Sparkles, () => navigate('/whats-new')],
     [tr('Log out'), LogOut, logout],
   ] as const
+  const items = few ? all.filter(([, Icon]) => Icon === UserIcon || Icon === LogOut) : all
   return (
-    <div className="flex shrink-0 items-center md:hidden">
-      {search && (
+    <div className={cx('flex shrink-0 items-center', !few && 'md:hidden')}>
+      {search && !few && (
         <Link to="/search" aria-label={tr('Search')} title={tr('Search')} className="press inline-flex h-11 w-11 items-center justify-center rounded-control text-soft hover:bg-lift">
           <Search className="h-5 w-5" />
         </Link>
       )}
       <div className="relative">
-        <IconButton label={tr('{username}: account, trash and more{x}', { username: user.username, x: fresh ? tr('. New version') : '' })} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <IconButton label={tr('{username}: account, trash and more{x}', { username: user.username, x: fresh && !few ? tr('. New version') : '' })} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="relative">
             <Avatar id={user.id} name={user.username} version={user.avatar} size={30} />
-            {fresh && <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-ground bg-accent" />}
+            {fresh && !few && <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-ground bg-accent" />}
           </span>
         </IconButton>
         {open && (

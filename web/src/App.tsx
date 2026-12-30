@@ -6,7 +6,7 @@ import { Button, Spinner, Waiting } from './components/ui'
 import { EventReminders } from './lib/reminders'
 import { ActivityProvider } from './lib/activity'
 import Shell from './components/Shell'
-import { modulesFor } from './modules'
+import { modulesFor, type WebModule } from './modules'
 import { unreachable, useKept } from './modules/music/device'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
@@ -97,7 +97,19 @@ function LoggedIn() {
   if (setup.data?.needed) return <Setup />
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />
   if (!me.data) return <FullScreen><p className="text-bad">{String(me.error)}</p></FullScreen>
-  if (me.data.clients === 'apps' && me.data.role !== 'admin') return <AppsOnly user={me.data} />
+  const one = me.data.only && me.data.role !== 'admin' && modulesFor(me.data).find((m) => m.id === me.data.only)
+  if (one)
+    return (
+      <ActivityProvider>
+        <OnePart user={me.data} part={one} />
+      </ActivityProvider>
+    )
+  if ((me.data.clients === 'apps' || me.data.only) && me.data.role !== 'admin') 
+    return (
+      <ActivityProvider>
+        <AppsOnly user={me.data} />
+      </ActivityProvider>
+    )
 
   return (
     <ActivityProvider>
@@ -134,6 +146,22 @@ function LoggedIn() {
   )
 }
 
+// For people who have one part of Browsy only: it, and their account.
+function OnePart({ user, part }: { user: User; part: WebModule }) {
+  return (
+    <main className="min-h-dvh pb-[env(safe-area-inset-bottom)]">
+      <Suspense fallback={<Spinner className="m-8" />}>
+        <Routes>
+          <Route path={`/${part.id}/*`} element={<part.Page user={user} />} />
+          <Route path="/account" element={<Account user={user} />} />
+          <Route path="/about" element={<About user={user} />} />
+          <Route path="*" element={<Navigate to={`/${part.id}`} replace />} />
+        </Routes>
+      </Suspense>
+    </main>
+  )
+}
+
 // For people who use the apps only: their account, and approving an app's login.
 function AppsOnly({ user }: { user: User }) {
   return (
@@ -156,7 +184,7 @@ function AppsOnly({ user }: { user: User }) {
           <Route path="/about" element={<About user={user} />} />
           <Route
             path="*"
-            element={
+            element={user.only ? <p className="p-8 text-center text-read text-soft">{tr('There is nothing for you here now. Ask an admin.')}</p> :
               <div className="mx-auto max-w-xl space-y-4 p-6 text-read text-soft">
                 <h1 className="text-xl font-semibold text-ink">{tr('Use the Nextcloud apps')}</h1>
                 <p>

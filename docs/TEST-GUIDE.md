@@ -450,14 +450,20 @@ Do these from outside the home network as well as from home.
 - [ ] **18.33 A poor connection.** Play an album for half a minute, then turn the network off: the song goes on, and so do the next three. Skip to one that isn't loaded, or play long enough: it says **Loading…**, and with the network back it goes on from the same moment. **Sound**, **Interruptions** lists it. With **Load ahead** at **Nothing**, no next song is loaded.
 - [ ] **18.34 The bar.** While a song plays, **Sound** opens from the bar at the bottom. There, take out some buttons and put them back: the bar follows at once, and keeps it after loading the page again. With **A press on the song opens** at **Full screen**, pressing the song goes there.
 
-## 19. Movies (optional module, a trial)
+## 19. Movies (optional module)
 
-- [ ] **19.1 Set up.** Set `BROWSY_MODULES: movies` and restart. As admin, open **Movies**, **Choose folders**, and add a folder with movies. They appear with title, year and poster; episodes of series don't.
+- [ ] **19.1 Set up.** Set `BROWSY_MODULES: movies` and restart. As admin, open **Movies**, **Choose folders**, and add a folder with films and one with series. They appear with title, year and poster, and episodes under their series and season.
 - [ ] **19.2 Connect a TV.** In the Jellyfin app on Android TV, add the server that **Connect a TV** shows and choose **Use Quick Connect**. A wrong code in Browsy is refused; the right one says which TV asks, and after **Yes, connect it** the TV goes on by itself. The Jellyfin server you had is still there.
 - [ ] **19.3 Look around.** On the TV: the library, its posters, sorting, genres and search. A movie's page has its story, length, sound and subtitles.
 - [ ] **19.4 Watch.** Play, jump ahead and back, change sound and subtitles (also a `.srt` with accents). Stop halfway: it is in **Continue watching** and goes on from there, and **Movies** in Browsy shows how far you are. At the end it counts as seen.
 - [ ] **19.5 Each their own.** Someone who can't open the folder in Files doesn't see its movies on the TV.
 - [ ] **19.6 Disconnect.** Take the TV's app password out in **Account**: the TV has to log in again, and pictures and movies stop loading.
+- [ ] **19.7 Posters.** In **Settings**, **Posters**, turn on TMDB with a key. Films without a poster get one, and a description in the language chosen. A wrong key is refused. On a film's page, choose another one, and it changes.
+- [ ] **19.8 In the browser.** Play a film in Chrome or Edge, in Firefox, and in Safari on an iPhone: jump ahead, change sound and subtitles, full screen. Close it and open it again: it goes on where it was. At the end of an episode the next one follows.
+- [ ] **19.9 Hours.** Give someone hours that are over now: they see the films, and none plays, in the browser or on the TV. While one plays, let the hours end: it stops.
+- [ ] **19.10 Only Movies.** Make a user with **Only Movies** and read access to the folder. They see Movies and their account, and the address of any other page leads back there.
+- [ ] **19.11 Jellyfin's own apps.** In Jellyfin for Windows, Android or iPhone, add the server with Browsy's address and `/jellyfin`. Browsy's login shows, then Movies. A film plays, and Android's back button goes back a page.
+- [ ] **19.12 From Jellyfin.** **Bring what you have seen from Jellyfin** shows how many would come, and then they are marked here. Doing it again finds nothing new.
 
 ## After testing
 

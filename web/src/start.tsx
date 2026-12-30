@@ -7,10 +7,12 @@ import App from './App'
 import { ApiError } from './api'
 import Dock from './components/Dock'
 import { DialogProvider } from './components/ui'
+import { greetApp } from './lib/app'
 import { startMoving } from './lib/move'
 import { applyTheme } from './lib/theme'
 
 applyTheme()
+greetApp()
 startMoving()
 
 registerSW({ immediate: true })

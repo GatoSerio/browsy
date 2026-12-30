@@ -282,15 +282,17 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 - Everyone hears only the songs they can open, and can leave folders out of their own library.
 - Changes by taggers and downloaders show within seconds on local disks. A song that is moved, renamed or replaced keeps its favourites, plays and playlists.
 
-### Movies (optional module, a trial)
+### Movies (optional module)
 
-Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#movies-a-trial)).
+Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#movies)).
 
-- The movies in the folders an admin chooses, on a TV with the Jellyfin app for Android TV, which can keep a Jellyfin server beside it.
-- The TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
-- By name, year, genre and newest; search; posters, chapters, sound tracks and subtitles; going on where you were, favourites and what you have seen, for each person.
-- Titles, stories and posters from the files beside the movie. Nothing is looked up on the internet, and the files are never changed.
-- Movies only, played as they are: no series, no converting, and not for the official Jellyfin apps on phones. Swiftfin (iPhone, iPad, Apple TV) can log in, and is less tried.
+- The films and series in the folders an admin chooses, in the browser and in Jellyfin's apps: for Android TV, Swiftfin (iPhone, iPad, Apple TV), and the ones for Windows, Android and iPhone, which show Browsy's own pages. They can keep a Jellyfin server beside it.
+- A player with sound tracks, subtitles, speed, going on where you were, and the next episode by itself.
+- Titles, stories and posters from the files beside them, and, if an admin gives a free key, what is missing from The Movie Database (TMDB), in your language. The files are never changed.
+- Each person has their own list, favourites and what they have seen, and sees only what they can open in Files. What they had in a Jellyfin can come along.
+- Hours: an admin says when each person may watch. And accounts that have only Movies, and nothing else of Browsy.
+- A TV is connected by typing the code it shows, or with a password that opens only the movies. Both can be revoked.
+- The picture is never converted, so it stays light on a small server: a device that can't play a film says so.
 
 ### Sharing
 

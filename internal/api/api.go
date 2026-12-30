@@ -12,7 +12,9 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"path"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -503,7 +505,12 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 			fail(w, http.StatusServiceUnavailable, "Browsy is busy, try again in a moment")
 			return
 		}
-		if !u.UsesWeb() && !appsOnlyPath(r.URL.Path) {
+		own := r.URL.Path == "/api/avatars/"+strconv.FormatInt(u.ID, 10)
+		if !u.UsesWeb() && !own && !appsOnlyPath(r.URL.Path) && !s.onlyPath(u, r.URL.Path) {
+			if u.Only != "" {
+				fail(w, http.StatusForbidden, "your account can't use this part of Browsy")
+				return
+			}
 			fail(w, http.StatusForbidden, "your account uses the apps only: the web app is off for you")
 			return
 		}
@@ -517,6 +524,11 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 // passwords) and approving an app's login.
 func appsOnlyPath(p string) bool {
 	return p == "/api/me" || p == "/api/about" || strings.HasPrefix(p, "/api/me/") || strings.HasPrefix(p, "/api/client-login/")
+}
+
+// onlyPath: what someone who may use one module only can do besides.
+func (s *Server) onlyPath(u *auth.User, p string) bool {
+	return s.standsAlone(u.Only) && u.OnlyHas(u.Only) && strings.HasPrefix(path.Clean(p), "/api/m/"+u.Only+"/")
 }
 
 // requireApps refuses people who may use the web app only.
@@ -608,6 +620,7 @@ func failErr(w http.ResponseWriter, err error) {
 		fail(w, http.StatusForbidden, "permission denied on disk")
 	case errors.Is(err, errClosedName):
 		fail(w, http.StatusForbidden, errClosedName.Error())
+	case errors.Is(err, context.Canceled): // they left before the answer
 	default:
 		slog.Error("request failed", "err", err)
 		fail(w, http.StatusInternalServerError, "internal error")

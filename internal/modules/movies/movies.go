@@ -33,6 +33,9 @@ type library struct {
 	module.Host
 	server  string // its id, to the apps
 	ffprobe string // "" if there is none
+	ffmpeg  string
+	making  *module.Slots // what ffmpeg does at once
+	parts   allParts
 
 	wake  chan struct{}
 	dirty atomic.Bool      // look again even if the index didn't change
@@ -43,21 +46,39 @@ type library struct {
 	guesses *auth.Throttle // codes typed that weren't there
 	tickets sync.Map       // an app's password → its ticket
 	unknown unknown
+
+	syncing sync.Mutex // while the lists change
+	online  online
+	brings  brings
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute), brings: brings{wrong: auth.NewThrottle(10, 15*time.Minute)}}
 	l.ffprobe, _ = exec.LookPath("ffprobe")
+	l.ffmpeg, _ = exec.LookPath("ffmpeg")
+	l.making = module.NewSlots(8, 4)
+	l.clearParts()
+	l.online.wake, l.online.pictures = make(chan struct{}, 1), make(chan struct{}, 4)
+	if lang, err := l.setting(context.Background(), "language"); err != nil {
+		return nil, err
+	} else if lang != "" {
+		l.online.lang.Store(lang)
+	}
 	if err := l.DB().QueryRow(`SELECT id FROM movies_server`).Scan(&l.server); err != nil {
 		return nil, err
 	}
 	return &module.Running{
+		Alone:       true,
 		Routes:      l.routes,
 		AdminRoutes: l.adminRoutes,
 		AppPath:     "jellyfin",
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Run: func(ctx context.Context) {
+			go module.Every(ctx, onlineEvery, l.online.wake, func() {
+				l.lookOnline(ctx)
+				l.tidyPictures()
+			})
 			module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) })
 		},
 	}, nil
@@ -101,4 +122,5 @@ func (l *library) look(ctx context.Context) {
 		return
 	}
 	l.seen = now
+	l.askSoon()
 }

@@ -31,7 +31,7 @@ export function subtitlesFor(video: string, names: string[]): SubtitleFile[] {
   return out.sort((a, b) => a.label.localeCompare(b.label))
 }
 
-function languageName(code: string): string | undefined {
+export function languageName(code: string): string | undefined {
   try {
     const n = new Intl.DisplayNames([locale], { type: 'language' }).of(code)
     return n && n.toLowerCase() !== code.toLowerCase() ? n : undefined

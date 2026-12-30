@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, Mail, Plus, UserPlus, Users as UsersIcon, X } from 'lucide-react'
+import { MODULES, modulesFor } from '../modules'
 import { api, type Access, type AccountLink, type AdminUser, type AlertSettings, type AuditFilter, type Clients, type Grant, type Group, type User } from '../api'
 import Avatar, { AvatarEditor } from '../components/Avatar'
 import { QuotaInput, SpaceBar } from '../components/Space'
@@ -23,6 +24,11 @@ const CLIENTS = [
   ['web', tr('Web app only')],
   ['apps', tr('Apps only')],
 ] as const
+
+// Or one part of Browsy, without the rest of it (src/modules).
+const alone = (me: User) => modulesFor(me).filter((m) => m.standsAlone).map((m) => [m.id, tr('Only {part}', { part: m.label })] as const)
+const usesOf = (v: string): { clients?: Clients; only: string } => (CLIENTS.some(([k]) => k === v) ? { clients: v as Clients, only: '' } : { only: v })
+const aloneNote = () => tr('With one part only, they have neither Files nor anything else of Browsy. They see what is on the disks and in the folders they can read, so give them that too.')
 
 const TABS = { users: tr('Users & access'), groups: tr('Groups'), spaces: tr('Spaces'), copies: tr('Scheduled copies'), index: tr('Indexing'), alerts: tr('Alerts'), audit: tr('Activity log') }
 type Tab = keyof typeof TABS
@@ -69,7 +75,7 @@ export default function Admin({ me }: { me: User }) {
           <AlertsPanel />
         </div>
       )}
-      {adding && <AddUser onClose={() => setAdding(false)} />}
+      {adding && <AddUser me={me} onClose={() => setAdding(false)} />}
     </div>
   )
 }
@@ -82,13 +88,15 @@ function Users({ me }: { me: User }) {
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
       {users.data?.map((u) => (
-        <UserCard key={u.id} user={u} isMe={u.id === me.id} diskNames={(disks.data ?? []).map((d) => d.name)} />
+        <UserCard key={u.id} user={u} me={me} diskNames={(disks.data ?? []).map((d) => d.name)} />
       ))}
     </div>
   )
 }
 
-function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; diskNames: string[] }) {
+function UserCard({ user, me, diskNames }: { user: AdminUser; me: User; diskNames: string[] }) {
+  const isMe = user.id === me.id
+  const uses = [...CLIENTS, ...alone(me)] as (readonly [string, string])[]
   const qc = useQueryClient()
   const toast = useToast()
   const dialogs = useDialogs()
@@ -245,9 +253,9 @@ function UserCard({ user, isMe, diskNames }: { user: AdminUser; isMe: boolean; d
       {user.role !== 'admin' && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-read">
           <span className="text-soft">{tr('Can use')}</span>
-          <Choice small label={tr('What {username} can use', { username: user.username })} value={user.clients} onChange={(c) => act(() => api.updateUser(user.id, { clients: c }), `${user.username}: ${CLIENTS.find(([k]) => k === c)![1].toLowerCase()}`)} options={CLIENTS} />
+          <Choice small label={tr('What {username} can use', { username: user.username })} value={user.only || user.clients} onChange={(c) => act(() => api.updateUser(user.id, usesOf(c)), `${user.username}: ${uses.find(([k]) => k === c)![1].toLowerCase()}`)} options={uses} />
           <span className="w-full text-side text-faint">
-            {tr('Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.')}
+            {user.only ? aloneNote() : tr('Apps: the Nextcloud apps, the network drive and desktop sync. With apps only, the web app just lets them manage their account and approve an app’s login.')}
           </span>
         </div>
       )}
@@ -380,7 +388,7 @@ function UserLimits({ user, onClose }: { user: AdminUser; onClose: () => void })
   )
 }
 
-function AddUser({ onClose }: { onClose: () => void }) {
+function AddUser({ me, onClose }: { me: User; onClose: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const canMail = useCanMail()
@@ -391,7 +399,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
   const [send, setSend] = useState(true)
   const [quota, setQuota] = useState(0)
   const [end, setEnd] = useState('')
-  const [clients, setClients] = useState<Clients>('all')
+  const [use, setUse] = useState<string>('all')
   const [role, setRole] = useState<'user' | 'admin'>('user')
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<{ id: number; link: AccountLink } | null>(null)
@@ -422,7 +430,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
               email: email.trim(),
               limits: quota ? { quota } : {},
               expiresAt: role === 'user' ? endOfDay(end) : 0,
-              clients,
+              ...usesOf(role === 'user' ? use : 'all'),
               invite: how === 'invite',
               sendEmail: willSend,
               password: how === 'password' ? password : undefined,
@@ -481,7 +489,8 @@ function AddUser({ onClose }: { onClose: () => void }) {
             {role === 'user' && (
               <div>
                 <span className="mb-1 block text-read text-soft">{tr('Can use')}</span>
-                <Choice fill label={tr('What they can use')} value={clients} onChange={setClients} options={[['all', tr('Web and apps')], ['web', tr('Web only')], ['apps', tr('Apps only')]]} />
+                <Choice fill label={tr('What they can use')} value={use} onChange={setUse} options={[['all', tr('Web and apps')], ['web', tr('Web only')], ['apps', tr('Apps only')], ...alone(me)]} />
+                {MODULES.some((m) => m.id === use) && <p className="mt-1 text-side text-faint">{aloneNote()}</p>}
               </div>
             )}
             {role === 'user' && <EndDate value={end} onChange={setEnd} />}

@@ -17,7 +17,7 @@ An unknown name, or a module that can't start, is logged and left off; the rest 
 |---|---|
 | `books` | A library of e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, MP3). [See below](#books). |
 | `music` | A library of songs, played in Browsy and by any Subsonic app. [See below](#music). |
-| `movies` | **Trial.** Your movies on the TV, in the Jellyfin app for Android TV. [See below](#movies-a-trial). |
+| `movies` | Your films and series, in the browser and in Jellyfin's apps on a TV, a phone or a computer. [See below](#movies). |
 
 ## Books
 
@@ -337,40 +337,76 @@ If they connect to Navidrome or another Subsonic server, for a scan, playlists o
 
 Not there yet: podcasts, internet radio, and sending plays to Last.fm.
 
-## Movies (a trial)
+## Movies
 
-Turn it on with `BROWSY_MODULES: movies`. It is a first try at watching what is on Browsy from a TV, with an app that already exists: **Jellyfin for Android TV** (also Google TV and Fire TV). Browsy answers it as a Jellyfin server would. The app keeps several servers side by side, so a Jellyfin you have stays as it is, and both can read the same folders.
+Turn it on with `BROWSY_MODULES: movies`. Your films and series, to watch in the browser and in **Jellyfin's apps**: Browsy answers those as a Jellyfin server would. The apps keep several servers side by side, so a Jellyfin you have stays as it is, and both can read the same folders.
 
-As admin, open **Movies**, **Choose folders**, and add the folders with your movies. Each folder shows as a library on the TV. Everyone sees only the movies they can open in Files. Browsy never changes, moves or renames the files.
+As admin, open **Movies**, **Choose folders**, and add the folders with your films and series. Each folder shows as a library of its own on the TV. Everyone sees only what they can open in Files. Browsy never changes, moves or renames the files.
+
+It is made to be light: films are never converted. Browsy gives the file as it is, or puts the same picture in another box for the browser, with only the sound made anew if the browser can't play it. That is little work for a small server.
+
+### Films and series
+
+- **A film** has its title and year from the `.nfo` beside it (as Kodi, Jellyfin and most downloaders write), or else from the name of its folder or file: `The Sea (2001)/The.Sea.2001.1080p.mkv`.
+- **An episode** is known by its name: `Name S01E02`, `1x02`, `Season 1/02 - Title`. A file with two (`S01E02E03`) is both.
+- **A folder called TV, Series or Shows** holds one folder for each series. There, files whose name says no number are taken for episodes too, not for films.
+
+### Posters and descriptions
+
+- What is beside the files comes first: `poster.jpg`, `folder.jpg` or a picture named as the film, `fanart.jpg` or `backdrop.jpg`, `season01-poster.jpg`, `tvshow.nfo`. Programs that write them go well with Browsy, such as Mediarium, Radarr, Sonarr or tinyMediaManager. Jellyfin does it too, if its library has **Save artwork into media folders** and the **Nfo** metadata saver turned on; what it already has is written when you refresh the library's metadata.
+- **From The Movie Database (TMDB)**, for what is missing: posters, descriptions, genres and the names of episodes, in your language. An admin turns it on in **Movies**, **Settings**, **Posters**, with a free key from [themoviedb.org](https://www.themoviedb.org/settings/api). Browsy sends titles and years there, nothing about people or files, and keeps what comes back, so the TV and your browser never ask it themselves.
+- **If it found the wrong one**, an admin opens the film or series and chooses the right one.
+- With neither, a moment of the film is shown.
+
+This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+
+### In the browser
+
+**For you** has what you are in the middle of, the next episodes and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
+
+- Subtitles inside the film show if they are text, and so do `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Ones that are pictures (from discs) don't show in the browser; the apps have them.
+- Some browsers can't play some films, mostly 4K ones in HEVC. Browsy says so. The app on a TV, or Swiftfin, usually can.
+- On a phone, a tablet or a computer, install Browsy as an app from the browser's menu: Movies is in it.
 
 ### On the TV
 
-1. In the Jellyfin app, add a server with the address **Movies**, **Connect a TV** shows: Browsy's address followed by `/jellyfin`.
+This is for **Jellyfin for Android TV** (also Google TV and Fire TV), and **Swiftfin** on an iPhone, an iPad or an Apple TV.
+
+1. In the app, add a server with the address **Movies**, **Connect a TV** shows: Browsy's address followed by `/jellyfin`.
 2. Choose **Use Quick Connect**. The TV shows a code of 6 digits, good for some minutes.
 3. In **Connect a TV**, type the code. Browsy says which device is asking, and connects it once you confirm.
 
 If the TV doesn't find the server, look whether something in front of Browsy has a login of its own (Cloudflare Access, Authelia, Authentik): the app can't get past it. **Connect a TV** says so when it notices. Let `/jellyfin/*` through there, as Browsy asks for a login itself, or give the TV Browsy's address on your home network, such as `http://192.168.1.10:8080/jellyfin`. At home that is also the shortest way for the films. It works only if the compose file opens Browsy's port to the network (`"8080:8080"`, not `"127.0.0.1:8080:8080"`; see [how Browsy is reached](install.md)).
 
-Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in the app. Each TV is listed in **Account** under app passwords, where you can disconnect it.
+Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in these apps. Each TV is listed in **Account** under app passwords, where you can disconnect it.
 
-Then the app has your movies by name, year, genre or newest, with search, posters, chapters, sound tracks and subtitles, what you were watching, favourites and what you have seen.
+### Jellyfin's apps for Windows, Android and iPhone
 
-### Names, posters and subtitles
+Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
 
-- The title and the year come from the `.nfo` beside the movie (as Kodi, Jellyfin and most downloaders write), or else from the name of its folder or file: `The Sea (2001)/The.Sea.2001.1080p.mkv`. An `.nfo` also gives the story, genres and rating.
-- The poster is `poster.jpg`, `folder.jpg` or a picture named as the movie, and the background `fanart.jpg` or `backdrop.jpg`. Without a poster, a moment of the movie is shown.
-- Subtitles inside the movie, and `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Older ones that aren't in UTF-8 are put right on the way.
-- Browsy looks nothing up on the internet. Programs that name movies and write `.nfo` files and posters go well with it, such as Mediarium, Radarr or tinyMediaManager.
+### Hours to watch
+
+In **Settings**, **Hours**, an admin says when each person may watch, such as every day from 18:00 to 21:00, here and in the apps. They still see what there is. Outside those hours nothing plays, and what is playing stops when they end. Admins can always watch.
+
+Someone who also has Files can open a video there at any hour. To keep to the hours, let them have only Movies.
+
+### Only Movies, and nothing else of Browsy
+
+In **Admin**, **Users**, a person can have **Only Movies**. They log in and see Movies and their account: no files, search, shares or other parts. Give them read access to the folders with the films, or they see an empty library.
+
+### Coming from Jellyfin
+
+At the end of **For you**, **Bring what you have seen from Jellyfin** brings the films and episodes you have seen, where you are in the others, and your favourites. An admin does it first, to say which server it is; then each person can, with their own login there, which isn't kept. You see what would come before anything changes, and nothing changes in Jellyfin. What you have watched here since stays as it is.
+
+It finds them by the names of the files, their numbers in IMDb, TMDB and TVDB, or their title and year. What isn't found is listed.
 
 ### What it doesn't do
 
-- **Series.** Files that look like episodes are left out.
-- **Convert.** The TV gets the file as it is. If it can't play it, the app says so.
-- **Other apps.** It was made for the app for Android TV. **Swiftfin** (iPhone, iPad, Apple TV) can log in from 1.44.1: add Browsy as a new server, with the same address and a code or an app password. It is less tried than the TV app. The official Jellyfin apps for iPhone, iPad, Android phones and tablets, and computers show Jellyfin's own web page, which Browsy doesn't have.
-- **Another player.** Opening the movie from the app in VLC or another player doesn't work.
-- Bring over what you have seen in Jellyfin, live TV, or watching together.
+- **Convert the picture.** Whoever plays it gets it as it is, at its full size. On a slow connection a large film may stop to load.
+- **Another player.** Opening the film from the TV app in VLC or another player doesn't work.
+- Live TV, watching together, or films kept on the device to see without a connection.
 
-If something doesn't work on the TV, **Movie folders** lists for admins what it asked for and Browsy doesn't know.
+If something doesn't work on the TV, **Settings**, **Folders** lists for admins what it asked for and Browsy doesn't know.
 
 ## Writing a module
 

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -115,6 +116,11 @@ func (s *Server) moduleIDs() []string {
 		ids = append(ids, m.id)
 	}
 	return ids
+}
+
+// standsAlone: a person may be given this module and nothing else.
+func (s *Server) standsAlone(id string) bool {
+	return slices.ContainsFunc(s.modules, func(m runningModule) bool { return m.id == id && m.Alone })
 }
 
 // modulesMoved tells the modules about a rename or move.
@@ -284,7 +290,7 @@ func (h moduleHost) NewApp(w http.ResponseWriter, r *http.Request, name string) 
 }
 
 func (h moduleHost) newPassword(w http.ResponseWriter, r *http.Request, name string, readable bool) (string, bool) {
-	if !h.s.requireConfirmed(w, r) || !requireApps(w, r) {
+	if !h.s.requireConfirmed(w, r) || !userFrom(r).OnlyHas(h.id) && !requireApps(w, r) {
 		return "", false
 	}
 	name = strings.TrimSpace(name)

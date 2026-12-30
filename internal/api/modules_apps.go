@@ -163,7 +163,7 @@ func (h moduleHost) app(r *http.Request, name, password string, proof func(strin
 		return nil, false
 	}
 	wrong = false
-	if !u.UsesApps() {
+	if !u.UsesApps() && !u.OnlyHas(h.id) {
 		return nil, false
 	}
 	h.s.Throttle.Reset(keys[0])
@@ -188,7 +188,7 @@ func (h moduleHost) byPassword(r *http.Request, password string) (*auth.User, bo
 		return nil, false
 	}
 	scanned()
-	if !u.UsesApps() {
+	if !u.UsesApps() && !u.OnlyHas(h.id) {
 		return nil, false
 	}
 	h.s.markAppPasswordUsed(id)

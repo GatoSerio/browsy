@@ -16,6 +16,7 @@ export type WebModule = {
   Link?: ComponentType<{ token: string }> // what a share link to something of its shows a stranger
   linkTo?: (item: string) => string // and where that is, for who made it
   Always?: ComponentType // what it does on every page, showing nothing
+  standsAlone?: boolean // a person can have it without the rest of Browsy
 }
 
 const musicAt = (item: string) => {
@@ -26,7 +27,7 @@ const musicAt = (item: string) => {
 export const MODULES: WebModule[] = [
   { id: 'books', label: tr('Books'), Icon: LibraryBig, Page: lazy(() => import('./books/Books')), GoOn: lazy(() => import('./books/GoOnBooks')), Home: lazy(() => import('./books/HomeBooks')) },
   { id: 'music', label: tr('Music'), Icon: Music, Page: lazy(() => import('./music/Music')), GoOn: lazy(() => import('./music/GoOnMusic')), Home: lazy(() => import('./music/HomeMusic')), Always: lazy(() => import('./music/KeepQueue')), Link: lazy(() => import('./music/LinkPage')), linkTo: musicAt },
-  { id: 'movies', label: tr('Movies'), Icon: Clapperboard, Page: lazy(() => import('./movies/Movies')) },
+  { id: 'movies', label: tr('Movies'), Icon: Clapperboard, Page: lazy(() => import('./movies/Movies')), GoOn: lazy(() => import('./movies/GoOnMovies')), Home: lazy(() => import('./movies/HomeMovies')), standsAlone: true },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

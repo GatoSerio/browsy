@@ -1,0 +1,16 @@
+// Jellyfin's app for Android phones and tablets can show Browsy in its window
+// (internal/modules/movies/jellyfin.go). This is what it wants of a page, and
+// what it can do for one.
+type App = { enableFullscreen: () => boolean; disableFullscreen: () => boolean; exitApp: () => void }
+const app = (window as { NativeInterface?: App }).NativeInterface
+
+export function greetApp() {
+  if (!app) return
+  // Its back button asks the page.
+  Object.assign(window, { NavigationHelper: { goBack: () => (window.history.state?.idx > 0 ? window.history.back() : app.exitApp()) } })
+  // Until this is asked for, it takes the server for lost.
+  fetch('/jellyfin/web/main.browsy.bundle.js').catch(() => {})
+}
+
+// Whole screen, without the system's bars. Not something a page can do there.
+export const appFullscreen = app && ((on: boolean) => void (on ? app.enableFullscreen() : app.disableFullscreen()))

@@ -2,6 +2,7 @@ package movies
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"io"
@@ -100,15 +101,16 @@ func streamOf(i int, s stream) obj {
 	return o
 }
 
+// read is what is known to be in a film's file, and beside it.
+func (f *film) read() (in inside, subs []subtitle, err error) {
+	return in, subs, cmp.Or(json.Unmarshal([]byte(f.inside), &in), json.Unmarshal([]byte(f.subs), &subs))
+}
+
 // source describes a film's file, as it will be played. The place of a stream
 // in the list is its number: apps count on it.
 func (c *call) source(f *film) (obj, inside, error) {
-	var in inside
-	var subs []subtitle
-	if err := json.Unmarshal([]byte(f.inside), &in); err != nil {
-		return nil, in, err
-	}
-	if err := json.Unmarshal([]byte(f.subs), &subs); err != nil {
+	in, subs, err := f.read()
+	if err != nil {
 		return nil, in, err
 	}
 	streams := []obj{}
@@ -172,6 +174,11 @@ func (c *call) playbackInfo() (any, error) {
 			return nil, err
 		}
 	}
+	if _, ok, err := c.mayWatch(c.r); err != nil {
+		return nil, err
+	} else if !ok {
+		return obj{"MediaSources": []obj{}, "PlaySessionId": f.uid, "ErrorCode": "NotAllowed"}, nil
+	}
 	o, in, err := c.source(f)
 	if err != nil {
 		return nil, err
@@ -223,7 +230,18 @@ func (c *call) stream() error {
 	if err != nil {
 		return err
 	}
-	r, err := c.Open(f.disk, f.path)
+	return c.sendFilm(c.w, c.r, f)
+}
+
+func (l *library) sendFilm(w http.ResponseWriter, req *http.Request, f *film) error {
+	until, ok, err := l.mayWatch(req)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return refused(http.StatusForbidden)
+	}
+	r, err := l.Open(f.disk, f.path)
 	if err != nil {
 		return notFound
 	}
@@ -232,11 +250,15 @@ func (c *call) stream() error {
 	if err != nil {
 		return err
 	}
-	h := c.w.Header()
+	h := w.Header()
 	h.Set("Content-Type", video[formatOf(f.path)].kind)
 	h.Set("Cache-Control", "private, no-cache")
 	h.Set("ETag", `"`+strconv.FormatInt(st.ModTime().UnixNano(), 36)+"-"+strconv.FormatInt(st.Size(), 36)+`"`)
-	http.ServeContent(c.w, c.r, "", st.ModTime(), r)
+	var from io.ReadSeeker = r
+	if !until.IsZero() {
+		from = timed{r, until}
+	}
+	http.ServeContent(w, req, "", st.ModTime(), from)
 	return nil
 }
 
@@ -248,12 +270,8 @@ func (c *call) subtitle() error {
 	if err != nil {
 		return err
 	}
-	var in inside
-	var subs []subtitle
-	if err := json.Unmarshal([]byte(f.inside), &in); err != nil {
-		return err
-	}
-	if err := json.Unmarshal([]byte(f.subs), &subs); err != nil {
+	in, subs, err := f.read()
+	if err != nil {
 		return err
 	}
 	i, err := strconv.Atoi(chi.URLParam(c.r, "index"))
@@ -264,19 +282,24 @@ func (c *call) subtitle() error {
 	if formatOf(p) != chi.URLParam(c.r, "ext") || !c.CanRead(c.r, f.disk, p) {
 		return notFound
 	}
-	r, err := c.Open(f.disk, p)
-	if err != nil {
-		return notFound
-	}
-	defer r.Close()
-	b, err := io.ReadAll(io.LimitReader(r, maxSubtitle))
+	b, err := c.readSubtitle(f.disk, p)
 	if err != nil {
 		return err
 	}
 	c.w.Header().Set("Content-Type", subtitles[formatOf(p)].kind+"; charset=utf-8")
 	c.w.Header().Set("Cache-Control", "private, no-cache")
-	http.ServeContent(c.w, c.r, "", time.Time{}, bytes.NewReader(inUTF8(b)))
+	http.ServeContent(c.w, c.r, "", time.Time{}, bytes.NewReader(b))
 	return nil
+}
+
+func (l *library) readSubtitle(disk, p string) ([]byte, error) {
+	r, err := l.Open(disk, p)
+	if err != nil {
+		return nil, notFound
+	}
+	defer r.Close()
+	b, err := io.ReadAll(io.LimitReader(r, maxSubtitle))
+	return inUTF8(b), err
 }
 
 // inUTF8: players take subtitles for UTF-8, and old ones are in the letters
@@ -300,26 +323,50 @@ func inUTF8(b []byte) []byte {
 // picture sends the poster, a frame of the film if it has none, or the
 // picture behind it.
 func (c *call) picture() error {
-	f, err := c.film()
+	f, err := c.any()
 	if err != nil {
 		return err
 	}
-	p, size := "", "600"
+	if i := chi.URLParam(c.r, "index"); i != "" && i != "0" {
+		return notFound
+	}
+	disk, p, size := f.disk, "", "600"
 	switch chi.URLParam(c.r, "type") {
 	case "primary":
-		if p = f.poster; p == "" {
-			p = f.path
+		if disk, p, err = c.posterOf(f); err != nil {
+			return err
 		}
 	case "backdrop":
 		p, size = f.backdrop, "1600"
 	}
-	if i := chi.URLParam(c.r, "index"); p == "" || i != "" && i != "0" {
+	if p == "" {
 		return notFound
 	}
-	c.w.Header().Del("Cache-Control")
-	r := c.r.Clone(c.r.Context())
+	return c.sendPicture(c.w, c.r, disk, p, size)
+}
+
+// posterOf is where to find a poster: a film without one shows a frame, and a
+// series what its first episode does.
+func (c *call) posterOf(f *film) (disk, p string, err error) {
+	if p = cmp.Or(f.poster, f.path); p != "" || f.kind != "Series" {
+		return f.disk, p, nil
+	}
+	first, err := c.filmsOf(c.r, `f.show_id = ?`, f.id)
+	if err != nil || len(first) == 0 {
+		return "", "", err
+	}
+	return first[0].disk, cmp.Or(first[0].poster, first[0].path), nil
+}
+
+func (l *library) sendPicture(w http.ResponseWriter, req *http.Request, disk, p, size string) error {
+	w.Header().Del("Cache-Control")
+	if isOnline(p) {
+		wide := map[string]string{"600": "w500", "1600": "w1280"}
+		return l.sendOnline(w, req, p, cmp.Or(wide[size], "w342"))
+	}
+	r := req.Clone(req.Context())
 	r.URL.RawQuery = "size=" + size
-	c.Thumb(c.w, r, f.disk, p)
+	l.Thumb(w, r, disk, p)
 	return nil
 }
 
@@ -327,8 +374,9 @@ func (c *call) picture() error {
 
 // A film left near its start wasn't begun, and one left in the credits was seen.
 const (
-	begun  = 0.03
-	almost = 0.92
+	begun     = 0.03
+	begunMost = 60 // seconds, however long the film is
+	almost    = 0.92
 )
 
 type report struct {
@@ -353,14 +401,7 @@ func (c *call) playing() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx, done := background(c.r)
-	defer done()
-	f.place(req.PositionTicks)
-	f.played = time.Now().Unix()
-	if f.atEnd() {
-		f.position, f.seen = 0, true
-	}
-	return nil, c.keep(ctx, f)
+	return nil, c.setPlace(f, req.PositionTicks, false)
 }
 
 func (c *call) stopped() (any, error) {
@@ -371,18 +412,25 @@ func (c *call) stopped() (any, error) {
 	if req.Failed {
 		return nil, nil
 	}
-	ctx, done := background(c.r)
-	defer done()
+	return nil, c.setPlace(f, req.PositionTicks, true)
+}
+
+// setPlace keeps where someone is in a film. done: they stopped there.
+func (c *call) setPlace(f *film, at *int64, done bool) error {
+	ctx, cancel := background(c.r)
+	defer cancel()
 	was := f.position
-	f.place(req.PositionTicks)
+	f.place(at)
 	f.played = time.Now().Unix()
 	if f.atEnd() {
 		f.position, f.seen = 0, true
-		f.plays++
-	} else if f.position == 0 && was == 0 && f.plays == 0 {
+		if done {
+			f.plays++
+		}
+	} else if done && f.position == 0 && was == 0 && f.plays == 0 {
 		f.played = 0 // only looked in
 	}
-	return nil, c.keep(ctx, f)
+	return c.keep(ctx, f)
 }
 
 func (f *film) atEnd() bool { return f.seconds > 0 && f.position >= f.seconds*almost }
@@ -392,7 +440,7 @@ func (f *film) place(at *int64) {
 		return
 	}
 	s := float64(*at) / ticksPerSecond
-	if f.seconds > 0 && s < f.seconds*begun || f.seconds == 0 && s < 60 {
+	if f.seconds > 0 && s < min(f.seconds*begun, begunMost) || f.seconds == 0 && s < begunMost {
 		s = 0
 	}
 	f.position = s
