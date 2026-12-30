@@ -571,6 +571,7 @@ type traktSite struct {
 	short  int // logins that last this long
 	logins int
 	sent   []string
+	secret string // what the app signs with, if it has one
 }
 
 func (s *traktSite) got() string {
@@ -594,6 +595,18 @@ func newTrakt(t *testing.T) *traktSite {
 			fmt.Fprintf(w, `{"access_token":"tok%d","refresh_token":"again%d","expires_in":%d,"created_at":%d}`, s.logins, s.logins, s.short, time.Now().Unix())
 		}
 		open := strings.HasPrefix(r.URL.Path, "/oauth/")
+		if open != strings.HasPrefix(r.Host, "localhost") { // logins have an address of their own
+			w.WriteHeader(404)
+			return
+		}
+		if open && r.URL.Path != "/oauth/device/code" {
+			var x map[string]string
+			json.Unmarshal(b, &x)
+			if got, ok := x["client_secret"]; x["client_id"] != "app" || got != s.secret || ok != (s.secret != "") {
+				w.WriteHeader(401)
+				return
+			}
+		}
 		if !open && r.Header.Get("Authorization") != fmt.Sprintf("Bearer tok%d", s.logins) {
 			w.WriteHeader(401)
 			return
@@ -647,9 +660,9 @@ func newTrakt(t *testing.T) *traktSite {
 			w.WriteHeader(404)
 		}
 	}))
-	was, every := movies.TraktAt, movies.SendEvery
-	movies.TraktAt, movies.SendEvery = srv.URL, 30*time.Millisecond
-	t.Cleanup(func() { srv.Close(); movies.TraktAt, movies.SendEvery = was, every })
+	was, login, every := movies.TraktAt, movies.TraktLogin, movies.SendEvery
+	movies.TraktAt, movies.TraktLogin, movies.SendEvery = srv.URL, strings.Replace(srv.URL, "127.0.0.1", "localhost", 1), 30*time.Millisecond
+	t.Cleanup(func() { srv.Close(); movies.TraktAt, movies.TraktLogin, movies.SendEvery = was, login, every })
 	return s
 }
 
@@ -671,8 +684,8 @@ func TestMoviesTrakt(t *testing.T) {
 	m.ana.ok("POST", at+"/connect", nil, 400) // an admin first
 	m.ana.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "app", "secret": "shh"}, 403)
 	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "other", "secret": "shh"}, 400)
-	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "app"}, 400)
-	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "app", "secret": "shh"}, 200)
+	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"secret": "shh"}, 400)
+	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "app"}, 200) // the newer ones have no secret
 	if b := m.ana.ok("POST", at+"/connect", nil, 200); !bytes.Contains(b, []byte("AB12CD34")) || bytes.Contains(b, []byte("dev")) {
 		t.Fatalf("%s", b)
 	}
@@ -756,6 +769,18 @@ func TestMoviesTrakt(t *testing.T) {
 	m.ana.ok("DELETE", at, nil, 200)
 	if x := read[state](m.ana, "/trakt"); x.On {
 		t.Fatalf("%+v", x)
+	}
+
+	// An older app, which signs with its secret.
+	s.mu.Lock()
+	s.status, s.secret, s.short, s.sent = 0, "shh", 60, nil
+	s.mu.Unlock()
+	m.admin.ok("PUT", moviesAt+"/admin/trakt", map[string]string{"id": "app", "secret": "shh"}, 200)
+	m.ana.ok("POST", at+"/connect", nil, 200)
+	check("on")
+	m.ana.ok("DELETE", at, nil, 200)
+	if s.got() != "revoked" {
+		t.Fatal(s.got())
 	}
 }
 

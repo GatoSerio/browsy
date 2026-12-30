@@ -26,11 +26,12 @@ import (
 // their account, and bringing over what they saw elsewhere. An admin gives the
 // app Trakt made for this server.
 
-// TraktAt is where it is, and SendEvery how often what waits is tried again.
-// Tests change them.
+// TraktAt is where it is, TraktLogin where logins are made and renewed, and
+// SendEvery how often what waits is tried again. Tests change them.
 var (
-	TraktAt   = "https://api.trakt.tv"
-	SendEvery = time.Minute
+	TraktAt    = "https://api.trakt.tv"
+	TraktLogin = "https://auth.trakt.tv"
+	SendEvery  = time.Minute
 )
 
 const (
@@ -67,7 +68,16 @@ func (t traktToken) ends() int64 { return cmp.Or(t.Made, time.Now().Unix()) + t.
 
 type traktAppOf struct {
 	ID     string `json:"id"`
-	Secret string `json:"secret"`
+	Secret string `json:"secret"` // only older apps have one
+}
+
+// with is what is asked of a login, signed by the app.
+func (a traktAppOf) with(o obj) obj {
+	o["client_id"] = a.ID
+	if a.Secret != "" {
+		o["client_secret"] = a.Secret
+	}
+	return o
 }
 
 // traktSaid is an answer that isn't what was asked for.
@@ -115,7 +125,11 @@ func askTrakt(ctx context.Context, a traktAppOf, token, method, what string, bod
 		}
 		in = bytes.NewReader(b)
 	}
-	r, err := http.NewRequestWithContext(ctx, method, TraktAt+what, in)
+	at := TraktAt
+	if strings.HasPrefix(what, "/oauth/") {
+		at = TraktLogin
+	}
+	r, err := http.NewRequestWithContext(ctx, method, at+what, in)
 	if err != nil {
 		return nil, err
 	}
@@ -157,8 +171,8 @@ func (l *library) traktAppSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.ID, a.Secret = strings.TrimSpace(a.ID), strings.TrimSpace(a.Secret)
-	if len(a.ID)+len(a.Secret) > 1000 || (a.ID == "") != (a.Secret == "") {
-		l.Fail(w, http.StatusBadRequest, "give both the client ID and the client secret")
+	if len(a.ID)+len(a.Secret) > 1000 || a.ID == "" && a.Secret != "" {
+		l.Fail(w, http.StatusBadRequest, "give the client ID")
 		return
 	}
 	sealed := ""
@@ -265,7 +279,7 @@ func (c *call) traktCheck() (any, error) {
 		return nil, err
 	}
 	var t traktToken
-	_, err = askTrakt(ctx, a, "", "POST", "/oauth/device/token", obj{"code": ask.device, "client_id": a.ID, "client_secret": a.Secret}, &t)
+	_, err = askTrakt(ctx, a, "", "POST", "/oauth/device/token", a.with(obj{"code": ask.device}), &t)
 	var no traktSaid
 	switch {
 	case errors.As(err, &no) && no == http.StatusTooManyRequests:
@@ -278,6 +292,7 @@ func (c *call) traktCheck() (any, error) {
 		if no == http.StatusTeapot { // they said no
 			return obj{"state": "refused"}, nil
 		}
+		slog.Warn("movies: Trakt", "err", err)
 		return obj{"state": "over"}, nil
 	case err != nil:
 		return waiting, nil
@@ -309,7 +324,7 @@ func (c *call) traktLeave() (any, error) {
 	defer c.trakt.mu.Unlock()
 	ctx := c.r.Context()
 	if t, a, err := c.traktTokenOf(ctx, c.user.ID); err == nil {
-		if _, err := askTrakt(ctx, a, t, "POST", "/oauth/revoke", obj{"token": t, "client_id": a.ID, "client_secret": a.Secret}, nil); err != nil {
+		if _, err := askTrakt(ctx, a, t, "POST", "/oauth/revoke", a.with(obj{"token": t}), nil); err != nil {
 			slog.Debug("movies: Trakt", "err", err) // it is forgotten here all the same
 		}
 	}
@@ -353,7 +368,7 @@ func (l *library) traktTokenOf(ctx context.Context, user int64) (string, traktAp
 		return t.Access, a, nil
 	}
 	var next traktToken
-	_, err = askTrakt(ctx, a, "", "POST", "/oauth/token", obj{"refresh_token": t.Refresh, "client_id": a.ID, "client_secret": a.Secret, "redirect_uri": "urn:ietf:wg:oauth:2.0:oob", "grant_type": "refresh_token"}, &next)
+	_, err = askTrakt(ctx, a, "", "POST", "/oauth/token", a.with(obj{"refresh_token": t.Refresh, "redirect_uri": "urn:ietf:wg:oauth:2.0:oob", "grant_type": "refresh_token"}), &next)
 	var no traktSaid
 	if errors.As(err, &no) && (no == http.StatusUnauthorized || no == http.StatusBadRequest) {
 		return "", a, l.traktStop(ctx, user, traktGone)
