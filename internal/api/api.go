@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"path"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -504,7 +505,8 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 			fail(w, http.StatusServiceUnavailable, "Browsy is busy, try again in a moment")
 			return
 		}
-		if !u.UsesWeb() && !appsOnlyPath(r.URL.Path) && !s.onlyPath(u, r.URL.Path) {
+		own := r.URL.Path == "/api/avatars/"+strconv.FormatInt(u.ID, 10)
+		if !u.UsesWeb() && !own && !appsOnlyPath(r.URL.Path) && !s.onlyPath(u, r.URL.Path) {
 			if u.Only != "" {
 				fail(w, http.StatusForbidden, "your account can't use this part of Browsy")
 				return
@@ -618,6 +620,7 @@ func failErr(w http.ResponseWriter, err error) {
 		fail(w, http.StatusForbidden, "permission denied on disk")
 	case errors.Is(err, errClosedName):
 		fail(w, http.StatusForbidden, errClosedName.Error())
+	case errors.Is(err, context.Canceled): // they left before the answer
 	default:
 		slog.Error("request failed", "err", err)
 		fail(w, http.StatusInternalServerError, "internal error")

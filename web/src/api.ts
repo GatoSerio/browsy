@@ -11,6 +11,7 @@ export type User = {
   role: 'admin' | 'user'
   totpEnabled: boolean
   clients: Clients
+  only: string // the one part they have, without the rest of Browsy; '' = all of it
   showHomes: boolean // an admin's choice to see everyone's home folders
   email: string
   avatar: number // picture version; 0 = none
@@ -298,6 +299,7 @@ export type AdminUser = {
   folders: Grant[] // grants on folders inside disks
   home?: string
   clients: Clients
+  only: string
   email: string
   limits: Limits // set on them
   effective: Effective // what applies, with their groups'
@@ -318,6 +320,7 @@ export type NewUser = {
   limits?: Limits
   expiresAt?: number
   clients?: Clients
+  only?: string
   invite?: boolean
   sendEmail?: boolean
 }
@@ -804,7 +807,7 @@ export const api = {
   revokeUserLink: (id: number) => request('DELETE', `/api/admin/users/${id}/link`),
   setUserAvatar: (id: number, img: Blob) => request('PUT', `/api/admin/users/${id}/avatar`, img, { 'Content-Type': img.type }),
   deleteUserAvatar: (id: number) => request('DELETE', `/api/admin/users/${id}/avatar`),
-  updateUser: (id: number, b: { role?: string; disabled?: boolean; password?: string; resetTotp?: boolean; clients?: Clients; email?: string; limits?: LimitsUpdate; expiresAt?: number }) =>
+  updateUser: (id: number, b: { role?: string; disabled?: boolean; password?: string; resetTotp?: boolean; clients?: Clients; only?: string; email?: string; limits?: LimitsUpdate; expiresAt?: number }) =>
     request('PATCH', `/api/admin/users/${id}`, b),
   deleteUser: (id: number) => request('DELETE', `/api/admin/users/${id}`),
   setPermissions: (id: number, perms: Record<string, 'none' | Access>) => request('PUT', `/api/admin/users/${id}/permissions`, perms),

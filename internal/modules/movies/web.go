@@ -53,6 +53,7 @@ func (l *library) fromWeb(fn func(*call) (any, error)) http.HandlerFunc {
 		v, err := fn(c)
 		var no refused
 		switch {
+		case err != nil && r.Context().Err() != nil: // gone already
 		case err == errTooMany:
 			l.Fail(w, http.StatusTooManyRequests, "too many are watching at once; try again in a while")
 		case err == error(refused(http.StatusForbidden)):
@@ -88,6 +89,9 @@ func (f *film) card() obj {
 	}
 	if f.favorite {
 		o["favorite"] = true
+	}
+	if f.backdrop != "" {
+		o["backdrop"] = version(f.backdrop, f.backdropTime)
 	}
 	if len(f.genres) > 0 {
 		o["genres"] = f.genres
@@ -165,7 +169,8 @@ func (c *call) webAll() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return obj{"films": cards(films), "shows": cards(shows), "setUp": len(folders) > 0, "todo": c.todo.Load(), "reads": c.ffprobe != ""}, nil
+	key, err := c.setting(c.r.Context(), "tmdb")
+	return obj{"films": cards(films), "shows": cards(shows), "setUp": len(folders) > 0, "todo": c.todo.Load(), "reads": c.ffprobe != "", "online": key != ""}, err
 }
 
 func (c *call) webItem() (any, error) {
@@ -283,7 +288,11 @@ func (c *call) webPicture() error {
 			return err
 		}
 	case "backdrop":
-		size = "1600"
+		if size == "256" {
+			size = "600"
+		} else {
+			size = "1600"
+		}
 		if p = f.backdrop; p == "" && f.kind != "Movie" {
 			disk, p = f.show.disk, f.show.backdrop
 		}

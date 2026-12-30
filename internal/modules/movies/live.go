@@ -252,8 +252,14 @@ func (c *call) webSubtitle() error {
 		if err != nil {
 			return err
 		}
+		// Those of some minutes at a time: they lie all over the film, which has
+		// to be read from the disk to find them.
+		var before []string
+		if s, _ := strconv.Atoi(c.q.Get("for")); s > 0 {
+			before = []string{"-t", strconv.Itoa(min(s, 3600))}
+		}
 		c.w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
-		return c.pipe(f, c.at(f), until, []string{"-readrate", "30"}, []string{"-map", "0:" + strconv.Itoa(n), "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", "pipe:1"})
+		return c.pipe(f, c.at(f), until, before, []string{"-map", "0:" + strconv.Itoa(n), "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", "pipe:1"})
 	}
 	p := subs[n-len(in.Streams)].Path
 	if !c.CanRead(c.r, f.disk, p) {
@@ -277,6 +283,7 @@ func (c *call) webSubtitle() error {
 
 const (
 	partSeconds = 6
+	partsFirst  = 3
 	partsAhead  = 12
 	partsBehind = 20
 	partsIdle   = 3 * time.Minute // since anything was asked for
@@ -460,7 +467,11 @@ func (c *call) partsFile() error {
 	var b []byte
 	var err error
 	for range 100 {
-		if b, err = os.ReadFile(filepath.Join(p.dir, name)); !errors.Is(err, os.ErrNotExist) || m[1] != "" && atoi(m[1]) < c.partsMade(p) {
+		b, err = os.ReadFile(filepath.Join(p.dir, name))
+		if name == "list.m3u8" && c.partsMade(p) < partsFirst {
+			err = os.ErrNotExist // a player gives up on a list that is too short
+		}
+		if !errors.Is(err, os.ErrNotExist) || m[1] != "" && atoi(m[1]) < c.partsMade(p) {
 			break
 		}
 		select {

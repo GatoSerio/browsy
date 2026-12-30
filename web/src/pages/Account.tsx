@@ -21,6 +21,7 @@ import { LANGUAGES, browserLanguage, chooseLanguage, chosenLanguage, language, r
 
 export default function Account({ user }: { user: User }) {
   const logout = useLogout()
+  const only = user.role !== 'admin' && !!user.only
   return (
     <div>
       <PageHeader title={tr('Account')}>
@@ -38,7 +39,7 @@ export default function Account({ user }: { user: User }) {
           <ProfileSection user={user} />
           <LanguageSection />
           <ThemeSection />
-          <WhatsNewLink />
+          {!only && <WhatsNewLink />}
           <Link to="/about" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift">
             <Info className="h-5 w-5 text-accent" />
             <span className="min-w-0 flex-1">
@@ -54,7 +55,7 @@ export default function Account({ user }: { user: User }) {
               <ChevronRight className="h-5 w-5 text-faint" />
             </Link>
           )}
-          {user.clients !== 'apps' || user.role === 'admin' ? (
+          {!only && (user.clients !== 'apps' || user.role === 'admin') ? (
             <Link to="/shares" className="flex items-center gap-3 rounded-card bg-raised p-4 hover:bg-lift">
               <Link2 className="h-5 w-5 text-accent" />
               <span className="flex-1">{tr('Shares: links and what you shared with people')}</span>
@@ -70,12 +71,12 @@ export default function Account({ user }: { user: User }) {
           <SessionsSection />
         </div>
         <div className="xl:col-start-1 2xl:col-start-3 2xl:row-start-1">
-          {user.clients === 'web' && user.role !== 'admin' ? (
+          {user.clients === 'web' && user.role !== 'admin' && !only ? (
             <Card title={tr('Apps and network drive')}>
               <p className="text-read text-faint">{tr('Your account uses the web app only. Ask an admin if you need the Nextcloud apps or the network drive.')}</p>
             </Card>
           ) : (
-            <DriveSection />
+            <DriveSection only={only} />
           )}
         </div>
       </div>
@@ -534,7 +535,8 @@ function SessionsSection() {
   )
 }
 
-function DriveSection() {
+// only: the person has one part of Browsy, whose apps get a password there.
+function DriveSection({ only }: { only: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
   const dialogs = useDialogs()
@@ -546,7 +548,11 @@ function DriveSection() {
   const url = `${location.origin}/dav/`
 
   return (
-    <Card title={tr('Network drive (WebDAV)')}>
+    <Card title={only ? tr('Apps and TVs') : tr('Network drive (WebDAV)')}>
+      {only ? (
+        <p className="mb-3 text-read text-faint">{tr('The apps and TVs that are logged in as you. Revoke one to disconnect it.')}</p>
+      ) : (
+        <>
       <p className="mb-3 text-read text-faint">
         {tr('Open your disks in Windows Explorer, the Mac Finder or the iPhone Files app. Each device logs in with your username and its own app password, which you can revoke at any time. Sync apps use app passwords too.')}
       </p>
@@ -576,6 +582,8 @@ function DriveSection() {
           {rich('The free <b>Nextcloud desktop</b> app (Windows, Mac, Linux) works with Browsy: your disks appear in Explorer or Finder, files download when you open them, and you can keep folders offline. Install it, choose “Log in”, and enter {origin} as the server address. A browser window opens here to approve the app; it then gets its own app password, listed below.', { origin: <span className="font-mono">{location.origin}</span>, b: (x) => <b className="text-soft">{x}</b> })}
         </p>
       </details>
+        </>
+      )}
       {created && (
         <div className="mb-3 rounded-control bg-good-wash p-3">
           <p className="mb-2 text-read">
@@ -627,7 +635,7 @@ function DriveSection() {
           </ul>
         )
       )}
-      <form
+      {!only && (<form
         className="flex gap-2"
         onSubmit={async (e) => {
           e.preventDefault()
@@ -648,7 +656,7 @@ function DriveSection() {
         <Button type="submit" busy={busy}>
           {tr('New app password')}
         </Button>
-      </form>
+      </form>)}
     </Card>
   )
 }
