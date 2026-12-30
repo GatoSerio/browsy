@@ -199,12 +199,12 @@ function ServiceForms({ change }: { change: Change }) {
       <section aria-label="Trakt">
         <h3 className="mb-1 text-base font-semibold">Trakt</h3>
         <p className="mb-3 text-faint">
-          {rich('For each person to connect their own account, in Movies. Make an app at <a>trakt.tv</a> with {address} as its redirect address, and put its two keys here.', { a: (x) => <Out to="https://trakt.tv/oauth/applications">{x}</Out>, address: <code className="font-mono select-all">urn:ietf:wg:oauth:2.0:oob</code> })}
+          {rich('For each person to connect their own account, in Movies. Make an app at <a>trakt.tv</a> with {address} as its redirect address, and put its client ID here. Newer apps have no secret: leave it empty.', { a: (x) => <Out to="https://app.trakt.tv/settings/apps">{x}</Out>, address: <code className="font-mono select-all">urn:ietf:wg:oauth:2.0:oob</code> })}
         </p>
         <KeyForm
           on={trakt.data.on && tr('Set up. Each person connects under Trakt and Letterboxd, in Movies.')}
-          fields={[['id', tr('Client ID'), false], ['secret', tr('Client secret'), true]]}
-          needed={['id', 'secret']}
+          fields={[['id', tr('Client ID'), false], ['secret', tr('Client secret, if it has one'), true]]}
+          needed={['id']}
           onSave={(v) => change(() => moviesApi.setTraktApp({ id: v.id ?? '', secret: v.secret ?? '' }))}
         />
       </section>

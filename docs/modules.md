@@ -414,7 +414,7 @@ Only when someone looks there, Browsy sends the site the film's numbers in TMDB 
 
 At the end of **For you**. Each person connects their own.
 
-- **Trakt**: an admin first makes an app at [trakt.tv](https://trakt.tv/oauth/applications), with `urn:ietf:wg:oauth:2.0:oob` as its redirect address, and puts its two keys in **Settings**, **Services**. Then each person chooses **Connect** and types a code at Trakt. From then on, what they see to the end and their stars are sent there: the numbers of the film or episode, when, and the stars. What was seen before goes, or comes, only when they ask.
+- **Trakt**: an admin first makes an app at [trakt.tv](https://app.trakt.tv/settings/apps), with `urn:ietf:wg:oauth:2.0:oob` as its redirect address, and puts its client ID in **Settings**, **Services**. Newer apps have no client secret; one that has it needs it there too. From January 2027, Trakt only takes apps whose maker linked a GitHub account to theirs. Then each person chooses **Connect** and types a code at Trakt. From then on, what they see to the end and their stars are sent there: the numbers of the film or episode, when, and the stars. What was seen before goes, or comes, only when they ask.
 - **Letterboxd** takes files, films only: download the one for it here, or bring the `.zip` it gives you with your data.
 
 ### On the TV
