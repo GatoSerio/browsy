@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Files, PictureInPicture2, Upload, X } from 'lucide-react'
+import { Files, PictureInPicture2, SlidersHorizontal, Upload, X } from 'lucide-react'
 import { useActivity } from '../lib/activity'
+import { useBar, type BarButton } from '../lib/bar'
 import { showActivity, useChoosing, useCovered, useMessage } from '../lib/dock'
 import { layerOpen } from '../lib/layers'
 import { canMini, closeMini, openMini, useMini } from '../lib/mini'
@@ -18,6 +19,7 @@ import { AlbumName, ArtistNames, overRow } from './playerParts'
 import { TimerList } from './Timers'
 import { locale, tr, trn } from '../lib/i18n'
 
+const SoundDialog = lazy(() => import('./SoundDialog'))
 const NowPlaying = lazy(() => import('./NowPlaying'))
 const MiniPlayer = lazy(() => import('./MiniPlayer'))
 
@@ -27,6 +29,9 @@ export default function PlayerBar() {
   const s = usePlayer()
   const t = nowPlaying(s)
   const [open, setOpen] = useState(false)
+  const [sound, setSound] = useState(false)
+  const bar = useBar()
+  const has = (b: BarButton) => !bar.without.includes(b)
   const navigate = useNavigate()
   const mini = useMini()
   const glow = useGlow(t?.cover)
@@ -36,7 +41,7 @@ export default function PlayerBar() {
   useSongNotices(t)
   const on = !!t
   useEffect(() => {
-    if (!on) setOpen(false)
+    if (!on) setOpen(false), setSound(false)
   }, [on])
   const { list: timers, shownHere } = useTimers()
   const { busy } = useActivity()
@@ -56,14 +61,15 @@ export default function PlayerBar() {
   }, [on])
   const waiting = timers.length > 0 && !shownHere && !covered
   if (!t && !busy && !waiting) return null
+  const small = async () => !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error')
   return (
     <>
       <Panel off={off} look={`${!!t} ${waiting}`} label={tr('What goes on')} style={glow} className={cx(t ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
         {t && (
           <section aria-label={tr('Player')} data-player className="flex w-full min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <Line />
-            <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:flex-none lg:basis-1/4">
-              <button onClick={() => (t.page ? navigate(t.page) : setOpen(true))} title={t.page ? tr('Show it') : tr('Show what plays')} aria-label={`${t.page ? tr('Show it') : tr('Show what plays')}: ${t.title}`} className="absolute inset-0 rounded-control" />
+            <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:grow-0 lg:basis-1/4">
+              <button onClick={() => (t.page ? navigate(t.page) : bar.opens === 'mini' && canMini ? small() : setOpen(true))} title={t.page ? tr('Show it') : tr('Show what plays')} aria-label={`${t.page ? tr('Show it') : tr('Show what plays')}: ${t.title}`} className="absolute inset-0 rounded-control" />
               <Artwork key={t.cover} src={t.cover} fly="playing" className="enter-fade h-11 w-11 shrink-0 rounded-mark" />
               <span className="min-w-0 flex-1" aria-live="polite">
                 <span key={t.key} className="enter-rise block truncate text-read font-medium">{t.title}</span>
@@ -78,20 +84,27 @@ export default function PlayerBar() {
                 )}
               </span>
             </div>
-            {s.source.actions && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
+            {s.source.actions && has('heart') && <span className="max-sm:hidden">{s.source.actions(t)}</span>}
             <span className="flex items-center gap-1 lg:mx-auto">
-              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={-30} /> : <ShuffleButton />}</span>
-              <span className="flex max-sm:hidden">
-                <BackButton />
-              </span>
+              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={-30} /> : has('order') && <ShuffleButton />}</span>
+              {has('back') && (
+                <span className="flex max-sm:hidden">
+                  <BackButton />
+                </span>
+              )}
               <PlayPause small />
               <NextButton />
-              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={30} /> : <RepeatButton again={tr('all of it')} />}</span>
+              <span className="flex max-xl:hidden">{isBook(t) ? <SkipButton by={30} /> : has('order') && <RepeatButton again={tr('all of it')} />}</span>
             </span>
             <SeekBar className="max-w-xl flex-1 max-lg:hidden" />
-            <VolumeControl className="max-xl:hidden" />
-            {canMini && (
-              <IconButton label={mini ? tr('Close the small player') : tr('Small player')} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={async () => (mini ? closeMini() : !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error'))}>
+            {has('volume') && <VolumeControl className="max-xl:hidden" />}
+            {has('sound') && (
+              <IconButton label={tr('Sound')} aria-haspopup="dialog" className="max-sm:hidden" onClick={() => setSound(true)}>
+                <SlidersHorizontal className="h-5 w-5" />
+              </IconButton>
+            )}
+            {canMini && has('mini') && (
+              <IconButton label={mini ? tr('Close the small player') : tr('Small player')} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={() => (mini ? closeMini() : small())}>
                 <PictureInPicture2 className="h-5 w-5" />
               </IconButton>
             )}
@@ -111,7 +124,12 @@ export default function PlayerBar() {
       )}
       {open && (
         <Suspense fallback={null}>
-          <NowPlaying onClose={() => setOpen(false)} />
+          <NowPlaying full={bar.opens === 'full'} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+      {sound && (
+        <Suspense fallback={null}>
+          <SoundDialog onClose={() => setSound(false)} />
         </Suspense>
       )}
     </>

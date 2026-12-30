@@ -259,7 +259,9 @@ In the player's full view:
 - **Sound**, **Tell me when the song changes** shows a notification with each new song while you are in another window, on a computer and over HTTPS. The browser asks you to allow it. Chapters of a book don't count.
 - The keyboard button lists the keys. Space, M and Shift with the arrows also work on the pages of **Music**.
 
-In the player's full view, **Sound** has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+**Sound**, in the bar at the bottom (not on phones) and in the player's full view, has the same volume for all songs, songs that blend into each other, and an equaliser, where a sound set by hand can be kept by name. The first goes by the ReplayGain tags that programs such as rsgain or foobar2000 write; a song without them is turned down by a usual amount. This is kept in each browser. iPhones and iPads don't have it: there a web page can't set the volume, and music that goes through an equaliser stops when the screen locks. A Subsonic app is the way to have it there.
+
+**Sound** also says how the bar at the bottom is, on every device: which buttons it has, and what a press on the song opens: the player, full screen or the small player. In a narrow window only the buttons that fit show, and a phone has room for none of these.
 
 ### On this device
 

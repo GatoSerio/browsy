@@ -6,13 +6,16 @@ To make a release, add a section at the top with the next number and today's dat
 
 ## [1.44.0] - 2026-12-30
 
-A trial: your movies on the TV.
+A trial: your movies on the TV. And **Sound** in the bar at the bottom.
 
 - **Movies**, a new optional part. It is off until you add `movies` to `BROWSY_MODULES`. An admin chooses the folders, and the **Jellyfin app for Android TV** shows them with Browsy as a second server, beside the Jellyfin you may have.
 - **Connect a TV** by typing the code the TV shows, or with a password that opens only the movies. **Account** lists it, to disconnect it.
 - On the TV: posters, search, genres, chapters, sound tracks and subtitles, going on where you were, favourites and what you have seen. Each person has their own, and sees only what they can open in Files.
 - Titles, stories and posters come from what is beside the movie (`.nfo`, `poster.jpg`). Your files are never changed.
 - Movies only for now, played as they are: no series, no converting, and not for the Jellyfin apps on phones and tablets ([docs/modules.md](docs/modules.md#movies-a-trial)).
+- **Sound** opens from the bar at the bottom too, without opening the player first. On a phone, touch the song in the bar and it is there, as before.
+- **Bar at the bottom**, in **Sound**: choose which buttons the bar has, and what a press on the song opens: the player, full screen or the small player.
+- **Song notifications** carry the album's picture inside them, for programs that show Browsy in a window of their own and couldn't get it.
 
 ## [1.43.0] - 2026-12-30
 
