@@ -2,6 +2,8 @@
 
 Your files and photos on your own home server, in a web app that also works on your phone. One small container, no separate database.
 
+![Browsy at work: a folder of photos, an album playing, a film to go on with, and a shelf of books](docs/images/browsy.webp)
+
 **Browsy is not a backup.** Disks fail and people make mistakes: keep a second copy of anything you can't lose, on another device.
 
 - **Files:** browse, preview, edit, upload, share by link, and get back what was deleted or replaced.
@@ -9,9 +11,38 @@ Your files and photos on your own home server, in a web app that also works on y
 - **Photos:** by date and on a map, with uploads from the Nextcloud phone apps.
 - **Sync:** works with the Nextcloud apps for Windows, Mac, Linux, Android and iPhone, as a network drive (WebDAV), and with calendar apps (CalDAV).
 - **Disks:** health warnings, scheduled copies, duplicates, and what fills the space. A disk that is unplugged is never written to.
-- **Small extras:** recipes, notes, 3D models, and libraries for books and for music (with your Subsonic apps) that you turn on if you want them.
+- **Small extras:** recipes, notes and 3D models.
+- **Optional parts:** libraries for books, music, and films and series, that you turn on if you want them.
 
 When idle, it used 67 MB of memory on our home server, with all its real disks and users, and about 35 MB with a single test disk ([how it was measured](docs/resources.md)). Everything it does, and what it doesn't, next to Nextcloud: [docs/FEATURES.md](docs/FEATURES.md).
+
+## Optional parts
+
+Each is off until you turn it on, works on the folders you already have, and never moves your files ([how](docs/modules.md)).
+
+### Movies
+
+Your films and series in the browser and in Jellyfin's apps on the TV and the phone. Go on where you were, subtitles, what to watch tonight, and the episodes that are missing.
+
+![Movies: a film to go on with, and what is being watched](docs/images/movies.webp)
+
+### Music
+
+An album goes on playing while you look at other pages, and Subsonic apps can connect to it. Playlists, lyrics, radio, songs kept on the phone, and links for people without an account.
+
+![Music: the player, with the wave of the song and the songs that come next](docs/images/music.webp)
+
+### Books
+
+E-books, comics and audiobooks, to read or listen to in the browser, or on a Kobo and other e-readers, going on where you stopped.
+
+![Books: a shelf of covers](docs/images/books.webp)
+
+### On a phone
+
+Open it in the browser and add it to the home screen.
+
+![Four phones: films to go on with, the page of a film, a song playing, and a folder of photos](docs/images/phone.webp)
 
 ## Install
 
@@ -51,5 +82,7 @@ Problems and ideas go in the issues here. For security problems, see [SECURITY.m
 Browsy is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): free for home and non-commercial use. A company that wants to use it needs permission, so please ask us.
 
 Required Notice: Copyright 2026 Gato Sério (https://gatoserio.com)
+
+The bands and the covers of the books and albums in the pictures are made up. The films are open films by the Blender Foundation, and the photos are by NASA and others ([credits](docs/images/CREDITS.md)).
 
 Made in Portugal with 🤖💾🐈 by Gato Sério.
