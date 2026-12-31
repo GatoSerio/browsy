@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { ChevronLeft, ChevronRight, Download, FileCog, Info, Link2, Maximize, Minimize, Pencil, Trash2, X } from 'lucide-react'
 import type { Entry, FileSource } from '../api'
 import { isCook, isPantry } from '../lib/cooklang'
@@ -7,7 +8,7 @@ import { langOf } from '../lib/codeLangs'
 import { decodeText, isCsv } from '../lib/csv'
 import type { RecipeImages } from './RecipeView'
 import type { Folder, KitchenCtx } from './Kitchen'
-import { browserImage, canOpenArchive, formatBytes, formatDate, isComic, isEpub, isFont, isModel, joinPath, joinRelative, kindOf, maybeUnsupported, officePreview } from '../lib/format'
+import { browserImage, canOpenArchive, formatBytes, formatDate, isComic, isEpub, isFont, isModel, joinPath, joinRelative, kindOf, maybeUnsupported, officePreview, parentOf } from '../lib/format'
 import type { PlaceKeeper } from '../lib/place'
 import { useBars, type Bars } from '../lib/bars'
 import { loadReaderPrefs } from '../lib/readerPrefs'
@@ -70,8 +71,9 @@ export default function Preview(props: {
   kitchen?: KitchenCtx // recipes: the pantry and meal plan can be changed (disk files only)
   place?: PlaceKeeper // books and audiobooks: also keeps where you are
   page?: (name: string) => string | undefined // the address that shows a file, for the player's bar
+  folder?: (path: string) => string // the address of a folder in Files
 }) {
-  const { source, location, dir, files, name, onNavigate, onClose, onDownload, onEdit, onShare, onDelete, archive, docs, kitchen, place, page } = props
+  const { source, location, dir, files, name, onNavigate, onClose, onDownload, onEdit, onShare, onDelete, archive, docs, kitchen, place, page, folder } = props
   const idx = files.findIndex((f) => f.name === name)
   const file = files[idx]
   const [showInfo, setShowInfo] = useState(false)
@@ -272,7 +274,15 @@ export default function Preview(props: {
               <dt className="text-faint">{tr('Modified')}</dt>
               <dd>{formatDate(file.mtime)}</dd>
               <dt className="text-faint">{tr('Location')}</dt>
-              <dd className="break-all">{location}</dd>
+              <dd className="break-all">
+                {folder ? (
+                  <Link to={folder(parentOf(joinPath(dir, file.name)))} title={tr('Open its folder in Files')} className="text-accent hover:underline">
+                    {location}
+                  </Link>
+                ) : (
+                  location
+                )}
+              </dd>
             </dl>
             {kind === 'audio' && (
               <Suspense fallback={null}>

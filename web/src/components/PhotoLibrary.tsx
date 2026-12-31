@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { CalendarDays, Map as MapIcon } from 'lucide-react'
 import { diskSource, photoTimeline, rawUrl, thumbUrl, type Entry, type TimelinePhoto } from '../api'
-import { browserImage, joinPath } from '../lib/format'
+import { browserImage, joinPath, parentOf } from '../lib/format'
 import { dayLabel, spanLabel, timeLabel } from '../lib/photos'
 import FileIcon from './FileIcon'
 import PhotoMap from './PhotoMap'
@@ -11,6 +12,7 @@ import Preview from './Preview'
 import { Spinner, errorText } from './ui'
 import Choice from './Choice'
 import { locale, rich, tr } from '../lib/i18n'
+import { filesUrl } from '../pages/Browser'
 
 // The photos in a folder and the folders inside it: by date taken, grouped
 // into events and days, or on a map.
@@ -33,6 +35,8 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
   const [open, setOpen] = useState<string | null>(null)
   // Stable, so the preview keeps its keys while the page around it redraws.
   const close = useCallback(() => setOpen(null), [])
+  const { key } = useLocation()
+  useEffect(close, [key, close]) // its folder was opened from it
   const photos = useMemo(() => q.data?.photos ?? [], [q.data])
   const placed = useMemo(() => photos.filter((p) => p.lat !== undefined && p.lon !== undefined), [photos])
   // For the preview: the photos as files, in timeline order.
@@ -89,7 +93,8 @@ export default function PhotoLibrary({ disk, path }: { disk: string; path: strin
       {open !== null && (
         <Preview
           source={diskSource(disk)}
-          location={joinPath(disk, path)}
+          location={parentOf(joinPath(joinPath(disk, path), open))} // it may be in a folder inside
+          folder={(p) => filesUrl(disk, p)}
           dir={path}
           files={mode === 'map' ? placedFiles : files}
           name={open}

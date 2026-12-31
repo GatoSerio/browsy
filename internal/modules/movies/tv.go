@@ -52,8 +52,9 @@ type tv struct {
 
 const (
 	mostTVs    = 500
-	keepAlive  = 60  // seconds; the app writes twice in that time
-	mostToSend = 150 // the app takes no more
+	tvMark     = "tv-" // how a TV's id begins
+	keepAlive  = 60    // seconds; the app writes twice in that time
+	mostToSend = 150   // the app takes no more
 )
 
 // tvAnswer is how long a TV has to begin, and tvSoon to say that it did
@@ -87,7 +88,7 @@ func (c *call) tv(new bool) *tv {
 		}
 		about := sent(c.r)
 		sum := sha256.Sum256([]byte(key + " " + device))
-		t = &tv{user: c.user.ID, id: "tv-" + hex.EncodeToString(sum[:12]), name: cmp.Or(clean(about["Device"], 40), "TV"), app: clean(about["Client"], 40),
+		t = &tv{user: c.user.ID, id: tvMark + hex.EncodeToString(sum[:12]), name: cmp.Or(clean(about["Device"], 40), "TV"), app: clean(about["Client"], 40),
 			now: module.Player{Volume: 1}, news: make(chan struct{})}
 		c.tvs.by[key] = t
 	}
@@ -223,8 +224,10 @@ func write(ctx context.Context, line *websocket.Conn, kind string, data any) err
 const (
 	noAnswer = module.Refused("that device doesn’t answer: it may be asleep")
 	onlyNew  = module.Refused("a TV can’t add to what it plays: play it now instead")
-	onlyMine = module.Refused("a TV plays songs of Music only")
+	onlyMine = module.Refused("a TV plays films and songs only")
 	notThere = module.Refused("there are no songs in it")
+	noFilm   = module.Refused("there is no such film")
+	notNow   = module.Refused("not at this hour")
 )
 
 var playstates = map[string]string{"pause": "Pause", "resume": "Unpause", "skip": "NextTrack", "back": "PreviousTrack", "seek": "Seek", "give": "Stop"}
@@ -296,13 +299,17 @@ func (l *library) tellTV(ctx context.Context, r *http.Request, t *tv, what modul
 }
 
 func (l *library) playOnTV(ctx context.Context, r *http.Request, t *tv, list *module.ToPlay, tell func(string, obj) error, state func(string, float64) error) (module.Player, error) {
+	// It doesn't go back to what came before, so that isn't sent.
+	items := list.Items[list.At:]
+	items = items[:min(len(items), mostToSend)]
+	if list.Module == "movies" {
+		return l.filmOnTV(ctx, r, t, items, list.Seconds, tell)
+	}
 	songs := l.Songs(r)
 	if songs == nil || list.Module != songs.Module {
 		return module.Player{}, onlyMine
 	}
-	// It doesn't go back to what came before, so that isn't sent.
-	items := list.Items[list.At:]
-	found, err := songs.Get(r, items[:min(len(items), mostToSend)])
+	found, err := songs.Get(r, items)
 	if err != nil {
 		return module.Player{}, err
 	}
@@ -316,20 +323,51 @@ func (l *library) playOnTV(ctx context.Context, r *http.Request, t *tv, list *mo
 	l.tvs.mu.Lock()
 	t.songs, t.from, t.item = found, songs.Module, ""
 	l.tvs.mu.Unlock()
-	if err := tell("Play", obj{"PlayCommand": "PlayNow", "ItemIds": ids, "StartPositionTicks": 0, "StartIndex": 0}); err != nil {
+	now, err := l.begin(ctx, t, ids, 0, tvAnswer, tell)
+	// A song it always begins at the start.
+	if s := list.Seconds; err == nil && s > 3 && found[0].ID == list.Items[list.At] && state("Seek", s) == nil {
+		now = l.waitTV(ctx, t, tvSoon, func() bool { return t.at().Seconds >= s-2 })
+	}
+	return now, err
+}
+
+// filmOnTV plays films or episodes, one after the other.
+func (l *library) filmOnTV(ctx context.Context, r *http.Request, t *tv, uids []string, seconds float64, tell func(string, obj) error) (module.Player, error) {
+	if _, ok, err := l.mayWatch(r); err != nil || !ok {
+		if err == nil {
+			err = notNow
+		}
+		return module.Player{}, err
+	}
+	in, _ := json.Marshal(uids)
+	found, err := l.filmsOf(r, `f.uid IN (SELECT value FROM json_each(?))`, string(in))
+	if err != nil {
+		return module.Player{}, err
+	}
+	ids := slices.DeleteFunc(slices.Clone(uids), func(id string) bool { return !slices.ContainsFunc(found, func(f *film) bool { return f.uid == id }) })
+	if len(ids) == 0 {
+		return module.Player{}, noFilm
+	}
+	if ids[0] != uids[0] {
+		seconds = 0
+	}
+	l.tvs.mu.Lock()
+	t.songs, t.from, t.item = nil, "", ""
+	l.tvs.mu.Unlock()
+	return l.begin(ctx, t, ids, seconds, 2*tvAnswer, tell)
+}
+
+// begin sends what to play, and waits for the TV to say that it began.
+func (l *library) begin(ctx context.Context, t *tv, ids []string, seconds float64, most time.Duration, tell func(string, obj) error) (module.Player, error) {
+	if err := tell("Play", obj{"PlayCommand": "PlayNow", "ItemIds": ids, "StartPositionTicks": ticks(seconds), "StartIndex": 0}); err != nil {
 		return module.Player{}, err
 	}
 	began := func() bool { return slices.Contains(ids, t.item) }
-	now := l.waitTV(ctx, t, tvAnswer, began)
+	now := l.waitTV(ctx, t, most, began)
 	l.tvs.mu.Lock()
-	ok := began()
-	l.tvs.mu.Unlock()
-	if !ok {
+	defer l.tvs.mu.Unlock()
+	if !began() {
 		return module.Player{}, noAnswer
-	}
-	// It always begins at the start of a song.
-	if s := list.Seconds; s > 3 && found[0].ID == list.Items[list.At] && state("Seek", s) == nil {
-		now = l.waitTV(ctx, t, tvSoon, func() bool { return t.at().Seconds >= s-2 })
 	}
 	return now, nil
 }

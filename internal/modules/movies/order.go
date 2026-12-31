@@ -356,17 +356,22 @@ func (o *orderer) place(m *move) (ok bool) {
 		return !isOne
 	}
 	if was, ok := episodeIn(m.in.name(), inside); ok {
-		pair := func(from, to string) {
-			if from != "" && to != "" && from != to {
-				m.houses = append(m.houses, [2]string{path.Join(m.in.Path, from), path.Join(m.in.Path, to)})
-			}
-		}
-		if was.seasonIn != was.dir {
-			pair(was.seasonIn, e.seasonIn)
-		}
-		pair(was.dir, e.dir)
+		m.housesOf(was, e)
 	}
 	return isOne && e.season == f.season && e.first == f.episode && e.last == max(f.last, f.episode)
+}
+
+// housesOf notes that the folders of its series and season are others now.
+func (m *move) housesOf(was, is episode) {
+	pair := func(from, to string) {
+		if from != "" && to != "" && from != to {
+			m.houses = append(m.houses, [2]string{path.Join(m.in.Path, from), path.Join(m.in.Path, to)})
+		}
+	}
+	if was.seasonIn != was.dir {
+		pair(was.seasonIn, is.seasonIn)
+	}
+	pair(was.dir, is.dir)
 }
 
 // inDirs: a field is in the folders of the pattern, not only in the file's name.

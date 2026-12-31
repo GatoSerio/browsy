@@ -10,15 +10,16 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 |---|---|---|
 | **Music** | Look at songs, albums, artists, genres and what is missing. Make playlists and change yours. Play on a device of yours that has Browsy open, pause, skip and set the volume. | Details of a song: title, artist, album, album artist, genre, year, number, disc, speed. One name for an artist or genre written in several ways. |
 | **Books** | Look at books, authors, series and what is missing. Make shelves and change yours. | Details of a book: title, authors, series and number, year, language, publisher, ISBN, description. |
+| **Movies** | Look at films, series, episodes, who is in them, what you watched, and what is missing. Put films on your list of what to watch and among your favourites. Play one on your TV, pause, go to a minute and set the volume. | For admins: which film or series something is. Another name or folder for a file, inside its library folder. |
 
-It can't delete, move or share anything, open your files, or touch people, access and settings. Movies and Files aren't open to agents yet.
+It can't delete or share anything, open your files, or touch people, access and settings. It moves nothing by itself. Files aren't open to agents yet.
 
 An agent sees what the person who made its key sees, and never more. If you can't change a folder, neither can what your agent suggests.
 
 ## Turning it on
 
 1. An admin opens **Account**, **AI agents**, and ticks **Let AI agents in**.
-2. Each person who wants one gives the agent a name, chooses whether it may see Music, Books or both, and presses **Make a key**. Browsy may ask for your password first.
+2. Each person who wants one gives the agent a name, chooses what it may see: Music, Books, Movies, and presses **Make a key**. Browsy may ask for your password first.
 3. Copy the address and the key. The key is shown once.
 
 **Claude, on the web, a computer or a phone:** Settings, Connectors, Add custom connector. Give it the address, choose to sign in with an API key, and paste the key.
@@ -33,14 +34,16 @@ To shut an agent out, revoke its key in **Account**. An admin who unticks **Let 
 
 ## Suggestions
 
-What the agent would change waits in **Suggestions**, in the menu, with the reason it gave. For each thing you see what it says now and what it would say, and you can listen to the song or open the book before you decide.
+What the agent would change waits in **Suggestions**, in the menu, with the reason it gave. For each thing you see what it says now and what it would say, and you can listen to the song, or open the book or the film, before you decide.
 
 - Untick what you don't want and press **Accept**, or **Refuse** the ones ticked. What you refused isn't suggested again.
 - It is done in the background: you can leave the page. What didn't work says why.
 - What you accepted can be undone, one or all. What someone changed since is left as it is.
-- If a song or book changed after the agent looked, the suggestion isn't applied.
+- If something changed after the agent looked, the suggestion isn't applied.
 
-Details are kept in Browsy, and your files stay as they are until you save the details inside them yourself, in **Tidy up**.
+Details are kept in Browsy, and your files stay as they are until you save the details inside them yourself, in **Tidy up**. Only a new name or folder for a film touches its file: it moves as you accept, with its subtitles and pictures, and goes back if you undo it.
+
+To learn which film something is, the agent asks The Movie Database through Browsy, with the key you gave **Movies**. Nothing else is sent there.
 
 What you answered is forgotten after 90 days. What waits for you isn't.
 
@@ -51,10 +54,15 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 - "Make a playlist of an hour, calm, for reading."
 - "Play that playlist on the living room computer, quietly."
 - "Which of my books are part of a series, and lack it? Suggest the series and number."
+- "What can we watch tonight in under two hours, that I haven't seen? Put three on my list."
+- "Some films weren't found. Work out from the file names which they are, and suggest it."
+- "Go on with my series on the TV."
 
 ## Playing on a device
 
 The agent can play music on any device where you have Browsy open. Give the device a name you can say: in **Music**, the button **Play on another device**, then the pencil. A TV with Jellyfin's app for Android TV open counts too, under the name it has. The browser there may want one press on the page before it makes a sound, and a phone with its screen off may not answer.
+
+Films play on the TV only, from where you stopped. A series goes on with the next episode you haven't seen. If an admin set hours for you, the agent keeps to them too.
 
 ## Before you do
 

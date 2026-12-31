@@ -780,6 +780,10 @@ func (c *call) mark(what string, on bool) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return c.markOne(f, what, on)
+}
+
+func (c *call) markOne(f *film, what string, on bool) (any, error) {
 	ctx, done := background(c.r)
 	defer done()
 	if f.path == "" {

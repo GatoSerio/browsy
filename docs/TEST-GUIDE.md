@@ -496,6 +496,10 @@ Do these from outside the home network as well as from home.
 - [ ] **20.7 Only what you see.** Someone with read access asks their agent for changes: it says that they can't change the files, and nothing waits in **Suggestions**.
 - [ ] **20.8 Revoke** the key: the agent can't come in any more.
 - [ ] **20.9 Play.** With Browsy open on a computer, ask the agent what plays there, then to play a playlist on it, quietly, and to pause it. With Browsy closed there, it says that it has to be open.
+- [ ] **20.10 Films.** Make a key with Movies. Ask what you could watch tonight in under two hours, and to put two on your list: they are in **Movies**, **To watch**, at once.
+- [ ] **20.11 Which film it is.** As an admin with a key for The Movie Database, ask it to work out the films that weren't found. In **Suggestions**, open the film and its page there, and accept: it gets its picture and plot. Undo it: they go away.
+- [ ] **20.12 Names.** With a copy of a film with subtitles, ask for a better name and folder. Accept: the file and its subtitles moved, and it is still seen or not as before. Undo it: they are back.
+- [ ] **20.13 On the TV.** With Jellyfin open on Android TV, ask it to go on with a series there: the next episode plays, from where you stopped. Ask it to pause.
 
 ## After testing
 
