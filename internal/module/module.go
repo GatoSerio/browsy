@@ -217,6 +217,10 @@ type Host interface {
 
 	// Thumb answers with a file's small picture, if the person may read it.
 	Thumb(w http.ResponseWriter, r *http.Request, disk, path string)
+	// Picture shows a file to the agent asking, if its key may have pictures:
+	// nine frames of a video, spread over it, a page of a PDF (from 1), or
+	// the file's small picture. There may be none: a Refused.
+	Picture(r *http.Request, disk, path string, page int) ([]byte, error)
 	// CacheDir is a folder for files that may go at any time.
 	CacheDir() (string, error)
 

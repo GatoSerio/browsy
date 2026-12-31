@@ -20,9 +20,57 @@ type Tool struct {
 	About  string // for the agent
 	Args   Schema
 	Writes bool
+	Looks  bool // answers with pictures (Seen): only for keys that may have them
 	// Do gets the arguments as they came. What a Refused error says is told to
 	// the agent; others are only logged.
 	Do func(r *http.Request, args json.RawMessage) (any, error)
+}
+
+// Seen is an answer with pictures, from a tool that Looks.
+type Seen struct {
+	Told     any
+	Pictures [][]byte // in the order Told says
+}
+
+// NoPicture is why Host.Picture has none.
+const NoPicture = Refused("there is no picture of this")
+
+// Kept is a ResponseWriter that keeps the answer, to use a handler's work
+// for an agent.
+type Kept struct {
+	Code int
+	Body bytes.Buffer
+	head http.Header
+}
+
+func (k *Kept) Header() http.Header {
+	if k.head == nil {
+		k.head = http.Header{}
+	}
+	return k.head
+}
+
+func (k *Kept) WriteHeader(code int) {
+	if k.Code == 0 {
+		k.Code = code
+	}
+}
+
+func (k *Kept) Write(b []byte) (int, error) {
+	k.WriteHeader(http.StatusOK)
+	return k.Body.Write(b)
+}
+
+// Why is what a handler refused with; nil if it didn't.
+func (k *Kept) Why() error {
+	if k.Code < 400 {
+		return nil
+	}
+	var said struct{ Error string }
+	if json.Unmarshal(k.Body.Bytes(), &said) != nil || said.Error == "" {
+		said.Error = "that didn't work"
+	}
+	return Refused(said.Error)
 }
 
 // Schema says in JSON Schema what a tool's arguments are like.

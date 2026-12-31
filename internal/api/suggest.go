@@ -261,11 +261,10 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 	if x.State != from {
 		return nil // answered elsewhere
 	}
-	i := slices.IndexFunc(s.modules, func(m runningModule) bool { return m.id == x.module })
-	if i < 0 || s.modules[i].Suggests[x.kind].Do == nil {
+	how := s.howTo(x.module)[x.kind]
+	if how.Do == nil {
 		return works.Say("that part of Browsy is off")
 	}
-	how := s.modules[i].Suggests[x.kind]
 	if s.accessAt(u, x.Disk, x.Path) < Write {
 		err = module.Refused("you have read-only access here")
 	} else if undo {
@@ -293,6 +292,18 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 		return e
 	}
 	return err
+}
+
+// howTo is how a part of Browsy does what is suggested for it.
+func (s *Server) howTo(area string) map[string]module.Suggests {
+	if area == filesArea {
+		return s.filesSuggests()
+	}
+	i := slices.IndexFunc(s.modules, func(m runningModule) bool { return m.id == area })
+	if i < 0 {
+		return nil
+	}
+	return s.modules[i].Suggests
 }
 
 // ---- for the agent ----

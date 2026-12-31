@@ -101,6 +101,27 @@ func (t *Thumbs) Get(ctx context.Context, abs string, info fs.FileInfo, size int
 	return out, k, nil
 }
 
+// pageSize is how large a page of a PDF is made, in pixels: enough to read.
+const pageSize = 1200
+
+// Page returns the path of a cached picture of one page of a PDF, from 1.
+func (t *Thumbs) Page(ctx context.Context, abs string, info fs.FileInfo, page int) (string, error) {
+	if t.pdf == "" || page < 1 || index.Kind(info.Name(), false) != "pdf" {
+		return "", ErrNoThumb
+	}
+	k := key(abs, info, -100-page)
+	out := filepath.Join(t.dir, k[:2], k+"-page.jpg")
+	err := t.cached(ctx, k, out, func(gctx context.Context, tmp string) error {
+		return t.pdfPage(gctx, abs, tmp, page, pageSize)
+	})
+	return out, err
+}
+
+func (t *Thumbs) pdfPage(ctx context.Context, abs, out string, page, size int) error {
+	n := strconv.Itoa(page)
+	return run(ctx, t.pdf, "-jpeg", "-jpegopt", "quality=82", "-f", n, "-l", n, "-scale-to", strconv.Itoa(size), "-singlefile", abs, strings.TrimSuffix(out, ".jpg"))
+}
+
 // cached makes out with gen once (concurrent asks wait for the same work),
 // remembering failures for this exact file version.
 func (t *Thumbs) cached(ctx context.Context, k, out string, gen func(ctx context.Context, tmp string) error) error {
@@ -263,8 +284,7 @@ func (t *Thumbs) generate(ctx context.Context, abs, name string, size int, out s
 	case "audio":
 		return ff(nil, "-an", "-frames:v", "1", "-vf", scale, "-y", out)
 	case "pdf":
-		prefix := out[:len(out)-len(".jpg")]
-		return run(ctx, t.pdf, "-jpeg", "-jpegopt", "quality=82", "-f", "1", "-l", "1", "-scale-to", s, "-singlefile", abs, prefix)
+		return t.pdfPage(ctx, abs, out, 1, size)
 	}
 	return ErrNoThumb
 }

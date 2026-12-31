@@ -25,19 +25,42 @@ const FrameCount = 10
 // frameWidth is each frame's width in the strip, in pixels.
 const frameWidth = 192
 
+// grid is how the frames of a video are put in one picture.
+type grid struct {
+	n, across int
+	width     int // of each, in pixels
+	quality   int
+}
+
+var (
+	strip = grid{FrameCount, FrameCount, frameWidth, 78}
+	sheet = grid{9, 3, 480, 75}
+)
+
+// Sheet is like Frames, with nine larger frames in three rows: for someone
+// who can't play the video to see what it is.
+func (t *Thumbs) Sheet(ctx context.Context, abs string, info fs.FileInfo) (string, error) {
+	p, _, err := t.inGrid(ctx, abs, info, sheet, "sheet")
+	return p, err
+}
+
 // HasFFmpeg reports whether video frames can be made at all.
 func (t *Thumbs) HasFFmpeg() bool { return t.ffmpeg != "" }
 
 // Frames returns the path of a cached JPEG strip of FrameCount frames
 // taken evenly through a video, side by side, making it first if needed.
 func (t *Thumbs) Frames(ctx context.Context, abs string, info fs.FileInfo) (string, string, error) {
+	return t.inGrid(ctx, abs, info, strip, "frames")
+}
+
+func (t *Thumbs) inGrid(ctx context.Context, abs string, info fs.FileInfo, g grid, name string) (string, string, error) {
 	if t.ffmpeg == "" || index.Kind(info.Name(), false) != "video" {
 		return "", "", ErrNoThumb
 	}
-	k := key(abs, info, -FrameCount)
-	out := filepath.Join(t.dir, k[:2], k+"-frames.jpg")
+	k := key(abs, info, -g.n)
+	out := filepath.Join(t.dir, k[:2], k+"-"+name+".jpg")
 	if err := t.cached(ctx, k, out, func(gctx context.Context, tmp string) error {
-		return t.frames(gctx, abs, tmp)
+		return t.frames(gctx, abs, tmp, g)
 	}); err != nil {
 		return "", "", err
 	}
@@ -69,7 +92,7 @@ func (t *Thumbs) duration(ctx context.Context, abs string) (float64, error) {
 	return d, nil
 }
 
-func (t *Thumbs) frames(ctx context.Context, abs, out string) error {
+func (t *Thumbs) frames(ctx context.Context, abs, out string, g grid) error {
 	in := ffmpegIn(abs)
 	if in == nil || looksLikePlaylist(abs) {
 		return ErrNoThumb
@@ -79,13 +102,14 @@ func (t *Thumbs) frames(ctx context.Context, abs, out string) error {
 		return err
 	}
 	dir := filepath.Dir(out)
-	var strip *image.RGBA
+	var all *image.RGBA
+	var size image.Point
 	var last image.Image
-	for i := 0; i < FrameCount; i++ {
-		at := d * (float64(i) + 0.5) / FrameCount
+	for i := range g.n {
+		at := d * (float64(i) + 0.5) / float64(g.n)
 		tmp := filepath.Join(dir, fmt.Sprintf("tmp-frame-%d-%s", i, filepath.Base(out)))
 		args := append([]string{"-v", "error", "-ss", strconv.FormatFloat(at, 'f', 2, 64)}, in...)
-		args = append(args, "-frames:v", "1", "-vf", fmt.Sprintf("scale=%d:-2", frameWidth), "-y", tmp)
+		args = append(args, "-frames:v", "1", "-vf", fmt.Sprintf("scale=%d:-2", g.width), "-y", tmp)
 		var img image.Image
 		if err := run(ctx, t.ffmpeg, args...); err == nil {
 			img = decodeJPEG(tmp)
@@ -100,29 +124,31 @@ func (t *Thumbs) frames(ctx context.Context, abs, out string) error {
 		if img == nil {
 			continue
 		}
-		if strip == nil {
-			b := img.Bounds()
-			if b.Dx() <= 0 || b.Dy() <= 0 || b.Dy() > 4*frameWidth {
+		put := func(i int) {
+			at := image.Pt(i%g.across*size.X, i/g.across*size.Y)
+			draw.Draw(all, image.Rectangle{Min: at, Max: at.Add(size)}, img, img.Bounds().Min, draw.Src)
+		}
+		if all == nil {
+			size = img.Bounds().Size()
+			if size.X <= 0 || size.Y <= 0 || size.Y > 4*g.width {
 				return errors.New("odd frame size")
 			}
-			strip = image.NewRGBA(image.Rect(0, 0, b.Dx()*FrameCount, b.Dy()))
-			// Frames before the first good one repeat it.
-			for j := 0; j < i; j++ {
-				draw.Draw(strip, image.Rect(j*b.Dx(), 0, (j+1)*b.Dx(), b.Dy()), img, b.Min, draw.Src)
+			all = image.NewRGBA(image.Rect(0, 0, size.X*g.across, size.Y*((g.n+g.across-1)/g.across)))
+			for j := range i { // the first good one stands for those before it
+				put(j)
 			}
 		}
-		w := strip.Bounds().Dx() / FrameCount
-		draw.Draw(strip, image.Rect(i*w, 0, (i+1)*w, strip.Bounds().Dy()), img, img.Bounds().Min, draw.Src)
+		put(i)
 		last = img
 	}
-	if strip == nil {
+	if all == nil {
 		return ErrNoThumb
 	}
 	f, err := os.Create(out)
 	if err != nil {
 		return err
 	}
-	err = jpeg.Encode(f, strip, &jpeg.Options{Quality: 78})
+	err = jpeg.Encode(f, all, &jpeg.Options{Quality: g.quality})
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

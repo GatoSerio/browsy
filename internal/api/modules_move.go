@@ -78,20 +78,9 @@ func (h moduleHost) Move(r *http.Request, disk, from, toDisk, to string) error {
 		return errNotPlain
 	}
 
-	// Where it goes, as the disk has it: a folder on the way may be a link,
-	// or stored in another case. Every part must be open to the person.
-	dir, err := fsx.Resolve(dstRoot, parentDir(to))
+	dir, to, had, err := s.placeFor(u, dstRoot, toDisk, to)
 	if err != nil {
 		return err
-	}
-	to = path.Join(relTo(dstRoot, dir), path.Base(to))
-	if fsx.IsInternal(to) || s.accessAt(u, toDisk, parentDir(to)) < Write {
-		return fs.ErrPermission
-	}
-	for p := to; p != ""; p = parentDir(p) {
-		if _, err := os.Lstat(filepath.Join(dstRoot, filepath.FromSlash(p))); errors.Is(err, fs.ErrNotExist) && s.nameClosed(u, toDisk, p) {
-			return errClosedName
-		}
 	}
 	if disk == toDisk && from == to {
 		return nil
@@ -100,13 +89,6 @@ func (h moduleHost) Move(r *http.Request, disk, from, toDisk, to string) error {
 		if err := s.checkCopyQuota(r.Context(), u, src, toDisk, to); err != nil {
 			return err
 		}
-	}
-	had := parentDir(to) // the lowest folder that was there
-	for had != "" {
-		if _, err := os.Lstat(filepath.Join(dstRoot, filepath.FromSlash(had))); err == nil {
-			break
-		}
-		had = parentDir(had)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -120,6 +102,32 @@ func (h moduleHost) Move(r *http.Request, disk, from, toDisk, to string) error {
 	s.changed(disk, parentDir(from))
 	s.changed(toDisk, parentDir(to))
 	return err
+}
+
+// placeFor is where something can go: to as the disk has it (a folder on the
+// way may be a link, or stored in another case), its folder, and the lowest
+// one that is there now. Every part must be open to the person.
+func (s *Server) placeFor(u *auth.User, root, disk, to string) (dir, at, had string, err error) {
+	if dir, err = fsx.Resolve(root, parentDir(to)); err != nil {
+		return "", "", "", err
+	}
+	at = path.Join(relTo(root, dir), path.Base(to))
+	if fsx.IsInternal(at) || s.accessAt(u, disk, parentDir(at)) < Write {
+		return "", "", "", fs.ErrPermission
+	}
+	there := func(p string) bool {
+		_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
+		return !errors.Is(err, fs.ErrNotExist)
+	}
+	for p := at; p != ""; p = parentDir(p) {
+		if !there(p) && s.nameClosed(u, disk, p) {
+			return "", "", "", errClosedName
+		}
+	}
+	for had = parentDir(at); had != "" && !there(had); {
+		had = parentDir(had)
+	}
+	return dir, at, had, nil
 }
 
 func (h moduleHost) moveFile(ctx context.Context, u *auth.User, disk, from, srcRoot, src, dstRoot, dst string, info fs.FileInfo) error {

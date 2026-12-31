@@ -455,7 +455,8 @@ export type PublicShare = {
 export type Session = { id: number; device: string; ip: string; created: string; lastSeen: string; current: boolean }
 
 // AI agents that come in with a key, and what they suggest (pages/Suggestions).
-export type Agent = { id: number; name: string; areas: string[]; createdAt: string; lastUsed?: string }
+export type Agent = { id: number; name: string; areas: string[]; pictures: boolean; createdAt: string; lastUsed?: string }
+export type AgentMay = Pick<Agent, 'areas' | 'pictures'> // what it may see
 export type Agents = { on: boolean; may: boolean; areas: string[]; agents: Agent[] }
 export type Suggestion = { id: number; agent: string; module: string; kind: string; title: string; why: string; createdAt: string; waiting: number; accepted: number; refused: number; undone: number }
 export type SuggestedItem = {
@@ -873,7 +874,8 @@ export const api = {
   createAppPassword: (name: string) => post<{ id: number; name: string; password: string }>('/api/me/app-passwords', { name }),
   deleteAppPassword: (id: number) => request('DELETE', `/api/me/app-passwords/${id}`),
   agents: () => get<Agents>('/api/me/agents'),
-  createAgent: (name: string, areas: string[]) => post<{ id: number; name: string; key: string }>('/api/me/agents', { name, areas }),
+  createAgent: (name: string, may: AgentMay) => post<{ id: number; name: string; key: string }>('/api/me/agents', { name, ...may }),
+  changeAgent: (id: number, may: AgentMay) => request('PUT', `/api/me/agents/${id}`, may),
   deleteAgent: (id: number) => request('DELETE', `/api/me/agents/${id}`),
   letAgentsIn: (on: boolean) => request('PUT', '/api/admin/agents', { on }),
   suggestions: () => get<Suggestion[]>('/api/suggestions'),

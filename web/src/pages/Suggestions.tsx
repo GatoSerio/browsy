@@ -10,7 +10,7 @@ import { Going, useWork } from '../components/work'
 import { ActionBar, Button, LoadError, Waiting, errorText, useDialogs, useToast } from '../components/ui'
 import { formatDate, parentOf } from '../lib/format'
 import { useSuggested } from '../lib/suggested'
-import { MODULES } from '../modules'
+import { AREAS } from '../modules'
 import { filesUrl } from './Browser'
 import { locale, tr, trServer, trc, trn } from '../lib/i18n'
 
@@ -40,6 +40,8 @@ const FIELD: Record<string, string> = {
   tv: 'The Movie Database',
   file: trc('one', 'File'),
   episode: tr('Episode'),
+  name: tr('Name'),
+  folder: tr('Folder'),
 }
 
 const number = (n: number) => n.toLocaleString(locale)
@@ -89,7 +91,7 @@ function All() {
   )
 }
 
-const about = (s: Suggestion) => [s.agent, MODULES.find((m) => m.id === s.module)?.label ?? s.module, formatDate(s.createdAt)].join(' · ')
+const about = (s: Suggestion) => [s.agent, AREAS.find((m) => m.id === s.module)?.label ?? s.module, formatDate(s.createdAt)].join(' · ')
 const counts = (s: Suggestion) =>
   [
     s.waiting && trn(s.waiting, '{n} waits for you', '{n} wait for you'),
@@ -207,7 +209,7 @@ function One({ id }: { id: number }) {
 }
 
 function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; on: boolean; waits: boolean; onTick: () => void }) {
-  const m = MODULES.find((y) => y.id === of?.module)
+  const m = AREAS.find((y) => y.id === of?.module)
   const one = of?.kind !== 'name' // else a name, on many songs or books
   return (
     <li className="flex items-start gap-2 py-3" aria-label={x.name}>
@@ -216,7 +218,7 @@ function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; 
       <div className="min-w-0 flex-1 text-read lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0 pt-2">
           <p className="font-medium break-words">{x.name}</p>
-          <p className="text-side break-words text-faint">{one ? x.by : of.module === 'books' ? trn(Number(x.by), '{n} book', '{n} books') : trn(Number(x.by), 'On {n} song', 'On {n} songs')}</p>
+          <p className="text-side break-words text-faint">{of?.module === 'files' ? trServer(x.by) : one ? x.by : of.module === 'books' ? trn(Number(x.by), '{n} book', '{n} books') : trn(Number(x.by), 'On {n} song', 'On {n} songs')}</p>
           {one && (
             <Link to={filesUrl(x.disk, parentOf(x.path))} className="block text-side break-words text-faint hover:text-accent" title={tr('Open its folder in Files')}>
               {x.disk}/{x.path}

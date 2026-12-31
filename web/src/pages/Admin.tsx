@@ -512,6 +512,7 @@ function AddUser({ me, onClose }: { me: User; onClose: () => void }) {
 const ACTION_LABEL: Record<string, string> = {
   agents_setting: tr('AI agents: let in or not'),
   agent_created: tr('Key made for an AI agent'),
+  agent_changed: tr('What an AI agent may see changed'),
   agent_removed: tr('AI agent’s key revoked'),
   agent_used: tr('An AI agent changed something'),
   agent_suggested: tr('An AI agent suggested changes'),
