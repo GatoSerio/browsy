@@ -152,70 +152,95 @@ func (c *call) oneName() (any, error) {
 	return obj{"n": c.queue(workNames, []step{{req.Kind + req.Names, func(c *call) error { return c.writeOneWay(req) }}}, nil)}, nil
 }
 
-// writeOneWay leaves out the songs the person may not change.
 func (c *call) writeOneWay(req oneWay) error {
-	in, table := map[string][]string{"artist": {"artist", "albumArtist"}, "genre": {"genre"}}[req.Kind], map[string]string{"artist": "music_artists", "genre": "music_genres"}[req.Kind]
+	_, err := c.rename(req)
+	return err
+}
+
+var nameFields = map[string][]string{"artist": {"artist", "albumArtist"}, "genre": {"genre"}}
+
+// in is a field's names, each written in the one way.
+func (o oneWay) in(field string) string {
+	names := []string{}
+	for _, n := range split(field) {
+		if slices.Contains(o.From, n) {
+			n = o.To
+		}
+		if !slices.Contains(names, n) {
+			names = append(names, n)
+		}
+	}
+	return strings.Join(names, "; ")
+}
+
+// withName is a condition for the songs that have one of the names to change.
+func (c *call) withName(o oneWay) (string, []any) {
 	args := []any{}
-	for _, n := range req.From {
+	for _, n := range o.From {
 		args = append(args, n)
 	}
-	w, args := c.where(`f.id IN (SELECT song_id FROM `+table+` WHERE name IN (`+strings.TrimSuffix(strings.Repeat("?,", len(req.From)), ",")+`))`, args...)
+	table := map[string]string{"artist": "music_artists", "genre": "music_genres"}[o.Kind]
+	return c.where(`f.id IN (SELECT song_id FROM `+table+` WHERE name IN (`+strings.TrimSuffix(strings.Repeat("?,", len(o.From)), ",")+`))`, args...)
+}
+
+// before is what fields of songs said, by song and field.
+type before map[int64]map[string]string
+
+// rename leaves out the songs the person may not change. It returns what the
+// others said.
+func (c *call) rename(req oneWay) (before, error) {
+	in := nameFields[req.Kind]
+	w, args := c.withName(req)
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT f.id FROM music_songs f WHERE `+w+` ORDER BY f.id`, args...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 	var ids []int64
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			return err
+			return nil, err
 		}
 		ids = append(ids, id)
 	}
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
 	rows.Close()
-	changed, locked := 0, 0
+	changed, locked, was := 0, 0, before{}
 	for part := range slices.Chunk(ids, mostEdited) {
 		songs, err := c.editable(part, "")
 		if err != nil {
-			return err
+			return nil, err
 		}
 		songs = slices.DeleteFunc(songs, func(s editSong) bool { return s.Locked })
 		locked += len(part) - len(songs)
 		if len(songs) == 0 {
 			continue
 		}
-		if _, err := c.apply(songs, func(_ int64, now func(string) string) map[string]*string {
+		if _, err := c.apply(songs, func(id int64, now func(string) string) map[string]*string {
 			out := map[string]*string{}
 			for _, f := range in {
-				old := split(now(f))
-				names := []string{}
-				for _, n := range old {
-					if slices.Contains(req.From, n) {
-						n = req.To
-					}
-					if !slices.Contains(names, n) {
-						names = append(names, n)
-					}
-				}
-				if !slices.Equal(old, names) {
-					v := strings.Join(names, "; ")
+				old := now(f)
+				if v := req.in(old); v != strings.Join(split(old), "; ") {
 					out[f] = &v
+					if was[id] == nil {
+						was[id] = map[string]string{}
+					}
+					was[id][f] = old
 				}
 			}
 			return out
 		}, nil, nil); err != nil {
-			return err
+			return nil, err
 		}
 		changed += len(songs)
 	}
 	if changed == 0 && locked > 0 {
-		return sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
+		return nil, sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
 	}
-	return nil
+	return was, nil
 }
 
 // apart: these names are of different artists, and aren't shown again.

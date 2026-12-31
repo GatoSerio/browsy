@@ -86,6 +86,8 @@ func start(h module.Host) (*module.Running, error) {
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Touched:     l.touched,
+		Tools:       l.tools(),
+		Suggests:    l.suggests(),
 		Run: func(ctx context.Context) {
 			l.sendPlays(ctx)
 			l.askAbout(ctx)

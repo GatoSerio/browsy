@@ -206,6 +206,7 @@ type filter struct {
 	series        string
 	ids           []int64 // one of these; none = any
 	state         string  // a key of narrowed; "" = any
+	lacks         string  // a key of lacks; "" = whatever they lack
 	reading       bool    // state reading, the last read first
 	sort          string
 	limit, offset int64
@@ -282,6 +283,9 @@ func (l *library) search(r *http.Request, f filter) ([]*bookInfo, int, error) {
 	var by []any
 	if cond, ok := narrowed[f.state]; ok {
 		add(cond, repeated(cond, l.User(r).ID)...)
+	}
+	if cond, ok := lacks[f.lacks]; ok {
+		add(cond)
 	}
 	if f.sort == "stars" {
 		order, by = starsOf+` DESC, b.sort_title, b.id`, []any{l.User(r).ID}

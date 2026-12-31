@@ -62,6 +62,8 @@ func start(h module.Host) (*module.Running, error) {
 		AppPath:      koboSyncAt,
 		AppRoutes:    l.koboSyncRoutes,
 		Moved:        l.moved,
+		Tools:        l.tools(),
+		Suggests:     l.suggests(),
 		Run: func(ctx context.Context) {
 			go module.Every(ctx, time.Minute, nil, func() { l.lookIncoming(ctx) })
 			module.Every(ctx, LookEvery, l.wake, func() { l.look(ctx) })

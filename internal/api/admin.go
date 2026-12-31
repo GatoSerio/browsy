@@ -337,7 +337,7 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		// A reset is for a lost or stolen account: every way in that the
 		// old owner (or a thief) set up ends, not only the sessions.
-		for _, q := range []string{`DELETE FROM sessions WHERE user_id = ?`, `DELETE FROM app_passwords WHERE user_id = ?`,
+		for _, q := range []string{`DELETE FROM sessions WHERE user_id = ?`, `DELETE FROM app_passwords WHERE user_id = ?`, `DELETE FROM agents WHERE user_id = ?`,
 			`DELETE FROM account_links WHERE user_id = ?`, `DELETE FROM passkeys WHERE user_id = ?`} {
 			if _, err := tx.Exec(q, id); err != nil {
 				failErr(w, err)
