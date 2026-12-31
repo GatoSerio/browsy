@@ -445,11 +445,11 @@ At the end of **For you**. Each person connects their own.
 
 This is for **Jellyfin for Android TV** (also Google TV and Fire TV), and **Swiftfin** on an iPhone, an iPad or an Apple TV.
 
-1. In the app, add a server with the address **Movies**, **Connect a TV** shows: Browsy's address followed by `/jellyfin`.
+1. In the app, add a server with the address **Movies**, **Connect a TV** shows: Browsy's own, or with `/jellyfin` at the end if only that gets through.
 2. Choose **Use Quick Connect**. The TV shows a code of 6 digits, good for some minutes.
 3. In **Connect a TV**, type the code. Browsy says which device is asking, and connects it once you confirm.
 
-If the TV doesn't find the server, look whether something in front of Browsy has a login of its own (Cloudflare Access, Authelia, Authentik): the app can't get past it. **Connect a TV** says so when it notices. Let `/jellyfin/*` through there, as Browsy asks for a login itself, or give the TV Browsy's address on your home network, such as `http://192.168.1.10:8080/jellyfin`. At home that is also the shortest way for the films. It works only if the compose file opens Browsy's port to the network (`"8080:8080"`, not `"127.0.0.1:8080:8080"`; see [how Browsy is reached](install.md)).
+If the TV doesn't find the server, look whether something in front of Browsy has a login of its own (Cloudflare Access, Authelia, Authentik): the app can't get past it. **Connect a TV** says so when it notices. Let `/jellyfin/*` through there, as Browsy asks for a login itself, and put `/jellyfin` at the end of the address in the app, or give the TV Browsy's address on your home network, such as `http://192.168.1.10:8080`. At home that is also the shortest way for the films. It works only if the compose file opens Browsy's port to the network (`"8080:8080"`, not `"127.0.0.1:8080:8080"`; see [how Browsy is reached](install.md)).
 
 Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in these apps. Each TV is listed in **Account** under app passwords, where you can disconnect it.
 
@@ -457,7 +457,7 @@ Without Quick Connect, make a password there and type it on the TV with your use
 
 ### Jellyfin's apps for Windows, Android and iPhone
 
-Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. On Android, iPhone and iPad they show only that and your account, whoever logs in; the rest of Browsy is in the browser as always. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
+Those three only show the pages of the server they are given. With Browsy's address, that is **Movies**, and you log in with your Browsy username and password, as in a browser. On Android, iPhone and iPad they show only that and your account, whoever logs in; the rest of Browsy is in the browser as always. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
 
 ### New episodes and films
 

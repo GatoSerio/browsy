@@ -25,11 +25,20 @@ import (
 )
 
 // The part of Jellyfin's API (https://api.jellyfin.org) that its app for
-// Android TV uses for films, at /jellyfin. Written from what that app asks.
+// Android TV uses for films, at /jellyfin and at Browsy's own address. Written from what that app asks.
 
 // apiVersion is the Jellyfin this answers like. Apps refuse one that is too
 // old for them.
 const apiVersion = "12.4.0"
+
+// atRoot is where these apps ask, also for what isn't here: an answer that it
+// isn't is better than a page.
+var atRoot = []string{
+	"artists", "audio", "branding", "clientlog", "displaypreferences", "genres", "items", "livestreams", "livetv",
+	"localization", "mediasegments", "movies/recommendations", "musicgenres", "persons", "playback", "plugins",
+	"quickconnect", "search/hints", "sessions", "shows", "socket", "studios", "syncplay", "system", "trailers",
+	"userfavoriteitems", "userimage", "useritems", "userplayeditems", "users", "userviews", "videos", "web",
+}
 
 type obj = map[string]any
 

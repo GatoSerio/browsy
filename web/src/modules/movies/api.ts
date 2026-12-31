@@ -224,11 +224,15 @@ export const moviesApi = {
   clean: (days: number, ids: string[]) => request<{ n: number }>('POST', `${at}/admin/clean?days=${days}`, { ids }),
   lock: (id: string, on: boolean) => request('PUT', `${at}/admin/item/${id}/lock`, { on }),
 
-  // Whether the TV gets through: asked without a login, as it does. What stands
-  // before Browsy may want one of its own.
+  // The shortest address a TV gets through at, if any: asked without a login,
+  // as it does. What stands before Browsy may want one of its own, and let
+  // only /jellyfin through.
   open: async () => {
-    const res = await fetch('/jellyfin/System/Info/Public', { credentials: 'omit', redirect: 'manual', cache: 'no-store' })
-    return res.ok && !!res.headers.get('Content-Type')?.includes('json')
+    for (const path of ['', '/jellyfin']) {
+      const res = await fetch(`${path}/System/Info/Public`, { credentials: 'omit', redirect: 'manual', cache: 'no-store' }).catch(() => null)
+      if (res?.ok && res.headers.get('Content-Type')?.includes('json')) return location.origin + path
+    }
+    return ''
   },
   bringing: () => request<{ server: string }>('GET', `${at}/bring`),
   bring: (server: string, username: string, password: string) => request<Bring>('POST', `${at}/bring`, { server, username, password }),

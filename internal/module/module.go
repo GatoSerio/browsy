@@ -66,6 +66,10 @@ type Running struct {
 	// navigateFallbackDenylist in web/vite.config.ts.
 	AppPath   string
 	AppRoutes func(chi.Router)
+	// AppAtRoot has what such an app asks for when it is given Browsy's
+	// address alone: the first part of the address, or the first two, in
+	// small letters. AppRoutes answers these too, if they are nothing else.
+	AppAtRoot []string
 	// Linked says what a share link to one of the module's things (item, as
 	// the module names it) is called, for the person asking: the one making
 	// it or, each time someone opens it, the one who made it. ErrNoLink if
