@@ -4,6 +4,7 @@ import { Bookmark, ListMusic, ListOrdered, MicVocal } from 'lucide-react'
 import type { Entry, FileSource, MusicInfo } from '../api'
 import { decodeText } from '../lib/csv'
 import { hours, joinPath, kindOf } from '../lib/format'
+import { glide } from '../lib/motion'
 import type { PlaceKeeper } from '../lib/place'
 import { chapterAt, loadSpeed } from '../lib/playback'
 import { leaveAt, nowPlaying, play, playerState, resume, resumeAt, saveResume, seek, setChapters, setSpeed, startOver, usePlayer, usePlayerTime, watching, type Track } from '../lib/player'
@@ -322,7 +323,7 @@ export function Lyrics({ synced, plain, time, onSeek, big }: { synced?: { time: 
   const at = synced ? currentLine(synced, time) : -1
   useEffect(() => {
     const el = box.current?.querySelector<HTMLElement>('[data-current]')
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el?.scrollIntoView({ block: 'center', behavior: glide() })
   }, [at])
   // Over the whole screen: large, and fading out at the top and bottom.
   const stage = 'w-full max-w-5xl [scrollbar-width:none] [mask-image:linear-gradient(transparent,black_25%,black_75%,transparent)]'

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { EASE } from './move'
-import { still } from './soft'
+import { still } from './motion'
 
 // The same things in another order, or some of them gone: what stays slides
 // from where it was, so the eye can follow it.

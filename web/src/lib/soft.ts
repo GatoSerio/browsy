@@ -1,11 +1,10 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import { still } from './motion'
 
 // What closes fades away: React takes it off the page at once, so a copy that
 // nobody can press, and no screen reader reads, stays for a moment.
 
 const TIME = 130
-
-export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function useSoftLeave(ref: RefObject<HTMLElement | null>, how: 'fade' | 'down' = 'fade') {
   useLayoutEffect(() => {

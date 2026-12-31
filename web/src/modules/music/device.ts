@@ -45,6 +45,7 @@ export function choose(c: Choice) {
 
 // ---- the database ----
 
+const waveKey = (id: string) => `${id}/wave` // among the words
 type Store = 'songs' | 'sets' | 'sounds' | 'words' | 'waiting' | 'about'
 let opening: Promise<IDBDatabase> | undefined
 const open = () =>
@@ -144,7 +145,7 @@ async function prune(sets: KeptSet[]) {
   const wanted = new Set(sets.flatMap((s) => s.songs))
   const gone = [...now.songs.keys()].filter((id) => !wanted.has(id))
   if (!gone.length) return
-  await write(['songs', 'sounds', 'words'], (s) => gone.forEach((id) => (s('songs').delete(id), s('sounds').delete(id), s('words').delete(id))))
+  await write(['songs', 'sounds', 'words'], (s) => gone.forEach((id) => (s('songs').delete(id), s('sounds').delete(id), s('words').delete(id), s('words').delete(waveKey(id)))))
   const covers = new Set([...now.songs.values()].filter((x) => wanted.has(x.id)).flatMap((x) => coversOf(x.song)))
   const cache = await caches.open(COVERS)
   for (const r of await cache.keys()) {
@@ -236,6 +237,7 @@ async function bring(k: KeptSong): Promise<Stopped> {
   if (!data.byteLength) return refuse()
   if (over(data.byteLength)) return 'full'
   const words = await musicApi.lyrics(k.id).catch(() => [])
+  const wave = await musicApi.wave(k.id).catch(() => [])
   try {
     const cache = await caches.open(COVERS)
     for (const u of coversOf(k.song))
@@ -254,6 +256,7 @@ async function bring(k: KeptSong): Promise<Stopped> {
       await write(['songs', 'sounds', 'words'], (s) => {
         s('sounds').put({ type, data }, k.id)
         s('words').put(words, k.id)
+        s('words').put(wave, waveKey(k.id))
         s('songs').put({ id: k.id, song: now.songs.get(k.id)!.song, size: data.byteLength } satisfies KeptSong)
       })
       kept = true
@@ -336,6 +339,7 @@ setKeeper({
     return u
   },
 })
+spare.wave = async (id) => (here(id) ? get<number[] | undefined>('words', waveKey(id)) : undefined)
 spare.words = async (id) => (here(id) ? get<LyricLine[] | undefined>('words', id) : undefined)
 
 // ---- telling the server ----

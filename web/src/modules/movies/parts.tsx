@@ -131,7 +131,7 @@ export function Row({ title, all, wide, more }: { title: string; all: Card[]; wi
 export function Grid({ all, under }: { all: Card[]; under?: (c: Card) => ReactNode }) {
   const small = useSmall()
   return (
-    <ul className={cx('grid', small ? 'grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:gap-3' : 'grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]')}>
+    <ul className={cx('grid', small ? 'grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:gap-3' : 'grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3 sm:gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]')}>
       {all.map((c) => (
         <li key={c.id} className="min-w-0">
           <Tile c={c} under={under?.(c)} />
@@ -177,7 +177,7 @@ export function FavoriteButton({ c }: { c: Card }) {
   const mark = useMark()
   return (
     <Button aria-pressed={!!c.favorite} aria-label={tr('Favourite')} title={c.favorite ? tr('Take out of favourites') : tr('Add to favourites')} onClick={() => mark(() => moviesApi.favorite(c.id, !c.favorite))}>
-      <Heart className={cx('h-4 w-4', c.favorite && 'fill-current text-rose-400')} />
+      <Heart className={cx('h-4 w-4', c.favorite && 'fill-current text-rose-400')} /> <span className="sm:hidden">{tr('Favourite')}</span>
     </Button>
   )
 }

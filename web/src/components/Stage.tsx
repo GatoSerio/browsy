@@ -71,7 +71,7 @@ export default function Stage({ t, words, lyrics, onLyrics, visual, onVisual, on
             {t.artist && <span className="text-soft"> · {t.artist}</span>}
           </p>
         )}
-        <SeekBar />
+        <SeekBar tall={56} />
         <div className="flex flex-wrap items-center justify-center gap-2">
           <PlayButtons again={tr('all of it')} />
           <VolumeControl />

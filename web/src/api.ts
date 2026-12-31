@@ -630,7 +630,7 @@ export class ApiError extends Error {
 
 export async function request<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', headers: { 'X-Browsy': '1', ...headers } }
-  if (body instanceof Blob) {
+  if (body instanceof Blob || body instanceof FormData) {
     init.body = body
   } else if (body !== undefined) {
     init.body = JSON.stringify(body)

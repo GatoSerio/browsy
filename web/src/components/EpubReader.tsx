@@ -12,6 +12,7 @@ import { COLOURS, loadPlace, savePlace, type Colour, type Mark, type PlaceKeeper
 import type { Bars } from '../lib/bars'
 import { FONTS, WIDTHS, loadReaderPrefs, pageColours, saveReaderPrefs, type ReaderPrefs } from '../lib/readerPrefs'
 import { cleanHtmlFragment } from '../lib/sanitize'
+import { glide } from '../lib/motion'
 import AloudBar from './AloudBar'
 import BookFind, { type Finding } from './BookFind'
 import { BookmarkList, Colours, useBookmarks } from './Bookmarks'
@@ -362,7 +363,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       if (pageNow.current + 1 < page.of) turnTo(pageNow.current + 1, true)
       else open(chapter + 1, {})
     } else if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) open(chapter + 1, {})
-    else sc.scrollBy({ top: sc.clientHeight * 0.9, behavior: 'smooth' })
+    else sc.scrollBy({ top: sc.clientHeight * 0.9, behavior: glide() })
   }
   const back = () => {
     if (quiet.current) return
@@ -372,7 +373,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       if (pageNow.current > 0) turnTo(pageNow.current - 1, true)
       else open(chapter - 1, { end: true })
     } else if (sc.scrollTop <= 4) open(chapter - 1, { end: true })
-    else sc.scrollBy({ top: -sc.clientHeight * 0.9, behavior: 'smooth' })
+    else sc.scrollBy({ top: -sc.clientHeight * 0.9, behavior: glide() })
   }
   useReaderKeys((e) => {
     if (e.key === 'Escape') {
@@ -508,7 +509,7 @@ function Reader({ book, placeKey, place, bars }: { book: Book; placeKey: string;
       if (n !== pageNow.current && n >= 0) turnTo(n, true)
     } else {
       const top = r.top - sc.getBoundingClientRect().top
-      if (top < 0 || top > sc.clientHeight * 0.7) sc.scrollTo({ top: sc.scrollTop + top - sc.clientHeight / 5, behavior: 'smooth' })
+      if (top < 0 || top > sc.clientHeight * 0.7) sc.scrollTo({ top: sc.scrollTop + top - sc.clientHeight / 5, behavior: glide() })
     }
     // Turning by hand is let be until the next sentence.
     // eslint-disable-next-line react-hooks/exhaustive-deps

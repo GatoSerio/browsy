@@ -278,7 +278,8 @@ Off by default; `BROWSY_MODULES: music` turns it on ([modules.md](modules.md)).
 - Links to a song, an album, an artist or a playlist, for people without an account to listen and download. Made in Browsy or in a music app.
 - Apps get a password that opens only the music, and can be revoked.
 - What each person plays now, what they played and when, and what they played most, shown to others only if they choose so. A page adds up each year. Sent to ListenBrainz with their token, with favourites if they want, and the playlists it makes for them come here.
-- Plays, favourites, ratings and playlists brought from Navidrome or another Subsonic server, seen before they are saved.
+- Plays, favourites, ratings and playlists brought from Navidrome or another Subsonic server, and playlists from Spotify by file, seen before they are saved.
+- The wave of the song along the player's bar, which can be turned off.
 - Everyone hears only the songs they can open, and can leave folders out of their own library.
 - Changes by taggers and downloaders show within seconds on local disks. A song that is moved, renamed or replaced keeps its favourites, plays and playlists.
 
@@ -468,6 +469,6 @@ Know these before you install it.
 - **No comments on files.**
 - **No cloud or remote storage connectors** (S3, Google Drive, FTP): mount them into the container yourself.
 - **Two languages,** English and Portuguese ([more can be added](languages.md)). Emails, alerts and these pages are in English.
-- **No branding options:** six colour themes (one light), but not your own logo or colours.
+- **No branding options:** nine colour themes (one light), but not your own logo or colours.
 - **No plugins to install.** Optional parts ([modules](modules.md)) come with Browsy and are turned on in the compose file.
 - **Not for many servers:** one container, one SQLite database.

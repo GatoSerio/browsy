@@ -1,15 +1,16 @@
-// What the bar of the player shows, and what a press on the song there opens.
+// What the bar of the player shows, what a press on the song there opens, and
+// whether the song's wave is drawn where it moves.
 // In this browser only.
 
 import { useSyncExternalStore } from 'react'
 
 export type BarButton = 'heart' | 'back' | 'order' | 'volume' | 'sound' | 'mini'
 export type BarOpens = 'player' | 'full' | 'mini'
-type Bar = { without: BarButton[]; opens: BarOpens }
+type Bar = { without: BarButton[]; opens: BarOpens; wave: boolean }
 
 const KEY = 'browsy.player.bar'
 const load = (): Bar => {
-  const usual: Bar = { without: [], opens: 'player' }
+  const usual: Bar = { without: [], opens: 'player', wave: true }
   try {
     const b = { ...usual, ...JSON.parse(localStorage.getItem(KEY) || '{}') }
     return Array.isArray(b.without) ? b : usual

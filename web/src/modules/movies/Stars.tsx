@@ -25,7 +25,7 @@ export function StarPicker({ c }: { c: Card }) {
   const value = c.stars ?? 0
   const after = (n: number) => (value === n * 2 ? n * 2 - 1 : value === n * 2 - 1 ? 0 : n * 2)
   return (
-    <div role="group" aria-label={tr('My stars')} title={tr('Press the same star again for half of it, and again to take them off')} className="flex items-center rounded-control bg-lift px-1.5">
+    <div role="group" aria-label={tr('My stars')} title={tr('Press the same star again for half of it, and again to take them off')} className="flex items-center justify-center rounded-control bg-lift px-1.5 max-sm:gap-2 max-sm:bg-transparent">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} aria-label={after(n) ? word(after(n)) : tr('Take off')} onClick={() => mark(() => moviesApi.stars(c.id, after(n)))} className="inline-flex h-11 w-8 items-center justify-center rounded-control hover:bg-edge">
           <One at={n} value={value} className="h-5 w-5" />

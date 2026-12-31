@@ -1,5 +1,6 @@
 @import "tailwindcss" theme(static);
 @import "@fontsource-variable/atkinson-hyperlegible-next";
+@custom-variant motion-safe (:root:not([data-still]) &);
 
 /* The design in one place. Screens name a colour by what it is for, never by
    its shade, so a theme (lib/theme.ts) is a list of these. What can be read on
@@ -47,6 +48,9 @@
 :root[data-theme=black] { --color-ground: #000000; --color-raised: #141414; --color-lift: #292929; --color-edge: #454545; --color-ink: #fafafa; --color-soft: #d4d4d4; --color-faint: #a3a3a3; }
 :root[data-theme=grey] { --color-ground: #27272a; --color-raised: #323238; --color-lift: #46464d; --color-edge: #6b6b74; --color-ink: #fafafa; --color-soft: #dcdce0; --color-faint: #c0c0c8; --color-accent: #7dd3fc; --color-bad: #fca5a5; }
 :root[data-theme=joyful] { --color-ground: #1a1033; --color-raised: #261a45; --color-lift: #3b2b63; --color-edge: #54417a; --color-ink: #faf5ff; --color-soft: #d8b4fe; --color-faint: #bba3dc; --color-accent: #f9a8d4; --color-main: #be185d; --color-wash: #5b1442; --color-bad: #fca5a5; }
+:root[data-theme=jelly] { --color-ground: #101010; --color-raised: #1c1c1c; --color-lift: #2a2a2a; --color-edge: #444444; --color-ink: #fafafa; --color-soft: #d0d0d0; --color-faint: #a6a6a6; --color-accent: #2fb8e8; --color-main: #00739c; --color-wash: #0a3444; --color-bad: #fc8181; }
+:root[data-theme=cinema] { --color-ground: #0d0a0a; --color-raised: #1a1516; --color-lift: #2c2425; --color-edge: #4d3f41; --color-ink: #fdf8f8; --color-soft: #dacdcd; --color-faint: #b0a0a1; --color-accent: #ff8a80; --color-main: #c0121c; --color-wash: #47141a; --color-bad: #fca5a5; }
+:root[data-theme=nebula] { --color-ground: #0b0914; --color-raised: #16122a; --color-lift: #262043; --color-edge: #433a6b; --color-ink: #f8f7ff; --color-soft: #cfcaf0; --color-faint: #a39cc9; --color-accent: #67e8f9; --color-main: #6d28d9; --color-wash: #33206b; --color-bad: #fca5a5; }
 :root[data-theme=forest] { --color-ground: #0d1a13; --color-raised: #172a20; --color-lift: #263e30; --color-edge: #385643; --color-ink: #f0fdf4; --color-soft: #a3cdb2; --color-faint: #93bfa2; --color-accent: #2dd4bf; --color-main: #0f766e; --color-wash: #0f4640; --color-bad: #fca5a5; }
 
 /* Light. The colours of kinds of files and of code turn round too: their
@@ -154,9 +158,9 @@
 .enter-left { animation: from-left 0.18s ease-out; }
 .enter-window { animation: sheet 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @media (width >= 40rem) { .enter-window { animation: pop 0.15s ease-out; } }
-/* For who asks their system for less movement, none; the wheels that say
+/* For who wants less movement (lib/motion.ts), none; the wheels that say
    something is happening still turn. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-still] {
   *:not(.animate-spin), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .press:active:not(:disabled) { scale: none; }
 }
@@ -256,10 +260,33 @@
 .md a.wikilink { cursor: pointer; text-decoration-style: solid; }
 .md a.wikilink.missing { color: var(--color-faint); text-decoration-style: dashed; }
 
+/* Movies: what stands at the top (modules/movies/Spotlight.tsx), and the head
+   of the page over it on a phone. */
+.spotlight-shade { background: linear-gradient(to top, var(--color-ground), color-mix(in srgb, var(--color-ground) 55%, transparent) 35%, transparent 65%), linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 9rem); }
+@media (width >= 40rem) { .spotlight-shade { background: linear-gradient(to right, color-mix(in srgb, var(--color-ground) 90%, transparent), color-mix(in srgb, var(--color-ground) 45%, transparent) 45%, transparent 75%), linear-gradient(to top, color-mix(in srgb, var(--color-ground) 70%, transparent), transparent 50%); } }
+
+/* On a phone, what can be done with a film is a line of icons with their
+   names under them, and the first thing a button of its own. */
+@media (width < 40rem) {
+  .acts {
+    flex-wrap: nowrap; align-items: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem;
+    & > :is(button, a, span), & > div > button { flex: none; flex-direction: column; justify-content: flex-start; gap: 0.35rem; width: 4.75rem; min-height: 3.5rem; padding: 0.5rem 0.25rem; background: none; font-size: var(--text-tiny); font-weight: 400; line-height: 1.2; text-align: center; color: var(--color-soft); }
+    :is(button, a, span) > svg { width: 1.375rem; height: 1.375rem; }
+  }
+}
+
 /* How far a song is, and how much of it is loaded. */
 .seek { appearance: none; background: none; }
 .seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-accent) var(--at), var(--color-faint) var(--at) var(--here), var(--color-edge) var(--here)); }
 .seek::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-accent) var(--at), var(--color-faint) var(--at) var(--here), var(--color-edge) var(--here)); }
 .seek::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--color-accent); }
 .seek::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--color-accent); }
+/* Along the song's wave (components/Wave.tsx) only a line says where it is. */
+.wave { display: block; width: 100%; fill: var(--color-edge); }
+.wave path:nth-child(2) { fill: var(--color-faint); clip-path: inset(0 calc(100% - var(--here)) 0 0); }
+.wave path:nth-child(3) { fill: var(--color-accent); clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.seek-wave::-webkit-slider-runnable-track { height: 100%; border-radius: 0; background: none; }
+.seek-wave::-moz-range-track { height: 100%; border-radius: 0; background: none; }
+.seek-wave::-webkit-slider-thumb { width: 2px; height: 100%; margin: 0; border-radius: 1px; background: var(--color-ink); }
+.seek-wave::-moz-range-thumb { width: 2px; height: 100%; border-radius: 1px; background: var(--color-ink); }
 @media (forced-colors: active) { .seek, .seek::-webkit-slider-thumb { appearance: auto; } }

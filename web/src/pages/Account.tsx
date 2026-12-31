@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ChevronRight, HardDrive, Info, KeyRound, Link2, LogOut, MonitorSmartphone, Pencil, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { latest } from '../lib/changelog'
+import Choice from '../components/Choice'
+import { setMotion, useMotion } from '../lib/motion'
 import { THEMES, currentTheme, setTheme, type ThemeId } from '../lib/theme'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
@@ -219,8 +221,9 @@ function LanguageSection() {
 
 function ThemeSection() {
   const [theme, set] = useState<ThemeId>(currentTheme)
+  const motion = useMotion()
   return (
-    <Card title={tr('Colours')}>
+    <Card title={tr('Appearance')}>
       <div role="radiogroup" aria-label={tr('Colour theme')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {THEMES.map((t) => (
           <button
@@ -241,6 +244,8 @@ function ThemeSection() {
           </button>
         ))}
       </div>
+      <p className="mt-4 mb-2 text-read font-medium">{tr('Animations')}</p>
+      <Choice label={tr('Animations')} value={motion} onChange={setMotion} options={[['system', tr('Follow the system')], ['on', trc('animations', 'On')], ['off', trc('animations', 'Off')]]} />
       <p className="mt-2 text-side text-faint">{tr('On this device only.')}</p>
     </Card>
   )

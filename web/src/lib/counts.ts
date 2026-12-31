@@ -16,6 +16,7 @@ const THINGS = {
   minute: (n: number) => trn(n, '{n} minute', '{n} minutes'),
   play: (n: number) => trn(n, '{n} play', '{n} plays'),
   reminder: (n: number) => trn(n, '{n} reminder', '{n} reminders'),
+  series: (n: number) => trn(n, '{n} show', '{n} shows'),
   song: (n: number) => trn(n, '{n} song', '{n} songs'),
   star: (n: number) => trn(n, '{n} star', '{n} stars'),
   week: (n: number) => trn(n, '{n} week', '{n} weeks'),

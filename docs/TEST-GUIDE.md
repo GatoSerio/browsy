@@ -358,10 +358,10 @@ Do these from outside the home network as well as from home.
 
 ## 16. Colours
 
-- [ ] **16.1 Themes.** In **Account**, **Colours**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
+- [ ] **16.1 Themes.** In **Account**, **Appearance**, try each theme: the whole app changes at once (menus, dialogs, the code editor, charts in Health & space, the calendar), text stays easy to read, and the phone's status bar follows in the installed app. In **Light**, check the red, amber and green messages and badges are readable, and that the photo and video viewer stays dark.
 - [ ] **16.1b Language.** With the browser in Portuguese, Browsy is in Portuguese from the login page on, with dates and numbers written that way. In **Account**, **Language**, choose English: it changes at once and stays after a reload, on this device only. Open Files, Books, Music, Calendar and Admin in Portuguese on a phone: nothing is cut.
 - [ ] **16.2 Per device.** The choice stays after a reload, and another device keeps its own.
-- [ ] **16.3 Small movements.** Open a book, an album and the player, and go back: the cover travels there and back again. Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. On a phone, go from one page of the bar at the bottom to another: the mark slides there. Ask the system for less movement (Reduce motion) and reload: they appear at once.
+- [ ] **16.3 Small movements.** Open a book, an album and the player, and go back: the cover travels there and back again. Open and close a window, a menu and the player, in Files and in Music: they come and go softly, and nothing flickers. On a phone, go from one page of the bar at the bottom to another: the mark slides there. Ask the system for less movement (Reduce motion): they appear at once. In **Account**, **Appearance**, **Animations**: **On** moves them all the same, and **Off** stops them whatever the system says.
 - [ ] **16.3b Lists slide.** Sort a folder, delete a file, and change between rows and cards: what stays slides to its new place. Opening another folder doesn't slide. The same in Trash, and when sorting books and albums.
 - [ ] **16.3c Keyboard in the month.** In **Calendar**, press Tab until a day is marked: the arrows go from day to day and on to the next month, Tab goes to that day's events, Enter opens one.
 - [ ] **16.4 Two columns.** On a computer, open **New event**, **Add user**, and in Music **Music folders**: two columns, without anything cut. On a phone, one.
@@ -449,6 +449,8 @@ Do these from outside the home network as well as from home.
 - [ ] **18.32 Share from an app.** In a music app that can share, share an album: its link opens, and is in **Shares**.
 - [ ] **18.33 A poor connection.** Play an album for half a minute, then turn the network off: the song goes on, and so do the next three. Skip to one that isn't loaded, or play long enough: it says **Loading…**, and with the network back it goes on from the same moment. **Sound**, **Interruptions** lists it. With **Load ahead** at **Nothing**, no next song is loaded.
 - [ ] **18.34 The bar.** While a song plays, **Sound** opens from the bar at the bottom. There, take out some buttons and put them back: the bar follows at once, and keeps it after loading the page again. With **A press on the song opens** at **Full screen**, pressing the song goes there.
+- [ ] **18.35 Spotify.** Get a `.zip` of your playlists from Exportify and choose it in **Bring from Spotify or another server**: the playlists show with how many songs are here, and those that aren't are listed. Bring them: they are in **Playlists**, in the same order, and the songs you like are favourites.
+- [ ] **18.36 The wave.** Play a song: its wave is where the line was, in the bar, the player and full screen, also on a phone. Press and drag in it, and use the arrow keys: the song goes there. In **Sound**, turn it off: the line is back.
 
 ## 19. Movies (optional module)
 
@@ -478,6 +480,8 @@ Do these from outside the home network as well as from home.
 - [ ] **19.24 Put in order.** Try it with a copy of a few films: the files get the names listed, with their subtitles, and are still seen and with their stars.
 - [ ] **19.25 Calendar.** Follow a series with episodes to come: they show in **Calendar**, open its page, and go away when **Episodes** is unticked.
 - [ ] **19.26 Trakt and Letterboxd.** Connect Trakt with the code, see a film to the end, and it is in your history there within minutes. Bring your `.zip` from Letterboxd: films here are marked, and the others listed.
+
+- [ ] **19.27 On a phone**, in the browser and in Jellyfin's app. **For you** opens with a large picture under the tabs, and a finger moves to the next. **⋯** has the rest. In **Films**, only the search and one button are above the posters; the filters open over the page, and the button says how many are on. On the page of a film the buttons are a line of icons that moves sideways, and the page itself doesn't.
 
 ## After testing
 

@@ -89,7 +89,7 @@ export default function Music({ user }: { user: User }) {
           <Smartphone className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('Apps')}</span>
         </Button>
         {status.data?.setUp && (
-          <IconButton label={tr('Bring from another server')} onClick={() => setBring(true)}>
+          <IconButton label={tr('Bring from Spotify or another server')} onClick={() => setBring(true)}>
             <Import className="h-5 w-5" />
           </IconButton>
         )}
