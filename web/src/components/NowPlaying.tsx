@@ -130,7 +130,7 @@ export default function NowPlaying({ full, onClose }: { full?: boolean; onClose:
         )}
       </div>
       <div className="mx-auto w-full max-w-xl space-y-2 px-4 pt-3">
-        <SeekBar />
+        <SeekBar tall={56} />
         <div className="flex items-center justify-center gap-2 sm:gap-4">
           <PlayButtons again={tr('all of it')} />
         </div>

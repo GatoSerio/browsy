@@ -263,6 +263,8 @@ In the player's full view:
 
 **Sound** also says how the bar at the bottom is, on every device: which buttons it has, and what a press on the song opens: the player, full screen or the small player. In a narrow window only the buttons that fit show, and a phone has room for none of these.
 
+**The wave of the song**, there too, draws where a song is loud and quiet along its length, on every device, phones too, instead of a plain line. Browsy makes it with ffmpeg, once for each song and only when it plays where the wave is on; that is about a second of work, and 300 bytes kept. Turned off, it isn't made. Songs kept on a device have theirs without a connection.
+
 ### On this device
 
 The round arrow on an album or a playlist, and **Keep on this device** in a song's menu, keep music in the browser, to hear without a connection. **Music**, **On this device** lists it.
@@ -317,7 +319,7 @@ A **smart playlist** chooses its own songs. In **Music**, **Playlists**, **New s
 
 ### Coming from Navidrome
 
-**Bring from another server**, at the top of **Music**, reads what you have in Navidrome, or another server that speaks Subsonic, and shows what would come before it saves anything:
+**Bring from Spotify or another server**, at the top of **Music**, under **Music server**, reads what you have in Navidrome, or another server that speaks Subsonic, and shows what would come before it saves anything:
 
 - how many times you played each song, and when last. Not the day of each time, which the server doesn't tell;
 - your favourites (songs, albums, artists) and the ratings of songs;
@@ -328,6 +330,17 @@ A song is found by its title and artist, and its album or length, so the folders
 You can do it again, for example after using both for some days. Of two numbers of plays the larger stays, and a rating given in Browsy wins. A playlist that came before is brought up to date, unless you changed it here. A favourite you took out in Browsy comes back if it still is one there.
 
 Each person does it with their own username and password there, which is used once and not kept. An admin goes first, as only admins say which server it is. Nothing changes on the other server.
+
+### Playlists from Spotify
+
+**Bring from Spotify or another server** also takes your playlists from Spotify, from a file. Browsy never logs in to Spotify, and doesn't follow what changes there later. Get the file in one of two ways:
+
+- [Exportify](https://exportify.net), a page made by others: log in with Spotify, press **Export All**, and it gives a `.zip` with a `.csv` for each playlist. It has the length and the number (ISRC) of each song, which finds more of them.
+- Spotify itself, which is slower: on the [privacy page](https://www.spotify.com/account/privacy/) of your account ask for your **Account data**, and give Browsy the `.zip` that comes some days later. Only the playlists and the songs you like are read from it.
+
+Songs you like there become favourites. As from a server, you see what would come first, with the songs that aren't here: those stay out, as only the names come and not the music. A song is found by its ISRC, or by its title and artist, and its album or length. Spotify's own file has no lengths, so there a song with the same title and artist is enough; one that says it is live isn't taken for the one from the studio. **- Remastered** and **(feat. …)** in a title don't matter.
+
+Later you can bring a file again: a playlist you didn't change here is brought up to date.
 
 ### Taggers and downloaders
 
@@ -373,7 +386,7 @@ This comes from TMDB, so it needs the key above. After updating Browsy, or turni
 
 ### In the browser
 
-**For you** has what you are in the middle of, the next episodes, what you mean to watch and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. **Hide what I have seen** and **Small posters** stay on until you turn them off, on each device. **Filters** has the decade, the length, the language of the sound and of the subtitles, and who directed it. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
+**For you** opens with a large picture of what you were watching, or of what is new, to go on with one press. It has what you are in the middle of, the next episodes, what you mean to watch and what is new. **Films** and **Series** have it all, by name, year, genre or newest, with search. **Hide what I have seen** and **Small posters** stay on until you turn them off, on each device. **Filters** has the decade, the length, the language of the sound and of the subtitles, and who directed it. On a phone all of these are behind one button beside the search, and the rest of what Movies does is under **⋯**. Films play right there, with a choice of sound and subtitles, and the next episode follows by itself.
 
 - Subtitles inside the film show if they are text, and so do `.srt`, `.ass`, `.ssa` and `.vtt` files beside it: `The Sea.pt.srt`. Ones that are pictures (from discs) don't show in the browser; the apps have them.
 - Some browsers can't play some films, mostly 4K ones in HEVC. Browsy says so. The app on a TV, or Swiftfin, usually can.

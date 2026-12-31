@@ -1,26 +1,33 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '../../api'
+import Choice from '../../components/Choice'
 import { Button, Input, LoadError, Modal, Spinner, errorText } from '../../components/ui'
 import { musicApi, type BringPlan } from './api'
-import { locale, tr, trn } from '../../lib/i18n'
+import { locale, rich, tr, trn } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
 const STATES = { new: '', update: tr('brought up to date'), same: tr('already here'), changed: tr('changed here since: left alone') }
 
-// Favourites, plays, ratings and playlists from Navidrome or another server.
+// Favourites, plays, ratings and playlists from Navidrome or another server,
+// or playlists from the files of Spotify.
 export default function BringDialog({ user, onClose }: { user: User; onClose: () => void }) {
   const key = ['music', 'bring']
   const qc = useQueryClient()
   const q = useQuery({ queryKey: key, queryFn: musicApi.bringing, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false, refetchInterval: (x) => (x.state.data?.step === 'reading' ? 1000 : false) })
+  const [from, setFrom] = useState<'spotify' | 'server'>()
   const [server, setServer] = useState<string | null>(null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<BringPlan | null>(null)
+  const [came, setLists] = useState(false)
   const admin = user.role === 'admin'
   const s = q.data
+  const lists = done ? came : s?.from === 'Spotify'
+  const spotify = from ? from === 'spotify' : s?.step !== 'failed'
+  const start = !!s && !done && s.step !== 'reading' && s.step !== 'ready'
 
   const run = async (f: () => Promise<unknown>) => {
     setBusy(true)
@@ -35,16 +42,17 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
   const again = () => run(async () => qc.setQueryData(key, await musicApi.bringStop()))
 
   return (
-    <Modal title={tr('Bring from another server')} onClose={onClose}>
+    <Modal title={tr('Bring from Spotify or another server')} onClose={onClose}>
       <div className="space-y-4 text-read">
         {q.isLoading && <Spinner />}
         {q.isError && !s && <LoadError query={q} />}
+        {start && <Choice label={tr('From where')} value={spotify ? 'spotify' : 'server'} onChange={(v) => (setFrom(v), setError(''))} options={[['spotify', 'Spotify'], ['server', tr('Music server')]]} />}
         {done ? (
           <>
             <p role="status" className="text-base font-medium">
               {tr('Import finished:')}
             </p>
-            <Coming plan={done} />
+            <Coming plan={done} few={lists} />
             <p className="text-faint">{tr('You can do this again later: nothing is counted twice.')}</p>
             <div className="flex justify-end">
               <Button variant="primary" onClick={onClose}>
@@ -67,7 +75,7 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
             <p className="text-faint">
               {tr('{found} of the {songs} on {from} are in your library here. This would come:', { found: s.plan.found.toLocaleString(locale), songs: count(s.plan.songs, 'song'), from: s.from })}
             </p>
-            <Coming plan={s.plan} />
+            <Coming plan={s.plan} few={lists} />
             <div className="flex flex-wrap justify-end gap-2">
               <Button busy={busy} onClick={again}>
                 {tr('Start again')}
@@ -79,6 +87,7 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
                 onClick={() =>
                   run(async () => {
                     const p = await musicApi.bringSave()
+                    setLists(s.from === 'Spotify')
                     setDone(p)
                     qc.invalidateQueries({ queryKey: ['music'], predicate: (x) => x.queryKey[1] !== 'bring' })
                   })
@@ -88,6 +97,8 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
               </Button>
             </div>
           </>
+        ) : s && spotify ? (
+          <Spotify busy={busy} onFiles={(files) => run(async () => qc.setQueryData(key, await musicApi.bringSpotify(files)))} />
         ) : s && !admin && !s.server ? (
           <p>{tr('An admin has to do this first, to say which server it is.')}</p>
         ) : s ? (
@@ -135,14 +146,56 @@ export default function BringDialog({ user, onClose }: { user: User; onClose: ()
   )
 }
 
+// It has no way in for a server like this one, but gives files.
+function Spotify({ busy, onFiles }: { busy: boolean; onFiles: (files: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const out = (href: string) => (label: ReactNode) => (
+    <a href={href} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+      {label}
+    </a>
+  )
+  return (
+    <>
+      <p className="text-faint">{tr('Your playlists, and the songs you like as favourites, once. Only songs that are here can be in them: you see which aren’t before anything changes.')}</p>
+      <ol className="list-decimal space-y-3 pl-5">
+        <li>
+          {tr('Get your playlists in one of these ways:')}
+          <ul className="mt-2 list-disc space-y-2 pl-5 text-soft">
+            <li>{rich('<a>Exportify</a>, a page made by others: log in with Spotify there and press “Export All”. It is ready at once.', { a: out('https://exportify.net') })}</li>
+            <li>{rich('Spotify itself: on the <a>privacy page</a> of your account, ask for your “Account data”. It comes by e-mail, some days later.', { a: out('https://www.spotify.com/account/privacy/') })}</li>
+          </ul>
+        </li>
+        <li>{tr('Choose the file here, as it came: the .zip, or some of the .csv files.')}</li>
+      </ol>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept=".zip,.csv,.json"
+        hidden
+        aria-label={tr('Files from Spotify or Exportify')}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])]
+          e.target.value = ''
+          if (files.length) onFiles(files)
+        }}
+      />
+      <Button variant="primary" busy={busy} onClick={() => input.current!.click()}>
+        {tr('Choose files')}
+      </Button>
+    </>
+  )
+}
+
 const some = (p: BringPlan) => p.played + p.starred + p.rated + p.albums + p.artists > 0 || p.playlists.some((x) => x.state === 'new' || x.state === 'update')
 
-function Coming({ plan: p }: { plan: BringPlan }) {
+// few: only what Spotify's files have.
+function Coming({ plan: p, few }: { plan: BringPlan; few: boolean }) {
   const favourites = [p.starred && count(p.starred, 'song'), p.albums && count(p.albums, 'album'), p.artists && count(p.artists, 'artist')].filter(Boolean).join(', ')
   const rows: [string, string][] = [
-    [tr('Plays'), p.plays ? tr('{plays} of {songs}', { plays: count(p.plays, 'play'), songs: count(p.played, 'song') }) : tr('none')],
+    ...(few ? [] : [[tr('Plays'), p.plays ? tr('{plays} of {songs}', { plays: count(p.plays, 'play'), songs: count(p.played, 'song') }) : tr('none')] as [string, string]]),
     [tr('Favourites'), favourites || tr('none')],
-    [tr('Ratings'), p.rated ? count(p.rated, 'song') : tr('none')],
+    ...(few ? [] : [[tr('Ratings'), p.rated ? count(p.rated, 'song') : tr('none')] as [string, string]]),
   ]
   return (
     <>
@@ -168,7 +221,7 @@ function Coming({ plan: p }: { plan: BringPlan }) {
       {p.missing > 0 && (
         <details className="rounded-control bg-lift/50 p-3">
           <summary className="cursor-pointer">
-            {trn(p.missing, '{missing} you played, marked or put in a playlist there isn’t here', '{missing} you played, marked or put in a playlist there aren’t here', { missing: count(p.missing, 'song') })}
+            {few ? trn(p.missing, '{missing} there isn’t here, and stays out', '{missing} there aren’t here, and stay out', { missing: count(p.missing, 'song') }) : trn(p.missing, '{missing} you played, marked or put in a playlist there isn’t here', '{missing} you played, marked or put in a playlist there aren’t here', { missing: count(p.missing, 'song') })}
           </summary>
           <ul className="mt-2 max-h-60 space-y-2 overflow-y-auto">
             {p.missingList.map((x, i) => (

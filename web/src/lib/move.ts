@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { still } from './soft'
+import { still } from './motion'
 
 // What you go into grows from where it was, and goes back there when you
 // leave: a book's cover becomes the one of its page, the small cover in the

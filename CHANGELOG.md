@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.47.0] - 2026-12-31
+
+- **Movies on a phone** looks more like Jellyfin and its themes: the tabs are at the very top, **For you** opens with a large picture of what you were watching, ready to go on, and three posters fit in each row. The filters are behind one button, and everything else under **⋯**. On the page of a film, what you can do is a line of icons. The large picture is there on computers too.
+- **Three new looks**, in **Account**, **Appearance**: **Like Jellyfin**, which Jellyfin's app for Android, iPhone and iPad gets by itself until you choose another, **Cinema** and **Nebula**.
+- **Animations**, there too: as the system says, always on, or always off.
+- **The wave of the song** in Music, in the place of the plain bar: you see where it is loud and quiet. It is made once for each song, the first time it plays, and **Sound** turns it off.
+- **Playlists from Spotify**, once, from a file: the `.zip` of Exportify, or the one Spotify sends you if you ask for your data. The songs you like become favourites, and you see what isn't here before anything is saved. It was tried with files made for the test, not with one from Spotify itself: tell us if yours isn't understood.
+
 ## [1.46.2] - 2026-12-30
 
 - **Jellyfin's app for Android, iPhone and iPad** shows only Movies and your account, not the rest of Browsy.

@@ -31,6 +31,7 @@ export type Track = {
   whole?: boolean // small enough to be got before its turn
   spoken?: boolean // at the speed chosen for spoken things
   lyrics?: () => Promise<LyricLine[]> // all at 0 when they have no times
+  wave?: () => Promise<number[]> // how loud each part is, 0 to 255
 }
 
 export type Source = {

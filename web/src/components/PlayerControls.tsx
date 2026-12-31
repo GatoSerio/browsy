@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { FastForward, LoaderCircle, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { back, isBook, next, nowPlaying, seek, setRepeat, setShuffle, setVolume, skip, toggle, usePlayer, usePlayerTime, volume } from '../lib/player'
 import { FIXED } from '../lib/sound'
+import Wave, { useWave } from './Wave'
 import { clock } from '../lib/subtitles'
 import { cx } from './ui'
 import { tr } from '../lib/i18n'
@@ -85,7 +86,9 @@ export function PlayButtons({ again }: { again: string }) {
   )
 }
 
-export function SeekBar({ className }: { className?: string }) {
+// tall: how high the song's wave is, where it is drawn.
+export function SeekBar({ className, tall = 36 }: { className?: string; tall?: number }) {
+  const wave = useWave(nowPlaying(usePlayer()))
   const { time, duration, loaded } = usePlayerTime()
   const [drag, setDrag] = useState<number | null>(null)
   const at = drag ?? time
@@ -97,24 +100,26 @@ export function SeekBar({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center gap-3 text-side text-faint tabular-nums', className)}>
       <span className="w-10 text-right">{clock(at)}</span>
-      <input
-        type="range"
-        aria-label={tr('Position')}
-        aria-valuetext={tr('{time} of {time2}', { time: clock(at), time2: clock(duration) })}
-        min={0}
-        max={Math.max(1, Math.floor(duration))}
-        step={1}
-        value={Math.min(Math.floor(at), Math.max(1, Math.floor(duration)))}
-        disabled={!duration}
-        onChange={(e) => setDrag(+e.target.value)}
-        onPointerUp={drop}
-        onPointerCancel={drop}
-        onTouchEnd={drop}
-        onKeyUp={drop}
-        onBlur={drop}
-        style={{ '--at': part(at), '--here': part(Math.max(loaded, at)) } as CSSProperties}
-        className="seek h-6 min-w-0 flex-1 cursor-pointer accent-accent"
-      />
+      <span className="relative flex min-w-0 flex-1" style={{ '--at': part(at), '--here': part(Math.max(loaded, at)) } as CSSProperties}>
+        {wave && <Wave wave={wave} height={tall} />}
+        <input
+          type="range"
+          aria-label={tr('Position')}
+          aria-valuetext={tr('{time} of {time2}', { time: clock(at), time2: clock(duration) })}
+          min={0}
+          max={Math.max(1, Math.floor(duration))}
+          step={1}
+          value={Math.min(Math.floor(at), Math.max(1, Math.floor(duration)))}
+          disabled={!duration}
+          onChange={(e) => setDrag(+e.target.value)}
+          onPointerUp={drop}
+          onPointerCancel={drop}
+          onTouchEnd={drop}
+          onKeyUp={drop}
+          onBlur={drop}
+          className={cx('seek min-w-0 flex-1 cursor-pointer accent-accent', wave ? 'seek-wave absolute inset-0 h-full w-full' : 'h-6')}
+        />
+      </span>
       <span className="w-10">{clock(duration)}</span>
     </div>
   )

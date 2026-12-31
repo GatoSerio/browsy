@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -53,6 +54,8 @@ type theirSong struct {
 	seconds, track                    int
 	plays, rating                     int
 	played, starred                   int64
+	isrc                              string
+	loose                             bool // from a list that says less of it: there may be no length to go by
 }
 
 type theirName struct {
@@ -433,14 +436,16 @@ type mySong struct {
 	album    string
 	albumKey string
 	suffix   string
+	bare     string // its title without notes, as bare
 	seconds  float64
 	track    int
 }
 
 type finder struct {
 	by     map[string][]mySong // title → songs
-	albums map[string]bool     // keys
-	found  map[string]int64    // what a song there was found to be; 0 if nothing
+	isrc   map[string]int64
+	albums map[string]bool  // keys
+	found  map[string]int64 // what a song there was found to be; 0 if nothing
 }
 
 // withoutNote is a title without a last part in brackets: Navidrome puts
@@ -474,16 +479,16 @@ func people(names ...string) map[string]bool {
 
 func (c *call) finder() (*finder, error) {
 	w, args := c.where("")
-	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT f.id, f.title, f.artist, f.album_artist, f.album, f.album_key, f.path, f.duration, f.track FROM music_songs f WHERE `+w+` ORDER BY f.id`, args...)
+	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT f.id, f.title, f.artist, f.album_artist, f.album, f.album_key, f.path, f.duration, f.track, f.isrc FROM music_songs f WHERE `+w+` ORDER BY f.id`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	f := &finder{by: map[string][]mySong{}, albums: map[string]bool{}, found: map[string]int64{}}
+	f := &finder{by: map[string][]mySong{}, isrc: map[string]int64{}, albums: map[string]bool{}, found: map[string]int64{}}
 	for rows.Next() {
 		var s mySong
-		var title, artist, of, album, p string
-		if err := rows.Scan(&s.id, &title, &artist, &of, &album, &s.albumKey, &p, &s.seconds, &s.track); err != nil {
+		var title, artist, of, album, p, isrc string
+		if err := rows.Scan(&s.id, &title, &artist, &of, &album, &s.albumKey, &p, &s.seconds, &s.track, &isrc); err != nil {
 			return nil, err
 		}
 		s.artists, s.album, s.suffix = people(artist, of), fold(album), formatOf(p)
@@ -491,9 +496,15 @@ func (c *call) finder() (*finder, error) {
 			s.album = ""
 		}
 		f.albums[s.albumKey] = true
+		if isrc = strings.ToUpper(isrc); isrc != "" && f.isrc[isrc] == 0 {
+			f.isrc[isrc] = s.id
+		}
+		s.bare = fold(bare(title))
 		keys := []string{fold(title)}
-		if k := fold(withoutNote(title)); k != keys[0] {
-			keys = append(keys, k)
+		for _, k := range []string{fold(withoutNote(title)), s.bare} {
+			if !slices.Contains(keys, k) {
+				keys = append(keys, k)
+			}
 		}
 		for _, k := range keys {
 			f.by[k] = append(f.by[k], s)
@@ -546,7 +557,35 @@ func (f *finder) find(t theirSong) int64 {
 			look(title, people(a), false)
 		}
 	}
+	if t.loose && best == 0 {
+		if best = f.isrc[t.isrc]; best == 0 {
+			best = f.findBare(t, who, album)
+		}
+	}
 	f.found[t.id] = best
+	return best
+}
+
+// findBare looks past what is only a note in the title. With no length to go
+// by, the title and the artist must do.
+func (f *finder) findBare(t theirSong, who map[string]bool, album string) (best int64) {
+	title, most := fold(bare(t.title)), 0
+	for _, s := range f.by[title] {
+		if s.bare != title || !slices.ContainsFunc(slices.Collect(maps.Keys(who)), func(n string) bool { return s.artists[n] }) {
+			continue
+		}
+		apart, here := math.Abs(s.seconds-float64(t.seconds)), s.album == album && album != ""
+		if t.seconds > 0 && s.seconds > 0 && apart > 3 && (!here || apart > 20) {
+			continue
+		}
+		score := 1
+		if here {
+			score = 2
+		}
+		if score > most {
+			best, most = s.id, score
+		}
+	}
 	return best
 }
 

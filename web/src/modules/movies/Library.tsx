@@ -2,7 +2,8 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { EyeOff, Grid3x3, Library as Books, Search, SlidersHorizontal } from 'lucide-react'
-import { Button, Input, LoadError, Spinner, cx } from '../../components/ui'
+import { Button, Input, LoadError, Modal, Spinner, cx } from '../../components/ui'
+import { count } from '../../lib/counts'
 import { fold } from '../../lib/fold'
 import { locale, tr } from '../../lib/i18n'
 import { moviesApi, type Card, type Facets } from './api'
@@ -61,7 +62,8 @@ export default function Library({ all, series, sets }: { all: Card[]; series?: b
   const by = Object.fromEntries(FILTERS.map((f) => [f, params.get(f) ?? ''])) as Record<(typeof FILTERS)[number], string>
   const filtered = FILTERS.filter((f) => by[f]).length
   const [more, setMore] = useState(filtered > 0)
-  const facets = useQuery({ queryKey: ['movies', 'facets'], queryFn: moviesApi.facets, enabled: more || filtered > 0, staleTime: 60_000 })
+  const [sheet, setSheet] = useState(false)
+  const facets = useQuery({ queryKey: ['movies', 'facets'], queryFn: moviesApi.facets, enabled: more || sheet || filtered > 0, staleTime: 60_000 })
   const f = facets.data
   const genres = useMemo(() => [...new Set(all.flatMap((c) => c.genres ?? []))].sort(byName.compare), [all])
   const typed = useDeferredValue(text)
@@ -87,50 +89,98 @@ export default function Library({ all, series, sets }: { all: Card[]; series?: b
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, typed, shown, hiding, genre, sort, series, f, filtered, ...FILTERS.map((x) => by[x])])
   const label = series ? tr('Search series') : tr('Search movies')
+  const chosen = filtered + (shown !== 'all' ? 1 : 0) + (genre ? 1 : 0) + (hiding ? 1 : 0)
+  const clear = (what: readonly string[]) => setParams((p) => (what.forEach((x) => p.delete(x)), p), { replace: true })
+  // In the sheet of a phone each says what it is.
+  const picks = (named?: boolean) => (
+    <>
+      <Pick named={named} label={tr('Show')} value={shown} onChange={(v) => set('show', v === 'all' ? '' : v)} options={Object.entries(SHOWN).map(([k, f]) => [k, f()])} />
+      {genres.length > 0 && <Pick named={named} label={tr('Genre')} value={genre} onChange={(v) => set('genre', v)} options={[['', tr('Every genre')], ...genres.map((g) => [g, g] as [string, string])]} />}
+      <Pick named={named} label={tr('Sort by')} value={sort} onChange={(v) => set('sort', v === 'name' ? '' : v)} options={Object.entries(SORTS).map(([k, f]) => [k, f()])} />
+    </>
+  )
+  const morePicks = (named?: boolean) => (
+    <>
+      <Pick named={named} label={tr('Decade')} value={by.decade} onChange={(v) => set('decade', v)} options={[['', tr('Every decade')], ...decades(all).map((d) => [String(d), tr('{decade}s', { decade: d })] as [string, string])]} />
+      <Pick named={named} label={tr('Length')} value={by.time} onChange={(v) => set('time', v)} options={[['', tr('Any length')], ...(series ? EACH : TIMES).map(([k, l]) => [k, l()] as [string, string])]} />
+      {!f ? (
+        facets.isError ? <LoadError query={facets} /> : <Spinner className="m-3" />
+      ) : (
+        <>
+          <Pick named={named} label={tr('Sound')} value={by.sound} onChange={(v) => set('sound', v)} options={[['', tr('Sound in any language')], ...tongues(all, f, 'sound')]} />
+          <Pick named={named} label={tr('Subtitles')} value={by.words} onChange={(v) => set('words', v)} options={[['', tr('With or without subtitles')], ...tongues(all, f, 'words')]} />
+          <Pick named={named} label={series ? tr('Creator') : tr('Director')} value={by.by} onChange={(v) => set('by', v)} options={[['', series ? tr('Every creator') : tr('Every director')], ...makers(all, f)]} />
+        </>
+      )}
+    </>
+  )
+  const collections = sets && (
+    <Link to="/movies/sets" className="inline-flex min-h-11 items-center gap-2 rounded-control text-read text-accent hover:underline sm:px-3">
+      <Books className="h-4 w-4" /> {tr('Collections')}
+    </Link>
+  )
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1 sm:max-w-sm">
+        <div className="relative min-w-0 flex-1 sm:max-w-sm sm:min-w-48">
           <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-faint" />
           <Input type="search" aria-label={label} placeholder={label} value={text} onChange={(e) => set('q', e.target.value)} className="pl-9" />
         </div>
-        <Pick label={tr('Show')} value={shown} onChange={(v) => set('show', v === 'all' ? '' : v)} options={Object.entries(SHOWN).map(([k, f]) => [k, f()])} />
-        {genres.length > 0 && <Pick label={tr('Genre')} value={genre} onChange={(v) => set('genre', v)} options={[['', tr('Every genre')], ...genres.map((g) => [g, g] as [string, string])]} />}
-        <Pick label={tr('Sort by')} value={sort} onChange={(v) => set('sort', v === 'name' ? '' : v)} options={Object.entries(SORTS).map(([k, f]) => [k, f()])} />
-        <Button aria-expanded={more} onClick={() => setMore(!more)}>
-          <SlidersHorizontal className={cx('h-4 w-4', filtered > 0 && 'text-accent')} /> {filtered ? tr('Filters ({n})', { n: filtered }) : tr('Filters')}
+        {/* A phone has one button for all of it. */}
+        <Button aria-label={chosen ? tr('Filters ({n})', { n: chosen }) : tr('Filters')} title={tr('Filters')} onClick={() => setSheet(true)} className="relative w-11 px-0 sm:hidden">
+          <SlidersHorizontal className={cx('h-5 w-5', chosen > 0 && 'text-accent')} />
+          {chosen > 0 && <span className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full bg-main px-1 text-center text-tiny text-white">{chosen}</span>}
         </Button>
-        <Button aria-pressed={hide} onClick={toggle}>
-          <EyeOff className={cx('h-4 w-4', hide && 'text-accent')} /> {tr('Hide what I have seen')}
-        </Button>
-        <Button aria-pressed={small} title={tr('Smaller posters, more in each row')} onClick={() => setSmall(!small)}>
-          <Grid3x3 className={cx('h-4 w-4', small && 'text-accent')} /> {tr('Small posters')}
-        </Button>
-        {sets && (
-          <Link to="/movies/sets" className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-read text-accent hover:underline">
-            <Books className="h-4 w-4" /> {tr('Collections')}
-          </Link>
-        )}
+        <div className="contents max-sm:hidden">
+          {picks()}
+          <Button aria-expanded={more} onClick={() => setMore(!more)}>
+            <SlidersHorizontal className={cx('h-4 w-4', filtered > 0 && 'text-accent')} /> {filtered ? tr('Filters ({n})', { n: filtered }) : tr('Filters')}
+          </Button>
+          <Button aria-pressed={hide} onClick={toggle}>
+            <EyeOff className={cx('h-4 w-4', hide && 'text-accent')} /> {tr('Hide what I have seen')}
+          </Button>
+          <Button aria-pressed={small} title={tr('Smaller posters, more in each row')} onClick={() => setSmall(!small)}>
+            <Grid3x3 className={cx('h-4 w-4', small && 'text-accent')} /> {tr('Small posters')}
+          </Button>
+          {collections}
+        </div>
       </div>
       {more && (
-        <div role="group" aria-label={tr('Filters')} className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-raised p-3">
-          <Pick label={tr('Decade')} value={by.decade} onChange={(v) => set('decade', v)} options={[['', tr('Every decade')], ...decades(all).map((d) => [String(d), tr('{decade}s', { decade: d })] as [string, string])]} />
-          <Pick label={tr('Length')} value={by.time} onChange={(v) => set('time', v)} options={[['', tr('Any length')], ...(series ? EACH : TIMES).map(([k, l]) => [k, l()] as [string, string])]} />
-          {!f ? (
-            facets.isError ? <LoadError query={facets} /> : <Spinner className="m-3" />
-          ) : (
-            <>
-              <Pick label={tr('Sound')} value={by.sound} onChange={(v) => set('sound', v)} options={[['', tr('Sound in any language')], ...tongues(all, f, 'sound')]} />
-              <Pick label={tr('Subtitles')} value={by.words} onChange={(v) => set('words', v)} options={[['', tr('With or without subtitles')], ...tongues(all, f, 'words')]} />
-              <Pick label={series ? tr('Creator') : tr('Director')} value={by.by} onChange={(v) => set('by', v)} options={[['', series ? tr('Every creator') : tr('Every director')], ...makers(all, f)]} />
-            </>
-          )}
+        <div role="group" aria-label={tr('Filters')} className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-raised p-3 max-sm:hidden">
+          {morePicks()}
           {filtered > 0 && (
-            <Button variant="ghost" onClick={() => setParams((p) => (FILTERS.forEach((x) => p.delete(x)), p), { replace: true })}>
+            <Button variant="ghost" onClick={() => clear(FILTERS)}>
               {tr('Clear the filters')}
             </Button>
           )}
         </div>
+      )}
+      {sheet && (
+        <Modal title={tr('Filters')} onClose={() => setSheet(false)}>
+          <div className="space-y-4 text-read">
+            <div className="grid grid-cols-2 gap-3">
+              {picks(true)}
+              {morePicks(true)}
+            </div>
+            <label className="flex items-center gap-3">
+              <input type="checkbox" checked={hide} onChange={toggle} /> {tr('Hide what I have seen')}
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="checkbox" checked={small} onChange={() => setSmall(!small)} /> {tr('Small posters')}
+            </label>
+            {collections}
+            <div className="flex justify-end gap-2">
+              {chosen > 0 && (
+                <Button variant="ghost" onClick={() => (clear(['show', 'genre', ...FILTERS]), hide && toggle())}>
+                  {tr('Clear the filters')}
+                </Button>
+              )}
+              <Button variant="primary" onClick={() => setSheet(false)}>
+                {tr('Show {n}', { n: count(list.length, series ? 'series' : 'film') })}
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
       {list.length ? <Grid all={list} /> : <p className="py-16 text-center text-read text-faint">{all.length ? tr('Nothing like that here.') : series ? tr('No series here yet. New ones show some seconds after they arrive.') : tr('No movies here yet. New ones show some seconds after they arrive.')}</p>}
     </>
@@ -153,14 +203,21 @@ function makers(all: Card[], f: Facets): [string, string][] {
   return [...n].map(([p, x]) => [String(p), `${f.people[p]} (${x.toLocaleString(locale)})`] as [string, string]).sort((a, b) => byName.compare(a[1], b[1]))
 }
 
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
-  return (
-    <select aria-label={label} title={label} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+function Pick({ label, named, value, onChange, options }: { label: string; named?: boolean; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  const field = (
+    <select aria-label={label} title={label} className={cx('field', named && 'w-full')} value={value} onChange={(e) => onChange(e.target.value)}>
       {options.map(([v, l]) => (
         <option key={v} value={v}>
           {l}
         </option>
       ))}
     </select>
+  )
+  if (!named) return field
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1 block text-side text-faint">{label}</span>
+      {field}
+    </label>
   )
 }

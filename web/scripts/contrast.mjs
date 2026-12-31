@@ -23,7 +23,7 @@ for (const [name, t] of Object.entries(themes)) {
   for (const [text, backs] of Object.entries(on)) for (const back of backs.split(' ')) check(text, t[text], back, t[back])
   for (const back of ['main', 'good-main', 'bad-main']) check('white', '#ffffff', back, t[back])
 }
-if (Object.keys(themes).length !== 7) wrong.push(`expected 7 lists of colours, found ${Object.keys(themes).length}`)
+if (Object.keys(themes).length !== 10) wrong.push(`expected 10 lists of colours, found ${Object.keys(themes).length}`)
 
 const src = new URL('../src/', import.meta.url)
 for (const f of readdirSync(src, { recursive: true })) {

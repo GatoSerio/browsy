@@ -104,78 +104,83 @@ function Actions({ item, film, user, onMatch }: { item: Item; film: boolean; use
   const what = film ? item : item.next
   const going = !!what?.position
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="mt-4 flex flex-wrap gap-2 max-sm:flex-col max-sm:flex-nowrap">
       {what && (
         <Button variant="primary" onClick={() => navigate(watchLink(what.id))}>
           <Play className="h-4 w-4 fill-current" />
           {film ? (going ? tr('Go on from {time}', { time: clock(item.position!) }) : tr('Play')) : going ? tr('Go on with {episode}', { episode: episodeCode(what) }) : tr('Play {episode}', { episode: episodeCode(what) })}
         </Button>
       )}
-      {film && going && (
-        <Button onClick={() => navigate(watchLink(item.id, true))}>
-          <RotateCcw className="h-4 w-4" /> {tr('From the start')}
-        </Button>
-      )}
-      <SeenButton c={item} />
       {item.kind !== 'Season' && <StarPicker c={item} />}
-      <FavoriteButton c={item} />
-      {item.kind !== 'Season' && !item.seen && <WantButton c={item} />}
-      {item.follow !== undefined && item.kind === 'Series' && (
-        <Button aria-pressed={item.follow} title={item.follow ? tr('You are told of its new episodes, if you turned that on') : tr('You aren’t told of its new episodes')} onClick={() => mark(() => moviesApi.follow(item.id, !item.follow))}>
-          {item.follow ? <Bell className="h-4 w-4 text-accent" /> : <BellOff className="h-4 w-4" />} {item.follow ? tr('Following') : tr('Follow')}
-        </Button>
-      )}
-      <KeepButton item={item} />
-      {item.file && (
-        <Button onClick={() => setOpen('words')}>
-          <Captions className="h-4 w-4" /> {tr('Subtitles')}
-        </Button>
-      )}
-      {item.trailer && (
-        <a href={`https://www.youtube.com/watch?v=${item.trailer}`} target="_blank" rel="noreferrer" className="press inline-flex min-h-11 items-center gap-2 rounded-control bg-lift px-4 text-read hover:bg-edge">
-          <Clapperboard className="h-4 w-4" /> {tr('Trailer')}
-        </a>
-      )}
-      {item.locked && (
-        <span title={tr('Locked: Make room never offers it')} className="inline-flex min-h-11 items-center gap-2 px-2 text-read text-soft">
-          <Lock className="h-4 w-4 text-accent" /> {tr('Locked')}
-        </span>
-      )}
-      <div>
-        <IconButton
-          label={tr('More')}
-          aria-expanded={open === 'more'}
-          className="bg-lift"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            setAt({ x: r.left, y: r.bottom + 4 })
-            setOpen(open === 'more' ? undefined : 'more')
-          }}
-        >
-          <Ellipsis className="h-5 w-5" />
-        </IconButton>
-        {open === 'more' && (
-          <Menu label={tr('More')} at={at} onClose={() => setOpen((o) => (o === 'more' ? undefined : o))} className="w-64">
-            <MenuItem icon={<Link2 className="h-5 w-5" />} onClick={() => setOpen('share')}>
-              {tr('Share')}
-            </MenuItem>
-            {item.kind === 'Movie' && (
-              <MenuItem icon={<CalendarDays className="h-5 w-5" />} onClick={() => setOpen('diary')}>
-                {tr('When I watched it')}
-              </MenuItem>
-            )}
-            {admin && item.kind !== 'Season' && (
-              <MenuItem icon={item.locked ? <LockOpen className="h-5 w-5" /> : <Lock className="h-5 w-5" />} title={tr('Lock: Make room never offers it')} onClick={() => (setOpen(undefined), mark(() => moviesApi.lock(item.id, !item.locked)))}>
-                {item.locked ? tr('Unlock') : trc('verb', 'Lock')}
-              </MenuItem>
-            )}
-            {admin && item.kind !== 'Episode' && item.kind !== 'Season' && (
-              <MenuItem icon={<ScanSearch className="h-5 w-5" />} onClick={() => (setOpen(undefined), onMatch())}>
-                {tr('Not this one?')}
-              </MenuItem>
-            )}
-          </Menu>
+      <div className="acts flex gap-2 sm:contents">
+        {film && going && (
+          <Button onClick={() => navigate(watchLink(item.id, true))}>
+            <RotateCcw className="h-4 w-4" /> {tr('From the start')}
+          </Button>
         )}
+        <SeenButton c={item} />
+        <FavoriteButton c={item} />
+        {item.kind !== 'Season' && !item.seen && <WantButton c={item} />}
+        {item.follow !== undefined && item.kind === 'Series' && (
+          <Button aria-pressed={item.follow} title={item.follow ? tr('You are told of its new episodes, if you turned that on') : tr('You aren’t told of its new episodes')} onClick={() => mark(() => moviesApi.follow(item.id, !item.follow))}>
+            {item.follow ? <Bell className="h-4 w-4 text-accent" /> : <BellOff className="h-4 w-4" />} {item.follow ? tr('Following') : tr('Follow')}
+          </Button>
+        )}
+        <KeepButton item={item} />
+        {item.file && (
+          <Button onClick={() => setOpen('words')}>
+            <Captions className="h-4 w-4" /> {tr('Subtitles')}
+          </Button>
+        )}
+        {item.trailer && (
+          <a href={`https://www.youtube.com/watch?v=${item.trailer}`} target="_blank" rel="noreferrer" className="press inline-flex min-h-11 items-center gap-2 rounded-control bg-lift px-4 text-read hover:bg-edge">
+            <Clapperboard className="h-4 w-4" /> {tr('Trailer')}
+          </a>
+        )}
+        {item.locked && (
+          <span title={tr('Locked: Make room never offers it')} className="inline-flex min-h-11 items-center gap-2 px-2 text-read text-soft">
+            <Lock className="h-4 w-4 text-accent" /> {tr('Locked')}
+          </span>
+        )}
+        <div>
+          <IconButton
+            label={tr('More')}
+            aria-expanded={open === 'more'}
+            className="bg-lift"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              setAt({ x: r.left, y: r.bottom + 4 })
+              setOpen(open === 'more' ? undefined : 'more')
+            }}
+          >
+            <Ellipsis className="h-5 w-5" />
+            <span aria-hidden className="sm:hidden">
+              {tr('More')}
+            </span>
+          </IconButton>
+          {open === 'more' && (
+            <Menu label={tr('More')} at={at} onClose={() => setOpen((o) => (o === 'more' ? undefined : o))} className="w-64">
+              <MenuItem icon={<Link2 className="h-5 w-5" />} onClick={() => setOpen('share')}>
+                {tr('Share')}
+              </MenuItem>
+              {item.kind === 'Movie' && (
+                <MenuItem icon={<CalendarDays className="h-5 w-5" />} onClick={() => setOpen('diary')}>
+                  {tr('When I watched it')}
+                </MenuItem>
+              )}
+              {admin && item.kind !== 'Season' && (
+                <MenuItem icon={item.locked ? <LockOpen className="h-5 w-5" /> : <Lock className="h-5 w-5" />} title={tr('Lock: Make room never offers it')} onClick={() => (setOpen(undefined), mark(() => moviesApi.lock(item.id, !item.locked)))}>
+                  {item.locked ? tr('Unlock') : trc('verb', 'Lock')}
+                </MenuItem>
+              )}
+              {admin && item.kind !== 'Episode' && item.kind !== 'Season' && (
+                <MenuItem icon={<ScanSearch className="h-5 w-5" />} onClick={() => (setOpen(undefined), onMatch())}>
+                  {tr('Not this one?')}
+                </MenuItem>
+              )}
+            </Menu>
+          )}
+        </div>
       </div>
       {open === 'diary' && <DiaryDialog c={item} onClose={() => setOpen(undefined)} />}
       {open === 'words' && <WordsDialog item={item} admin={admin} onClose={() => setOpen(undefined)} />}

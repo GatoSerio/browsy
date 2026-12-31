@@ -168,6 +168,7 @@ export const musicApi = {
   editLook: (what: { songs?: string[]; album?: string }) => request<EditSong[]>('POST', `${at}/edit/look`, what),
   edit: (songs: { id: string; set?: Partial<Record<FieldName, string | null>>; brainz?: Numbers }[], cover?: string) => request<{ songs: number; albums: string[] }>('PUT', `${at}/edit`, { songs, cover }),
   ownCover: (song: string, file: File) => request<{ id: string }>('POST', `${at}/covers?${form({ song })}`, file),
+  wave: async (id: string) => (await request<{ wave: number[] }>('GET', `${at}/songs/${id}/wave`)).wave,
   words: (id: string) => request<Words>('GET', `${at}/songs/${id}/lyrics`),
   saveWords: (id: string, text: string) => request<Words>('PUT', `${at}/songs/${id}/lyrics`, { text }),
   health: () => request<Health>('GET', `${at}/health`),
@@ -219,6 +220,11 @@ export const musicApi = {
   },
   bringing: () => request<Bringing>('GET', `${at}/bring`),
   bring: (server: string, username: string, password: string) => request<Bringing>('POST', `${at}/bring`, { server, username, password }),
+  bringSpotify: (files: File[]) => {
+    const f = new FormData()
+    files.forEach((x) => f.append('file', x))
+    return request<Bringing>('POST', `${at}/bring/spotify`, f)
+  },
   bringStop: () => request<Bringing>('DELETE', `${at}/bring`),
   bringSave: () => request<BringPlan>('POST', `${at}/bring/save`),
   listening: () => request<Listening>('GET', `${at}/listening`),
@@ -255,8 +261,8 @@ export const artistLink = (id: string) => `/music?artist=${encodeURIComponent(id
 
 // As the file is, or as an MP3 of so many kbit/s.
 export const streamUrl = (id: string, as: 'raw' | number) => `${at}/rest/stream?${form(as === 'raw' ? { id, format: 'raw' } : { id, format: 'mp3', maxBitRate: as })}`
-// The words kept on this device (device.ts).
-export const spare: { words?: (id: string) => Promise<LyricLine[] | undefined> } = {}
+// The words and the wave kept on this device (device.ts).
+export const spare: { words?: (id: string) => Promise<LyricLine[] | undefined>; wave?: (id: string) => Promise<number[] | undefined> } = {}
 
 export const trackOf = (s: Song): Track => ({
   key: `music:${s.id}`,
@@ -277,6 +283,7 @@ export const trackOf = (s: Song): Track => ({
       if (l) return l
       throw e
     }),
+  wave: async () => (await spare.wave?.(s.id).catch(() => undefined)) ?? musicApi.wave(s.id),
 })
 export const idOf = (t: Track) => t.key.slice('music:'.length)
 

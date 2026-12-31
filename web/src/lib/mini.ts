@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
+import { still } from './motion'
 
 // The small player: a window of its own that stays over the others, where
 // the browser has those (Chrome and Edge, over HTTPS), or else a plain small
@@ -82,6 +83,7 @@ export async function openMini(): Promise<boolean> {
       doc.head.append(y)
     })
     doc.documentElement.className = document.documentElement.className
+    doc.documentElement.toggleAttribute('data-still', still())
     doc.documentElement.lang = document.documentElement.lang
     doc.body.className = document.body.className
     const mine = w

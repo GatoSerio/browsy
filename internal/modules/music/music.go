@@ -56,6 +56,7 @@ type library struct {
 
 	ffmpeg  string // "" if there is none
 	making  *module.Slots
+	waves   *module.Slots
 	playing nowPlaying
 	brings  brings
 	brainz  brainz
@@ -66,7 +67,7 @@ type library struct {
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: module.NewSlots(4, 2),
+	l := &library{Host: h, wake: make(chan struct{}, 1), folders: map[place]bool{}, making: module.NewSlots(4, 2), waves: module.NewSlots(2, 1),
 		brainz: brainz{wake: make(chan struct{}, 1), now: make(chan nowThere, 50)}, about: about{turn: make(chan struct{}, 1), wake: make(chan struct{}, 1)}, asks: module.NewSlots(4, 2),
 		brings: brings{wrong: auth.NewThrottle(10, 15*time.Minute)}}
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
