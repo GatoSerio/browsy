@@ -1,5 +1,5 @@
 import { fold } from '../../lib/fold'
-import type { EditSong, Fields, Numbers, Offer, OfferTrack, OfferWords } from './api'
+import type { EditSong, Fields, Numbers, Offer, OfferTrack } from './api'
 
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, '')
 
@@ -47,28 +47,3 @@ export function numbersFor(row: Fields, offer: Offer, track?: OfferTrack): Numbe
 }
 
 export const knows = (had: Numbers, n: Numbers) => had.recording_mbid === n.recording_mbid && (!n.release_mbid || had.release_mbid === n.release_mbid)
-
-// ---- What is surely the same, for many at once (Batch.tsx) ----
-
-// A name without what only tells its editions apart: "(Remastered 2011)",
-// "[Deluxe Edition]", "(feat. Rui)". "(Live)" stays: that is another one.
-const bare = (s: string) =>
-  plain(s.replace(/[([][^)\]]*\b(feat|ft|featuring|remaster(ed)?|deluxe|expanded|bonus|anniversary|edition)\b[^)\]]*[)\]]/gi, '').replace(/ - [^-]*\bremaster(ed)?\b.*$/i, '')) || plain(s)
-const sameName = (a: string, b: string) => bare(a) !== '' && bare(a) === bare(b)
-const people = (s: string) => [s, ...s.split(/[;,&]/)].map((n) => plain(n.trim().replace(/^the /i, ''))).filter(Boolean)
-const sameArtist = (a: string, b: string) => {
-  const of = people(b)
-  return people(a).some((n) => of.includes(n))
-}
-const several = (artist: string) => /^(various( artists)?|v\.?a\.?|v[aá]rios( artistas)?)$/i.test(artist.trim())
-
-// Of an album by several, the number of songs has to agree too.
-export const surelyAlbum = (o: Offer, album: string, artist: string, songs: number) =>
-  sameName(o.album ?? '', album) && (several(artist) ? o.songs === songs : sameArtist(o.albumArtist ?? '', artist))
-
-// Words with times only fit a recording as long as this one.
-export function surelyWords(found: OfferWords[], title: string, artist: string, seconds: number) {
-  const same = found.filter((w) => sameName(w.title, title) && sameArtist(w.artist, artist))
-  const near = (w: OfferWords, by: number) => Math.abs(w.seconds - seconds) <= by
-  return same.find((w) => w.timed && near(w, 3)) ?? same.find((w) => !w.timed && (!w.seconds || near(w, 10)))
-}

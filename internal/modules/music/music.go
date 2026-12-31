@@ -61,6 +61,7 @@ type library struct {
 	brings  brings
 	brainz  brainz
 	about   about
+	works   works
 	editing sync.Mutex    // one change of details at a time
 	wrote   sync.Map      // place → size and time of files whose details were written here
 	asks    *module.Slots // questions to other places going on

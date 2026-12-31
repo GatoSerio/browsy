@@ -218,7 +218,11 @@ An admin opens **Music** and chooses the folders. They can be organised in any w
 - **Lyrics**, in a song's menu, looks in LRCLIB. Those of the same length as the song are in green. Saving writes an `.lrc` file beside the song, and keeps the one that was there as a version.
 - An admin can turn off each of these places in **Music folders**. They get what is looked for, from the server, and nothing about who asks.
 
-**Tidy up** counts what is missing. **Look them all up**, in the lists without a cover, year, genre or lyrics, asks the same places about one album or song after the other, for as long as the page is open. An album counts as found if its title and artist are the same (and, for one by several artists, the number of songs); lyrics if the title, artist and length are. Only what is missing is filled in, when you press **Save**. What isn't found is left out for 30 days in that browser, unless you tick the box. **Split albums** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
+**Tidy up** counts what is missing. **Look them all up**, in the lists without a cover, year, genre or lyrics, asks the same places about one album or song after the other. That can take hours in a large library, and goes on after you leave the page or close Browsy. What it finds waits in the list until you save it, on any device. An album counts as found if its title and artist are the same (and, for one by several artists, the number of songs); lyrics if the title, artist and length are. Only what is missing is filled in, when you press **Save**. What isn't found is left out for 30 days, unless you tick the box. If the places stop answering it rests, and gives up after about half an hour. **Split albums** are songs of one folder with the same album but another album artist, which so show as two albums. **Written in two ways** finds names that differ in capitals, accents, signs, or an "and" and a "the" too many. Press the right one, or **Not the same**, which hides them for everyone.
+
+**Tidy up** is the button with the ticked list at the top of **Books**, **Movies** and **Music**, for those who can use it.
+
+What takes long goes on in the background: looking up, saving what was found, writing inside the files, moving songs you have twice to the trash, and writing names in one way. The bar at the bottom says how far it is, and you can stop it there or on the page, where the list gets shorter as it goes. What you add meanwhile joins it. What didn't work is said beside each thing. If Browsy restarts, the rest is not done: start it again, and it does only what is left.
 
 ### Saving inside the files
 
@@ -237,6 +241,7 @@ For admins, in **Tidy up**: songs with the same artist, title and length (two se
 
 - **Twice on the same album**, such as an MP3 beside a FLAC: the best one is chosen to stay, which is a file without loss, and then the one with more detail.
 - **On more than one album**: nothing is chosen, as an album without one of its songs isn't whole.
+- **Keep the best of each** does the first kind for all of them, also those not shown, except where you chose otherwise. Each is looked at again just before it moves, and left alone if it changed.
 - What goes, goes to the trash. Everyone's hearts, ratings, plays and places in playlists pass to the one that stays. Songs taken back from the trash come back without them.
 - **Keep them all** hides a group for good.
 
@@ -510,7 +515,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 Rules:
 
 - Start every table's name with `<id>_`, and refer to `users(id)` with `ON DELETE CASCADE`.
-- Reach files, the index and people's access only through `Host`. `Files` and `Open` don't check anyone's access: filter with `Readable`, `CanRead` or `CanWrite` before showing what came from them. Write files only with `Save`, which keeps the old one as a version. Move files only with `Move`, and delete them only with `Trash`: they check access, never replace or destroy a file, and keep what belongs to it.
+- Reach files, the index and people's access only through `Host`. Work that goes through many things belongs in `Queue`: it goes on after the person leaves, shows in the bar at the bottom, and `Work.Request` gives a request with the rights they have at that moment. `Files` and `Open` don't check anyone's access: filter with `Readable`, `CanRead` or `CanWrite` before showing what came from them. Write files only with `Save`, which keeps the old one as a version. Move files only with `Move`, and delete them only with `Trash`: they check access, never replace or destroy a file, and keep what belongs to it.
 - Work on files from strangers that could crash or never end belongs in a command (`Commands`): it runs in a process of its own, without Browsy's settings.
 - A module runs inside Browsy with all its rights. There is no sandbox: only compile in code you trust.
 

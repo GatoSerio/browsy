@@ -260,7 +260,8 @@ func TestMusicHealth(t *testing.T) {
 	one := map[string]any{"kind": "artist", "from": []string{"Rui e Ana"}, "to": "Rui & Ana"}
 	m.ana.ok("PUT", "/api/m/music/names", one, 403)
 	m.admin.ok("PUT", "/api/m/music/names", one, 200)
-	m.admin.ok("PUT", "/api/m/music/names", map[string]any{"kind": "genre", "from": []string{"rock"}, "to": "Rock"}, 200)
+	m.admin.ok("PUT", "/api/m/music/names", map[string]any{"kind": "genre", "names": "rock", "from": []string{"rock"}, "to": "Rock"}, 200)
+	m.admin.worked("names")
 	m.ana.ok("POST", "/api/m/music/names/apart", map[string]string{"kind": "artist", "names": "cats"}, 403)
 	m.admin.ok("POST", "/api/m/music/names/apart", map[string]string{"kind": "artist", "names": "cats"}, 200)
 	if h := look(m.admin); len(h.Ways) != 1 || h.Ways[0].Ways[0].Name != "Bia Sol" {

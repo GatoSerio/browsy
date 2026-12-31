@@ -46,6 +46,13 @@ export type Place = { id: string; name: string; for: string; on: boolean }
 export type Lack = 'cover' | 'year' | 'genre' | 'lyrics' | 'names' | 'whole'
 export type TwoWays = { kind: 'artist' | 'genre'; names: string; ways: { name: string; songs: number }[] }
 export type Health = { songs: number; lacks: Record<Lack, number>; ways: TwoWays[]; inside: number }
+// What goes on in the background (work.tsx). left and failed are by what the
+// page knows each thing as.
+export type WorkKind = 'copies' | 'inside' | 'names' | 'save' | 'look-albums' | 'look-lyrics'
+export type WorkNow = { left: string[]; n: number; failed: Record<string, string>; stopped: boolean }
+export type FoundField = { field: 'cover' | 'year' | 'genre' | 'lyrics'; value: string; source: string; timed?: boolean }
+export type FoundRow = { id: string; key: string; title: string; artist: string; found: FoundField[]; error?: string }
+export type Found = { rows: FoundRow[]; n: number; none: number; last: string; lacking: number; unknown?: FoundRow[] }
 export type InsideSong = { id: string; title: string; artist: string; disk: string; path: string; changes: { field: FieldName | 'cover'; from?: string; to?: string }[]; state: 'ready' | 'denied' | 'arriving'; stamp: string }
 export type CopyFile = {
   id: string
@@ -172,12 +179,18 @@ export const musicApi = {
   words: (id: string) => request<Words>('GET', `${at}/songs/${id}/lyrics`),
   saveWords: (id: string, text: string) => request<Words>('PUT', `${at}/songs/${id}/lyrics`, { text }),
   health: () => request<Health>('GET', `${at}/health`),
-  oneName: (kind: string, from: string[], to: string) => request<{ songs: number; locked: number }>('PUT', `${at}/names`, { kind, from, to }),
+  oneName: (kind: string, names: string, from: string[], to: string) => request<{ n: number }>('PUT', `${at}/names`, { kind, names, from, to }),
   apart: (kind: string, names: string) => request('POST', `${at}/names/apart`, { kind, names }),
-  insideLook: (songs: string[] = []) => request<{ songs: InsideSong[]; total: number; others: number }>('POST', `${at}/inside/look`, { songs }),
+  insideLook: (songs: string[] = []) => request<{ songs: InsideSong[]; total: number; ready: number; others: number }>('POST', `${at}/inside/look`, { songs }),
   insideWrite: (songs: InsideSong[]) => request<{ done: number; failed: { id: string; error: string }[] }>('POST', `${at}/inside`, { songs: songs.map(({ id, stamp }) => ({ id, stamp })) }),
-  copies: () => request<{ groups: Copies[]; same: number; albums: number }>('GET', `${at}/copies`),
-  trashCopies: (keep: string, trash: string[]) => request<{ gone: number }>('POST', `${at}/copies/trash`, { keep, trash }),
+  insideAll: (which: { except?: string[]; only?: string[] }) => request<{ n: number }>('POST', `${at}/inside/all`, which),
+  copies: () => request<{ groups: Copies[]; same: number; albums: number; easy: { groups: number; songs: number; size: number } }>('GET', `${at}/copies`),
+  trashCopies: (key: string, keep: string, trash: string[]) => request<{ n: number }>('POST', `${at}/copies/trash`, { key, keep, trash }),
+  trashBest: (except: string[]) => request<{ n: number }>('POST', `${at}/copies/trash`, { best: true, except }),
+  work: (kind: WorkKind) => request<WorkNow>('GET', `${at}/work?${form({ kind })}`),
+  look: (lack: Lack, again: boolean) => request<{ n: number }>('POST', `${at}/look`, { lack, again }),
+  found: (lack: Lack, after: string) => request<Found>('GET', `${at}/found?${form({ lack, after })}`),
+  saveFound: (lack: Lack, last: string, except: Record<string, string[]>) => request<{ n: number }>('POST', `${at}/found/save`, { lack, last, except }),
   places: () => request<{ places: Place[]; edits: boolean; admin: boolean }>('GET', `${at}/lookup/places`),
   allPlaces: () => request<Place[]>('GET', `${at}/admin/places`),
   setPlace: (id: string, on: boolean) => request<Place[]>('PUT', `${at}/admin/places`, { id, on }),

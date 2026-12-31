@@ -128,22 +128,33 @@ func (c *call) waysOf(kind, table string) ([]twoWays, error) {
 	return out, rows.Err()
 }
 
+type oneWay struct {
+	Kind  string   `json:"kind"`
+	Names string   `json:"names"` // what they have in common, for the page
+	From  []string `json:"from"`
+	To    string   `json:"to"`
+}
+
 // oneName writes an artist or genre in one way, in every song that has
-// another. Those the person may not change stay.
+// another, in the background.
 func (c *call) oneName() (any, error) {
-	var req struct {
-		Kind string   `json:"kind"`
-		From []string `json:"from"`
-		To   string   `json:"to"`
-	}
+	var req oneWay
 	if err := c.read(&req); err != nil {
 		return nil, err
 	}
-	in, table := map[string][]string{"artist": {"artist", "albumArtist"}, "genre": {"genre"}}[req.Kind], map[string]string{"artist": "music_artists", "genre": "music_genres"}[req.Kind]
 	req.To = clean(req.To, 300)
-	if in == nil || req.To == "" || strings.Contains(req.To, ";") || len(req.From) == 0 || len(req.From) > 20 {
+	if req.Kind != "artist" && req.Kind != "genre" || req.To == "" || strings.Contains(req.To, ";") || len(req.From) == 0 || len(req.From) > 20 {
 		return nil, sayNo{http.StatusBadRequest, "choose how to write the name"}
 	}
+	if ok, err := c.editsAny(); err != nil || !ok {
+		return nil, cmp.Or(err, error(sayNo{http.StatusForbidden, "only people who can change the files can change their details"}))
+	}
+	return obj{"n": c.queue(workNames, []step{{req.Kind + req.Names, func(c *call) error { return c.writeOneWay(req) }}}, nil)}, nil
+}
+
+// writeOneWay leaves out the songs the person may not change.
+func (c *call) writeOneWay(req oneWay) error {
+	in, table := map[string][]string{"artist": {"artist", "albumArtist"}, "genre": {"genre"}}[req.Kind], map[string]string{"artist": "music_artists", "genre": "music_genres"}[req.Kind]
 	args := []any{}
 	for _, n := range req.From {
 		args = append(args, n)
@@ -151,26 +162,26 @@ func (c *call) oneName() (any, error) {
 	w, args := c.where(`f.id IN (SELECT song_id FROM `+table+` WHERE name IN (`+strings.TrimSuffix(strings.Repeat("?,", len(req.From)), ",")+`))`, args...)
 	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT f.id FROM music_songs f WHERE `+w+` ORDER BY f.id`, args...)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
 	var ids []int64
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			return nil, err
+			return err
 		}
 		ids = append(ids, id)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return err
 	}
 	rows.Close()
 	changed, locked := 0, 0
 	for part := range slices.Chunk(ids, mostEdited) {
 		songs, err := c.editable(part, "")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		songs = slices.DeleteFunc(songs, func(s editSong) bool { return s.Locked })
 		locked += len(part) - len(songs)
@@ -197,14 +208,14 @@ func (c *call) oneName() (any, error) {
 			}
 			return out
 		}, nil, nil); err != nil {
-			return nil, err
+			return err
 		}
 		changed += len(songs)
 	}
 	if changed == 0 && locked > 0 {
-		return nil, sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
+		return sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
 	}
-	return obj{"songs": changed, "locked": locked}, nil
+	return nil
 }
 
 // apart: these names are of different artists, and aren't shown again.

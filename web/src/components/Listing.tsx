@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, ListChecks } from 'lucide-react'
 import { Spinner, cx } from './ui'
 import { tr } from '../lib/i18n'
 
@@ -33,6 +33,18 @@ export function Heading({ back, children }: { back: string; children: ReactNode 
       </Link>
       <h2 className="min-w-0 text-lg font-semibold break-words">{children}</h2>
     </div>
+  )
+}
+
+// TidyButton is the way to what can be put right in a library, in its header.
+// n: how many new things wait there.
+export function TidyButton({ to, n = 0, title }: { to: string; n?: number; title?: string }) {
+  const label = tr('Tidy up')
+  return (
+    <Link to={to} aria-label={n ? `${label}, ${n}` : label} title={n && title ? title : label} className="press relative flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-soft hover:bg-lift">
+      <ListChecks className="h-5 w-5" />
+      {n > 0 && <span className="absolute top-0.5 right-0.5 rounded-full bg-main px-1.5 text-tiny text-white">{n > 99 ? '99+' : n}</span>}
+    </Link>
   )
 }
 

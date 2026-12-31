@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.48.0] - 2026-12-31
+
+- **Tidy up in Music goes on in the background.** Looking up covers, years, genres and lyrics, saving them, moving songs you have twice to the trash, writing inside the files and writing names in one way no longer need the page open, nor the browser. The bar at the bottom says how far it is, and what stays on the page gets shorter as it goes.
+- What was looked up waits to be saved, on any device. Before, it was lost when you left the page.
+- **Keep the best of each** is much faster in a large library, and does all of them, not only the 100 shown. The same for **Save inside the files**, beyond the 500 shown.
+- **Tidy up** is now in the same place in Books, Movies and Music: a button at the top, beside the settings.
+- The bar at the bottom and **Activity** show how far work without a size is, such as "12 of 340".
+- Fixed: if the browser closed, or work was stopped, just as something was moved to the trash, it could leave its folder without showing in the trash.
+
 ## [1.47.1] - 2026-12-31
 
 - While a song plays, the bar at the bottom shows its cover with pause **on** it when it says something or you choose files or songs. Since 1.43.0 the button was below the cover, and the bar taller than it should be.

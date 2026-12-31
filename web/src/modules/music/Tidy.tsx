@@ -9,7 +9,8 @@ import Batch from './Batch'
 import Copies from './Copies'
 import Inside from './Inside'
 import { useEdits } from './Edit'
-import { locale, tr, trc, trn } from '../../lib/i18n'
+import { useWork, type Work } from './work'
+import { locale, tr, trServer, trc, trn } from '../../lib/i18n'
 
 // What the library lacks, to put right.
 
@@ -33,6 +34,7 @@ export default function Tidy() {
 function Overview() {
   const q = useQuery({ queryKey: ['music', 'health'], queryFn: musicApi.health })
   const admin = useEdits()?.admin
+  const names = useWork('names')
   // Comparing them all takes longer than the rest, which doesn't wait for it.
   const copies = useQuery({ queryKey: ['music', 'copies'], queryFn: musicApi.copies, enabled: !!admin }).data
   const twice = copies && copies.same + copies.albums
@@ -41,6 +43,8 @@ function Overview() {
   const h = q.data
   return (
     <>
+      <Heading back="/music">{tr('Tidy up')}</Heading>
+      <div className="h-4" />
       <Tasks>
         {LACKS.map((l) => {
           const n = h.lacks[l.id]
@@ -69,7 +73,7 @@ function Overview() {
             <p className="mb-3 text-read text-faint">{tr('Press the way it should be. The others are written like it, in every song you can change.')}</p>
             <ul className="divide-y divide-lift">
               {h.ways.map((w) => (
-                <Ways key={w.kind + w.names} w={w} />
+                <Ways key={w.kind + w.names} w={w} work={names} />
               ))}
             </ul>
           </>
@@ -79,29 +83,43 @@ function Overview() {
   )
 }
 
-function Ways({ w }: { w: TwoWays }) {
+function Ways({ w, work }: { w: TwoWays; work: Work }) {
   const [busy, setBusy] = useState('')
   const qc = useQueryClient()
   const run = useRun()
-  const go = async (what: string, f: () => Promise<unknown>, done: string) => {
+  const key = w.kind + w.names
+  const waits = work.waits.has(key)
+  const go = async (what: string, f: () => Promise<unknown>, done?: string) => {
     setBusy(what)
-    await run(async () => {
-      await f()
-      await qc.invalidateQueries({ queryKey: ['music'] })
-    }, done)
+    await run(f, done)
     setBusy('')
   }
+  const write = (to: string) =>
+    go(to, async () => {
+      await musicApi.oneName(w.kind, w.names, w.ways.map((y) => y.name).filter((n) => n !== to), to)
+      work.ask()
+    })
+  const apart = () =>
+    go(
+      ' ',
+      async () => {
+        await musicApi.apart(w.kind, w.names)
+        await qc.invalidateQueries({ queryKey: ['music'] })
+      },
+      tr('Not shown again'),
+    )
   return (
     <li className="flex flex-wrap items-center gap-2 py-3" aria-label={w.ways[0].name}>
       <span className="w-14 text-side text-faint">{w.kind === 'artist' ? tr('Artist') : tr('Genre')}</span>
       {w.ways.map((x) => (
-        <Button key={x.name} busy={busy === x.name} disabled={!!busy} className="max-w-full whitespace-pre-wrap" onClick={() => go(x.name, () => musicApi.oneName(w.kind, w.ways.map((y) => y.name).filter((n) => n !== x.name), x.name), tr('Now {name}', { name: x.name }))}>
+        <Button key={x.name} busy={busy === x.name} disabled={!!busy || waits} className="max-w-full whitespace-pre-wrap" onClick={() => write(x.name)}>
           <span className="min-w-0 break-words">{x.name}</span> <span className="text-side font-normal text-faint">{x.songs.toLocaleString(locale)}</span>
         </Button>
       ))}
-      <Button variant="ghost" className="text-faint" busy={busy === ' '} disabled={!!busy} onClick={() => go(' ', () => musicApi.apart(w.kind, w.names), tr('Not shown again'))}>
+      <Button variant="ghost" className="text-faint" busy={busy === ' '} disabled={!!busy || waits} onClick={apart}>
         {tr('Not the same')}
       </Button>
+      {waits ? <Waiting label={tr('Writing it one way…')} /> : work.failed[key] && <p className="w-full text-side text-bad">{trServer(work.failed[key])}</p>}
     </li>
   )
 }

@@ -165,7 +165,65 @@ func (c *call) insideLook() (any, error) {
 	if len(ids) == 0 {
 		shown = all[:min(len(all), insideShown)]
 	}
-	return obj{"songs": shown, "total": len(all), "others": others}, nil
+	ready := 0
+	for _, s := range all {
+		if s.State == insideReady {
+			ready++
+		}
+	}
+	return obj{"songs": shown, "total": len(all), "ready": ready, "others": others}, nil
+}
+
+// insideAll writes in the files of all songs with corrections, in the
+// background: but for those in except, or only those in only.
+func (c *call) insideAll() (any, error) {
+	if err := onlyAdmins(c); err != nil {
+		return nil, err
+	}
+	var req struct {
+		Except []string `json:"except"`
+		Only   []string `json:"only"`
+	}
+	if err := c.read(&req); err != nil {
+		return nil, err
+	}
+	if len(req.Only) > 10000 {
+		return nil, apiError{0, "too many songs at once"}
+	}
+	var ids []int64
+	for _, s := range req.Only {
+		id, err := c.songID(s)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	all, _, err := c.toWrite(ids)
+	if err != nil {
+		return nil, err
+	}
+	not := map[string]bool{}
+	for _, id := range req.Except {
+		not[id] = true
+	}
+	steps := []step{}
+	for _, s := range all {
+		if s.State != insideReady || not[s.ID] {
+			continue
+		}
+		id, stamp := s.id, s.Stamp
+		steps = append(steps, step{s.ID, func(c *call) error {
+			if err := onlyAdmins(c); err != nil {
+				return err
+			}
+			err := c.insideOne(id, stamp)
+			if err != nil && c.r.Context().Err() == nil {
+				err = sayNo{http.StatusConflict, notWritten(err)}
+			}
+			return err
+		}})
+	}
+	return obj{"n": c.queue(workInside, steps, nil)}, nil
 }
 
 // insideWrite writes in the files that insideLook showed.

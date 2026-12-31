@@ -31,6 +31,12 @@ func randomID() string {
 // moveToTrash moves dirRel/name into <disk>/.browsy-trash/<id>/name. It is a
 // rename, so it is instant even for large folders. It returns the trash ID.
 func (s *Server) moveToTrash(ctx context.Context, userID int64, disk, root, dirRel, name string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	// Once begun it is finished, also if the browser closes or the job is
+	// stopped: what is moved but isn't in the table would be in no list.
+	ctx = context.WithoutCancel(ctx)
 	dirAbs, err := fsx.Resolve(root, dirRel)
 	if err != nil {
 		return "", err
@@ -58,10 +64,15 @@ func (s *Server) moveToTrash(ctx context.Context, userID int64, disk, root, dirR
 	s.wroteQuota(disk, dirRel+"/"+name, -size) // out of the folder, into the trash (counted from the table)
 	_, err = s.DB.ExecContext(ctx, `INSERT INTO trash(id, disk, original_path, name, is_dir, size, deleted_by) VALUES (?,?,?,?,?,?,?)`,
 		id, disk, path.Join(dirRel, name), name, info.IsDir(), size, userID)
-	if err == nil {
-		s.moveVersions(disk, path.Join(dirRel, name), trashVersionsPath(id, name)) // its old versions go with it
+	if err != nil {
+		if os.Rename(filepath.Join(holder, name), src) == nil {
+			os.Remove(holder)
+			s.wroteQuota(disk, dirRel+"/"+name, size)
+		}
+		return "", err
 	}
-	return id, err
+	s.moveVersions(disk, path.Join(dirRel, name), trashVersionsPath(id, name)) // its old versions go with it
+	return id, nil
 }
 
 // deleteToTrash is moveToTrash for a delete: share links and upload requests to the item, or to
@@ -72,6 +83,7 @@ func (s *Server) deleteToTrash(ctx context.Context, userID int64, disk, root, di
 	if err != nil {
 		return "", err
 	}
+	ctx = context.WithoutCancel(ctx)
 	under, args := db.Under("path", path.Join(dirRel, name))
 	s.DB.ExecContext(ctx, `UPDATE shares SET revoked = 1 WHERE revoked = 0 AND disk = ? AND `+under, append([]any{disk}, args...)...)
 	s.DB.ExecContext(ctx, `UPDATE upload_requests SET revoked = 1 WHERE revoked = 0 AND disk = ? AND `+under, append([]any{disk}, args...)...)

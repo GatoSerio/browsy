@@ -675,8 +675,12 @@ func (c *call) lyricsPut() (any, error) {
 	if err := c.read(&req); err != nil {
 		return nil, err
 	}
-	req.Text = strings.TrimSpace(strings.ReplaceAll(req.Text, "\r\n", "\n"))
-	if req.Text == "" || len(req.Text) > maxLyrics {
+	return c.keepWords(s, req.Text)
+}
+
+func (c *call) keepWords(s source, text string) (any, error) {
+	text = strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n"))
+	if text == "" || len(text) > maxLyrics {
 		return nil, sayNo{http.StatusBadRequest, "write or paste the words first"}
 	}
 	to, was := stemOf(s.at.path)+".lrc", (*module.File)(nil)
@@ -693,7 +697,7 @@ func (c *call) lyricsPut() (any, error) {
 			return nil, err
 		}
 	}
-	b := []byte(req.Text + "\n")
+	b := []byte(text + "\n")
 	switch err := c.Save(c.r, s.at.disk, to, was, bytes.NewReader(b), int64(len(b))); {
 	case errors.Is(err, fs.ErrPermission):
 		return nil, sayNo{http.StatusForbidden, "you may not write in this song's folder"}
@@ -708,5 +712,5 @@ func (c *call) lyricsPut() (any, error) {
 		return nil, err
 	}
 	c.Audit(c.r, "music_lyrics", s.at.disk, to, nil)
-	return obj{"text": req.Text, "file": path.Base(to), "beside": true}, nil
+	return obj{"text": text, "file": path.Base(to), "beside": true}, nil
 }

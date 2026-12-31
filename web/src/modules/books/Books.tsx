@@ -7,7 +7,7 @@ import FolderPicker from '../../components/FolderPicker'
 import PageHeader from '../../components/PageHeader'
 import { useSlidingList } from '../../lib/slide'
 import ViewBar from '../../components/ViewBar'
-import { Empty, End, Heading } from '../../components/Listing'
+import { Empty, End, Heading, TidyButton } from '../../components/Listing'
 import { Button, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, selectCls, useDialogs, useToast } from '../../components/ui'
 import { fold } from '../../lib/fold'
 import { authorLink, booksApi, ranges, seriesLink } from './api'
@@ -70,6 +70,8 @@ export default function Books({ user }: { user: User }) {
   // Within one author, series or shelf: its name shows above the books.
   const inside = (['author', 'series', 'shelf'] as const).find((k) => params.has(k))
 
+  const atTidy = !inside && user.role === 'admin' && (view === 'tidy' || !!tidying) // a page of its own
+
   const status = useQuery({ queryKey: ['books', 'status'], queryFn: booksApi.status, refetchInterval: (q) => (q.state.data?.reading ? 1500 : 60_000) })
   const reading = status.data?.reading ?? false
   const done = status.data?.done ?? 0
@@ -93,6 +95,7 @@ export default function Books({ user }: { user: User }) {
         <Button onClick={() => setReaders(true)}>
           <TabletSmartphone className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('E-readers')}</span>
         </Button>
+        {user.role === 'admin' && status.data?.setUp && <TidyButton to="/books?view=tidy" n={status.data.arrived} title={tr('New books to put in the library')} />}
         {user.role === 'admin' && (
           <IconButton label={tr('Library folders')} onClick={() => setSetup(true)}>
             <Settings2 className="h-5 w-5" />
@@ -100,24 +103,8 @@ export default function Books({ user }: { user: User }) {
         )}
       </PageHeader>
       <div className="p-4">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <ViewBar
-            views={[...VIEWS, ...(user.role === 'admin' && status.data?.setUp ? [['tidy', tr('Tidy up')] as const] : [])].map(([v, label]) => ({
-              to: v ? `/books?view=${v}` : '/books',
-              on: !inside && (view === v || (v === 'tidy' && !!tidying)),
-              label:
-                v === 'tidy' && status.data?.arrived ? (
-                  <>
-                    {label}
-                    <span className="ml-2 rounded-full bg-main px-1.5 text-side text-white" title={tr('New books to put in the library')}>
-                      {status.data.arrived}
-                    </span>
-                  </>
-                ) : (
-                  label
-                ),
-            }))}
-          />
+        <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden">
+          {!atTidy && <ViewBar views={VIEWS.map(([v, label]) => ({ to: v ? `/books?view=${v}` : '/books', on: !inside && view === v, label }))} />}
           {reading && (
             <span role="status" className="flex items-center gap-2 text-read text-faint">
               <Spinner className="h-4 w-4" />
