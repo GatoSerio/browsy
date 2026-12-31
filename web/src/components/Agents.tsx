@@ -45,7 +45,7 @@ export default function Agents({ user, title }: { user: User; title: (children: 
   return title(
     <div ref={box}>
       <p className="mb-3 text-read text-faint">
-        {tr('An AI agent such as Claude can look through your library and suggest better names and details. You accept or refuse each one in Suggestions. Playlists and shelves it makes at once. It can’t delete or share anything.')}
+        {tr('An AI agent such as Claude can look through your library and suggest better names and details. You accept or refuse each one in Suggestions. Playlists, shelves and what to watch it changes at once. It can’t delete or share anything.')}
       </p>
       {admin && (
         <label className="mb-3 flex min-h-10 items-start gap-2 text-read">
@@ -101,7 +101,7 @@ function Add({ areas, onAdd }: { areas: string[]; onAdd: (name: string, areas: s
   const [off, setOff] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const of = areas.filter((a) => !off.includes(a))
-  if (!areas.length) return <p className="text-read text-faint">{tr('There is nothing here for an agent yet: it works with Music and Books.')}</p>
+  if (!areas.length) return <p className="text-read text-faint">{tr('There is nothing here for an agent yet: it works with Music, Books and Movies.')}</p>
   return (
     <form
       onSubmit={async (e) => {

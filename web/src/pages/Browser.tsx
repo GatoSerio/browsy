@@ -885,6 +885,7 @@ export default function Browser({ user }: { user: User }) {
           source={diskSource(disk)}
           location={joinPath(disk, path)}
           page={(name) => `${filesUrl(disk, path)}?view=${encodeURIComponent(name)}`}
+          folder={(p) => filesUrl(disk, p)}
           dir={path}
           files={entries.filter((e) => !e.isDir)}
           name={viewing}

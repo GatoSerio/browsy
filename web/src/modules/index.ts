@@ -45,6 +45,7 @@ export const MODULES: WebModule[] = [
     Home: lazy(() => import('./movies/HomeMovies')),
     Always: lazy(() => import('./movies/Always')),
     Link: lazy(() => import('./movies/LinkPage')),
+    Check: lazy(() => import('./movies/Check')),
     linkTo: (item) => `/movies/i/${item}`,
     calendar: { id: -1, name: tr('Episodes'), color: '#f43f5e', load: (from, to) => import('./movies/calendar').then((m) => m.episodes(from, to)) },
     standsAlone: true,

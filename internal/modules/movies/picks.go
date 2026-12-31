@@ -176,12 +176,38 @@ type facet struct {
 // facets are those of all, for the page that filters them. It is asked for
 // only when someone does.
 func (c *call) facets() (any, error) {
-	fs, err := c.filmsOf(c.r, `1`)
+	out, byItem, err := c.allFacets()
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]*facet{}
-	byItem := map[string]map[int64]*facet{"movie": {}, "tv": {}}
+	names := map[int64]string{}
+	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT c.kind, c.item, p.id, p.name FROM movies_credits c JOIN movies_people p ON p.id = c.person WHERE c.job IN ('Director', 'Creator') ORDER BY c.place`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind, name string
+		var item, person int64
+		if err := rows.Scan(&kind, &item, &person, &name); err != nil {
+			return nil, err
+		}
+		if x := byItem[kind][item]; x != nil {
+			x.By = append(x.By, person)
+			names[person] = name
+		}
+	}
+	return obj{"of": out, "people": names}, rows.Err()
+}
+
+// allFacets are the facets by uid, and by kind and number.
+func (c *call) allFacets() (out map[string]*facet, byItem map[string]map[int64]*facet, err error) {
+	fs, err := c.filmsOf(c.r, `1`)
+	if err != nil {
+		return nil, nil, err
+	}
+	out = map[string]*facet{}
+	byItem = map[string]map[int64]*facet{"movie": {}, "tv": {}}
 	add := func(to *[]string, lang string) {
 		if lang != "" && lang != "und" && !slices.Contains(*to, lang) {
 			*to = append(*to, lang)
@@ -202,7 +228,7 @@ func (c *call) facets() (any, error) {
 		}
 		in, subs, err := f.read()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, s := range in.Streams {
 			switch s.Type {
@@ -223,24 +249,7 @@ func (c *call) facets() (any, error) {
 		slices.Sort(all)
 		x.Each = int(all[len(all)/2])
 	}
-	names := map[int64]string{}
-	rows, err := c.DB().QueryContext(c.r.Context(), `SELECT c.kind, c.item, p.id, p.name FROM movies_credits c JOIN movies_people p ON p.id = c.person WHERE c.job IN ('Director', 'Creator') ORDER BY c.place`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var kind, name string
-		var item, person int64
-		if err := rows.Scan(&kind, &item, &person, &name); err != nil {
-			return nil, err
-		}
-		if x := byItem[kind][item]; x != nil {
-			x.By = append(x.By, person)
-			names[person] = name
-		}
-	}
-	return obj{"of": out, "people": names}, rows.Err()
+	return out, byItem, nil
 }
 
 // webCalendar are the episodes of the series the person follows that are

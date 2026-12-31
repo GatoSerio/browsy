@@ -66,7 +66,9 @@ export default function PlayerBar() {
   const covered = useCovered()
   const off = useChoosing() || (!!message && !covered)
   // The music's own pages have some of its keys.
-  const music = useLocation().pathname.startsWith('/music')
+  const { pathname, key } = useLocation()
+  const music = pathname.startsWith('/music')
+  useEffect(() => setOpen(false), [key]) // a link in it opened a page
   useEffect(() => {
     if (!on || !music || far) return
     const onKey = (e: KeyboardEvent) => void (!layerOpen() && playerKey(e, { page: true }))

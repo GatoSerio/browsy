@@ -75,6 +75,7 @@ export default function BookDialog({ id, go, onClose }: { id: number; go?: boole
         source={{ ...diskSource(open.disk), ...(open.convert && { raw: () => openUrl(open) }) }}
         location={`${open.disk}/${open.path}`}
         page={() => `/books?book=${id}&go=1`}
+        folder={(p) => filesUrl(open.disk, p)}
         dir={parentOf(open.path)}
         files={[{ name: nameOf(open.path), isDir: false, size: open.size, mtime: new Date(open.mtime * 1000).toISOString() }]}
         name={nameOf(open.path)}

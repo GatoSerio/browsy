@@ -83,6 +83,8 @@ func start(h module.Host) (*module.Running, error) {
 		AppRoutes:   l.appRoutes,
 		Moved:       l.moved,
 		Linked:      l.linkedName,
+		Tools:       l.tools(),
+		Suggests:    l.suggests(),
 		LinkRoutes:  l.linkRoutes,
 		Run: func(ctx context.Context) {
 			go module.Every(ctx, min(tellEvery, TellAfter), nil, func() { l.tellNews(ctx) })

@@ -4,6 +4,15 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.53.0] - 2026-12-31
+
+- **AI agents can help with Movies** ([how](docs/agents.md)). Ask what to watch tonight by length, genre, language or who is in it, what you saw, or which episodes are missing. The agent can put films on your list of what to watch and among your favourites.
+- **Play a film on the TV by asking.** With Jellyfin's app for Android TV open: "go on with my series on the TV". It starts where you stopped, and the next episodes follow. The agent can pause, go to a minute and set the volume.
+- **Suggestions for films**, for admins: which film or series a file is, when it wasn't found or is another one, and a better name or folder for it. Nothing changes until you accept, and you can undo it. Subtitles and pictures move with the film.
+- A key made before doesn't open Movies: make a new one in **Account** and choose what it may see.
+- **Links in the full player close it.** The folder of a song's file, in its details, opened behind the player: now the player closes and the folder shows, and the music goes on in the bar. The same goes for any other link there.
+- In the viewer of videos, photos and other files, **Location** in the details is a link that closes the viewer and shows the folder.
+
 ## [1.52.0] - 2026-12-31
 
 - **Music on the TV.** With Jellyfin's app for Android TV open, the TV is one more of your devices in **Play on another device**. Songs, albums and playlists play there with their covers, and you pause, skip, seek and set the volume from your phone. An AI agent can do the same when you ask.

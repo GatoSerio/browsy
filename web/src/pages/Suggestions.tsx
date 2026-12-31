@@ -35,6 +35,10 @@ const FIELD: Record<string, string> = {
   publisher: tr('Publisher'),
   isbn: 'ISBN',
   description: tr('Description'),
+  movie: 'The Movie Database',
+  tv: 'The Movie Database',
+  file: trc('one', 'File'),
+  episode: tr('Episode'),
 }
 
 const number = (n: number) => n.toLocaleString(locale)

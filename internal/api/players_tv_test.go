@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -79,11 +80,11 @@ func (x *tScreen) obey(kind string, data json.RawMessage) {
 		return
 	}
 	var d struct {
-		ItemIds                        []string
-		PlayCommand, ControllingUserId string
-		Command, Name                  string
-		SeekPositionTicks              int64
-		Arguments                      map[string]string
+		ItemIds                               []string
+		PlayCommand, ControllingUserId        string
+		Command, Name                         string
+		SeekPositionTicks, StartPositionTicks int64
+		Arguments                             map[string]string
 	}
 	switch kind {
 	case "ForceKeepAlive", "KeepAlive":
@@ -100,7 +101,7 @@ func (x *tScreen) obey(kind string, data json.RawMessage) {
 		if len(x.ids) > 0 {
 			x.say("/Stopped")
 		}
-		x.ids, x.at, x.pos, x.paused = d.ItemIds, 0, 0, false
+		x.ids, x.at, x.pos, x.paused = d.ItemIds, 0, d.StartPositionTicks, false
 		x.say("")
 	case "Pause", "Unpause":
 		x.paused = d.Command == "Pause"
@@ -249,9 +250,63 @@ func TestPlayersTV(t *testing.T) {
 		t.Fatalf("%+v", p)
 	}
 
-	// An agent plays there.
+	// And films.
 	m.admin.letAgentsIn()
-	claude, _, _ := m.admin.agent("Claude", "music")
+	claude, _, _ := m.admin.agent("Claude", "music", "movies")
+	writeAt(t, filepath.Join(m.disks, "media", "Films", "Barco (1999).mkv"), []byte(aFilm))
+	for _, e := range []string{"S01E01", "S01E02", "S01E03"} {
+		writeAt(t, filepath.Join(m.disks, "media", "Films", "Série", "Série "+e+".mkv"), []byte(aFilm))
+	}
+	m.admin.ok("POST", "/api/m/movies/admin/folders", map[string]string{"disk": "media", "path": "Films"}, 200)
+	if err := m.s.Index.ScanDisk(context.Background(), "media"); err != nil {
+		t.Fatal(err)
+	}
+	var films tToldList
+	soon(t, "films", func() bool {
+		claude.gets("movies_find", nil, &films)
+		return films.Total == 2 && films.List[1].Episodes == 3
+	})
+	barco, serie := films.List[0], films.List[1]
+	m.admin.ok("PUT", "/api/m/movies/item/"+barco.ID+"/place", map[string]any{"at": 600}, 200)
+	var tvs struct {
+		Players []struct{ ID, Name, Title string }
+	}
+	if claude.gets("movies_players", nil, &tvs); len(tvs.Players) != 1 || tvs.Players[0].Name != "Sala TV" {
+		t.Fatalf("%+v", tvs)
+	}
+	var on struct {
+		Playing  bool
+		Title    string
+		AtMinute int
+	}
+	x.mu.Lock()
+	x.ids = nil
+	x.mu.Unlock()
+	if claude.gets("movies_play", map[string]any{"player": is.ID, "id": barco.ID}, &on); !on.Playing || on.Title != "Barco" || on.AtMinute != 10 {
+		t.Fatalf("%+v", on)
+	}
+	if p = tell(map[string]any{"do": "give"}, 200); !p.Playing || p.List != nil {
+		t.Fatalf("a film stays: %+v", p)
+	}
+	if claude.gets("movies_control_player", map[string]any{"player": is.ID, "do": "seek", "minute": 20}, &on); on.AtMinute != 20 {
+		t.Fatalf("%+v", on)
+	}
+	if claude.gets("movies_control_player", map[string]any{"player": is.ID, "do": "pause"}, &on); on.Playing {
+		t.Fatalf("%+v", on)
+	}
+	var eps tToldList
+	claude.gets("movies_episodes", map[string]any{"series": serie.ID}, &eps)
+	m.admin.ok("PUT", "/api/m/movies/item/"+eps.List[0].ID+"/seen", map[string]bool{"on": true}, 200)
+	claude.gets("movies_play", map[string]any{"player": is.ID, "id": serie.ID}, &on)
+	x.mu.Lock()
+	if !on.Playing || len(x.ids) != 2 || x.ids[0] != eps.List[1].ID {
+		t.Fatalf("%+v %v", on, x.ids)
+	}
+	x.mu.Unlock()
+	claude.no("movies_play", map[string]any{"player": "a-browser-1", "id": barco.ID}, "that TV")
+	claude.no("movies_play", map[string]any{"player": is.ID, "id": "x"}, "no such film")
+
+	// An agent plays music there.
 	var out struct{ Playing bool }
 	if claude.gets("music_play", map[string]any{"player": is.ID, "album": onda.AlbumID}, &out); !out.Playing {
 		t.Fatal("silent")
