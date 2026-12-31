@@ -226,6 +226,31 @@ https://www.themoviedb.org/movie/42`)
 	return m
 }
 
+// A file shows once all is known of it: an episode was a film without a name
+// for a moment, and an app could play it as one.
+func TestMoviesNotHalfThere(t *testing.T) {
+	m := newMovies(t)
+	for _, q := range []string{`CREATE TABLE half(path TEXT)`,
+		`CREATE TRIGGER half_i AFTER INSERT ON movies_films WHEN NEW.missing_since IS NULL AND NEW.title = '' BEGIN INSERT INTO half VALUES (NEW.path); END`} {
+		if _, err := m.s.DB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeAt(t, filepath.Join(m.dir, "Films/Série/Série S01E02.mkv"), []byte("the next one"))
+	if err := m.s.Index.ScanDisk(context.Background(), "media"); err != nil {
+		t.Fatal(err)
+	}
+	soon(t, "the episode", func() bool {
+		n := 0
+		m.s.DB.QueryRow(`SELECT count(*) FROM movies_films WHERE path LIKE '%S01E02.mkv' AND show_id IS NOT NULL AND missing_since IS NULL`).Scan(&n)
+		return n == 1
+	})
+	var half int
+	if m.s.DB.QueryRow(`SELECT count(*) FROM half`).Scan(&half); half != 0 {
+		t.Fatal(half)
+	}
+}
+
 func TestMoviesOnTV(t *testing.T) {
 	m := newMovies(t)
 	var info struct{ ID, Version, ProductName string }

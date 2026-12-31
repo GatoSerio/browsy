@@ -137,17 +137,20 @@ func (c *call) change(fn func(*sql.Tx) error) error {
 }
 
 func (c *call) setRating() (obj, error) {
-	id := c.q.Get("id")
 	rating, err := strconv.Atoi(c.q.Get("rating"))
 	if err != nil || rating < 0 || rating > 5 {
 		return nil, apiError{0, "a rating is from 0 (none) to 5"}
 	}
+	return nil, c.rate(c.q.Get("id"), rating)
+}
+
+func (c *call) rate(id string, rating int) error {
 	if strings.HasPrefix(id, "al-") || strings.HasPrefix(id, "ar-") {
 		kind, key, err := c.named(id)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		return nil, c.change(func(tx *sql.Tx) error {
+		return c.change(func(tx *sql.Tx) error {
 			_, err := tx.Exec(`INSERT INTO music_name_marks(user_id, kind, key, rating) VALUES (?, ?, ?, ?)
 				ON CONFLICT(user_id, kind, key) DO UPDATE SET rating = excluded.rating`, c.user.ID, kind, key, rating)
 			return err
@@ -155,12 +158,12 @@ func (c *call) setRating() (obj, error) {
 	}
 	n, err := c.songID(id)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := c.sees([]int64{n}); err != nil {
-		return nil, err
+		return err
 	}
-	return nil, c.change(func(tx *sql.Tx) error {
+	return c.change(func(tx *sql.Tx) error {
 		_, err := tx.Exec(`INSERT INTO music_marks(user_id, song_id, rating) VALUES (?, ?, ?)
 			ON CONFLICT(user_id, song_id) DO UPDATE SET rating = excluded.rating`, c.user.ID, n, rating)
 		return err

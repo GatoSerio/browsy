@@ -44,7 +44,7 @@ func (s *Server) filesTools() []module.Tool {
 	return []module.Tool{
 		{Name: "overview", Title: "The disks at a glance", Args: module.Object(module.Schema{}), Do: s.tellDisks,
 			About: "Lists the disks the person sees, with the space on each and what fills it, and the person's tags. Start here."},
-		{Name: "find", Title: "Find files", Do: s.tellFound,
+		{Name: "find", Title: "Find files", Do: s.tellFound, Finds: true, Lately: map[string]module.Schema{"changed": {"sort": "newest"}},
 			About: "Lists files and folders by name, kind, place, size, date or tag, but not by what is in them. Everything asked for must fit.",
 			Args: module.Object(module.Page(module.Schema{
 				"text":    module.Text("Words in the name or path, or the first letters of a tag."),

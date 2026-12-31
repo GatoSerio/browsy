@@ -31,7 +31,7 @@ func (l *library) tools() []module.Tool {
 	return append([]module.Tool{
 		{Name: "overview", Title: "The book library at a glance", Args: module.Object(module.Schema{}), Do: l.tellAll,
 			About: "Tells how many books there are, how many lack something, the series and the shelves. Start here."},
-		{Name: "find", Title: "Find books", About: "Lists books and what is known about each, but for descriptions. Everything asked for must fit.", Do: l.tellBooks,
+		{Name: "find", Title: "Find books", Finds: true, Lately: map[string]module.Schema{"added": {"sort": "added"}}, About: "Lists books and what is known about each, but for descriptions. Everything asked for must fit.", Do: l.tellBooks,
 			Args: module.Object(module.Page(module.Schema{
 				"text":   module.Text("Words in the title, author, series or ISBN."),
 				"author": module.Schema{"type": "integer", "description": "An author's id."},
@@ -47,7 +47,7 @@ func (l *library) tools() []module.Tool {
 		{Name: "look", Title: "See the first pages of a book", Looks: true, Do: l.agentSees,
 			About: "Shows a book's cover and what it begins with, where the title, author, year and ISBN are: pages of a PDF as pictures, four at a time, or the first words of an EPUB.",
 			Args:  module.Object(module.Schema{"id": bookID, "page": module.Number("For a PDF: begin at this page.")}, "id")},
-		{Name: "authors", Title: "Authors", About: "Lists authors and how many books there are by each.", Do: l.tellAuthors,
+		{Name: "authors", Title: "Authors", Finds: true, About: "Lists authors and how many books there are by each.", Do: l.tellAuthors,
 			Args: module.Object(module.Page(module.Schema{"text": module.Text("Part of the name.")}))},
 		{Name: "make_shelf", Title: "Make a shelf", Writes: true, About: "Makes a new shelf of the person's own, at once. Nobody else sees it.", Do: l.agentMakes,
 			Args: module.Object(module.Schema{"name": module.Text("Its name."), "books": module.List(bookID, "Its books.")}, "name", "books")},

@@ -506,6 +506,9 @@ Do these from outside the home network as well as from home.
 - [ ] **20.17 What it may see.** Press the pencil beside a key, tick **Files** and save. The agent finds a file by its name without a new key. With an account that opens only one folder, it finds nothing outside it.
 - [ ] **20.18 Names and folders.** Ask it to rename three files and put them in a new folder. In **Suggestions**, the picture beside each opens it. Accept: they are there, and a tag you had on one still is. Undo it: they are back, and the new folder is gone.
 - [ ] **20.19 Pictures.** Ask what is in a scan named `scan1.pdf`: it can't see it. Tick **Pictures and first pages too** for its key and ask again: it reads the page. Ask it about a film, a photo, a book and an album.
+- [ ] **20.20 Everywhere.** Ask the agent for a word that is in a song and in a file: it finds both. Ask what is new, and what its key may see: it names the parts it isn't let into.
+- [ ] **20.21 Marks.** Ask it to give a song four stars, to say that you saw a film last Sunday, and that you finished a book. Each shows in its page, and the film and the book are in your diary on the right day. Ask it to take them back.
+- [ ] **20.22 Check and take back.** Ask it to check a suggestion without sending it: **Suggestions** stays empty. Have it send the suggestion and then take it back: it goes from the page.
 
 ## After testing
 

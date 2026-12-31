@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.57.0] - 2026-12-31
+
+- **AI agents look everywhere at once** ([how](docs/agents.md)). Ask for a name or a title, and the agent looks in all the parts its key is for: files, music, books and films. Ask what is new, and it tells what came last and what you opened, played, watched or read last.
+- **The agent knows where it stands:** Browsy's version, what its key may see and what it isn't let into, when each disk was last looked through, and how many suggestions wait for you.
+- **More of your own marks by asking:** favourites and stars for songs, albums and artists; films, series and episodes you saw, with the day if you say it, and stars; books you finished, and when, and stars. What you listened to still counts only by playing it.
+- **Better suggestions:** an agent can check a suggestion before it puts it in front of you, and take back one of its own that still waits. What you answered stays as it is.
+- Fixed: while Movies took in new files, an episode could show for an instant as a film without a name.
+
 ## [1.56.0] - 2026-12-31
 
 - **Jellyfin's apps find Browsy at its own address**, such as `https://browsy.example.com`: nothing to add at the end any more. That is for a TV, Swiftfin, and Jellyfin on a phone or computer. In a browser the address opens Browsy, as always. What is connected already stays so, and `/jellyfin` at the end still works.

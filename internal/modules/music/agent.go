@@ -63,13 +63,13 @@ func (l *library) tools() []module.Tool {
 		{Name: "overview", Title: "The music library at a glance", Args: module.Object(module.Schema{}),
 			About: "Tells how much music there is, the genres with their songs, how many songs lack something, and names of artists and genres that look written in several ways. Start here.",
 			Do:    l.tool(func(c *call, _ json.RawMessage) (any, error) { return c.tellAll() })},
-		{Name: "find_songs", Title: "Find songs", About: "Lists songs and what is known about each. Everything asked for must fit.",
+		{Name: "find_songs", Title: "Find songs", Finds: true, Lately: map[string]module.Schema{"played": {"sort": "recent", "played": "yes"}}, About: "Lists songs and what is known about each. Everything asked for must fit.",
 			Args: findArgs(module.Schema{"text": module.Text("Words in the title, artist or album."), "album": module.Text("An album's id (al-…).")}, module.Names(songOrders)),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.tellSongs(args) })},
-		{Name: "find_albums", Title: "Find albums", About: "Lists albums. One counts if a song in it fits.",
+		{Name: "find_albums", Title: "Find albums", Finds: true, Lately: map[string]module.Schema{"added": {"sort": "newest"}}, About: "Lists albums. One counts if a song in it fits.",
 			Args: findArgs(module.Schema{"text": module.Text("Words in the album's name or artist.")}, module.Names(albumOrders)),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.tellAlbums(args) })},
-		{Name: "find_artists", Title: "Find artists", About: "Lists artists by name, with how many albums there are.",
+		{Name: "find_artists", Title: "Find artists", Finds: true, About: "Lists artists by name, with how many albums there are.",
 			Args: module.Object(module.Page(module.Schema{"text": module.Text("Words in the name.")})),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.tellArtists(args) })},
 		{Name: "look", Title: "See covers", Looks: true, About: "Shows the covers of up to 6 albums or songs, to tell which album or edition it is.",
@@ -87,6 +87,10 @@ func (l *library) tools() []module.Tool {
 		{Name: "change_playlist", Title: "Change a playlist", Writes: true, About: "Renames one of the person's own playlists, adds songs at its end or takes some out, at once. The songs themselves stay in the library.",
 			Args: module.Object(module.Schema{"id": module.Text("The playlist's id (pl-…)."), "name": module.Text("A new name."), "add": module.List(songID, "Songs to add at the end."), "remove": module.List(songID, "Songs to take out.")}, "id"),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentChanges(args) })},
+		{Name: "mark", Title: "Change favourites and stars", Writes: true, About: "Puts songs, albums or artists among the person's favourites or takes them off, or gives them stars, at once. Only as the person says: the stars are their opinion.",
+			Args: module.Object(module.Schema{"ids": module.List(module.Schema{"type": "string"}, "Songs, albums (al-…) or artists (ar-…). At most 200."), "favorite": module.Schema{"type": "boolean"},
+				"stars": module.Schema{"type": "integer", "minimum": 0, "maximum": 5, "description": "1 to 5, or 0 to take them away."}}, "ids"),
+			Do: l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentMarks(args) })},
 		{Name: "players", Title: "Where music can play", Args: module.Object(module.Schema{}),
 			About: "Lists the person's devices that have Browsy open now, and TVs with Jellyfin's app open, each with its name and what plays there. Look here before you play something.",
 			Do:    l.tool(func(c *call, _ json.RawMessage) (any, error) { return c.tellPlayers(), nil })},
@@ -660,6 +664,57 @@ func (c *call) suggest(kind, title, why string, items []module.Suggested, not []
 		added, not = n, append(not, more...)
 	}
 	return obj{"suggested": added, "leftOut": not, "next": lookThere}, nil
+}
+
+func (c *call) agentMarks(args json.RawMessage) (any, error) {
+	var a struct {
+		IDs      []string
+		Favorite *bool
+		Stars    *int
+	}
+	if err := module.Args(args, &a); err != nil {
+		return nil, err
+	}
+	switch {
+	case len(a.IDs) == 0 || len(a.IDs) > module.MostTold:
+		return nil, module.Refused("say which: 1 to 200 at a time")
+	case a.Favorite == nil && a.Stars == nil:
+		return nil, module.Refused("say what to change: favorite or stars")
+	case a.Stars != nil && (*a.Stars < 0 || *a.Stars > 5):
+		return nil, module.Refused("stars are from 0 (none) to 5")
+	}
+	// All are there, or none is changed.
+	var songs []int64
+	for _, id := range a.IDs {
+		var err error
+		if strings.HasPrefix(id, "al-") || strings.HasPrefix(id, "ar-") {
+			_, _, err = c.named(id)
+		} else {
+			var n int64
+			n, err = c.songID(id)
+			songs = append(songs, n)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := c.sees(songs); err != nil {
+		return nil, err
+	}
+	if a.Favorite != nil {
+		c.q = url.Values{"id": a.IDs}
+		if _, err := c.star(*a.Favorite); err != nil {
+			return nil, err
+		}
+	}
+	if a.Stars != nil {
+		for _, id := range a.IDs {
+			if err := c.rate(id, *a.Stars); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return obj{"done": len(a.IDs)}, nil
 }
 
 // changesOf is what a song would say instead, or why it can't.

@@ -59,22 +59,27 @@ func (c *call) webStars() (any, error) {
 	if req.Stars < 0 || req.Stars > 10 || f.kind == "Season" {
 		return nil, refused(http.StatusBadRequest)
 	}
+	return obj{"ok": true}, c.setStars(f, req.Stars)
+}
+
+// setStars gives up to 10, which are halves; 0 is none.
+func (c *call) setStars(f *film, stars int) error {
 	ctx := c.r.Context()
 	table, col := "movies_marks", "film_id"
 	if f.path == "" {
 		table, col = "movies_show_marks", "show_id"
 	}
 	if _, err := c.DB().ExecContext(ctx, `INSERT INTO `+table+`(user_id, `+col+`, stars, stars_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (user_id, `+col+`) DO UPDATE SET stars = excluded.stars, stars_at = excluded.stars_at`, c.user.ID, f.id, req.Stars, time.Now().UnixMilli()); err != nil {
-		return nil, err
+		ON CONFLICT (user_id, `+col+`) DO UPDATE SET stars = excluded.stars, stars_at = excluded.stars_at`, c.user.ID, f.id, stars, time.Now().UnixMilli()); err != nil {
+		return err
 	}
 	if f.path != "" { // it stays there when the film goes
-		if _, err := c.DB().ExecContext(ctx, `UPDATE movies_diary SET stars = ? WHERE user_id = ? AND film_id = ?`, req.Stars, c.user.ID, f.id); err != nil {
-			return nil, err
+		if _, err := c.DB().ExecContext(ctx, `UPDATE movies_diary SET stars = ? WHERE user_id = ? AND film_id = ?`, stars, c.user.ID, f.id); err != nil {
+			return err
 		}
 	}
 	c.tellTrakt()
-	return obj{"ok": true}, nil
+	return nil
 }
 
 // ---- when they saw it ----
@@ -115,12 +120,16 @@ func (c *call) readDay() (time.Time, error) {
 	if err := readBody(c.r, &req); err != nil {
 		return time.Time{}, err
 	}
-	now := time.Now().In(c.zone())
-	day, err := time.ParseInLocation(time.DateOnly, req.Day, c.zone())
+	return sawDay(req.Day, c.zone())
+}
+
+func sawDay(text string, zone *time.Location) (time.Time, error) {
+	now := time.Now().In(zone)
+	day, err := time.ParseInLocation(time.DateOnly, text, zone)
 	if err != nil || day.Year() < 1900 || day.After(now) {
 		return time.Time{}, refusal("choose the day you watched it")
 	}
-	if req.Day == now.Format(time.DateOnly) {
+	if text == now.Format(time.DateOnly) {
 		return now, nil
 	}
 	return day.Add(12 * time.Hour), nil
@@ -135,14 +144,18 @@ func (c *call) diaryAdd() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return obj{"ok": true}, c.sawOn(f, at)
+}
+
+func (c *call) sawOn(f *film, at time.Time) error {
 	if err := c.sawIt(c.r.Context(), f, at); err != nil {
-		return nil, err
+		return err
 	}
 	if !f.seen {
 		f.seen, f.position, f.plays = true, 0, max(f.plays, 1)
 	}
 	f.played = max(f.played, at.Unix())
-	return obj{"ok": true}, c.keep(c.r.Context(), f)
+	return c.keep(c.r.Context(), f)
 }
 
 func (c *call) diaryChange() (any, error) {

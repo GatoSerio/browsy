@@ -39,12 +39,13 @@ func (l *library) moreTools() []module.Tool {
 		{Name: "series", Title: "Series, and where the person is in them", Do: l.tellSeries,
 			About: "Lists series with how many books are here, how many the person read, the numbers that are missing, and the book to read next.",
 			Args:  module.Object(module.Page(module.Schema{"text": module.Text("Part of the name."), "state": module.OneOf("begun: some are read, and more are left. missing: numbers are missing.", "begun", "missing")}))},
-		{Name: "history", Title: "What the person read", Do: l.tellHistory,
+		{Name: "history", Title: "What the person read", Lately: map[string]module.Schema{"read": {}}, Do: l.tellHistory,
 			About: "Lists the books the person finished and when, the latest first, and how many they want to read this year.",
 			Args:  module.Object(module.Page(module.Schema{"year": module.Number("Only those finished in this year.")}))},
-		{Name: "mark", Title: "Change what to read", Writes: true, Do: l.agentMarks,
-			About: "Puts books on the person's list of what they want to read, or takes them off, at once.",
-			Args:  module.Object(module.Schema{"ids": module.List(bookID, "At most 200."), "wantToRead": module.Schema{"type": "boolean"}}, "ids", "wantToRead")},
+		{Name: "mark", Title: "Change what to read, what was read, and stars", Writes: true, Do: l.agentMarks,
+			About: "Puts books on the person's list of what they want to read or takes them off, says that they read them, or gives them stars, at once. Only as the person says. read false takes away the last time they finished it, and where they are in it.",
+			Args: module.Object(module.Schema{"ids": module.List(bookID, "At most 200."), "wantToRead": module.Schema{"type": "boolean"}, "read": module.Schema{"type": "boolean", "description": "Whether they finished it, also as an audiobook."},
+				"day": module.Text("With read: the day they finished it, such as 2024-01-31. Today unless you say."), "stars": module.Schema{"type": "integer", "minimum": 0, "maximum": 5, "description": "1 to 5, or 0 to take them away."}}, "ids")},
 		{Name: "duplicates", Title: "The same book more than once", Do: l.tellDoubles,
 			About: "Lists books that are here more than once, and why it seems so: identical files, the same isbn, the same title, or similar ones. For admins. You can't join or delete them: tell the person of Tidy up in Books.",
 			Args:  module.Object(module.Page(module.Schema{}))},
@@ -135,14 +136,31 @@ func (l *library) tellHistory(r *http.Request, args json.RawMessage) (any, error
 
 func (l *library) agentMarks(r *http.Request, args json.RawMessage) (any, error) {
 	var a struct {
-		IDs        []int64
-		WantToRead *bool
+		IDs              []int64
+		WantToRead, Read *bool
+		Day              string
+		Stars            *int
 	}
 	if err := module.Args(args, &a); err != nil {
 		return nil, err
 	}
-	if len(a.IDs) == 0 || len(a.IDs) > mostMarked || a.WantToRead == nil {
-		return nil, module.Refused("say which books, 1 to 200 at a time, and wantToRead")
+	now := time.Now()
+	at := now
+	switch {
+	case len(a.IDs) == 0 || len(a.IDs) > mostMarked:
+		return nil, module.Refused("say which books, 1 to 200 at a time")
+	case a.WantToRead == nil && a.Read == nil && a.Stars == nil:
+		return nil, module.Refused("say what to change: wantToRead, read or stars")
+	case a.Stars != nil && (*a.Stars < 0 || *a.Stars > 5):
+		return nil, module.Refused("stars are from 0 (none) to 5")
+	case a.Day != "" && (a.Read == nil || !*a.Read):
+		return nil, module.Refused("a day goes with read")
+	case a.Day != "" && a.Day != now.Format(time.DateOnly):
+		day, err := time.ParseInLocation(time.DateOnly, a.Day, time.Local)
+		if err != nil || day.Year() < 1900 || day.After(now) {
+			return nil, module.Refused("the day is one that was, such as 2024-01-31")
+		}
+		at = day.Add(12 * time.Hour)
 	}
 	cond, may, err := l.visible(r)
 	if err != nil {
@@ -158,13 +176,34 @@ func (l *library) agentMarks(r *http.Request, args json.RawMessage) (any, error)
 			if err != nil {
 				return err
 			}
-			if err := setMine(r.Context(), tx, l.User(r).ID, id, nil, a.WantToRead); err != nil {
-				return err
+			if a.WantToRead != nil || a.Stars != nil {
+				if err := setMine(r.Context(), tx, l.User(r).ID, id, a.Stars, a.WantToRead); err != nil {
+					return err
+				}
+			}
+			if a.Read != nil {
+				if err := setRead(r.Context(), tx, l.User(r).ID, id, *a.Read, at); err != nil {
+					return err
+				}
+				if a.Day != "" { // once more, for one they had finished already
+					if err := readAgain(r.Context(), tx, l.User(r).ID, id, at); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		return nil
 	})
 	return map[string]any{"done": len(a.IDs)}, err
+}
+
+// readAgain writes in the diary that they finished a book then, unless it says
+// so of a day near it.
+func readAgain(ctx context.Context, tx *sql.Tx, user, book int64, at time.Time) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO books_finished(user_id, book_id, title, authors, at)
+		SELECT ?1, b.id, b.title, coalesce((SELECT group_concat(name, ', ') FROM (SELECT a.name FROM books_book_authors ba JOIN books_authors a ON a.id = ba.author_id WHERE ba.book_id = b.id ORDER BY ba.pos)), ''), ?3
+		FROM books_books b WHERE b.id = ?2 AND NOT EXISTS (SELECT 1 FROM books_finished x WHERE x.user_id = ?1 AND (x.book_id = b.id OR x.title = b.title) AND abs(x.at - ?3) < 30 * 86400)`, user, book, at.Unix())
+	return err
 }
 
 func (l *library) tellDoubles(r *http.Request, args json.RawMessage) (any, error) {

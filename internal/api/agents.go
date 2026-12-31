@@ -312,8 +312,10 @@ const agentWords = `Browsy is a home server with someone's own files. You help t
 - Give each suggestion a short title and an honest reason, in the person's language. Say how sure you are. Suggest only what is better than what is there: no guesses.
 - Suggest things that belong together at the same time (an album, a genre, a series), at most 500.
 - Look with the suggestions tool at what the person said no to, and learn from it.
+- Not sure that a suggestion will be taken as it is? Send it with check first: it tells what would be put before the person and what not, and puts nothing there. Take back with suggestions_withdraw what you see was wrong.
+- status tells what this key may see and how fresh what Browsy knows is. search looks everywhere at once.
 - For a song, book or film use the tools of Music, Books or Movies rather than those of Files, if you have them: they know what goes with it.
-- Playlists, shelves, tags and the lists of what to read and watch are the person's own, and change at once. Say what you changed.
+- Playlists, shelves, tags, stars, favourites, what was read or seen, and the lists of what to read and watch are the person's own, and change at once. Say what you changed.
 - Play music or films on the person's devices only when they ask for it, on the device they mean.
 - You can't delete files or share anything, and you aren't given what is in files. If you have a *_look tool, the person lets you see small pictures of some: look only when names and details don't tell, and at few.`
 
@@ -329,20 +331,33 @@ func (s *Server) mcpServer(r *http.Request) *mcp.Server {
 				return s.useTool(r, name, t, req.Params.Arguments), nil
 			})
 	}
-	add("suggestions", s.suggestionsTool())
-	a := agentFrom(r)
+	theirs := s.toolsOf(agentFrom(r))
+	for _, t := range append(s.commonTools(theirs), theirs...) {
+		add(t.Name, t)
+	}
+	return srv
+}
+
+// toolsOf are the tools of the parts a key is let into, by their whole names.
+func (s *Server) toolsOf(a *agent) (out []module.Tool) {
 	of := func(id string, tools []module.Tool) {
 		for _, t := range tools {
-			if slices.Contains(a.Areas, id) && (a.Pictures || !t.Looks) {
-				add(id+"_"+t.Name, t)
+			if !slices.Contains(a.Areas, id) || t.Looks && !a.Pictures {
+				continue
 			}
+			suggests := strings.HasPrefix(t.Name, "suggest_")
+			t.Name = id + "_" + t.Name
+			if suggests {
+				t = checkable(t)
+			}
+			out = append(out, t)
 		}
 	}
 	of(filesArea, s.filesTools())
 	for _, m := range s.modules {
 		of(m.id, m.Tools)
 	}
-	return srv
+	return out
 }
 
 func (s *Server) useTool(r *http.Request, name string, t module.Tool, args json.RawMessage) *mcp.CallToolResult {
