@@ -7,12 +7,14 @@ import { useSoftLeave } from '../lib/soft'
 import { clear, dequeue, jump, move, nowPlaying, seek, usePlayer, usePlayerTime } from '../lib/player'
 import { KEYS, playerKey } from '../lib/playerKeys'
 import { clock } from '../lib/subtitles'
+import { canSend } from '../lib/players'
 import { useVisual } from '../lib/visual'
 import Artwork from './Artwork'
 import { Lyrics } from './MediaPlayers'
 import { SleepMenu, useSleepLeft } from './MediaExtras'
 import { PlayButtons, SeekBar, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, CoverArt, useWords } from './playerParts'
+import { PlayersButton } from './PlayersDialog'
 import { SoundButtons, Visual } from './Visual'
 import { IconButton, Modal, Spinner, cx, useToast } from './ui'
 import { locale, tr } from '../lib/i18n'
@@ -136,6 +138,7 @@ export default function NowPlaying({ full, onClose }: { full?: boolean; onClose:
         </div>
         <div className="flex items-center justify-center gap-2">
           <VolumeControl />
+          {canSend(t) && <PlayersButton />}
           <SleepMenu chapters={false} trackLabel={tr('the song')} left={left} />
           <SoundButtons visual={visual} onVisual={setVisual} />
         </div>

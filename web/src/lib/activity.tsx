@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, request, type Conflict, type Job } from '../api'
 import { useToast } from '../components/ui'
+import { connected, eventsUrl, obey, type Tell } from './players'
 import { tr, trServer } from './i18n'
 
 const CHUNK = 8 * 1024 * 1024
@@ -48,7 +49,8 @@ const folderKey = (t: UploadTask) => `${t.disk}\0${t.dir}`
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function ActivityProvider({ children }: { children: ReactNode }) {
+// plays: these pages have the player, so other devices can play here.
+export function ActivityProvider({ plays, children }: { plays?: boolean; children: ReactNode }) {
   const qc = useQueryClient()
   const toast = useToast()
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: api.jobs })
@@ -71,15 +73,16 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       for (const key of ['disks', 'trash', 'search', 'compare']) qc.invalidateQueries({ queryKey: [key] })
     }
     const connect = () => {
-      es = new EventSource('/api/events')
+      es = new EventSource(plays ? eventsUrl : '/api/events')
       es.onopen = () => {
         wait = 3000
+        if (plays) connected()
         qc.invalidateQueries({ queryKey: ['jobs'] })
         if (missed) for (const key of ['list', 'disks', 'trash', 'suggestions']) qc.invalidateQueries({ queryKey: [key] })
         missed = false
       }
       es.onmessage = (m) => {
-        const ev = JSON.parse(m.data) as { type: string; job?: Job; disk?: string; dir?: string }
+        const ev = JSON.parse(m.data) as { type: string; job?: Job; disk?: string; dir?: string; tab?: string; id?: number; play?: Tell }
         if (ev.type === 'job' && ev.job) {
           const job = ev.job
           qc.setQueryData<Job[]>(['jobs'], (old = []) => {
@@ -104,6 +107,10 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
           if (job.type === 'similar') qc.invalidateQueries({ queryKey: ['similar'] }) // progress and results
         } else if (ev.type === 'suggestions') {
           qc.invalidateQueries({ queryKey: ['suggestions'] })
+        } else if (ev.type === 'players') {
+          qc.invalidateQueries({ queryKey: ['players'] })
+        } else if (ev.type === 'play') {
+          void obey(ev)
         } else if (ev.type === 'fs') {
           changed.set(`${ev.disk}\0${ev.dir}`, [ev.disk, ev.dir ?? '']) // the top folder's name is left out of the event
           flushing ??= setTimeout(flush, FS_DELAY)
@@ -136,7 +143,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry)
       es?.close()
     }
-  }, [qc, toast])
+  }, [qc, toast, plays])
 
   // ---- Uploads ----
   const [uploads, setUploads] = useState<UploadTask[]>([])

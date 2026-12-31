@@ -46,10 +46,15 @@ type Job struct {
 
 // Event is sent to clients over /api/events.
 type Event struct {
-	Type string `json:"type"` // "job" | "fs" | "suggestions"
+	Type string `json:"type"` // "job" | "fs" | "suggestions" | "players" | "play"
 	Job  *Job   `json:"job,omitempty"`
 	Disk string `json:"disk,omitempty"`
 	Dir  string `json:"dir,omitempty"` // folder whose contents changed
+
+	// "play" is for one page of the person's, which answers by the ID.
+	Tab  string `json:"tab,omitempty"`
+	ID   int64  `json:"id,omitempty"`
+	Play any    `json:"play,omitempty"`
 }
 
 type subscriber struct {

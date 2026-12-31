@@ -10,6 +10,7 @@ const BUTTONS: [BarButton, string][] = [
   ['order', tr('Shuffle and repeat')],
   ...(FIXED ? [] : [['volume', tr('Volume')] as [BarButton, string]]),
   ['sound', tr('Sound')],
+  ['devices', tr('Play on another device')],
   ...(canMini ? [['mini', tr('Small player')] as [BarButton, string]] : []),
 ]
 const OPENS: [BarOpens, string][] = [['player', tr('The player')], ['full', tr('Full screen')], ...(canMini ? [['mini', tr('Small player')] as [BarOpens, string]] : [])]

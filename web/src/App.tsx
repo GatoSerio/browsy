@@ -121,7 +121,7 @@ function LoggedIn() {
     )
 
   return (
-    <ActivityProvider>
+    <ActivityProvider plays>
       <EventReminders />
       <Shell user={me.data}>
         <Suspense fallback={<Spinner className="m-8" />}>

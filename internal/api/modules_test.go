@@ -128,7 +128,9 @@ func TestBooks(t *testing.T) {
 	ana.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Livros"}, 403)
 	admin.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Nope"}, 404)
 	admin.ok("POST", "/api/m/books/admin/folders", map[string]string{"disk": "media", "path": "Livros"}, 200)
-	soon(t, "three books", func() bool { return len(admin.books("")) == 3 })
+	soon(t, "three books, all read", func() bool {
+		return strings.Contains(string(admin.ok("GET", "/api/m/books/status", nil, 200)), `"reading":false`) && len(admin.books("")) == 3
+	})
 
 	if b := string(admin.ok("GET", "/api/m/books/?limit=1&offset=1", nil, 200)); !strings.Contains(b, `"total":3`) || strings.Count(b, `"title"`) != 1 {
 		t.Fatal(b)

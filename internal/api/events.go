@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/GatoSerio/browsy/internal/auth"
+	"github.com/GatoSerio/browsy/internal/jobs"
 )
 
 func (s *Server) jobsList(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +46,13 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	canSee := func(disk, dir string) bool { return s.permsFor(u).Shows(disk, dir) }
 	ch, unsubscribe := s.Jobs.Subscribe(u.ID, u.IsAdmin(), canSee)
 	defer unsubscribe()
+	q := r.URL.Query()
+	if leave, ok := s.players.join(u.ID, q.Get("device"), q.Get("tab"), browserName(r.UserAgent())); ok {
+		told := func() { s.Jobs.Tell(u.ID, jobs.Event{Type: "players"}) }
+		told()
+		defer told()
+		defer leave()
+	}
 
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")

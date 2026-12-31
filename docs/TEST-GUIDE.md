@@ -450,6 +450,7 @@ Do these from outside the home network as well as from home.
 - [ ] **18.33 A poor connection.** Play an album for half a minute, then turn the network off: the song goes on, and so do the next three. Skip to one that isn't loaded, or play long enough: it says **Loading…**, and with the network back it goes on from the same moment. **Sound**, **Interruptions** lists it. With **Load ahead** at **Nothing**, no next song is loaded.
 - [ ] **18.34 The bar.** While a song plays, **Sound** opens from the bar at the bottom. There, take out some buttons and put them back: the bar follows at once, and keeps it after loading the page again. With **A press on the song opens** at **Full screen**, pressing the song goes there.
 - [ ] **18.35 Spotify.** Get a `.zip` of your playlists from Exportify and choose it in **Bring from Spotify or another server**: the playlists show with how many songs are here, and those that aren't are listed. Bring them: they are in **Playlists**, in the same order, and the songs you like are favourites.
+- [ ] **18.36 On another device.** Open Browsy on a computer and a phone, as the same person. On the computer, **Music**, **Play on another device**, name it with the pencil. On the phone, play a song, press the same button in the player and choose the computer: the song goes on there from the same second, and stops on the phone. Choose another song on the phone: it plays on the computer. Pause, next, position and volume work from the phone. If the computer’s browser wants a press first, both say so. Choose this device again: it comes back. Close Browsy on the computer and choose a song: the phone says that it isn’t there, and **Play here** plays it. Another person doesn’t see your devices.
 - [ ] **18.36 The wave.** Play a song: its wave is where the line was, in the bar, the player and full screen, also on a phone. Press and drag in it, and use the arrow keys: the song goes there. In **Sound**, turn it off: the line is back.
 
 ## 19. Movies (optional module)
@@ -493,6 +494,7 @@ Do these from outside the home network as well as from home.
 - [ ] **20.6 Refuse** one, and ask the agent for the same: it says that you said no.
 - [ ] **20.7 Only what you see.** Someone with read access asks their agent for changes: it says that they can't change the files, and nothing waits in **Suggestions**.
 - [ ] **20.8 Revoke** the key: the agent can't come in any more.
+- [ ] **20.9 Play.** With Browsy open on a computer, ask the agent what plays there, then to play a playlist on it, quietly, and to pause it. With Browsy closed there, it says that it has to be open.
 
 ## After testing
 

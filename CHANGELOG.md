@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.51.0] - 2026-12-31
+
+- **Play on another device.** Choose on the phone what the computer in the living room plays. The new button in the player, and at the top of **Music**, lists your devices with Browsy open. Choose one: what plays here goes on there, from the same second, and the songs you choose next play there too. The bar at the bottom shows what plays on it, with pause, next, position and volume. Choose this device again and it comes back.
+- Give each device a name, such as "Living room", with the pencil beside it.
+- Browsy has to be open on the other device, with you logged in. Some browsers want one press on the page before they make a sound: Browsy says so on both devices.
+- **AI agents can play music** on a device of yours, when you ask: "play something calm on the living room computer". They can also pause, skip and set the volume.
+
 ## [1.50.0] - 2026-12-31
 
 - **AI agents can help with your library.** An agent such as Claude comes in with a key you make in **Account**, looks through Music and Books, and suggests what to put right: a missing year, a genre written in three ways, the series of a book. Browsy has no AI of its own and sends nothing by itself. It is off until an admin turns it on ([how](docs/agents.md)).

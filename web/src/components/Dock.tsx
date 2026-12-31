@@ -5,6 +5,7 @@ import { claim, timeOf, unsay, useChoosing, useCovered, useMessage, type Message
 import { EASE } from '../lib/move'
 import { nowPlaying, usePlayer } from '../lib/player'
 import { still } from '../lib/motion'
+import { useThere } from '../lib/players'
 import { useSoftLeave } from '../lib/soft'
 import { useTimers } from '../lib/timers'
 import Artwork from './Artwork'
@@ -91,8 +92,10 @@ export function Panel({ off, look, float, short, label, role, className, style, 
 
 // What plays, while the bar is for something else.
 function Playing({ className }: { className?: string }) {
-  const t = nowPlaying(usePlayer())
-  if (!t) return null
+  const s = usePlayer()
+  const t = nowPlaying(s)
+  const there = useThere()
+  if (!t || (there && !s.playing)) return null // it plays on another device
   return (
     <span className={cx('relative shrink-0', className)}>
       <Artwork src={t.cover} className="h-11 w-11 rounded-mark" />

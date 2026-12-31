@@ -52,7 +52,7 @@ E-books, comics and audiobooks, to read or listen to in the browser, or on a Kob
 
 ### AI agents
 
-Let Claude, or another agent you use, look through your music and books and suggest what to put right. You see each change before it is made, and can listen or read first. Browsy itself has no AI and sends nothing anywhere ([how](docs/agents.md)).
+Let Claude, or another agent you use, look through your music and books and suggest what to put right. You see each change before it is made, and can listen or read first. It can also play music on a device of yours when you ask. Browsy itself has no AI and sends nothing anywhere ([how](docs/agents.md)).
 
 ### On a phone
 

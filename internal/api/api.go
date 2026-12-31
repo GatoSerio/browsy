@@ -105,6 +105,7 @@ type Server struct {
 
 	modules []runningModule // the optional parts that are on (modules.go)
 
+	players players       // where Browsy is open (players.go)
 	works   works.Works   // long work on files (dupes.go), and suggestions (suggest.go)
 	tools   chan struct{} // room for agents' tools (agents.go)
 	trashed trashedFrom
@@ -432,6 +433,9 @@ func (s *Server) Router() http.Handler {
 			r.Get("/jobs", s.jobsList)
 			r.Delete("/jobs/{id}", s.jobCancel)
 			r.Get("/events", s.events)
+			r.Get("/players", s.playersList)
+			r.Put("/players", s.playersSay)
+			r.Post("/players/{id}", s.playersTell)
 
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(requireAdmin)

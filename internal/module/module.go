@@ -296,6 +296,12 @@ type Host interface {
 	// out: it says which, and how many are new.
 	Suggest(r *http.Request, kind, title, why string, items []Suggested) (added int, not []NotSuggested, err error)
 
+	// Players are the devices the person asking has Browsy open on, and
+	// TellPlayer has one of them play things of this module, or stop. What it
+	// can't do is a Refused.
+	Players(r *http.Request) []Player
+	TellPlayer(r *http.Request, id string, what Tell) (Player, error)
+
 	Audit(r *http.Request, action, disk, path string, detail any)
 
 	JSON(w http.ResponseWriter, status int, v any)
