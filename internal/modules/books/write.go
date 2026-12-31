@@ -18,9 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cespare/xxhash/v2"
-
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 	"github.com/GatoSerio/browsy/internal/ziplimit"
 )
 
@@ -86,24 +85,26 @@ type written struct {
 	To      string   `json:"to"` // the file that is written
 	Changes []change `json:"changes"`
 	State   string   `json:"state"` // ready, arriving or denied
-	Stamp   string   `json:"stamp"` // of all this: what is written is what was shown
 
 	size, mtime int64
 	want        Meta
 	cover       int64
 }
 
-// toWrite lists the files whose details, or .opf, say something else than
-// the library. others counts files that differ and can't be written inside.
-func (l *library) toWrite(r *http.Request, inside bool) (out []*written, others int, err error) {
+// toWrite lists the files, or only some, whose details, or .opf, say something
+// else than the library. others counts files that differ and can't be written
+// inside.
+func (l *library) toWrite(r *http.Request, inside bool, only ...int64) (out []*written, others int, err error) {
 	ctx := r.Context()
-	files, err := l.tidyFiles(ctx)
+	files, err := l.tidyFiles(ctx, only...)
+	some, args := someFiles(only)
 	if err != nil {
 		return nil, 0, err
 	}
 	about := map[int64]string{}
 	covers := map[int64]int64{}
-	rows, err := l.DB().QueryContext(ctx, `SELECT b.id, b.description, COALESCE((SELECT c.set_at FROM books_covers c WHERE c.book_id = b.id), 0) FROM books_books b`)
+	rows, err := l.DB().QueryContext(ctx, `SELECT b.id, b.description, COALESCE((SELECT c.set_at FROM books_covers c WHERE c.book_id = b.id), 0) FROM books_books b
+		WHERE b.id IN (SELECT f.book_id FROM books_files f WHERE f.missing_since IS NULL`+some+`)`, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -125,7 +126,7 @@ func (l *library) toWrite(r *http.Request, inside bool) (out []*written, others 
 		coverIn   int64
 	}
 	says := map[int64]said{}
-	frows, err := l.DB().QueryContext(ctx, `SELECT id, format, meta, own, cover_in FROM books_files WHERE missing_since IS NULL AND sidecar >= 0`)
+	frows, err := l.DB().QueryContext(ctx, `SELECT f.id, f.format, f.meta, f.own, f.cover_in FROM books_files f WHERE f.missing_since IS NULL AND f.sidecar >= 0`+some, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -176,8 +177,6 @@ func (l *library) toWrite(r *http.Request, inside bool) (out []*written, others 
 		case inside && f.mtime > now-arriving && f.mtime <= now+arriving:
 			x.State = stArriving
 		}
-		b, _ := json.Marshal([]any{x.To, x.want, x.cover, have, f.size, f.mtime})
-		x.Stamp = fmt.Sprintf("%016x", xxhash.Sum64(b))
 		out = append(out, x)
 	}
 	slices.SortStableFunc(out, func(a, b *written) int {
@@ -192,7 +191,13 @@ func (l *library) writePlan(w http.ResponseWriter, r *http.Request) {
 		l.Error(w, err)
 		return
 	}
-	l.JSON(w, http.StatusOK, map[string]any{"files": all[:min(len(all), tidyShown)], "total": len(all), "others": others})
+	ready := 0
+	for _, x := range all {
+		if x.State == stReady {
+			ready++
+		}
+	}
+	l.JSON(w, http.StatusOK, map[string]any{"files": all[:min(len(all), tidyShown)], "total": len(all), "ready": ready, "others": others})
 }
 
 // writeDetails writes the files that writePlan showed.
@@ -202,68 +207,61 @@ func (l *library) writeDetails(w http.ResponseWriter, r *http.Request) {
 		// TrashOPF: once a book has its details inside, the .opf with its
 		// name goes to the trash.
 		TrashOPF bool `json:"trashOpf"`
-		Files    []struct {
-			ID    int64  `json:"id"`
-			Stamp string `json:"stamp"`
-		} `json:"files"`
+		picked
 	}
 	if !l.Read(w, r, &req) {
 		return
 	}
-	if len(req.Files) == 0 || len(req.Files) > 100 {
-		l.Fail(w, http.StatusBadRequest, "choose 1 to 100 files at a time")
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	all, _, err := l.toWrite(r, req.Inside)
 	if err != nil {
 		l.Error(w, err)
 		return
 	}
-	type failure struct {
-		ID    int64  `json:"id"`
-		Error string `json:"error"`
-	}
-	done, failed := 0, []failure{}
-	for _, f := range req.Files {
-		i := slices.IndexFunc(all, func(x *written) bool { return x.ID == f.ID })
-		if i < 0 || all[i].Stamp != f.Stamp {
-			failed = append(failed, failure{f.ID, "It changed since the list was made"})
-			continue
-		}
-		x := all[i]
-		switch x.State {
-		case stArriving:
-			failed = append(failed, failure{f.ID, "It is still arriving"})
-			continue
-		case stDenied:
-			failed = append(failed, failure{f.ID, "You can't change it"})
-			continue
-		}
-		if req.Inside {
-			err = l.writeInside(r, x)
-		} else {
-			err = l.writeOPF(r, x)
-		}
-		if err != nil {
-			if r.Context().Err() != nil {
-				return
-			}
-			slog.Warn("books: write details", "disk", x.Disk, "path", x.To, "err", err)
-			failed = append(failed, failure{f.ID, notWritten(err)})
-			continue
-		}
-		done++
-		l.Audit(r, "book_details_written", x.Disk, x.To, map[string]string{"title": x.Title})
-		if req.Inside && req.TrashOPF {
-			if err := l.trashOPF(r, x); err != nil {
-				slog.Warn("books: write details", "disk", x.Disk, "path", stemOf(x.Path)+".opf", "err", err)
-			}
+	steps := []works.Step{}
+	listed := map[int64]bool{}
+	for _, x := range all {
+		listed[x.ID] = true
+		if req.has(x.ID, x.State == stReady) {
+			steps = append(steps, works.Step{Key: itoa(x.ID), Do: func(r *http.Request) error { return l.writeOne(r, x.ID, req.Inside, req.TrashOPF) }})
 		}
 	}
-	l.changed()
-	l.JSON(w, http.StatusOK, map[string]any{"done": done, "failed": failed})
+	kind := workBeside
+	if req.Inside {
+		kind = workInside
+	}
+	l.queue(w, r, kind, req.gone(steps, func(id int64) bool { return listed[id] }))
+}
+
+// writeOne writes what the library says now, if the file still says otherwise.
+func (l *library) writeOne(r *http.Request, id int64, inside, trashOPF bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now, _, err := l.toWrite(r, inside, id)
+	if err != nil || len(now) == 0 {
+		return err
+	}
+	x := now[0]
+	if said := saidState[x.State]; said != "" {
+		return said
+	}
+	write := l.writeOPF
+	if inside {
+		write = l.writeInside
+	}
+	if err := write(r, x); err != nil {
+		if r.Context().Err() != nil {
+			return err
+		}
+		slog.Warn("books: write details", "disk", x.Disk, "path", x.To, "err", err)
+		return works.Say(notWritten(err))
+	}
+	l.Audit(r, "book_details_written", x.Disk, x.To, map[string]string{"title": x.Title})
+	if inside && trashOPF {
+		if err := l.trashOPF(r, x); err != nil {
+			slog.Warn("books: write details", "disk", x.Disk, "path", stemOf(x.Path)+".opf", "err", err)
+		}
+	}
+	return nil
 }
 
 var errNotSame = errors.New("the new file doesn't read as it should")

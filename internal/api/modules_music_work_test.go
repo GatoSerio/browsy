@@ -16,12 +16,18 @@ import (
 
 	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 	"github.com/GatoSerio/browsy/internal/modules/music"
 )
 
 // worked waits until the queue has done the work of a kind, and gives what
 // failed.
 func (c *client) worked(kind string) map[string]string {
+	c.e.t.Helper()
+	return c.workedIn("music", "/api/m/music/work", kind)
+}
+
+func (c *client) workedIn(id, at, kind string) map[string]string {
 	c.e.t.Helper()
 	var out struct {
 		N      int
@@ -31,12 +37,12 @@ func (c *client) worked(kind string) map[string]string {
 		var jobs []struct{ Type, Status string }
 		json.Unmarshal(c.ok("GET", "/api/jobs", nil, 200), &jobs)
 		for _, j := range jobs {
-			if j.Type == "m:music:"+kind && (j.Status == "queued" || j.Status == "running") {
+			if j.Type == "m:"+id+":"+kind && (j.Status == "queued" || j.Status == "running") {
 				return false
 			}
 		}
 		out.Failed = nil
-		json.Unmarshal(c.ok("GET", "/api/m/music/work?kind="+kind, nil, 200), &out)
+		json.Unmarshal(c.ok("GET", at+"?kind="+kind, nil, 200), &out)
 		return out.N == 0
 	})
 	return out.Failed
@@ -99,9 +105,9 @@ func TestMusicLookAll(t *testing.T) {
 		}
 	}))
 	old := music.LookupAt(music.LookAt{Brainz: srv.URL, Covers: srv.URL, Deezer: srv.URL, DeezerImages: srv.URL, Lyrics: srv.URL, Gap: time.Millisecond})
-	rest := music.LookRest
-	music.LookRest = time.Millisecond
-	t.Cleanup(func() { music.LookRest = rest; music.LookupAt(old); srv.Close() })
+	rest := works.Rest
+	works.Rest = time.Millisecond
+	t.Cleanup(func() { works.Rest = rest; music.LookupAt(old); srv.Close() })
 
 	m := newMusic(t, true)
 	dir := filepath.Join(m.music, "a")

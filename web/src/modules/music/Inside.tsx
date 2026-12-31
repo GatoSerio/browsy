@@ -5,7 +5,7 @@ import { ActionBar, Button, LoadError, Waiting, cx, errorText, useToast } from '
 import { Empty, Heading } from '../../components/Listing'
 import { musicApi, type InsideSong } from './api'
 import { LABELS } from './Edit'
-import { Going, useWork } from './work'
+import { Going, useWork } from '../../components/work'
 import { locale, tr, trServer, trn } from '../../lib/i18n'
 
 // Corrections that only Browsy knows, to write in the files (admins).
@@ -15,7 +15,7 @@ export default function Inside() {
   const plan = useQuery({ queryKey: ['music', 'inside'], queryFn: () => musicApi.insideLook() })
   const [pick, setPick] = useState({ all: true, but: new Set<string>() })
   const [busy, setBusy] = useState(false)
-  const work = useWork('inside', {
+  const work = useWork('music', 'inside', {
     onGone: (ids) => {
       const gone = new Set(ids)
       qc.setQueryData<typeof plan.data>(['music', 'inside'], (old) => {
@@ -37,7 +37,7 @@ export default function Inside() {
     setBusy(true)
     try {
       await musicApi.insideAll({ [pick.all ? 'except' : 'only']: [...pick.but] })
-      work.ask()
+      work.added(songs.filter((s) => s.state === 'ready' && pick.all !== pick.but.has(s.id)).map((s) => s.id))
       setPick({ all: true, but: pick.all ? pick.but : new Set() })
     } catch (e) {
       toast(errorText(e), 'error')

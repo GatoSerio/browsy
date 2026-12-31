@@ -9,7 +9,7 @@ import Batch from './Batch'
 import Copies from './Copies'
 import Inside from './Inside'
 import { useEdits } from './Edit'
-import { useWork, type Work } from './work'
+import { useWork, type Work } from '../../components/work'
 import { locale, tr, trServer, trc, trn } from '../../lib/i18n'
 
 // What the library lacks, to put right.
@@ -34,7 +34,7 @@ export default function Tidy() {
 function Overview() {
   const q = useQuery({ queryKey: ['music', 'health'], queryFn: musicApi.health })
   const admin = useEdits()?.admin
-  const names = useWork('names')
+  const names = useWork('music', 'names')
   // Comparing them all takes longer than the rest, which doesn't wait for it.
   const copies = useQuery({ queryKey: ['music', 'copies'], queryFn: musicApi.copies, enabled: !!admin }).data
   const twice = copies && copies.same + copies.albums
@@ -97,7 +97,7 @@ function Ways({ w, work }: { w: TwoWays; work: Work }) {
   const write = (to: string) =>
     go(to, async () => {
       await musicApi.oneName(w.kind, w.names, w.ways.map((y) => y.name).filter((n) => n !== to), to)
-      work.ask()
+      work.added([])
     })
   const apart = () =>
     go(

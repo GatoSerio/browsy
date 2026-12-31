@@ -90,15 +90,22 @@ export default function SongInfo({ id, onClose }: { id: string; onClose: () => v
           <Part title={tr('Tags ({n})', { n: x.tags.length })}>
             {!x.tags.length && <p className="text-read text-faint">{tr('The file says nothing about itself. Title and artist come from its name.')}</p>}
             <Rows
-              rows={x.tags.map((t) => [
-                <>
-                  {t.label || t.name}
-                  {t.label && <span className="block text-side text-faint">{t.name}</span>}
-                </>,
-                <div key="v" className="max-h-48 overflow-y-auto whitespace-pre-wrap">
-                  {t.value}
-                </div>,
-              ])}
+              rows={x.tags.map((t) => {
+                // What the file calls it is at the end of the line, for the rows to stay close.
+                const own = t.name.replace(/^TXXX /, '')
+                const code = t.label ? t.name : own === t.name ? '' : 'TXXX'
+                return [
+                  t.label || own,
+                  <div key="v" className="flex items-baseline gap-3">
+                    <div className="max-h-48 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap">{t.value}</div>
+                    {code && (
+                      <span className="max-w-2/5 shrink-0 truncate text-side text-faint" title={code}>
+                        {code}
+                      </span>
+                    )}
+                  </div>,
+                ]
+              })}
             />
           </Part>
         </div>

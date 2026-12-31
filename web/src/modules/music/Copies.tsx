@@ -8,7 +8,7 @@ import { formatBytes } from '../../lib/format'
 import { clock } from '../../lib/subtitles'
 import { coverUrl, musicApi, type CopyFile, type Copies as Group } from './api'
 import { Section } from './parts'
-import { Going, useWork } from './work'
+import { Going, useWork } from '../../components/work'
 import { locale, tr, trServer, trc } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
@@ -26,7 +26,7 @@ export default function Copies() {
   const list = useQuery({ queryKey: ['music', 'copies'], queryFn: musicApi.copies })
   const [picks, setPicks] = useState<Record<string, string>>({}) // group → the one that stays, or "" for all
   const [busy, setBusy] = useState('')
-  const work = useWork('copies', {
+  const work = useWork('music', 'copies', {
     onGone: (keys) => {
       const gone = new Set(keys)
       qc.setQueryData<typeof list.data>(['music', 'copies'], (old) => {
@@ -73,13 +73,13 @@ export default function Copies() {
     if (ok)
       await run('*', async () => {
         await musicApi.trashBest(Object.keys(picks))
-        work.ask()
+        work.added(same.filter((g) => picks[g.key] === undefined && spare(g).length > 0).map((g) => g.key))
       })
   }
   const trash = (g: Group, out: CopyFile[]) =>
     run(g.key, async () => {
       await musicApi.trashCopies(g.key, keepOf(g), out.map((s) => s.id))
-      work.ask()
+      work.added([g.key])
     })
   const apart = (g: Group) =>
     run(

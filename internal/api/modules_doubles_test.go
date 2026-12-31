@@ -102,16 +102,22 @@ func TestBooksDuplicates(t *testing.T) {
 		t.Fatalf("%+v", by)
 	}
 
-	trash := func(want int, keep, gone []int64) string {
+	const goes, stays = 200, 0 // stays: found out just before it would go
+	trash := func(want int, keep, gone []int64) {
 		t.Helper()
-		return string(admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": keep, "trash": gone}, want))
+		admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": keep, "trash": gone}, max(want, 200))
+		if want == goes || want == stays {
+			if failed := admin.booksWorked("duplicates"); (len(failed) == 0) != (want == goes) {
+				t.Fatal(failed)
+			}
+		}
 	}
 	again, first := maias.Files[0], maias.Files[1] // "again/…" sorts first
 	trash(400, nil, []int64{again.ID})
 	trash(400, []int64{again.ID}, []int64{again.ID})
 	trash(409, []int64{dune.Files[0].ID}, []int64{again.ID}) // not of the group
 	trash(400, []int64{emma.Files[0].ID}, []int64{emma.Files[1].ID})
-	trash(409, []int64{linked.Files[0].ID}, []int64{linked.Files[1].ID})
+	trash(stays, []int64{linked.Files[0].ID}, []int64{linked.Files[1].ID})
 	if !there("link1.epub") || !there("link2.epub") || !there("again/maias.epub") {
 		t.Fatal("something went")
 	}
@@ -121,7 +127,7 @@ func TestBooksDuplicates(t *testing.T) {
 	json.Unmarshal(ana.ok("POST", "/api/m/books/shelves", map[string]string{"name": "Mine"}, 200), &shelf)
 	ana.ok("PUT", "/api/m/books/shelves/"+itoa(shelf.ID)+"/books/"+itoa(again.Book), nil, 200)
 	ana.ok("PUT", "/api/m/books/places", map[string]any{"disk": "media", "path": again.Path, "at": 4, "progress": 0.5}, 204)
-	trash(204, []int64{first.ID}, []int64{again.ID})
+	trash(goes, []int64{first.ID}, []int64{again.ID})
 	if there("again") || !there("maias.epub") {
 		t.Fatal("the wrong one went, or its folder stayed")
 	}
@@ -145,13 +151,13 @@ func TestBooksDuplicates(t *testing.T) {
 	s.Index.ScanDisk(ctx, "media")
 	soon(t, "the PDFs", func() bool { _, ok := list()["Big copy"]; return ok })
 	g := list()["Big copy"]
-	trash(409, []int64{g.Files[0].ID}, []int64{g.Files[1].ID})
+	trash(stays, []int64{g.Files[0].ID}, []int64{g.Files[1].ID})
 	if !there("Ana Um - Big.pdf") || !there("Ana Um - Big copy.pdf") {
 		t.Fatal("one went")
 	}
 
 	// Of three editions, one stays.
-	trash(204, []int64{dune.Files[0].ID}, []int64{dune.Files[1].ID, dune.Files[2].ID})
+	trash(goes, []int64{dune.Files[0].ID}, []int64{dune.Files[1].ID, dune.Files[2].ID})
 	if !there("dune1.epub") || there("dune2.epub") || there("dune3.epub") {
 		t.Fatal("wrong")
 	}
@@ -206,5 +212,29 @@ func TestBooksDuplicates(t *testing.T) {
 	admin.ok("POST", "/api/m/books/admin/duplicates/distinct", map[string]any{"books": books(linked)}, 409)
 	if _, ok := list()["Linked"]; ok {
 		t.Fatal("shown again")
+	}
+
+	// All that are nothing but copies at once; what is only alike stays.
+	whole, _ := os.ReadFile(filepath.Join(lib, "maias.epub"))
+	for _, p := range []string{"more/one.epub", "more/two.epub"} {
+		writeAt(t, filepath.Join(lib, p), whole)
+	}
+	s.Index.ScanDisk(ctx, "media")
+	soon(t, "the copies", func() bool { return len(list()["Os Maias"].Files) == 3 })
+	var l2 struct{ Easy struct{ Groups, Files int } }
+	json.Unmarshal(admin.ok("GET", "/api/m/books/admin/duplicates", nil, 200), &l2)
+	m := list()["Os Maias"]
+	if l2.Easy.Files != 3 || l2.Easy.Groups != 2 { // and the PDFs that only look it
+		t.Fatalf("%+v", l2)
+	}
+	admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"best": true}, 200)
+	failed, left := admin.booksWorked("duplicates"), 0
+	for _, f := range m.Files {
+		if there(strings.TrimPrefix(f.Path, "Livros/")) {
+			left++
+		}
+	}
+	if len(failed) != 1 || left != 1 || !there("Ana Um - Big.pdf") || !there("Ana Um - Big copy.pdf") {
+		t.Fatal(failed, left)
 	}
 }

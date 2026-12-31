@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Lock, Trash2 } from 'lucide-react'
-import { Button, LoadError, Tick, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { ActionBar, Button, LoadError, Tick, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { Empty, Heading } from '../../components/Listing'
+import { Going, useWork } from '../../components/work'
 import { formatBytes, formatShortDate } from '../../lib/format'
 import { count } from '../../lib/counts'
-import { locale, tr, trn, trServer } from '../../lib/i18n'
-import { moviesApi, type Done, type Goes, type Kept } from './api'
+import { tr, trn, trServer } from '../../lib/i18n'
+import { moviesApi, type Goes, type Kept } from './api'
 import { episodeCode, seasonName, titleOf } from './names'
 import { Picture, useMark } from './parts'
 
@@ -44,10 +45,17 @@ export default function Clean() {
   const { confirm } = useDialogs()
   const [days, setDays] = useState(7)
   const [out, setOut] = useState<ReadonlySet<string>>(new Set())
-  const [left, setLeft] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const work = useWork('movies', 'clean', {
+    onGone: (ids) => {
+      const gone = new Set(ids)
+      qc.setQueryData<typeof q.data>(['movies', 'goes', days], (old) => old && { ...old, films: old.films.filter((f) => !gone.has(f.id)) })
+    },
+  })
   const q = useQuery({ queryKey: ['movies', 'goes', days], queryFn: () => moviesApi.goes(days) })
   const all = useMemo(() => groups(q.data?.films ?? []), [q.data])
-  const chosen = all.filter((g) => out.has(g.key))
+  const waits = (g: Group) => g.films.some((f) => work.waits.has(f.id))
+  const chosen = all.filter((g) => out.has(g.key) && !waits(g))
   const size = chosen.reduce((n, g) => n + g.size, 0)
   const toggle = (key: string) => setOut((o) => (o.has(key) ? new Set([...o].filter((k) => k !== key)) : new Set([...o, key])))
 
@@ -60,22 +68,15 @@ export default function Clean() {
       danger: true,
     })
     if (!ok) return
-    const sum: Done = { gone: 0, freed: 0, failed: [] }
+    setBusy(true)
     try {
-      for (let i = 0; i < ids.length; i += 10) {
-        setLeft(ids.length - i)
-        const d = await moviesApi.clean(days, ids.slice(i, i + 10))
-        sum.gone += d.gone
-        sum.failed.push(...d.failed)
-      }
+      await moviesApi.clean(days, ids)
+      work.added(ids)
+      setOut(new Set())
     } catch (e) {
       toast(errorText(e), 'error')
     }
-    setLeft(0)
-    setOut(new Set())
-    await qc.invalidateQueries({ queryKey: ['movies'] })
-    if (sum.gone) toast(trn(sum.gone, 'Moved {n} file to the trash', 'Moved {n} files to the trash'))
-    if (sum.failed.length) toast(`${sum.failed[0].title}: ${trServer(sum.failed[0].why)}`, 'error')
+    setBusy(false)
   }
   const kept = Object.entries(q.data?.kept ?? {}) as [Kept, number][]
   return (
@@ -99,12 +100,17 @@ export default function Clean() {
           </Button>
         )}
       </div>
+      {work.job && (
+        <ActionBar>
+          <Going work={work} />
+        </ActionBar>
+      )}
       {q.isLoading && <Waiting className="py-12" label={tr('Looking through the library…')} />}
       {q.isError && !q.data && <LoadError query={q} />}
       {q.data && !all.length && <Empty>{tr('Nothing seen that can go')}</Empty>}
       <ul className="divide-y divide-lift">
         {all.map((g) => (
-          <Row key={g.key} g={g} on={out.has(g.key)} onToggle={() => toggle(g.key)} onLock={() => mark(() => moviesApi.lock(g.films[0].showId ?? g.films[0].id, true))} />
+          <Row key={g.key} g={g} on={out.has(g.key) || waits(g)} waits={waits(g)} error={trServer(g.films.map((f) => (work.waits.has(f.id) ? undefined : work.failed[f.id])).find(Boolean))} onToggle={() => toggle(g.key)} onLock={() => mark(() => moviesApi.lock(g.films[0].showId ?? g.films[0].id, true))} />
         ))}
       </ul>
       {kept.length > 0 && (
@@ -120,9 +126,9 @@ export default function Clean() {
       {chosen.length > 0 && (
         <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] mt-6 flex flex-wrap items-center gap-3 rounded-card border border-edge bg-raised p-3 shadow-lg">
           <span className="min-w-32 flex-1 text-read" role="status">
-            {left ? tr('{n} to go', { n: left.toLocaleString(locale) }) : `${count(chosen.reduce((n, g) => n + g.films.length, 0), 'file')} · ${formatBytes(size)}`}
+            {`${count(chosen.reduce((n, g) => n + g.films.length, 0), 'file')} · ${formatBytes(size)}`}
           </span>
-          <Button variant="danger" busy={left > 0} onClick={go}>
+          <Button variant="danger" busy={busy} onClick={go}>
             <Trash2 className="h-4 w-4" /> {tr('Move to the trash')}
           </Button>
         </div>
@@ -131,13 +137,13 @@ export default function Clean() {
   )
 }
 
-function Row({ g, on, onToggle, onLock }: { g: Group; on: boolean; onToggle: () => void; onLock: () => void }) {
+function Row({ g, on, waits, error, onToggle, onLock }: { g: Group; on: boolean; waits: boolean; error?: string; onToggle: () => void; onLock: () => void }) {
   const last = Math.max(...g.films.map((f) => f.last))
   const by = Math.max(...g.films.map((f) => f.by))
   const eps = g.films[0].showId ? g.films : []
   return (
-    <li className="flex items-center gap-3 py-2">
-      <button type="button" role="checkbox" aria-checked={on} aria-label={`${g.name} ${g.under}`} onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+    <li className={cx('flex items-center gap-3 py-2', waits && 'opacity-60')}>
+      <button type="button" role="checkbox" aria-checked={on} disabled={waits} aria-label={`${g.name} ${g.under}`} onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <Tick on={on} />
         <Picture c={g.films[0]} small className={cx('shrink-0', g.films[0].wide ? 'aspect-video w-20' : 'aspect-[2/3] w-12')} />
         <span className="min-w-0 flex-1 text-read">
@@ -145,6 +151,7 @@ function Row({ g, on, onToggle, onLock }: { g: Group; on: boolean; onToggle: () 
           <span className="block text-side text-faint">
             {[formatBytes(g.size), eps.length > 0 && (eps.length > 1 ? count(eps.length, 'episode') : episodeCode(eps[0])), trn(by, 'seen by {n} person', 'seen by {n} people'), last > 0 && formatShortDate(new Date(last * 1000).toISOString())].filter(Boolean).join(' · ')}
           </span>
+          {(waits || error) && <span className={cx('block text-side', waits ? 'text-faint' : 'text-bad')}>{waits ? tr('Waiting its turn') : error}</span>}
         </span>
       </button>
       <Button variant="ghost" className="shrink-0" aria-label={tr('Lock {name}', { name: g.name })} title={g.films[0].showId ? tr('Lock the whole series: it is never offered here') : tr('Lock: it is never offered here')} onClick={onLock}>

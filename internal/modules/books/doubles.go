@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 // The same book more than once: identical files, other copies or editions
@@ -98,8 +99,9 @@ func couldBe(a, b *double) bool {
 	return (la == "" || lb == "" || la == lb) && (a.SeriesIndex == 0 || b.SeriesIndex == 0 || a.SeriesIndex == b.SeriesIndex)
 }
 
-func (l *library) doubleFiles(ctx context.Context) ([]*double, error) {
-	files, err := l.tidyFiles(ctx)
+func (l *library) doubleFiles(ctx context.Context, only ...int64) ([]*double, error) {
+	files, err := l.tidyFiles(ctx, only...)
+	some, args := someFiles(only)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +114,7 @@ func (l *library) doubleFiles(ctx context.Context) ([]*double, error) {
 	}
 	more := map[int64]extra{}
 	rows, err := l.DB().QueryContext(ctx, `SELECT f.id, f.print, f.format, f.meta, b.edited, COALESCE((SELECT c.set_at FROM books_covers c WHERE c.book_id = b.id), 0)
-		FROM books_files f JOIN books_books b ON b.id = f.book_id WHERE f.missing_since IS NULL`)
+		FROM books_files f JOIN books_books b ON b.id = f.book_id WHERE f.missing_since IS NULL`+some, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -311,20 +313,23 @@ func (l *library) doubles(ctx context.Context) ([]*doubles, error) {
 
 const doublesShown = 100
 
-func (l *library) doublesList(w http.ResponseWriter, r *http.Request) {
-	all, err := l.doubles(r.Context())
-	if err != nil {
-		l.Error(w, err)
-		return
+// key is how the page knows a group.
+func (g *doubles) key() string {
+	var ids []string
+	for _, d := range g.Files {
+		ids = append(ids, itoa(d.ID))
 	}
-	shown := all[:min(len(all), doublesShown)]
+	return strings.Join(ids, "-")
+}
+
+// locks says of a group's files who can open them, and which can't be changed.
+func (l *library) locks(r *http.Request) func(*doubles) error {
 	numbers := map[string]int{}
-	for _, g := range shown {
+	return func(g *doubles) error {
 		for _, d := range g.Files {
 			a, err := l.Audience(r.Context(), d.Disk, d.home())
 			if err != nil {
-				l.Error(w, err)
-				return
+				return err
 			}
 			if _, ok := numbers[a]; !ok {
 				numbers[a] = len(numbers)
@@ -332,112 +337,216 @@ func (l *library) doublesList(w http.ResponseWriter, r *http.Request) {
 			d.Audience = numbers[a]
 			d.Locked = !l.CanWrite(r, d.Disk, d.Path) || !l.CanWrite(r, d.Disk, d.home())
 		}
+		return nil
 	}
-	l.JSON(w, http.StatusOK, map[string]any{"groups": shown, "total": len(all)})
+}
+
+// spare are the files of a group that can go without a thought: of identical
+// ones all but the first, if the same people can open that one.
+func (g *doubles) spare() (keep, gone []*double) {
+	first := map[int]*double{}
+	for _, d := range g.Files {
+		k := first[d.Same]
+		if d.Same != 0 && k == nil {
+			first[d.Same] = d
+		}
+		if d.Same != 0 && k != nil && !d.Locked && d.Audience == k.Audience {
+			gone = append(gone, d)
+		} else {
+			keep = append(keep, d)
+		}
+	}
+	return keep, gone
+}
+
+func (l *library) doublesList(w http.ResponseWriter, r *http.Request) {
+	all, err := l.doubles(r.Context())
+	if err != nil {
+		l.Error(w, err)
+		return
+	}
+	lock := l.locks(r)
+	groups, files, size := 0, 0, int64(0) // that can go without a thought
+	for i, g := range all {
+		if i >= doublesShown && g.Why != whyIdentical {
+			continue
+		}
+		if err := lock(g); err != nil {
+			l.Error(w, err)
+			return
+		}
+		if _, gone := g.spare(); g.Why == whyIdentical && len(gone) > 0 {
+			groups++
+			files += len(gone)
+			for _, d := range gone {
+				size += d.Size
+			}
+		}
+	}
+	l.JSON(w, http.StatusOK, map[string]any{"groups": all[:min(len(all), doublesShown)], "total": len(all),
+		"easy": map[string]any{"groups": groups, "files": files, "size": size}})
 }
 
 var errSame = errors.New("same file")
 
-// doublesTrash keeps some files of a group and sends others to the trash.
-// What people had in a book that goes, they have in the one that stays.
+const saidStale works.Say = "these changed since the list was made: look at them again"
+
+// doublesTrash keeps some files of a group and sends others to the trash; or,
+// with best, does so in every group that is nothing but copies. except are the
+// groups to leave.
 func (l *library) doublesTrash(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Keep  []int64 `json:"keep"`
-		Trash []int64 `json:"trash"`
+		Keep   []int64  `json:"keep"`
+		Trash  []int64  `json:"trash"`
+		Best   bool     `json:"best"`
+		Except []string `json:"except"`
 	}
 	if !l.Read(w, r, &req) {
 		return
 	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	ctx := r.Context()
-	all, err := l.doubles(ctx)
+	if !req.Best && (len(req.Trash) == 0 || len(req.Keep) == 0) {
+		l.Fail(w, http.StatusBadRequest, "choose what stays and what goes")
+		return
+	}
+	all, err := l.doubles(r.Context())
 	if err != nil {
 		l.Error(w, err)
 		return
 	}
-	stale := func() { l.Fail(w, http.StatusConflict, "these changed since the list was made: look at them again") }
-	if len(req.Trash) == 0 || len(req.Keep) == 0 {
-		l.Fail(w, http.StatusBadRequest, "choose what stays and what goes")
-		return
+	steps := []works.Step{}
+	add := func(g *doubles, keep, gone []*double) {
+		steps = append(steps, works.Step{Key: g.key(), Do: func(r *http.Request) error { return l.trashDoubles(r, keep, gone) }})
 	}
-	var group *doubles
-	for _, g := range all {
-		if slices.ContainsFunc(g.Files, func(d *double) bool { return d.ID == req.Trash[0] }) {
-			group = g
-		}
-	}
-	if group == nil {
-		stale()
-		return
-	}
-	pick := func(ids []int64) (out []*double, ok bool) {
-		for _, id := range ids {
-			i := slices.IndexFunc(group.Files, func(d *double) bool { return d.ID == id })
-			if i < 0 {
-				return nil, false
+	if req.Best {
+		lock := l.locks(r)
+		for _, g := range all {
+			if g.Why != whyIdentical || slices.Contains(req.Except, g.key()) {
+				continue
 			}
-			out = append(out, group.Files[i])
+			if err := lock(g); err != nil {
+				l.Error(w, err)
+				return
+			}
+			if keep, gone := g.spare(); len(gone) > 0 {
+				add(g, keep, gone)
+			}
 		}
-		return out, true
-	}
-	keep, ok1 := pick(req.Keep)
-	gone, ok2 := pick(req.Trash)
-	if !ok1 || !ok2 {
-		stale()
+		l.queue(w, r, workDoubles, steps)
 		return
 	}
-	// Each that goes has one that stays, of its format, and really there.
-	stays := map[int64]*double{}
+	i := slices.IndexFunc(all, func(g *doubles) bool {
+		return slices.ContainsFunc(g.Files, func(d *double) bool { return d.ID == req.Trash[0] })
+	})
+	if i < 0 {
+		l.Fail(w, http.StatusConflict, string(saidStale))
+		return
+	}
+	pick := func(ids []int64) (out []*double) {
+		for _, id := range ids {
+			if j := slices.IndexFunc(all[i].Files, func(d *double) bool { return d.ID == id }); j >= 0 {
+				out = append(out, all[i].Files[j])
+			}
+		}
+		return out
+	}
+	keep, gone := pick(req.Keep), pick(req.Trash)
+	if len(keep) != len(req.Keep) || len(gone) != len(req.Trash) {
+		l.Fail(w, http.StatusConflict, string(saidStale))
+		return
+	}
 	for _, d := range gone {
-		if slices.Contains(req.Keep, d.ID) {
+		if slices.Contains(keep, d) {
 			l.Fail(w, http.StatusBadRequest, "a file can't both stay and go")
 			return
 		}
-		for _, k := range keep {
-			if k.Format == d.Format && (stays[d.ID] == nil || k.print == d.print) {
-				stays[d.ID] = k
-			}
-		}
-		k := stays[d.ID]
-		if k == nil {
+		if d.stays(keep) == nil {
 			l.Fail(w, http.StatusBadRequest, "one file of each format has to stay")
 			return
 		}
-		switch err := l.really(ctx, k, d); {
+	}
+	add(all[i], keep, gone)
+	l.queue(w, r, workDoubles, steps)
+}
+
+// stays is the one, of those kept, that takes the place of a file that goes.
+func (d *double) stays(keep []*double) (out *double) {
+	for _, k := range keep {
+		if k.Format == d.Format && (out == nil || k.print == d.print) {
+			out = k
+		}
+	}
+	return out
+}
+
+// again reads files of a group as they are known now; not ok if they aren't
+// what was listed any more.
+func (l *library) again(ctx context.Context, was []*double) ([]*double, error) {
+	ids := []int64{}
+	for _, d := range was {
+		ids = append(ids, d.ID)
+	}
+	now, err := l.doubleFiles(ctx, ids...)
+	if err != nil {
+		return nil, err
+	}
+	out := []*double{}
+	for _, d := range was {
+		i := slices.IndexFunc(now, func(x *double) bool { return x.ID == d.ID })
+		if i < 0 || now[i].Disk != d.Disk || now[i].Path != d.Path || now[i].print != d.print || now[i].Size != d.Size {
+			return nil, saidStale
+		}
+		out = append(out, now[i])
+	}
+	return out, nil
+}
+
+// trashDoubles sends copies to the trash. What people had in a book that goes,
+// they have in the one that stays.
+func (l *library) trashDoubles(r *http.Request, keep, gone []*double) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	ctx := r.Context()
+	keep, err := l.again(ctx, keep)
+	if err != nil {
+		return err
+	}
+	if gone, err = l.again(ctx, gone); err != nil {
+		return err
+	}
+	// Each that goes has one that stays, of its format, and really there.
+	for _, d := range gone {
+		switch err := l.really(ctx, d.stays(keep), d); {
+		case err == nil:
+		case ctx.Err() != nil:
+			return err
 		case errors.Is(err, errSame):
-			l.Fail(w, http.StatusConflict, "these two are one file, seen in two places: taking one away could take both")
-			return
+			return works.Say("these two are one file, seen in two places: taking one away could take both")
 		case errors.Is(err, errGrowing):
-			stale()
-			return
-		case err != nil:
+			return saidStale
+		default:
 			slog.Warn("books: duplicates", "err", err)
-			l.Fail(w, http.StatusConflict, "one of them can't be read now, so nothing was changed")
-			return
+			return works.Say("one of them can't be read now, so nothing was changed")
 		}
 	}
 	folders, err := l.folders(ctx)
 	if err != nil {
-		l.Error(w, err)
-		return
+		return err
 	}
 	for _, d := range gone {
 		if err := l.trashBook(r, d); err != nil {
 			slog.Warn("books: duplicates", "disk", d.Disk, "path", d.Path, "err", err)
-			l.changed()
-			l.Fail(w, http.StatusConflict, "“"+d.Path+"” couldn't be moved to the trash")
-			return
+			return works.Say("“" + d.Path + "” couldn't be moved to the trash")
 		}
-		k := stays[d.ID]
-		l.Audit(r, "book_duplicate_trashed", d.Disk, d.Path, map[string]string{"keptDisk": k.Disk, "kept": k.Path})
-		if !l.write(w, r, func(tx *sql.Tx) error { return handOver(tx, d, k) }) {
-			return
+		k := d.stays(keep)
+		// What is done is done, even if the person stops it now.
+		on := r.WithContext(context.WithoutCancel(ctx))
+		l.Audit(on, "book_duplicate_trashed", d.Disk, d.Path, map[string]string{"keptDisk": k.Disk, "kept": k.Path})
+		if err := l.change(on.Context(), func(tx *sql.Tx) error { return handOver(tx, d, k) }); err != nil {
+			return err
 		}
-		l.trashAlong(r, d, folders)
+		l.trashAlong(on, d, folders)
 	}
-	l.changed()
-	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 // really checks two files before one goes: both are there, are as they were

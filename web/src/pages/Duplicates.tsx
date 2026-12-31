@@ -9,10 +9,11 @@ import PageHeader from '../components/PageHeader'
 import AutoCheck from '../components/AutoCheck'
 import Similar from './Similar'
 import { Thumb } from '../components/FileViews'
-import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { ActionBar, Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import Choice, { chip } from '../components/Choice'
 import { Chosen } from '../components/Dock'
+import { Going, useWork, type Work } from '../components/work'
 import { count } from '../lib/counts'
 import { locale, tr, trServer, trn } from '../lib/i18n'
 
@@ -25,6 +26,10 @@ const MIN_SIZES: [number, string][] = [
   [100 * 1024 * 1024, tr('Over 100 MB')],
 ]
 const key = (disk: string, path: string) => `${disk}\u0000${path}`
+
+// The groups without some copies; one copy left alone is no group.
+const without = (groups: DupeGroup[], gone: Set<string>) =>
+  groups.map((g) => (g.copies.some((c) => gone.has(key(c.disk, c.path))) ? { ...g, copies: g.copies.filter((c) => !gone.has(key(c.disk, c.path))) } : g)).filter((g) => g.copies.length > 1)
 
 type Rule = 'oldest' | 'newest' | 'shortest' | `disk:${string}`
 
@@ -75,7 +80,7 @@ function Exact() {
     const next = new Set(selected)
     if (next.has(k)) next.delete(k)
     else {
-      const left = g.copies.filter((c) => !next.has(key(c.disk, c.path)) && key(c.disk, c.path) !== k)
+      const left = g.copies.filter((c) => !next.has(key(c.disk, c.path)) && !work.waits.has(key(c.disk, c.path)) && key(c.disk, c.path) !== k)
       if (left.length === 0) return toast(tr('Keep at least one copy'), 'error')
       next.add(k)
     }
@@ -83,7 +88,9 @@ function Exact() {
   }
   const applyRule = (rule: Rule) => {
     const next = new Set<string>()
-    for (const g of groups) {
+    for (const x of groups) {
+      const g = { ...x, copies: x.copies.filter((c) => !work.waits.has(key(c.disk, c.path))) }
+      if (g.copies.length < 2) continue
       let keep = g.copies[0]
       if (rule === 'oldest') keep = g.copies.reduce((a, b) => (b.mtime < a.mtime ? b : a))
       else if (rule === 'newest') keep = g.copies.reduce((a, b) => (b.mtime > a.mtime ? b : a))
@@ -98,6 +105,12 @@ function Exact() {
     }
     setSelected(next)
   }
+  const work = useWork('files', 'dupes', {
+    onGone: (keys) => {
+      const gone = new Set(keys)
+      qc.setQueriesData<typeof q.data>({ queryKey: ['dupes'] }, (old) => old && { ...old, pages: old.pages.map((p) => ({ ...p, result: { ...p.result, groups: without(p.result.groups, gone) } })) })
+    },
+  })
   const selBytes = groups.reduce((n, g) => n + g.copies.filter((c) => selected.has(key(c.disk, c.path))).length * g.size, 0)
 
   const startScan = async (diskNames: string[], minSize: number) => {
@@ -122,11 +135,9 @@ function Exact() {
     })
     if (!ok) return
     try {
-      const r = await api.dupesTrash(items)
-      toast(trn(r.trashed, 'Moved {n} file to the trash', 'Moved {n} files to the trash'))
-      if (r.problems?.length) toast(r.problems.map(trServer).join('\n'), 'error')
+      await api.dupesTrash(items)
       setSelected(new Set())
-      await qc.invalidateQueries({ queryKey: ['dupes'] })
+      work.added(items.map((i) => key(i.disk, i.path)))
     } catch (e) {
       toast(errorText(e), 'error')
     }
@@ -242,9 +253,14 @@ function Exact() {
             </div>
             <p className="-mt-2 text-side text-faint">{tr('Automatic selection applies to the {n} groups loaded below. Checked copies go to the trash.', { n: groups.length.toLocaleString(locale) })}</p>
 
+            {work.job && (
+              <ActionBar>
+                <Going work={work} />
+              </ActionBar>
+            )}
             <ul className="space-y-3 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-3 2xl:space-y-0">
               {groups.map((g) => (
-                <GroupCard key={g.hash} g={g} selected={selected} writable={writable} onToggle={toggle} />
+                <GroupCard key={g.hash} g={g} selected={selected} writable={writable} work={work} onToggle={toggle} />
               ))}
             </ul>
             {q.hasNextPage && (
@@ -327,7 +343,7 @@ function ScanPanel({
   )
 }
 
-function GroupCard({ g, selected, writable, onToggle }: { g: DupeGroup; selected: Set<string>; writable: Set<string>; onToggle: (g: DupeGroup, disk: string, path: string) => void }) {
+function GroupCard({ g, selected, writable, work, onToggle }: { g: DupeGroup; selected: Set<string>; writable: Set<string>; work: Work; onToggle: (g: DupeGroup, disk: string, path: string) => void }) {
   const first = g.copies[0]
   return (
     <li className="rounded-card bg-raised">
@@ -346,22 +362,24 @@ function GroupCard({ g, selected, writable, onToggle }: { g: DupeGroup; selected
         {g.copies.map((c) => {
           const k = key(c.disk, c.path)
           const can = writable.has(c.disk)
+          const waits = work.waits.has(k)
           return (
             <li key={k} className="flex items-center gap-3 px-3 py-2 text-read">
               <input
                 type="checkbox"
                 className="h-5 w-5 accent-bad"
-               checked={selected.has(k)}
-                disabled={!can}
+                checked={selected.has(k) || waits}
+                disabled={!can || waits}
                 title={can ? tr('Move this copy to the trash') : tr('You have read-only access to this disk')}
                 aria-label={tr('Trash {disk}/{path}', { disk: c.disk, path: c.path })}
                 onChange={() => onToggle(g, c.disk, c.path)}
               />
-              <div className={cx('min-w-0 flex-1', selected.has(k) && 'text-faint line-through')}>
+              <div className={cx('min-w-0 flex-1', (selected.has(k) || waits) && 'text-faint line-through')}>
                 <p className="truncate" title={`${c.disk}/${c.path}`}>
                   <span className="text-faint">{c.disk}/</span>
                   {c.path}
                 </p>
+                {!waits && work.failed[k] && <p className="text-side text-bad">{trServer(work.failed[k])}</p>}
               </div>
               <span className="shrink-0 text-side text-faint max-sm:hidden">{formatShortDate(new Date(c.mtime * 1000).toISOString())}</span>
               <Link to={`${filesUrl(c.disk, parentOf(c.path))}?view=${encodeURIComponent(c.path.split('/').pop()!)}`} className="shrink-0 p-1 text-faint hover:text-ink" aria-label={tr('Open')}>

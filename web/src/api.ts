@@ -793,7 +793,7 @@ export const api = {
   dupes: (p: { disk?: string; sort?: string; offset?: number; limit?: number }) =>
     get<DupeResult>(`/api/dupes?${qs({ disk: p.disk, sort: p.sort, offset: String(p.offset ?? 0), limit: String(p.limit ?? 50) })}`),
   dupesScan: (disks: string[], minSize: number) => post<Job>('/api/dupes/scan', { disks, minSize }),
-  dupesTrash: (items: { disk: string; path: string }[]) => post<{ trashed: number; bytes: number; problems: string[] | null }>('/api/dupes/trash', { items }),
+  dupesTrash: (items: { disk: string; path: string }[]) => post<{ n: number }>('/api/dupes/trash', { items }),
   compareFile: (a: Side, b: Side) => get<CompareFile>(`/api/compare/file?${qs({ adisk: a.disk, apath: a.path, bdisk: b.disk, bpath: b.path })}`),
   compareDir: (a: Side, b: Side) => get<CompareDir>(`/api/compare/dir?${qs({ adisk: a.disk, apath: a.path, bdisk: b.disk, bpath: b.path })}`),
   compareVerify: (a: Side, b: Side) => post<Job>('/api/compare/verify', { a, b }),
@@ -867,6 +867,7 @@ export const api = {
   similar: (p: { disk?: string; threshold: number; offset?: number; limit?: number }) =>
     get<SimilarResult>(`/api/similar?${qs({ disk: p.disk, threshold: String(p.threshold), offset: String(p.offset ?? 0), limit: String(p.limit ?? 30) })}`),
   similarScan: (disks: string[]) => post<Job>('/api/similar/scan', { disks }),
+  similarTrash: (items: { disk: string; path: string }[]) => post<{ n: number }>('/api/similar/trash', { items }),
 
   // Documents: Markdown notes with [[wiki links]], and files made by the PDF tools.
   notes: (disk: string, path: string) => get<NotesList>(`/api/notes?${qs({ disk, path })}`),

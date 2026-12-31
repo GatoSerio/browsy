@@ -95,8 +95,12 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
             qc.invalidateQueries({ queryKey: ['compare'] })
             qc.invalidateQueries({ queryKey: ['dupes'] })
           }
-          // What a module does in the background: "m:<module>:<kind>".
-          if (job.status !== 'running' && job.status !== 'queued' && job.type.startsWith('m:')) qc.invalidateQueries({ queryKey: [job.type.split(':')[1]] })
+          // What a module does in the background: "m:<module>:<kind>", or "m:files:<kind>".
+          if (job.status !== 'running' && job.status !== 'queued' && job.type.startsWith('m:')) {
+            const [, of, kind] = job.type.split(':')
+            qc.invalidateQueries({ queryKey: [of] })
+            if (of === 'files') qc.invalidateQueries({ queryKey: [kind] })
+          }
           if (job.type === 'similar') qc.invalidateQueries({ queryKey: ['similar'] }) // progress and results
         } else if (ev.type === 'fs') {
           changed.set(`${ev.disk}\0${ev.dir}`, [ev.disk, ev.dir ?? '']) // the top folder's name is left out of the event

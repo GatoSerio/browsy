@@ -1,6 +1,7 @@
 package books
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -78,9 +79,11 @@ func (l *library) adminRoutes(r chi.Router) {
 	r.Post("/duplicates/distinct", l.doublesDistinct)
 	r.Get("/details", l.writePlan)
 	r.Post("/details", l.writeDetails)
-	r.Get("/lookup", l.refreshList)
-	r.Post("/lookup/{id}", l.refreshAsk)
-	r.Post("/lookup/{id}/take", l.refreshTake)
+	r.Get("/lookup", l.lookedList)
+	r.Post("/lookup", l.lookAll)
+	r.Post("/lookup/save", l.lookedSave)
+	r.Post("/lookup/forget", l.lookedForget)
+	r.Get("/work", l.workNow)
 	r.Get("/settings", l.settingsGet)
 	r.Patch("/settings/{source}", l.settingsPut)
 }
@@ -575,14 +578,20 @@ func (l *library) unedit(w http.ResponseWriter, r *http.Request) {
 	l.book(w, r)
 }
 
-func (l *library) write(w http.ResponseWriter, r *http.Request, fn func(*sql.Tx) error) bool {
-	tx, err := l.DB().BeginTx(r.Context(), nil)
-	if err == nil {
-		defer tx.Rollback()
-		if err = fn(tx); err == nil {
-			err = tx.Commit()
-		}
+func (l *library) change(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := l.DB().BeginTx(ctx, nil)
+	if err != nil {
+		return err
 	}
+	defer tx.Rollback()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (l *library) write(w http.ResponseWriter, r *http.Request, fn func(*sql.Tx) error) bool {
+	err := l.change(r.Context(), fn)
 	if err != nil {
 		l.Error(w, err)
 	}

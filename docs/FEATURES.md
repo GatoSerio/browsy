@@ -144,7 +144,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - author and copyright
   - location, with links to OpenStreetMap and Google Maps
 - **Photos by date:** grouped into events and days. **Photos on a map**, drawn without fetching anything from map sites.
-- **Similar images:** resized, re-saved or lightly edited copies, at three levels of strictness.
+- **Similar images:** resized, re-saved or lightly edited copies, at three levels of strictness. Those you choose go to the trash in the background.
 - **Video:**
   - seeking
   - subtitles next to the file (`.srt`, `.vtt`, `.ass`)
@@ -199,7 +199,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - two images, side by side or with a slider
   - any two files: the first differing byte
   - two versions of a file
-- **Duplicates:** the same content on any disks (size, partial hash, then SHA-256). Keep copies by hand or by a rule; Browsy never lets the last copy go. After one scan, new and changed files are checked by themselves.
+- **Duplicates:** the same content on any disks (size, partial hash, then SHA-256). Keep copies by hand or by a rule; Browsy never lets the last copy go. After one scan, new and changed files are checked by themselves. Copies go to the trash in the background, however many.
 - **Recipes (Cooklang `.cook`):**
   - servings, units and a shopping list
   - timers that keep running (and ring) anywhere in Browsy, and cook mode
@@ -232,8 +232,8 @@ Off by default; `BROWSY_MODULES: books` turns it on ([modules.md](modules.md)).
 
 - A library of the e-books (EPUB, AZW3, MOBI, PDF), comics (CBZ, CBR) and audiobooks (M4B, and folders of MP3s) in the folders an admin chooses. The files stay where they are.
 - Title, authors, series, year, publisher, language, ISBN and description from the files (or Calibre's `metadata.opf`), corrected by hand or found online for everyone.
-- Details missing in many books looked up at once, and written next to each book (`.opf`) or inside the EPUBs, with the old file kept as a version.
-- Duplicates side by side: identical files, other editions, and an e-book and audiobook to join. What you don't keep goes to the trash.
+- Details missing in many books looked up at once, in the background: leave the page, and what is found waits for you. They can be written next to each book (`.opf`) or inside the EPUBs, with the old file kept as a version.
+- Duplicates side by side: identical files, other editions, and an e-book and audiobook to join. What you don't keep goes to the trash, for all identical files in one go if you like.
 - A folder to drop new books in, and files put in order by a pattern (author, series, number), always listed before anything moves.
 - Your place in each book, PDF, comic and audiobook, kept on the server for all your devices. Browsy's first page starts with what you are reading or listening to, and shows the newest books.
 - Details and covers from Open Library and Google Books, by title, author or ISBN, when you ask for them, set beside the book so you take only the fields you want. Admins can add Goodreads, Apple Books and Audible. Corrected details go into the EPUBs that e-readers download.

@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, FileInput, Globe, Square } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, FileInput, Globe } from 'lucide-react'
 import { ActionBar, Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
-import { booksApi, coverOnline, currentCover, type Lacking, type Suggestion, type Written } from './api'
+import { booksApi, coverOnline, currentCover, type Answer, type Suggestion, type Written } from './api'
 import Choice from '../../components/Choice'
-import { listed, tr, trServer, trn } from '../../lib/i18n'
+import { End } from '../../components/Listing'
+import { Going, usePick, useWork } from '../../components/work'
+import { listed, locale, tr, trServer, trn } from '../../lib/i18n'
 
 const FIELD: Record<string, string> = { title: tr('Title'), authors: tr('Authors'), series: tr('Series'), year: tr('Year'), language: tr('Language'), publisher: tr('Publisher'), isbn: 'ISBN', description: tr('Description'), cover: tr('Cover') }
-const AT_ONCE = 10
+const DAYS = 30 // what had nothing new is left out for as long (refresh.go)
 
 // The library's details for many books (admins): what is missing found
 // online, and what was corrected written to the disk.
@@ -23,39 +25,41 @@ export default function Details({ reading, mode, onMode, onBook }: { reading: bo
 function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean; onBook: (id: number) => void }) {
   const qc = useQueryClient()
   const toast = useToast()
-  const plan = useQuery({ queryKey: ['books', 'details', inside], queryFn: () => booksApi.writePlan(inside) })
-  const [left, setLeft] = useState<Set<number>>(new Set()) // unticked
+  const key = ['books', 'details', inside]
+  const plan = useQuery({ queryKey: key, queryFn: () => booksApi.writePlan(inside) })
   const [trash, setTrash] = useState(false)
-  const [progress, setProgress] = useState<{ done: number; of: number } | null>(null)
-  const [failed, setFailed] = useState<Record<number, string>>({})
+  const [busy, setBusy] = useState(false)
+  const work = useWork('books', inside ? 'inside' : 'beside', {
+    onGone: (ids) => {
+      const gone = new Set(ids)
+      qc.setQueryData<typeof plan.data>(key, (old) => {
+        if (!old) return old
+        const files = old.files.filter((f) => !gone.has(String(f.id)))
+        const n = old.files.length - files.length
+        return { ...old, files, total: old.total - n, ready: old.ready - n }
+      })
+    },
+  })
+  const { files = [], total = 0, ready = 0, others = 0 } = plan.data ?? {}
+  const pick = usePick(files, ready)
+  // The next ones, when those shown are nearly done.
+  const few = !!work.job && files.length < 20 && total > files.length
+  useEffect(() => {
+    if (few) qc.invalidateQueries({ queryKey: ['books', 'details'] })
+  }, [few, qc])
   if (plan.isLoading) return <Waiting className="py-12" label={tr('Comparing with the files…')} />
   if (!plan.data) return <LoadError query={plan} />
-  const { files, total, others } = plan.data
-  const ready = files.filter((f) => f.state === 'ready')
-  const picked = ready.filter((f) => !left.has(f.id))
 
   const go = async () => {
-    const list = picked
-    const errors: Record<number, string> = {}
-    let done = 0
-    setProgress({ done: 0, of: list.length })
+    setBusy(true)
     try {
-      for (let i = 0; i < list.length; i += AT_ONCE) {
-        const r = await booksApi.writeDetails(inside, trash, list.slice(i, i + AT_ONCE))
-        done += r.done
-        r.failed.forEach((f) => (errors[f.id] = trServer(f.error)))
-        setProgress({ done: Math.min(i + AT_ONCE, list.length), of: list.length })
-      }
+      await booksApi.writeDetails({ inside, trashOpf: trash, ...pick.asked })
+      work.added(files.filter(pick.on).map((f) => f.id))
+      pick.reset()
     } catch (e) {
       toast(errorText(e), 'error')
     }
-    // The files are read again in a moment; until then they'd be listed still.
-    await new Promise((r) => setTimeout(r, 1500))
-    await qc.invalidateQueries({ queryKey: ['books'] })
-    setProgress(null)
-    setFailed(errors)
-    const bad = Object.keys(errors).length
-    toast(trn(done, '{n} book written{x}', '{n} books written{x}', { x: bad ? tr(', {bad} not', { bad }) : '' }), bad ? 'error' : undefined)
+    setBusy(false)
   }
   return (
     <>
@@ -70,46 +74,45 @@ function Write({ inside, reading, onBook }: { inside: boolean; reading: boolean;
         </p>
       )}
       <ActionBar>
-        {ready.length > 0 && (
-          <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox"  disabled={!!progress} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((f) => f.id) : []))} />
-            {tr('{n} of {n2} chosen', { n: picked.length, n2: ready.length })}
-          </label>
-        )}
-        <span className="text-faint">{total === 0 ? tr('The files say all that the library does.') : total > files.length && tr('The first {n} of {total} are shown', { n: files.length, total })}</span>
-        {total > 0 && (
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            {inside && (
-              <label className="flex min-h-10 items-center gap-2 text-soft">
-                <input type="checkbox"  disabled={!!progress} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
-                {tr('Then move their .opf to the trash')}
+        {work.job ? (
+          <Going work={work} />
+        ) : (
+          <>
+            {ready > 0 && (
+              <label className="flex min-h-10 items-center gap-3">
+                <input type="checkbox" disabled={busy} checked={pick.n > 0} onChange={pick.toggle} />
+                {tr('{n} of {n2} chosen', { n: pick.n.toLocaleString(locale), n2: ready.toLocaleString(locale) })}
               </label>
             )}
-            <Button variant="primary" busy={!!progress} disabled={!picked.length || reading || plan.isFetching} onClick={go}>
-              <FileInput className="h-4 w-4" /> {progress ? tr('{done} of {of}', { done: progress.done, of: progress.of }) : trn(picked.length, 'Write {n} book', 'Write {n} books')}
-            </Button>
-          </div>
+            <span className="text-faint">{total === 0 ? tr('The files say all that the library does.') : total > files.length && tr('The first {n} of {total} are shown', { n: files.length, total: total.toLocaleString(locale) })}</span>
+            {total > 0 && (
+              <div className="ml-auto flex flex-wrap items-center gap-3">
+                {inside && (
+                  <label className="flex min-h-10 items-center gap-2 text-soft">
+                    <input type="checkbox" disabled={busy} checked={trash} onChange={(e) => setTrash(e.target.checked)} />
+                    {tr('Then move their .opf to the trash')}
+                  </label>
+                )}
+                <Button variant="primary" busy={busy} disabled={!pick.n || reading || plan.isFetching} onClick={go}>
+                  <FileInput className="h-4 w-4" /> {trn(pick.n, 'Write {n} book', 'Write {n} books')}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </ActionBar>
       <ul className="divide-y divide-lift">
-        {files.map((f) => (
-          <WriteRow
-            key={f.id}
-            f={f}
-            on={f.state === 'ready' && !left.has(f.id)}
-            busy={!!progress}
-            error={failed[f.id]}
-            onBook={() => onBook(f.book)}
-            onFlip={() => setLeft((s) => (s.has(f.id) ? new Set([...s].filter((x) => x !== f.id)) : new Set(s).add(f.id)))}
-          />
-        ))}
+        {files.map((f) => {
+          const waits = work.waits.has(String(f.id))
+          return <WriteRow key={f.id} f={f} on={work.job ? waits : pick.on(f)} busy={busy || !!work.job} error={waits ? undefined : trServer(work.failed[f.id])} onBook={() => onBook(f.book)} onFlip={() => pick.flip(f)} />
+        })}
       </ul>
     </>
   )
 }
 
 function WriteRow({ f, on, busy, error, onFlip, onBook }: { f: Written; on: boolean; busy: boolean; error?: string; onFlip: () => void; onBook: () => void }) {
-  const why = error ?? (f.state === 'denied' ? tr('You can’t change this file') : f.state === 'arriving' ? tr('It changed just now: wait a minute') : '')
+  const why = error || (f.state === 'denied' ? tr('You can’t change this file') : f.state === 'arriving' ? tr('It changed just now: wait a minute') : '')
   return (
     <li className="flex gap-3 py-3 text-read">
       <input type="checkbox" aria-label={tr('Write {title}', { title: f.title })} checked={on} disabled={busy || f.state !== 'ready'} onChange={onFlip} />
@@ -150,165 +153,173 @@ function Said({ field, from, to }: { field: string; from?: string; to?: string }
   )
 }
 
-type Answer = { changes?: Suggestion[]; note?: string; saved?: boolean }
-
-// One book after the other: the catalogues are free and shared.
+// Looking many up. Browsy does it in the background, one book after the other,
+// for the catalogues are free and shared; what it finds waits here.
 function Many({ onBook }: { onBook: (id: number) => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const { confirm } = useDialogs()
-  const list = useQuery({ queryKey: ['books', 'lacking'], queryFn: booksApi.lacking, refetchOnWindowFocus: false })
-  const names = useQuery({ queryKey: ['books', 'lookup-sources'], queryFn: booksApi.lookupSources }).data
   const [every, setEvery] = useState(false)
-  const [asked, setAsked] = useState<Lacking[]>([]) // in the order they were
-  const [answers, setAnswers] = useState<Record<number, Answer>>({})
-  const [flipped, setFlipped] = useState<Set<string>>(new Set()) // "book field"
-  const [running, setRunning] = useState(0) // how many were to be asked
-  const [saving, setSaving] = useState(false)
-  const stop = useRef(false)
-  // Away from here nobody would see the answers.
-  useEffect(
-    () => () => {
-      stop.current = true
-    },
-    [],
-  )
+  const [again, setAgain] = useState(false)
+  const list = useInfiniteQuery({
+    queryKey: ['books', 'looked', every],
+    queryFn: ({ pageParam }) => booksApi.looked(every, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (all.reduce((n, p) => n + p.rows.length, 0) < (all[0].n ?? 0) ? last.rows.at(-1)?.id : undefined),
+    placeholderData: keepPreviousData,
+  })
+  const names = useQuery({ queryKey: ['books', 'lookup-sources'], queryFn: booksApi.lookupSources }).data
+  const onStep = () => void qc.invalidateQueries({ queryKey: ['books', 'looked'] })
+  const look = useWork('books', 'look', { onStep })
+  const save = useWork('books', 'save', { onStep })
+  const [flipped, setFlipped] = useState<Record<number, string[]>>({}) // answer → fields
+  const [lost, setLost] = useState<Set<number>>(new Set()) // covers that can't be had
+  const [busy, setBusy] = useState('')
   if (list.isLoading) return <Waiting className="py-12" label={tr('Looking at the library…')} />
   if (!list.data) return <LoadError query={list} />
-  const todo = list.data.filter((b) => (every || b.missing.length > 0) && !answers[b.id])
-  const on = (b: number, c: Suggestion) => c.missing !== flipped.has(`${b} ${c.field}`)
-  const chosen = asked.filter((b) => !answers[b.id]?.saved && answers[b.id]?.changes?.some((c) => on(b.id, c)))
 
-  const start = async () => {
-    stop.current = false
-    setRunning(todo.length)
-    let silent = 0
-    for (const b of todo) {
-      if (stop.current) break
-      let a: Answer
-      try {
-        const r = await booksApi.lookupMany(b.id)
-        if (r.silent) {
-          // Nobody answers: asking on would only make it worse.
-          if (++silent >= 3) {
-            toast(r.failed.some((f) => f.busy) ? tr('The catalogues take no more questions for now. Go on later.') : tr('None of the catalogues answers. Try again later.'), 'error')
-            break
-          }
-          continue
-        }
-        silent = 0
-        a = { changes: r.changes, note: !r.found ? tr('Not found with certainty: open it to search yourself') : !r.changes.length ? tr('Nothing to add') : undefined }
-      } catch (e) {
-        a = { note: errorText(e) }
-      }
-      if (stop.current) break
-      setAnswers((x) => ({ ...x, [b.id]: a }))
-      setAsked((x) => [...x, b])
+  const { n = 0, chosen: usual = 0, none = 0, last = 0, todo: fresh = 0, rested = 0, unknown = [] } = list.data.pages[0]
+  const rows = list.data.pages.flatMap((p) => p.rows)
+  const working = !!look.job || !!save.job
+  const todo = fresh + (again ? rested : 0)
+  const on = (a: Answer, c: Suggestion) => c.missing !== !!flipped[a.id]?.includes(c.field)
+  const flip = (a: Answer, field: string) => setFlipped((x) => ({ ...x, [a.id]: x[a.id]?.includes(field) ? x[a.id].filter((f) => f !== field) : [...(x[a.id] ?? []), field] }))
+  // Also of those not shown, but for what was changed here.
+  const chosen = usual + rows.reduce((k, a) => k + Number(a.changes.some((c) => on(a, c))) - Number(a.changes.some((c) => c.missing)), 0)
+
+  const run = async (name: string, what: () => Promise<unknown>) => {
+    setBusy(name)
+    try {
+      await what()
+    } catch (e) {
+      toast(errorText(e), 'error')
     }
-    setRunning(0)
+    setBusy('')
   }
-  const save = async () => {
-    const replaced = chosen.flatMap((b) => answers[b.id].changes!.filter((c) => !c.missing && c.from && on(b.id, c))).length
+  const start = () =>
+    run('look', async () => {
+      await booksApi.lookAll(every, again)
+      look.added([])
+      setAgain(false)
+    })
+  const keep = async () => {
+    const replaced = rows.flatMap((a) => a.changes.filter((c) => !c.missing && c.from && on(a, c))).length
     if (replaced && !(await confirm({ title: tr('Replace details?'), message: trn(replaced, '{n} detail that a book has is replaced by what you ticked.', '{n} details that books have are replaced by what you ticked.'), confirm: tr('Save') }))) return
-    setSaving(true)
-    let saved = 0
-    for (const b of chosen) {
-      const cs = answers[b.id].changes!.filter((c) => on(b.id, c))
-      let a: Answer
-      try {
-        await booksApi.takeMany(b.id, Object.fromEntries(cs.map((c) => [c.field, c.field === 'series' && c.seriesIndex ? c.to.slice(0, c.to.lastIndexOf(', ')) : c.to])), cs.find((c) => c.field === 'series')?.seriesIndex ?? 0)
-        saved++
-        a = { ...answers[b.id], changes: cs, saved: true }
-      } catch (e) {
-        a = { ...answers[b.id], note: errorText(e) }
-      }
-      setAnswers((x) => ({ ...x, [b.id]: a }))
-    }
-    await qc.invalidateQueries({ queryKey: ['books'] })
-    setSaving(false)
-    toast(trn(saved, '{n} book saved', '{n} books saved'))
+    await run('save', async () => {
+      await booksApi.saveLooked(last, flipped)
+      save.added([])
+    })
   }
-  const done = asked.length
+  const forget = async () => {
+    if (!(await confirm({ title: tr('Discard what was found?'), message: tr('What is listed here goes away without being saved. The books stay as they are, and aren’t looked up again for {n} days unless you ask.', { n: DAYS }), confirm: tr('Discard') }))) return
+    await run('forget', async () => {
+      await booksApi.forgetLooked(last)
+      await qc.invalidateQueries({ queryKey: ['books', 'looked'] })
+    })
+  }
   return (
     <>
       <p className="mb-4 max-w-prose text-read text-faint">
         {tr('Asks {x} about one book after the other, sending only its title, author or ISBN. What a book hasn’t got is ticked; what it says differently isn’t. What someone typed is never replaced. Nothing changes until you save.', { x: names?.length ? listed(names) : tr('the catalogues') })}
       </p>
       <ActionBar>
-        <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox"  disabled={!!running} checked={every} onChange={(e) => setEvery(e.target.checked)} />
-          {tr('Also books with nothing missing')}
-        </label>
-        <span role="status" className="text-faint">
-          {running ? tr('{done} looked up, {n} to go. Keep this page open.', { done, n: todo.length }) : tr('{n} to look up{x}', { n: todo.length, x: done ? tr(', {done} done', { done }) : '' })}
-        </span>
+        {look.job && <Going work={look} />}
+        {save.job && <Going work={save} />}
+        {!working && (
+          <>
+            <label className="flex min-h-10 items-center gap-2">
+              <input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} />
+              {tr('Also books with nothing missing')}
+            </label>
+            {rested > 0 && (
+              <label className="flex min-h-10 items-center gap-2">
+                <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+                {tr('Also those looked up in the last {n} days', { n: DAYS })}
+              </label>
+            )}
+            <span className="text-faint">{tr('{n} to look up', { n: todo.toLocaleString(locale) })}</span>
+          </>
+        )}
         <div className="ml-auto flex flex-wrap gap-2">
-          {running ? (
-            <Button onClick={() => (stop.current = true)}>
-              <Square className="h-4 w-4" /> {tr('Stop')}
-            </Button>
-          ) : (
-            <Button variant={chosen.length ? undefined : 'primary'} disabled={!todo.length || saving || names?.length === 0} onClick={start}>
-              <Globe className="h-4 w-4" /> {done ? tr('Go on') : tr('Look them up')}
+          {!working && n > 0 && (
+            <Button variant="ghost" busy={busy === 'forget'} disabled={!!busy} onClick={forget}>
+              {tr('Discard')}
             </Button>
           )}
-          {chosen.length > 0 && (
-            <Button variant="primary" busy={saving} disabled={!!running} onClick={save}>
-              <Check className="h-4 w-4" /> {trn(chosen.length, 'Save {n} book', 'Save {n} books')}
+          {!look.job && (
+            <Button variant={chosen ? undefined : 'primary'} busy={busy === 'look'} disabled={!todo || !!busy || names?.length === 0} onClick={start}>
+              <Globe className="h-4 w-4" /> {n + rested ? tr('Go on') : tr('Look them up')}
+            </Button>
+          )}
+          {!save.job && chosen > 0 && (
+            <Button variant="primary" busy={busy === 'save'} disabled={!!busy} onClick={keep}>
+              <Check className="h-4 w-4" /> {trn(chosen, 'Save {n} book', 'Save {n} books')}
             </Button>
           )}
         </div>
       </ActionBar>
       <ul className="divide-y divide-lift">
-        {asked.map((b) => {
-          const a = answers[b.id]
+        {rows.map((a) => {
+          const waits = save.waits.has(String(a.id))
           return (
-            <li key={b.id} className={cx('py-3 text-read lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', a.saved && 'opacity-60')}>
+            <li key={a.id} className={cx('enter-fade py-3 text-read lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-6', waits && 'opacity-60')}>
               <div className="min-w-0">
-                <BookName title={b.title} onBook={() => onBook(b.id)} />
-                <p className="text-side text-faint">{b.authors.join(', ')}</p>
-                {a.saved ? <p className="text-side text-good">{tr('Saved')}</p> : a.note && <p className="text-side text-faint">{trServer(a.note)}</p>}
+                <BookName title={a.title} onBook={() => onBook(a.book)} />
+                <p className="text-side text-faint">{a.authors.join(', ')}</p>
+                {waits ? <p className="text-side text-faint">{tr('Waiting its turn')}</p> : a.error && <p className="text-side text-bad">{trServer(a.error)}</p>}
               </div>
               <ul className="space-y-1 max-lg:mt-2">
-                {a.changes?.map((c) => (
-                  <li key={c.field}>
-                    <label className="flex gap-3 rounded-mark py-1 hover:bg-raised">
-                      <input
-                        type="checkbox"
-                        
-                        disabled={a.saved || saving}
-                        checked={!!a.saved || on(b.id, c)}
-                        onChange={() => setFlipped((s) => (s.has(`${b.id} ${c.field}`) ? new Set([...s].filter((x) => x !== `${b.id} ${c.field}`)) : new Set(s).add(`${b.id} ${c.field}`)))}
-                      />
-                      <span className="w-20 shrink-0 text-side leading-5 text-faint">{FIELD[c.field] ?? c.field}</span>
-                      <span className="min-w-0 flex-1 break-words">
-                        {c.field === 'cover' ? (
-                          <span className="flex items-end gap-3">
-                            <img src={currentCover(b.id)} alt={tr('The cover it has')} loading="lazy" className="h-20 rounded-mark opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
-                            <img
-                              src={coverOnline(c.to)}
-                              alt={tr('The cover found')}
-                              className="h-28 rounded-mark"
-                              // One that can't be had isn't on offer.
-                              onError={() => setAnswers((x) => ({ ...x, [b.id]: { ...x[b.id], changes: x[b.id].changes?.filter((y) => y !== c) } }))}
-                            />
-                          </span>
-                        ) : (
-                          <span className="line-clamp-3">
-                            {c.from && <span className="text-faint line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-side leading-5 text-faint max-sm:hidden">{c.source}</span>
-                    </label>
-                  </li>
-                ))}
+                {a.changes
+                  .filter((c) => c.field !== 'cover' || !lost.has(a.id))
+                  .map((c) => (
+                    <li key={c.field}>
+                      <label className="flex gap-3 rounded-mark py-1 hover:bg-raised">
+                        <input type="checkbox" disabled={waits} checked={on(a, c)} onChange={() => flip(a, c.field)} />
+                        <span className="w-20 shrink-0 text-side leading-5 text-faint">{FIELD[c.field] ?? c.field}</span>
+                        <span className="min-w-0 flex-1 break-words">
+                          {c.field === 'cover' ? (
+                            <span className="flex items-end gap-3">
+                              <img src={currentCover(a.book)} alt={tr('The cover it has')} loading="lazy" className="h-20 rounded-mark opacity-60" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                              <img
+                                src={coverOnline(c.to)}
+                                alt={tr('The cover found')}
+                                loading="lazy"
+                                className="h-28 rounded-mark"
+                                // One that can't be had isn't on offer.
+                                onError={() => {
+                                  setLost((x) => new Set(x).add(a.id))
+                                  if (on(a, c)) flip(a, 'cover')
+                                }}
+                              />
+                            </span>
+                          ) : (
+                            <span className="line-clamp-3">
+                              {c.from && <span className="text-faint line-through">{oneLine(c.from)}</span>} {oneLine(c.to)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-side leading-5 text-faint max-sm:hidden">{c.source}</span>
+                      </label>
+                    </li>
+                  ))}
               </ul>
             </li>
           )
         })}
       </ul>
-      {!!running && <Waiting className="my-4" label={tr('Looking books up…')} />}
+      {rows.length > 0 && <End list={list} />}
+      {none > 0 && (
+        <details className="mt-4 text-read">
+          <summary className="cursor-pointer text-faint">{trn(none, '{n} not found with certainty. Open it to search yourself', '{n} not found with certainty. Open them to search yourself')}</summary>
+          <ul className="mt-2 space-y-1">
+            {unknown.map((a) => (
+              <li key={a.id} className="break-words">
+                <BookName title={a.title} onBook={() => onBook(a.book)} /> <span className="text-side text-faint">{a.authors.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   )
 }
