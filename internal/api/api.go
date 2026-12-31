@@ -500,7 +500,7 @@ func (s *Server) Router() http.Handler {
 	r.Post("/share-target", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/share?missed=1", http.StatusSeeOther)
 	})
-	r.Handle("/*", spaHandler(s.Web))
+	r.Handle("/*", s.appsAtRoot(spaHandler(s.Web)))
 	return r
 }
 

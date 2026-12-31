@@ -42,7 +42,7 @@ func (a tv) screen() *tScreen {
 
 func (x *tScreen) connect() {
 	x.e.t.Helper()
-	line, _, err := websocket.Dial(context.Background(), x.e.ts.URL+"/jellyfin/socket", &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {
+	line, _, err := websocket.Dial(context.Background(), x.server()+"/socket", &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {
 		`MediaBrowser Client="Jellyfin+for+Android+TV", Version="0.20.3", DeviceId="abc", Device="Sala+TV", Token="` + x.token + `"`}}})
 	if err != nil {
 		x.e.t.Fatal(err)
@@ -332,6 +332,7 @@ func TestPlayersTV(t *testing.T) {
 	bia.is(200, "GET", "/Items/"+ids[0], nil)
 	// An app that can't be told isn't there.
 	bia.is(204, "POST", "/Sessions/Capabilities/Full", map[string]any{"SupportsMediaControl": false, "SupportedCommands": []string{}})
+	bia.short = true
 	y := bia.screen()
 	<-y.told
 	time.Sleep(100 * time.Millisecond)

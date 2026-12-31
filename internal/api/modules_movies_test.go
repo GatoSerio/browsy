@@ -23,9 +23,18 @@ func init() { movies.LookEvery = 30 * time.Millisecond }
 
 // tv is the Jellyfin app on a TV.
 type tv struct {
+	short bool // has only Browsy's address, without /jellyfin
 	bare  bool // says who it is as Swiftfin does
 	e     *env
 	token string
+}
+
+// server is the address, as the app was given it.
+func (a tv) server() string {
+	if a.short {
+		return a.e.ts.URL
+	}
+	return a.e.ts.URL + "/jellyfin"
 }
 
 func (a tv) ask(method, path string, body any, head ...string) (int, http.Header, []byte) {
@@ -35,7 +44,7 @@ func (a tv) ask(method, path string, body any, head ...string) (int, http.Header
 		b, _ := json.Marshal(body)
 		in = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, a.e.ts.URL+"/jellyfin"+path, in)
+	req, err := http.NewRequest(method, a.server()+path, in)
 	if err != nil {
 		a.e.t.Fatal(err)
 	}
@@ -475,6 +484,48 @@ func TestMoviesSwiftfin(t *testing.T) {
 	stranger.is(401, "GET", "/Videos/"+id+"/stream?static=true", nil)
 	if st, _, b := stranger.ask("GET", "/Videos/"+id+"/stream?static=true&ApiKey="+a.token, nil, "Range", "bytes=0-3"); st != 206 || len(b) != 4 {
 		t.Fatal(st, len(b))
+	}
+}
+
+// An app that was given only Browsy's address finds its server there, and a
+// browser finds Browsy.
+func TestMoviesAtRoot(t *testing.T) {
+	m := newMovies(t)
+	a := m.rita
+	a.short = true
+	var info struct{ ProductName string }
+	for _, p := range []string{"/System/Info/Public", "/system/info/public", "//System/Info/Public"} {
+		if a.get(p, &info); info.ProductName != "Jellyfin Server" {
+			t.Fatal(p, info)
+		}
+	}
+	id := a.films("limit=1").Items[0].ID
+	if st, _, b := (tv{e: m.env, short: true}).ask("GET", "/Videos/"+id+"/stream?static=true&ApiKey="+a.token, nil, "Range", "bytes=0-3"); st != 206 || len(b) != 4 {
+		t.Fatal(st, len(b))
+	}
+	a.is(204, "POST", "/Sessions/Capabilities/Full", map[string]any{})
+	a.is(404, "GET", "/Movies/Recommendations", nil)
+	a.is(404, "GET", "/Users/x/y/z", nil)
+	bia := tv{e: m.env, short: true}
+	bia.is(401, "GET", "/Items", nil)
+	if st, _, b := bia.ask("GET", "/web/", nil); st != 200 || !strings.Contains(string(b), "url=/movies") {
+		t.Fatal(st, string(b))
+	}
+	// A login in a browser is nothing here.
+	m.admin.ok("GET", "/Items", nil, 401)
+
+	for _, p := range []string{"/", "/movies", "/movies/i/3", "/files/media/Items", "/search", "/account", "/webs"} {
+		if st, _, b := bia.ask("GET", p, nil); st != 200 || string(b) != "<html>" {
+			t.Fatal(p, st, string(b))
+		}
+	}
+	bia.is(405, "POST", "/movies", nil)
+	bia.is(404, "GET", "/api/items", nil)
+
+	// Without the module there is no such server.
+	e := newEnv(t)
+	if _, _, b := (tv{e: e, short: true}).ask("GET", "/System/Info/Public", nil); string(b) != "<html>" {
+		t.Fatal(string(b))
 	}
 }
 

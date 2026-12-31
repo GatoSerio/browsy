@@ -61,8 +61,8 @@ export function TvDialog({ user, onClose }: { user: User; onClose: () => void })
         <ol className="space-y-4">
           <Step n={1}>
             <p>{tr('On the TV, add a server with this address:')}</p>
-            <Copied label={tr('Server address')} text={`${location.origin}/jellyfin`} />
-            {open.data === false && (
+            <Copied label={tr('Server address')} text={open.data === '' ? `${location.origin}/jellyfin` : (open.data ?? location.origin)} />
+            {open.data === '' && (
               <p role="alert" className="text-warn">
                 {rich('A TV can’t get through at this address: something in front of Browsy asks for a login first, or sends it elsewhere. Let <a>/jellyfin</a> through there without a login (Browsy has its own), or use Browsy’s address on your home network.', { a: (x) => <code>{x}</code> })}
               </p>

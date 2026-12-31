@@ -13,6 +13,8 @@ export const inJellyfin = !!app || 'ExpoAppInfo' in window
 export const partOf = (user: User) => (user.role !== 'admin' && user.only) || (inJellyfin && (user.role === 'admin' || user.clients !== 'apps') ? 'movies' : '')
 
 export function greetApp() {
+  // The one for Windows, Mac and Linux opens the address it was given.
+  if ('jmpInfo' in window && location.pathname === '/') history.replaceState(null, '', '/movies')
   if (!app) return
   // Its back button asks the page.
   Object.assign(window, { NavigationHelper: { goBack: () => (window.history.state?.idx > 0 ? window.history.back() : app.exitApp()) } })

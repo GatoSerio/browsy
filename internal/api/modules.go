@@ -109,6 +109,34 @@ func (s *Server) moduleDeviceRoutes(r chi.Router) {
 	}
 }
 
+// appsAtRoot answers apps that were given Browsy's address without the path
+// their protocol has here (Jellyfin's: /jellyfin). What they ask for says who
+// they are: the web app has no such pages.
+func (s *Server) appsAtRoot(next http.Handler) http.Handler {
+	apps := map[string]http.Handler{}
+	for _, m := range s.modules {
+		if len(m.AppAtRoot) == 0 {
+			continue
+		}
+		app := chi.NewRouter()
+		m.AppRoutes(app)
+		for _, p := range m.AppAtRoot {
+			apps[p] = app
+		}
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		one, rest, _ := strings.Cut(strings.ToLower(strings.Trim(r.URL.Path, "/")), "/")
+		two, _, _ := strings.Cut(rest, "/")
+		for _, p := range []string{one, one + "/" + two} {
+			if app := apps[p]; app != nil {
+				app.ServeHTTP(w, r)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // moduleIDs lists the modules that are on, for the web app's menu.
 func (s *Server) moduleIDs() []string {
 	ids := []string{}

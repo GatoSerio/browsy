@@ -4,6 +4,11 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.56.0] - 2026-12-31
+
+- **Jellyfin's apps find Browsy at its own address**, such as `https://browsy.example.com`: nothing to add at the end any more. That is for a TV, Swiftfin, and Jellyfin on a phone or computer. In a browser the address opens Browsy, as always. What is connected already stays so, and `/jellyfin` at the end still works.
+- **Connect a TV** shows the shortest address that gets through. If something in front of Browsy has a login of its own and lets only `/jellyfin` past, it shows that one.
+
 ## [1.55.0] - 2026-12-31
 
 - **AI agents can help with your files** ([how](docs/agents.md)). Ask where something is, what fills the disk, or what is in a folder. It can put tags and colours of your own on files, at once.

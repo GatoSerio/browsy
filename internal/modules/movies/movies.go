@@ -81,6 +81,7 @@ func start(h module.Host) (*module.Running, error) {
 		AdminRoutes: l.adminRoutes,
 		AppPath:     "jellyfin",
 		AppRoutes:   l.appRoutes,
+		AppAtRoot:   atRoot,
 		Moved:       l.moved,
 		Linked:      l.linkedName,
 		Tools:       l.tools(),
