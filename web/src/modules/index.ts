@@ -52,7 +52,15 @@ export const MODULES: WebModule[] = [
   },
 ]
 
-// Where an agent can work: the modules, and the files themselves.
-export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [{ id: 'files', label: tr('Files'), Check: lazy(() => import('../components/CheckFile')) }, ...MODULES]
+// Where an agent can work: what isn't a module, which nobody's agent sees
+// until they tick it, and the modules.
+const CheckFile = lazy(() => import('../components/CheckFile'))
+export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [
+  { id: 'files', label: tr('Files'), Check: CheckFile },
+  { id: 'calendar', label: tr('Calendar'), Check: lazy(() => import('../components/CheckEvent')) },
+  { id: 'notes', label: tr('Notes'), Check: CheckFile },
+  { id: 'recipes', label: tr('Recipes'), Check: CheckFile },
+  ...MODULES,
+]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

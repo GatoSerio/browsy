@@ -66,6 +66,8 @@ type Server struct {
 
 	Similar *similar.Finder
 
+	clock *time.Location // for agents' calendar tools; nil: where Browsy runs
+
 	uploadLocks       sync.Map    // upload id → *sync.Mutex
 	uploadActive      sync.Map    // upload id → *activeChunk: the chunk being written to it now (chunkroom.go)
 	chunkSlots        slotCounter // chunk requests running now, per link, address and person (chunkroom.go)

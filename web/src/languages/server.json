@@ -529,6 +529,7 @@
  "through the mount helper: {error}",
  "too big for the mail server",
  "too big to edit here (over 2 MB)",
+ "too big to read (over 2 MB)",
  "too big to save here (over 2 MB)",
  "too big to save here (over 512 MB)",
  "too long",

@@ -31,7 +31,7 @@ func TestAgentsStatusAndSearch(t *testing.T) {
 		SuggestionsWaiting struct{ All, Yours int }
 	}
 	a.gets("status", nil, &is)
-	if is.Version != "test" || is.Key.Name != "Claude" || !slices.Equal(is.Key.MaySee, []string{"music"}) || is.Key.Pictures || !slices.Equal(is.NotLetInto, []string{"files"}) ||
+	if is.Version != "test" || is.Key.Name != "Claude" || !slices.Equal(is.Key.MaySee, []string{"music"}) || is.Key.Pictures || !slices.Equal(is.NotLetInto, []string{"files", "calendar", "notes", "recipes"}) ||
 		is.ToChangeThat == "" || len(is.Disks) == 0 || is.Disks[0].State != "done" || is.Disks[0].LastLooked == "" {
 		t.Fatalf("%+v", is)
 	}

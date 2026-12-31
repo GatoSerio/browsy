@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { copyText } from '../lib/clipboard'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, Columns3, Copy, List, Square, Lock, Plus, Repeat, Settings, Smartphone, Trash2, Users, X } from 'lucide-react'
 import { api, calendarsApi, ApiError, type CalObject, type Calendar, type CalendarList, type EventInput, type User } from '../api'
@@ -110,12 +110,15 @@ function loadHidden(): Set<number> {
 }
 
 export default function CalendarPage({ user }: { user: User }) {
-  const [cursor, setCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+  const [params] = useSearchParams()
+  const asked = params.get('day') ?? '' // a link to a day
+  const [first] = useState(() => (/^\d{4}-\d\d-\d\d$/.test(asked) ? fromYmd(asked) : dayStart(new Date())))
+  const [cursor, setCursor] = useState(() => new Date(first.getFullYear(), first.getMonth(), 1))
   const [view, setView] = useState<View>(() => {
     const v = localStorage.getItem('browsy.calendars.view') as View | null
     return v && VIEWS.some(([k]) => k === v) ? v : 'month'
   })
-  const [selected, setSelectedRaw] = useState(() => dayStart(new Date()))
+  const [selected, setSelectedRaw] = useState(first)
   const [hidden, setHidden] = useState(loadHidden)
   const [editing, setEditing] = useState<{ occ?: Occ; day?: Date; timed?: boolean } | null>(null)
   // The month shown follows the day picked in the week and day views.
