@@ -9,7 +9,7 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 | | At once | Only suggests |
 |---|---|---|
 | **Music** | Look at songs, albums, artists, genres and what is missing. Make playlists and change yours. Play on a device of yours that has Browsy open, pause, skip and set the volume. | Details of a song: title, artist, album, album artist, genre, year, number, disc, speed. One name for an artist or genre written in several ways. |
-| **Books** | Look at books, authors, series and what is missing. Make shelves and change yours. | Details of a book: title, authors, series and number, year, language, publisher, ISBN, description. |
+| **Books** | Look at books, authors, series, what you read and when, and what is missing. Ask the catalogues you chose, such as Open Library. Make shelves and change yours. Put books on your list of what to read. For admins: see books that are here twice. | Details of a book: title, authors, series and number, year, language, publisher, ISBN, description. One name for an author, series or publisher written in several ways. |
 | **Movies** | Look at films, series, episodes, who is in them, what you watched, and what is missing. Put films on your list of what to watch and among your favourites. Play one on your TV, pause, go to a minute and set the volume. | For admins: which film or series something is. Another name or folder for a file, inside its library folder. |
 
 It can't delete or share anything, open your files, or touch people, access and settings. It moves nothing by itself. Files aren't open to agents yet.
@@ -43,7 +43,7 @@ What the agent would change waits in **Suggestions**, in the menu, with the reas
 
 Details are kept in Browsy, and your files stay as they are until you save the details inside them yourself, in **Tidy up**. Only a new name or folder for a film touches its file: it moves as you accept, with its subtitles and pictures, and goes back if you undo it.
 
-To learn which film something is, the agent asks The Movie Database through Browsy, with the key you gave **Movies**. Nothing else is sent there.
+To learn which film something is, the agent asks The Movie Database through Browsy, with the key you gave **Movies**. Nothing else is sent there. For a book it asks the catalogues an admin chose in **Books**, and sends only a title and author, or an ISBN.
 
 What you answered is forgotten after 90 days. What waits for you isn't.
 
@@ -54,6 +54,8 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 - "Make a playlist of an hour, calm, for reading."
 - "Play that playlist on the living room computer, quietly."
 - "Which of my books are part of a series, and lack it? Suggest the series and number."
+- "Which books are missing from the series I am reading? What should I read next?"
+- "Are there authors written in more than one way? Suggest one name for each."
 - "What can we watch tonight in under two hours, that I haven't seen? Put three on my list."
 - "Some films weren't found. Work out from the file names which they are, and suggest it."
 - "Go on with my series on the TV."

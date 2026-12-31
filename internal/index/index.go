@@ -459,6 +459,17 @@ func (ix *Indexer) refreshDir(ctx context.Context, disk, dir string) (changed bo
 		}
 		changed = true
 		ix.bump(disk)
+		// Back since the folder was read (restored, say): another refresh may
+		// have seen both the file and its row, and had nothing to do.
+		if info, err := os.Lstat(filepath.Join(abs, name)); err == nil {
+			r := toRow(rel, info)
+			if err := ix.upsert(ctx, disk, time.Now().UnixNano(), []row{r}); err != nil {
+				return changed, dir, err
+			}
+			if r.isDir {
+				newDirs = append(newDirs, rel)
+			}
+		}
 	}
 	for _, nd := range newDirs {
 		if err := ix.indexTree(ctx, disk, nd); err != nil {

@@ -500,6 +500,9 @@ Do these from outside the home network as well as from home.
 - [ ] **20.11 Which film it is.** As an admin with a key for The Movie Database, ask it to work out the films that weren't found. In **Suggestions**, open the film and its page there, and accept: it gets its picture and plot. Undo it: they go away.
 - [ ] **20.12 Names.** With a copy of a film with subtitles, ask for a better name and folder. Accept: the file and its subtitles moved, and it is still seen or not as before. Undo it: they are back.
 - [ ] **20.13 On the TV.** With Jellyfin open on Android TV, ask it to go on with a series there: the next episode plays, from where you stopped. Ask it to pause.
+- [ ] **20.14 Series and reading.** Ask which books are missing from your series, what you read this year, and to put two books on your list: **Books**, **Want to read** has them at once.
+- [ ] **20.15 One author.** With an author written in two ways, ask for one name. In **Suggestions** it says on how many books, and the button shows them. Accept, and all have the one name. Undo it: each has its own again.
+- [ ] **20.16 Catalogues.** Ask for the year of a book without one: it looks in the catalogues chosen in **Books**, says what it found, and suggests it.
 
 ## After testing
 

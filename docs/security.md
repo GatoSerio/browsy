@@ -9,7 +9,7 @@ What protects your files in Browsy, what doesn't, and how to report a problem.
 - **Links:** share links can have a password and an end date. They stop working as soon as their owner loses access.
 - **Container:** Browsy runs as an ordinary user, with a read-only image and no special rights. Mounting disks is done by a separate small helper that only accepts the disks in its own config file.
 - **Files from other people:** previews have limits on size, time and depth, so a harmful archive or document can't fill the memory or the disk.
-- **AI agents:** off until an admin lets them in. Each has a key of its own that opens nothing else, sees only what its person sees, and can be revoked. They can only suggest changes to details, and to the name and folder of a film, and a person who may make that change accepts them. At once they only change the person's own playlists, shelves and lists of films, and play on that person's own devices and TV ([AI agents](agents.md)).
+- **AI agents:** off until an admin lets them in. Each has a key of its own that opens nothing else, sees only what its person sees, and can be revoked. They can only suggest changes to details, and to the name and folder of a film, and a person who may make that change accepts them. At once they only change the person's own playlists, shelves and lists of what to read and watch, and play on that person's own devices and TV ([AI agents](agents.md)).
 - **Devices that play:** only the person's own other devices, and their agent, can tell a device or a TV what to play. A TV's line closes when its app password is taken out.
 - **Browser:** a strict Content-Security-Policy, HTTPS-only cookies on HTTPS, and protection against requests from other sites.
 

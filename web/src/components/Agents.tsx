@@ -45,7 +45,7 @@ export default function Agents({ user, title }: { user: User; title: (children: 
   return title(
     <div ref={box}>
       <p className="mb-3 text-read text-faint">
-        {tr('An AI agent such as Claude can look through your library and suggest better names and details. You accept or refuse each one in Suggestions. Playlists, shelves and what to watch it changes at once. It can’t delete or share anything.')}
+        {tr('An AI agent such as Claude can look through your library and suggest better names and details. You accept or refuse each one in Suggestions. Playlists, shelves and what to read or watch it changes at once. It can’t delete or share anything.')}
       </p>
       {admin && (
         <label className="mb-3 flex min-h-10 items-start gap-2 text-read">

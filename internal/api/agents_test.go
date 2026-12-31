@@ -5,11 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/GatoSerio/browsy/internal/config"
+	"github.com/GatoSerio/browsy/internal/modules/books"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -405,6 +410,16 @@ func TestAgentsReadOnly(t *testing.T) {
 }
 
 func TestAgentsBooks(t *testing.T) {
+	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/search.json" {
+			w.WriteHeader(404)
+			return
+		}
+		fmt.Fprint(w, `{"docs":[{"key":"/works/OL1W","title":"Emma","author_name":["Jane Austen"],"cover_i":7,"first_publish_year":1815}]}`)
+	}))
+	old := books.Sources
+	books.Sources.OpenLibrary, books.Sources.Google = src.URL, src.URL
+	t.Cleanup(func() { books.Sources = old; src.Close() })
 	e := newEnvWith(t, func(c *config.Config) { c.Modules = []string{"books"} })
 	s := srvOf(e)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -511,6 +526,139 @@ func TestAgentsBooks(t *testing.T) {
 	}
 	a.gets("books_suggest_details", map[string]any{"title": "x", "why": "y", "books": []any{map[string]any{"id": emma.ID, "set": map[string]any{"isbn": "123"}}, map[string]any{"id": 99, "set": map[string]any{"year": 1900}}}}, &r)
 	if r.Suggested != 0 || !strings.Contains(r.LeftOut[0].Why, "ISBN") || !strings.Contains(r.LeftOut[1].Why, "no such") {
+		t.Fatalf("%+v", r)
+	}
+
+	// What to read, and what was read.
+	marked := func(on bool) {
+		t.Helper()
+		a.gets("books_mark", map[string]any{"ids": []int64{emma.ID, maias.ID}, "wantToRead": on}, nil)
+	}
+	if marked(true); len(find(map[string]any{"state": "want"})) != 2 {
+		t.Fatalf("%+v", found)
+	}
+	if marked(false); len(find(map[string]any{"state": "want"})) != 0 {
+		t.Fatalf("%+v", found)
+	}
+	a.no("books_mark", map[string]any{"ids": []int64{emma.ID, 99}, "wantToRead": true}, "no book 99")
+	if len(find(map[string]any{"state": "want"})) != 0 {
+		t.Fatal("all or none")
+	}
+	admin.ok("PUT", "/api/m/books/goal", map[string]int{"year": time.Now().Year(), "books": 12}, 204)
+	admin.ok("PUT", "/api/m/books/books/"+itoa(emma.ID)+"/finished", map[string]any{"finished": true}, 200)
+	admin.ok("POST", "/api/m/books/finished", map[string]string{"title": "Noutro lado", "day": "2001-02-03"}, 204)
+	var read struct {
+		Books []struct {
+			ID         int64
+			Title, Day string
+		}
+		ThisYear struct{ Finished, Goal int }
+	}
+	if a.gets("books_history", nil, &read); len(read.Books) != 2 || read.Books[0].ID != emma.ID || read.Books[1].Day != "2001-02-03" || read.ThisYear.Finished != 1 || read.ThisYear.Goal != 12 {
+		t.Fatalf("%+v", read)
+	}
+	if a.gets("books_history", map[string]any{"year": 2001}, &read); len(read.Books) != 1 || read.Books[0].Title != "Noutro lado" {
+		t.Fatalf("%+v", read)
+	}
+
+	var looked struct {
+		Found []struct {
+			Title, Cover string
+			Year         int
+		}
+	}
+	if a.gets("books_look_up", map[string]any{"id": emma.ID}, &looked); len(looked.Found) != 1 || looked.Found[0].Year != 1815 || looked.Found[0].Cover != "" {
+		t.Fatalf("%+v", looked)
+	}
+	a.no("books_look_up", map[string]any{"id": emma.ID, "isbn": "123"}, "ISBN")
+
+	// One way to write a name.
+	for i, by := range []string{"J. Austen", "Austen, Jane;Someone Else"} {
+		realEPUB(t, filepath.Join(lib, fmt.Sprintf("other%d.epub", i)), fmt.Sprintf("Other %d", i), strings.Split(by, ";")[0], nil)
+	}
+	s.Index.ScanDisk(ctx, "media")
+	soon(t, "more books", func() bool { return len(admin.books("")) == 4 })
+	for title, no := range map[string]string{"Other 0": "1", "Other 1": "3"} {
+		id := find(nil)[title].ID
+		suggest(id, "series", "Sagas", "seriesIndex", no)
+		admin.answers("yes", last().ID)
+	}
+	var series struct {
+		Series []struct {
+			Name    string
+			Books   int
+			Missing []int
+		}
+	}
+	if a.gets("books_series", map[string]any{"state": "missing"}, &series); len(series.Series) != 1 || series.Series[0].Books != 2 || series.Series[0].Missing[0] != 2 {
+		t.Fatalf("%+v", series)
+	}
+	authors := func() string {
+		out := []string{}
+		for _, b := range find(map[string]any{"sort": "title"}) {
+			out = append(out, b.Title+": "+strings.Join(b.Authors, ", "))
+		}
+		slices.Sort(out)
+		return strings.Join(out, " | ")
+	}
+	before := authors()
+	other := find(nil)["Other 0"].Authors[0]
+	another := find(nil)["Other 1"].Authors[0]
+	name := func(kind, to string, from ...string) map[string]any {
+		return map[string]any{"title": "Um nome", "why": "É a mesma", "names": []any{map[string]any{"kind": kind, "from": from, "to": to}}}
+	}
+	a.gets("books_suggest_names", name("author", "A. Writer", other, another, "Nobody"), &r)
+	if r.Suggested != 1 {
+		t.Fatalf("%+v from %s, %s", r, other, another)
+	}
+	one := last()
+	if f := admin.answers("yes", one.ID); len(f) != 0 || strings.Count(authors(), ": A. Writer") != 3 {
+		t.Fatal(f, authors())
+	}
+	if f := admin.answers("undo", one.ID); len(f) != 0 || authors() != before {
+		t.Fatalf("%v\n%s\n%s", f, before, authors())
+	}
+	a.gets("books_suggest_names", name("series", "As Sagas", "Sagas"), &r)
+	one = last()
+	if f := admin.answers("yes", one.ID); r.Suggested != 1 || one.By != "2" || len(f) != 0 || len(find(map[string]any{"series": "As Sagas"})) != 2 {
+		t.Fatal(f, one)
+	}
+	if f := admin.answers("undo", one.ID); len(f) != 0 || len(find(map[string]any{"series": "Sagas"})) != 2 {
+		t.Fatal(f)
+	}
+	for _, x := range []map[string]any{name("author", "X", "Nobody"), name("title", "X", "Emma"), name("author", "X; Y", other)} {
+		if a.gets("books_suggest_names", x, &r); r.Suggested != 0 || len(r.LeftOut) != 1 {
+			t.Fatalf("%+v", r)
+		}
+	}
+
+	// The same book twice, for admins.
+	b, err := os.ReadFile(filepath.Join(lib, "emma.epub"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeAt(t, filepath.Join(lib, "copy", "emma.epub"), b)
+	s.Index.ScanDisk(ctx, "media")
+	var twice struct {
+		Groups []struct {
+			Why   string
+			Files []struct{ File string }
+		}
+	}
+	soon(t, "a copy", func() bool { a.gets("books_duplicates", nil, &twice); return len(twice.Groups) == 1 })
+	if g := twice.Groups[0]; g.Why != "identical" || len(g.Files) != 2 || !strings.HasPrefix(g.Files[0].File, "media/Livros/") {
+		t.Fatalf("%+v", g)
+	}
+	// Someone who only reads.
+	ana := e.client()
+	admin.ok("POST", "/api/admin/users", map[string]any{"username": "ana", "password": "ana-password-1"}, 200)
+	ana.ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "ana-password-1"}, 200)
+	admin.ok("PUT", "/api/admin/grants", map[string]any{"userId": 2, "disk": "media", "path": "Livros", "access": "read"}, 200)
+	hers, _, _ := ana.agent("Muse", "books")
+	hers.no("books_duplicates", nil, "only an admin")
+	hers.no("books_look_up", map[string]any{"id": emma.ID}, "can't change this book")
+	hers.gets("books_mark", map[string]any{"ids": []int64{emma.ID}, "wantToRead": true}, nil)
+	if hers.gets("books_suggest_names", name("series", "As Sagas", "Sagas"), &r); r.Suggested != 0 {
 		t.Fatalf("%+v", r)
 	}
 }

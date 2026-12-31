@@ -4,6 +4,14 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.54.0] - 2026-12-31
+
+- **AI agents do more in Books** ([how](docs/agents.md)). Ask which numbers of a series are missing and what to read next, what you read and when, and how far you are from your goal. The agent can put books on your list of what to read.
+- **One name for an author, series or publisher written in several ways**, as a suggestion for all its books at once. You can undo it.
+- **Better suggestions:** before it suggests a year or a series, the agent can ask the catalogues an admin chose in Books, such as Open Library.
+- For admins, the agent can list books that are here more than once. Joining or deleting them stays with you, in **Tidy up**.
+- Fixed: a file put back a moment after it was deleted could stay out of search until its folder was opened again.
+
 ## [1.53.0] - 2026-12-31
 
 - **AI agents can help with Movies** ([how](docs/agents.md)). Ask what to watch tonight by length, genre, language or who is in it, what you saw, or which episodes are missing. The agent can put films on your list of what to watch and among your favourites.
