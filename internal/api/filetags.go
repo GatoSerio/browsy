@@ -139,24 +139,34 @@ func (s *Server) tagsItem(w http.ResponseWriter, r *http.Request) {
 // tagsList lists the person's tags, most used first, for suggestions and
 // the search filter.
 func (s *Server) tagsList(w http.ResponseWriter, r *http.Request) {
-	type tagCount struct {
-		Tag   string `json:"tag"`
-		Count int    `json:"count"`
-	}
-	out := []tagCount{}
-	rows, err := s.DB.QueryContext(r.Context(), `SELECT tag, COUNT(*) FROM file_tags WHERE user_id = ? GROUP BY tag ORDER BY COUNT(*) DESC, tag LIMIT 500`, userFrom(r).ID)
+	out, err := s.tagsUsed(r.Context(), userFrom(r))
 	if err != nil {
 		failErr(w, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type tagCount struct {
+	Tag   string `json:"tag"`
+	Count int    `json:"count"`
+}
+
+func (s *Server) tagsUsed(ctx context.Context, u *auth.User) ([]tagCount, error) {
+	out := []tagCount{}
+	rows, err := s.DB.QueryContext(ctx, `SELECT tag, COUNT(*) FROM file_tags WHERE user_id = ? GROUP BY tag ORDER BY COUNT(*) DESC, tag LIMIT 500`, u.ID)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	for rows.Next() {
 		var t tagCount
-		if rows.Scan(&t.Tag, &t.Count) == nil {
-			out = append(out, t)
+		if err := rows.Scan(&t.Tag, &t.Count); err != nil {
+			return nil, err
 		}
+		out = append(out, t)
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, rows.Err()
 }
 
 // ---- changing ----
@@ -272,27 +282,28 @@ func (s *Server) tagsBatch(w http.ResponseWriter, r *http.Request) {
 		list = append(list, rel)
 	}
 	for _, rel := range list {
-		cur := s.tagsOf(r.Context(), u, req.Disk, rel).Tags
-		drop := map[string]bool{}
-		for _, t := range remove {
-			drop[strings.ToLower(t)] = true
-		}
-		var next []string
-		for _, t := range append(cur, add...) {
-			if !drop[strings.ToLower(t)] {
-				next = append(next, t)
-			}
-		}
-		next = cleanTags(next)
-		if len(next) > maxTagsPerItem {
-			next = next[:maxTagsPerItem]
-		}
-		if err := s.setTags(r.Context(), u, req.Disk, rel, next, req.Label); err != nil {
+		if err := s.retag(r.Context(), u, req.Disk, rel, add, remove, req.Label); err != nil {
 			failErr(w, err)
 			return
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"changed": len(list)})
+}
+
+// retag adds and removes some of one item's tags, which cleanTags tidied.
+func (s *Server) retag(ctx context.Context, u *auth.User, disk, rel string, add, remove []string, label *string) error {
+	drop := map[string]bool{}
+	for _, t := range remove {
+		drop[strings.ToLower(t)] = true
+	}
+	var next []string
+	for _, t := range append(s.tagsOf(ctx, u, disk, rel).Tags, add...) {
+		if !drop[strings.ToLower(t)] {
+			next = append(next, t)
+		}
+	}
+	next = cleanTags(next)
+	return s.setTags(ctx, u, disk, rel, next[:min(len(next), maxTagsPerItem)], label)
 }
 
 // addHitTags fills in the user's tags and labels on search results.

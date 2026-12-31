@@ -11,16 +11,19 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 | **Music** | Look at songs, albums, artists, genres and what is missing. Make playlists and change yours. Play on a device of yours that has Browsy open, pause, skip and set the volume. | Details of a song: title, artist, album, album artist, genre, year, number, disc, speed. One name for an artist or genre written in several ways. |
 | **Books** | Look at books, authors, series, what you read and when, and what is missing. Ask the catalogues you chose, such as Open Library. Make shelves and change yours. Put books on your list of what to read. For admins: see books that are here twice. | Details of a book: title, authors, series and number, year, language, publisher, ISBN, description. One name for an author, series or publisher written in several ways. |
 | **Movies** | Look at films, series, episodes, who is in them, what you watched, and what is missing. Put films on your list of what to watch and among your favourites. Play one on your TV, pause, go to a minute and set the volume. | For admins: which film or series something is. Another name or folder for a file, inside its library folder. |
+| **Files** | Find files by name, kind, place, size or date. See what is in a folder, what fills it, and what is here twice. Put your own tags and colours on files. | Another name or folder for files and folders. |
 
-It can't delete or share anything, open your files, or touch people, access and settings. It moves nothing by itself. Files aren't open to agents yet.
+It can't delete or share anything, or touch people, access and settings. It moves nothing by itself, and it doesn't get what is in your files, unless you let it see pictures.
 
 An agent sees what the person who made its key sees, and never more. If you can't change a folder, neither can what your agent suggests.
 
 ## Turning it on
 
 1. An admin opens **Account**, **AI agents**, and ticks **Let AI agents in**.
-2. Each person who wants one gives the agent a name, chooses what it may see: Music, Books, Movies, and presses **Make a key**. Browsy may ask for your password first.
+2. Each person who wants one gives the agent a name, chooses what it may see: Files, Books, Music, Movies, and presses **Make a key**. Browsy may ask for your password first.
 3. Copy the address and the key. The key is shown once.
+
+The pencil beside a key changes what it may see. The key stays the same.
 
 **Claude, on the web, a computer or a phone:** Settings, Connectors, Add custom connector. Give it the address, choose to sign in with an API key, and paste the key.
 
@@ -32,6 +35,18 @@ Claude and most others come in from the internet, not from your phone or compute
 
 To shut an agent out, revoke its key in **Account**. An admin who unticks **Let AI agents in** shuts them all out.
 
+## Letting it see pictures
+
+Some files have a name that says nothing: `scan0012.pdf`, `VTS_01.avi`. With **Pictures and first pages too** ticked, an agent can ask to see a little of a file, instead of getting all of it:
+
+- **Films and videos:** nine moments, spread from beginning to end, in one picture.
+- **Photos:** a small copy, or a larger one to read what is written in it.
+- **Books:** the cover and the first pages of a PDF, or the first words of an EPUB, where the title, author, year and ISBN are.
+- **Documents:** a page of a PDF, large enough to read, or the first words of a letter or a note. Not settings files, which may hold passwords.
+- **Music:** covers. It can't hear a song.
+
+It is off for every key until you tick it. What the agent sees goes to the company that runs it, so leave it off if your files hold things you wouldn't send them. The agent sees only files you can open, in the parts of Browsy its key is for. Browsy makes the pictures as it does for its own pages, and keeps them, so it is light on the server.
+
 ## Suggestions
 
 What the agent would change waits in **Suggestions**, in the menu, with the reason it gave. For each thing you see what it says now and what it would say, and you can listen to the song, or open the book or the film, before you decide.
@@ -41,7 +56,7 @@ What the agent would change waits in **Suggestions**, in the menu, with the reas
 - What you accepted can be undone, one or all. What someone changed since is left as it is.
 - If something changed after the agent looked, the suggestion isn't applied.
 
-Details are kept in Browsy, and your files stay as they are until you save the details inside them yourself, in **Tidy up**. Only a new name or folder for a film touches its file: it moves as you accept, with its subtitles and pictures, and goes back if you undo it.
+Details are kept in Browsy, and your files stay as they are until you save the details inside them yourself, in **Tidy up**. Only a new name or folder touches a file: it moves as you accept, a film with its subtitles and pictures, a folder with all that is in it, and goes back if you undo it. Links, tags and favourites follow it. Nothing is ever replaced. If other people could open a file where it goes, the suggestion says so.
 
 To learn which film something is, the agent asks The Movie Database through Browsy, with the key you gave **Movies**. Nothing else is sent there. For a book it asks the catalogues an admin chose in **Books**, and sends only a title and author, or an ISBN.
 
@@ -59,6 +74,9 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 - "What can we watch tonight in under two hours, that I haven't seen? Put three on my list."
 - "Some films weren't found. Work out from the file names which they are, and suggest it."
 - "Go on with my series on the TV."
+- "What fills my disk? Is there something large I haven't touched in years?"
+- "Give the scans in Documents/Scans names with the date and what they are, and put them in a folder for each year." (It has to see pictures.)
+- "Tag the invoices from this year."
 
 ## Playing on a device
 
@@ -68,7 +86,7 @@ Films play on the TV only, from where you stopped. A series goes on with the nex
 
 ## Before you do
 
-- **What the agent reads goes to the company that runs it:** titles, names, folders and file names, but never what is in the files. Choose only what it needs.
+- **What the agent reads goes to the company that runs it:** titles, names, folders and file names. What is in the files goes only if you let it see pictures, and then a little of the ones it asks for. Choose only what it needs.
 - **It can be wrong.** That is why it suggests, and you decide.
 - **Whoever has the key can do what the agent can.** Give it to the agent only, and revoke it if in doubt.
 - **Names in your library are written by others.** Someone could put words in a file's details to trick an agent. Browsy tells agents to take them as data, and what they change still waits for your yes.

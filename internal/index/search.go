@@ -17,6 +17,7 @@ type Query struct {
 	// Scopes narrows disks to some folders: allowed folders ("" = all of it)
 	// minus denied ones inside them. A disk in Disks without a scope is searched whole.
 	Scopes  map[string]Scope
+	In      string // only what is inside this folder (with one disk)
 	Kind    string // folder|image|video|audio|pdf|text|archive|other, or "" for all
 	MinSize int64
 	MaxSize int64 // 0 = no limit
@@ -176,6 +177,11 @@ func (ix *Indexer) Search(ctx context.Context, q Query) (*Result, error) {
 	c, x := ScopesSQL(q.Disks, q.Scopes)
 	where = append(where, c)
 	args = append(args, x...)
+	if q.In != "" {
+		c, x := db.Inside("f.path", q.In)
+		where = append(where, c)
+		args = append(args, x...)
+	}
 	for _, t := range q.Tags {
 		where = append(where, `EXISTS (SELECT 1 FROM file_tags t WHERE t.user_id = ? AND t.disk = f.disk AND t.path = f.path AND t.tag = ?)`)
 		args = append(args, q.TagUser, t)

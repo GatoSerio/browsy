@@ -48,14 +48,32 @@ func (s *Server) fsList(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	des, err := os.ReadDir(abs)
+	relPath := relTo(root, abs)
+	u := userFrom(r)
+	p := s.permsFor(u)
+	out, err := entriesIn(p, disk, relPath, abs)
 	if err != nil {
 		failErr(w, err)
 		return
 	}
-	relPath := relTo(root, abs)
-	u := userFrom(r)
-	p := s.permsFor(u)
+	pending := s.addFolderSizes(p, disk, relPath, out)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"disk":         disk,
+		"path":         relPath,
+		"sizesPending": pending,
+		"canWrite":     s.accessAt(u, disk, relPath) == Write,
+		"readOnly":     s.diskReadOnly(disk),
+		"passThrough":  p.At(disk, relPath) < Read, // only the way to folders inside is shown
+		"entries":      out,
+	})
+}
+
+// entriesIn lists what a person sees in a folder.
+func entriesIn(p *perms, disk, relPath, abs string) ([]entry, error) {
+	des, err := os.ReadDir(abs)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]entry, 0, len(des))
 	for _, de := range des {
 		if relPath == "" && strings.HasPrefix(de.Name(), fsx.InternalPrefix) {
@@ -80,16 +98,7 @@ func (s *Server) fsList(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, e)
 	}
-	pending := s.addFolderSizes(p, disk, relPath, out)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"disk":         disk,
-		"path":         relPath,
-		"sizesPending": pending,
-		"canWrite":     s.accessAt(u, disk, relPath) == Write,
-		"readOnly":     s.diskReadOnly(disk),
-		"passThrough":  p.At(disk, relPath) < Read, // only the way to folders inside is shown
-		"entries":      out,
-	})
+	return out, nil
 }
 
 // addFolderSizes fills in the folders' totals from the index. It says

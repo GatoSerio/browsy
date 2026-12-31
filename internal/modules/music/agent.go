@@ -72,6 +72,9 @@ func (l *library) tools() []module.Tool {
 		{Name: "find_artists", Title: "Find artists", About: "Lists artists by name, with how many albums there are.",
 			Args: module.Object(module.Page(module.Schema{"text": module.Text("Words in the name.")})),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.tellArtists(args) })},
+		{Name: "look", Title: "See covers", Looks: true, About: "Shows the covers of up to 6 albums or songs, to tell which album or edition it is.",
+			Args: module.Object(module.Schema{"ids": module.List(module.Text("An album's id (al-…) or a song's."), "Which ones.")}, "ids"),
+			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentLooks(args) })},
 		{Name: "playlists", Title: "Playlists", Args: module.Object(module.Schema{}),
 			About: "Lists the playlists the person sees. Only those that are own can be changed.",
 			Do:    l.tool(func(c *call, _ json.RawMessage) (any, error) { return c.tellPlaylists() })},
@@ -161,6 +164,32 @@ func (l *library) tool(f func(*call, json.RawMessage) (any, error)) func(*http.R
 }
 
 // ---- looking ----
+
+func (c *call) agentLooks(args json.RawMessage) (any, error) {
+	var a struct{ IDs []string }
+	if err := module.Args(args, &a); err != nil {
+		return nil, err
+	}
+	if len(a.IDs) == 0 || len(a.IDs) > 6 {
+		return nil, module.Refused("ask for 1 to 6 albums or songs")
+	}
+	told, seen := []obj{}, module.Seen{}
+	for _, id := range a.IDs {
+		o, w := obj{"id": id, "picture": string(module.NoPicture)}, &module.Kept{}
+		c.w, c.q = w, url.Values{"id": {id}, "size": {"600"}}
+		_, err := c.coverArt()
+		if err != nil && !errors.Is(err, errUnknown) {
+			return nil, err
+		}
+		if err == nil && w.Code == http.StatusOK {
+			seen.Pictures = append(seen.Pictures, w.Body.Bytes())
+			o["picture"] = len(seen.Pictures)
+		}
+		told = append(told, o)
+	}
+	seen.Told = obj{"list": told}
+	return seen, nil
+}
 
 func (c *call) tellAll() (any, error) {
 	h, err := c.health()

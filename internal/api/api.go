@@ -292,6 +292,7 @@ func (s *Server) Router() http.Handler {
 			r.Delete("/me/app-passwords/{id}", s.appPasswordDelete)
 			r.Get("/me/agents", s.agentsList) // AI agents (agents.go)
 			r.Post("/me/agents", s.agentCreate)
+			r.Put("/me/agents/{id}", s.agentChange)
 			r.Delete("/me/agents/{id}", s.agentDelete)
 			r.Get("/me/push", s.pushGet) // push.go
 			r.Put("/me/push", s.pushPut)

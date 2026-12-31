@@ -65,6 +65,9 @@ func (l *library) tools() []module.Tool {
 		{Name: "title", Title: "All about some films or series", Do: does((*call).tellTitles),
 			About: "Tells everything known about up to 20 films or series: what it is about, who is in it, its collection, its file.",
 			Args:  module.Object(module.Schema{"ids": module.List(id, "Which ones.")}, "ids")},
+		{Name: "look", Title: "See some of a film", Looks: true, Do: does((*call).agentLooks),
+			About: "Shows nine moments of a film or an episode, spread over it from left to right and top to bottom, in one picture for each. Good for telling what a file is when its name doesn't. The last often has the credits. At most 4 at a time.",
+			Args:  module.Object(module.Schema{"ids": module.List(module.Schema{"type": "string"}, "Films or episodes; not a whole series.")}, "ids")},
 		{Name: "episodes", Title: "Episodes of a series", About: "Lists the episodes of a series that are here, with their files and which the person saw.", Do: does((*call).tellEpisodes),
 			Args: module.Object(module.Page(module.Schema{"series": id, "season": module.Number("Only this season; 0 for specials.")}), "series")},
 		{Name: "people", Title: "Actors and directors", About: "Lists who is in the films and series here or made them, those in most of them first.", Do: does((*call).tellPeople),
@@ -406,6 +409,43 @@ func (c *call) tellTitles(args json.RawMessage) (any, error) {
 		out = append(out, o)
 	}
 	return obj{"list": out}, nil
+}
+
+const mostLooked = 4 // each makes the server read the film in nine places
+
+func (c *call) agentLooks(args json.RawMessage) (any, error) {
+	var a struct{ IDs []string }
+	if err := module.Args(args, &a); err != nil {
+		return nil, err
+	}
+	if len(a.IDs) == 0 || len(a.IDs) > mostLooked {
+		return nil, module.Refused("ask for 1 to 4 films or episodes")
+	}
+	told, seen := []obj{}, module.Seen{}
+	for _, id := range a.IDs {
+		f, err := c.filmBy(id)
+		if err == error(notFound) {
+			return nil, noFilm
+		}
+		if err != nil {
+			return nil, err
+		}
+		o := obj{"id": id, "title": f.name(), "file": f.path}
+		b, err := c.Picture(c.r, f.disk, f.path, 0)
+		var no module.Refused
+		switch {
+		case errors.As(err, &no):
+			o["picture"] = string(no)
+		case err != nil:
+			return nil, err
+		default:
+			seen.Pictures = append(seen.Pictures, b)
+			o["picture"] = len(seen.Pictures)
+		}
+		told = append(told, o)
+	}
+	seen.Told = obj{"list": told}
+	return seen, nil
 }
 
 func (c *call) tellTitle(f *film) (obj, error) {

@@ -503,6 +503,9 @@ Do these from outside the home network as well as from home.
 - [ ] **20.14 Series and reading.** Ask which books are missing from your series, what you read this year, and to put two books on your list: **Books**, **Want to read** has them at once.
 - [ ] **20.15 One author.** With an author written in two ways, ask for one name. In **Suggestions** it says on how many books, and the button shows them. Accept, and all have the one name. Undo it: each has its own again.
 - [ ] **20.16 Catalogues.** Ask for the year of a book without one: it looks in the catalogues chosen in **Books**, says what it found, and suggests it.
+- [ ] **20.17 What it may see.** Press the pencil beside a key, tick **Files** and save. The agent finds a file by its name without a new key. With an account that opens only one folder, it finds nothing outside it.
+- [ ] **20.18 Names and folders.** Ask it to rename three files and put them in a new folder. In **Suggestions**, the picture beside each opens it. Accept: they are there, and a tag you had on one still is. Undo it: they are back, and the new folder is gone.
+- [ ] **20.19 Pictures.** Ask what is in a scan named `scan1.pdf`: it can't see it. Tick **Pictures and first pages too** for its key and ask again: it reads the page. Ask it about a film, a photo, a book and an album.
 
 ## After testing
 

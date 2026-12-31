@@ -149,7 +149,7 @@ func TestAgentsDoor(t *testing.T) {
 	if n := ask("abcd-efgh"); n != 401 {
 		t.Fatal(n)
 	}
-	m.ana.ok("POST", "/api/me/agents", map[string]any{"name": "Claude", "areas": []string{"files"}}, 400)
+	m.ana.ok("POST", "/api/me/agents", map[string]any{"name": "Claude", "areas": []string{"nonsense"}}, 400)
 	m.ana.ok("POST", "/api/me/agents", map[string]any{"name": " ", "areas": []string{"music"}}, 400)
 
 	a, id, key := m.ana.agent("Claude", "music")

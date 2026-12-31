@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.55.0] - 2026-12-31
+
+- **AI agents can help with your files** ([how](docs/agents.md)). Ask where something is, what fills the disk, or what is in a folder. It can put tags and colours of your own on files, at once.
+- **Names and folders for files**, as a suggestion: "give these scans proper names and put them in a folder for each year". You see where each one goes and can open it first. Nothing moves until you accept, nothing is replaced, and you can undo it. It says so when other people could open a file where it goes.
+- **Let an agent see pictures**, if you want: nine moments of a film, a small photo, a page of a PDF, the first pages of a book, an album's cover. Good for files whose name says nothing. The agent never gets the whole file. It is off until you turn it on for a key, as what it sees goes to the company that runs it.
+- **Change what a key may see** with the pencil beside it, in **Account**. There is no need to make a new key for **Movies** or **Files**.
+
 ## [1.54.0] - 2026-12-31
 
 - **AI agents do more in Books** ([how](docs/agents.md)). Ask which numbers of a series are missing and what to read next, what you read and when, and how far you are from your goal. The agent can put books on your list of what to read.
