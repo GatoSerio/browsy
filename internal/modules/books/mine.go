@@ -1,6 +1,8 @@
 package books
 
 import (
+	"context"
+	"database/sql"
 	"net/http"
 	"slices"
 	"strings"
@@ -49,13 +51,20 @@ func (l *library) mine(w http.ResponseWriter, r *http.Request) {
 		l.Fail(w, http.StatusBadRequest, "give 1 to 5 stars, or 0 for none")
 		return
 	}
-	_, err := l.DB().ExecContext(r.Context(), `INSERT INTO books_mine(user_id, book_id, stars, want) VALUES (?1, ?2, COALESCE(?3, 0), COALESCE(?4, 0))
-		ON CONFLICT(user_id, book_id) DO UPDATE SET stars = COALESCE(?3, stars), want = COALESCE(?4, want)`, l.User(r).ID, b.ID, req.Stars, req.Want)
-	if err != nil {
+	if err := setMine(r.Context(), l.DB(), l.User(r).ID, b.ID, req.Stars, req.Want); err != nil {
 		l.Error(w, err)
 		return
 	}
 	l.book(w, r)
+}
+
+// setMine keeps them; nil leaves one as it is.
+func setMine(ctx context.Context, db interface {
+	ExecContext(ctx context.Context, q string, args ...any) (sql.Result, error)
+}, user, book int64, stars *int, want *bool) error {
+	_, err := db.ExecContext(ctx, `INSERT INTO books_mine(user_id, book_id, stars, want) VALUES (?1, ?2, COALESCE(?3, 0), COALESCE(?4, 0))
+		ON CONFLICT(user_id, book_id) DO UPDATE SET stars = COALESCE(?3, stars), want = COALESCE(?4, want)`, user, book, stars, want)
+	return err
 }
 
 type seriesInfo struct {

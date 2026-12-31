@@ -360,9 +360,10 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 
 - **An AI agent can help with your library** ([how](agents.md)). An agent such as Claude comes in with a key each person makes in **Account**, over MCP, and sees only what they see. Off until an admin turns it on. Browsy has no AI of its own and sends nothing by itself.
 - **Music where you want it:** ask the agent to play something on one of your devices with Browsy open, or to pause, skip or change the volume.
+- **What to read next:** ask which numbers of a series are missing, what you read this year and how far you are from your goal. It puts books on your list, and asks the catalogues you chose before it suggests details.
 - **Films on your TV:** ask it to choose something for tonight by length, genre, language or who is in it, to put it on your list, or to play it on the TV from where you stopped.
-- **Suggestions:** the agent suggests better details for songs and books, and one name for artists and genres written in several ways. For films, it suggests which one a file is, and a better name or folder for it. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song, or open the book or the film, first. Undo what you accepted.
-- **Playlists, shelves, what to watch and favourite films** it changes at once.
+- **Suggestions:** the agent suggests better details for songs and books, and one name for artists, genres, authors, series and publishers written in several ways. For films, it suggests which one a file is, and a better name or folder for it. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song, or open the book or the film, first. Undo what you accepted.
+- **Playlists, shelves, what to read or watch, and favourite films** it changes at once.
 - **It can't** delete or share anything, move a file by itself, or touch accounts and settings.
 
 ### Administration

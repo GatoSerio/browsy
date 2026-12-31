@@ -28,6 +28,7 @@ const FIELD: Record<string, string> = {
   disc: tr('Disc'),
   bpm: tr('Speed (BPM)'),
   kind: tr('Kind of album'),
+  author: tr('Author'),
   authors: tr('Authors'),
   series: tr('Series'),
   seriesIndex: tr('Number in the series'),
@@ -207,7 +208,7 @@ function One({ id }: { id: number }) {
 
 function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; on: boolean; waits: boolean; onTick: () => void }) {
   const m = MODULES.find((y) => y.id === of?.module)
-  const one = of?.kind !== 'name' // else a name, on many songs
+  const one = of?.kind !== 'name' // else a name, on many songs or books
   return (
     <li className="flex items-start gap-2 py-3" aria-label={x.name}>
       <input type="checkbox" className="mt-3" aria-label={tr('Select {name}', { name: x.name })} disabled={waits} checked={on} onChange={onTick} />
@@ -215,7 +216,7 @@ function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; 
       <div className="min-w-0 flex-1 text-read lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
         <div className="min-w-0 pt-2">
           <p className="font-medium break-words">{x.name}</p>
-          <p className="text-side break-words text-faint">{one ? x.by : trn(Number(x.by), 'On {n} song', 'On {n} songs')}</p>
+          <p className="text-side break-words text-faint">{one ? x.by : of.module === 'books' ? trn(Number(x.by), '{n} book', '{n} books') : trn(Number(x.by), 'On {n} song', 'On {n} songs')}</p>
           {one && (
             <Link to={filesUrl(x.disk, parentOf(x.path))} className="block text-side break-words text-faint hover:text-accent" title={tr('Open its folder in Files')}>
               {x.disk}/{x.path}

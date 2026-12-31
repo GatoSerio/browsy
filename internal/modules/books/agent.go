@@ -28,7 +28,7 @@ func (l *library) tools() []module.Tool {
 		set[f] = module.Schema{"type": "string", "description": map[string]string{"authors": "Several are written with ; between them. First name first.",
 			"seriesIndex": "The book's number in the series.", "year": "Of the first edition.", "language": "Two letters: pt, en…", "isbn": "10 or 13 digits."}[f]}
 	}
-	return []module.Tool{
+	return append([]module.Tool{
 		{Name: "overview", Title: "The book library at a glance", Args: module.Object(module.Schema{}), Do: l.tellAll,
 			About: "Tells how many books there are, how many lack something, the series and the shelves. Start here."},
 		{Name: "find", Title: "Find books", About: "Lists books and what is known about each, but for descriptions. Everything asked for must fit.", Do: l.tellBooks,
@@ -54,11 +54,11 @@ func (l *library) tools() []module.Tool {
 			About: "Suggests what Browsy should say about books: title, authors, series, year and so on. Nothing changes until the person says yes. The files aren't changed. An empty text takes a detail away.",
 			Args: module.Object(module.Schema{"title": module.Text("What this is, in a few words, for the person."), "why": module.Text("Why, and how sure you are."),
 				"books": module.List(module.Object(module.Schema{"id": bookID, "set": module.Object(set), "why": module.Text("Only if this one has a reason of its own.")}, "id", "set"), "At most 500.")}, "title", "why", "books")},
-	}
+	}, l.moreTools()...)
 }
 
 func (l *library) suggests() map[string]module.Suggests {
-	return map[string]module.Suggests{suggestDetails: {Do: l.takeDetails, Undo: l.undoDetails}}
+	return map[string]module.Suggests{suggestDetails: {Do: l.takeDetails, Undo: l.undoDetails}, suggestName: {Do: l.takeName, Undo: l.undoName}}
 }
 
 // ---- looking ----
@@ -114,6 +114,7 @@ type toldBook struct {
 	Stars       int      `json:"stars,omitempty"`
 	Want        bool     `json:"wantToRead,omitempty"`
 	Read        bool     `json:"read,omitempty"`
+	Percent     int      `json:"percentRead,omitempty"` // of the file read furthest, while it isn't finished
 	Files       []string `json:"files"`
 }
 
@@ -125,7 +126,11 @@ func (l *library) tellOf(ctx context.Context, b *bookInfo, all bool) (toldBook, 
 	}
 	for _, f := range b.Files {
 		t.Files = append(t.Files, path.Base(f.Path))
-		t.Read = t.Read || f.Place != nil && f.Place.Finished
+		if p := f.Place; p != nil && p.Finished {
+			t.Read = true
+		} else if p != nil {
+			t.Percent = max(t.Percent, int(p.Progress*100))
+		}
 	}
 	if all {
 		t.Description = m.Description
@@ -457,15 +462,7 @@ func (l *library) suggestBooks(r *http.Request, args json.RawMessage) (any, erro
 		it.Why = b.Why
 		items = append(items, it)
 	}
-	added := 0
-	if len(items) > 0 {
-		n, more, err := l.Suggest(r, suggestDetails, a.Title, a.Why, items)
-		if err != nil {
-			return nil, err
-		}
-		added, not = n, append(not, more...)
-	}
-	return map[string]any{"suggested": added, "leftOut": not, "next": "The person answers in Browsy, under Suggestions."}, nil
+	return l.hand(r, suggestDetails, a.Title, a.Why, items, not)
 }
 
 // suggestOne is what one book would say instead, or why not.
@@ -518,7 +515,24 @@ func (l *library) suggestOne(r *http.Request, id int64, set map[string]any) (it 
 
 const wasEdited = "edited" // by someone, before the suggestion was taken
 
-func (l *library) takeDetails(r *http.Request, s module.Suggested) (was string, err error) {
+func (l *library) takeDetails(r *http.Request, s module.Suggested) (string, error) {
+	was, err := l.keepDetails(r, s)
+	return was, l.noted(r, s, err)
+}
+
+func (l *library) undoDetails(r *http.Request, s module.Suggested, was string) error {
+	return l.noted(r, s, l.unkeepDetails(r, s, was))
+}
+
+// noted puts a change in the log, if it was made.
+func (l *library) noted(r *http.Request, s module.Suggested, err error) error {
+	if err == nil {
+		l.Audit(r, "book_details_changed", s.Disk, s.Path, map[string]any{"title": s.Name})
+	}
+	return err
+}
+
+func (l *library) keepDetails(r *http.Request, s module.Suggested) (was string, err error) {
 	err = l.answer(r, s, false, func(tx *sql.Tx, id int64, m Meta) error {
 		var edited bool
 		if err := tx.QueryRow(`SELECT edited FROM books_books WHERE id = ?`, id).Scan(&edited); err != nil {
@@ -532,7 +546,7 @@ func (l *library) takeDetails(r *http.Request, s module.Suggested) (was string, 
 	return was, err
 }
 
-func (l *library) undoDetails(r *http.Request, s module.Suggested, was string) error {
+func (l *library) unkeepDetails(r *http.Request, s module.Suggested, was string) error {
 	return l.answer(r, s, true, func(tx *sql.Tx, id int64, m Meta) error {
 		if was != wasEdited {
 			// Back to the files, if that is all it says.
@@ -562,11 +576,10 @@ func sameTexts(a, b Meta) bool {
 // answer gives keep what a book is to say: the suggestion taken, or undone.
 func (l *library) answer(r *http.Request, s module.Suggested, undo bool, keep func(tx *sql.Tx, id int64, m Meta) error) error {
 	id, _ := strconv.ParseInt(s.Key, 10, 64)
-	b, err := l.load(r, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return module.Refused("no such book")
-	}
-	if err != nil {
+	if _, err := l.load(r, id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			err = module.Refused("no such book")
+		}
 		return err
 	}
 	if ok, err := l.canEdit(r, id); err != nil || !ok {
@@ -577,7 +590,7 @@ func (l *library) answer(r *http.Request, s module.Suggested, undo bool, keep fu
 	}
 	// Whole, also if the work is stopped meanwhile.
 	ctx := context.WithoutCancel(r.Context())
-	err = l.change(ctx, func(tx *sql.Tx) error {
+	return l.change(ctx, func(tx *sql.Tx) error {
 		m, err := metaOf(ctx, tx, id)
 		if err != nil {
 			return err
@@ -601,8 +614,4 @@ func (l *library) answer(r *http.Request, s module.Suggested, undo bool, keep fu
 		}
 		return keep(tx, id, m)
 	})
-	if err == nil {
-		l.Audit(r, "book_details_changed", b.Files[0].Disk, b.Files[0].Path, map[string]any{"title": b.Title})
-	}
-	return err
 }

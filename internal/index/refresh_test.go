@@ -254,3 +254,27 @@ func TestRefreshWhileFilesArrive(t *testing.T) {
 		t.Fatalf("%d of %d moved files lost their ID or their place in the index", lost, n)
 	}
 }
+
+// A file put back while its folder is being read stays in the index.
+func TestRefreshOfAFilePutBack(t *testing.T) {
+	ix, root := setup(t)
+	ctx := context.Background()
+	if err := ix.ScanDisk(ctx, "media"); err != nil {
+		t.Fatal(err)
+	}
+	file, away := filepath.Join(root, "media/Docs/notes.txt"), filepath.Join(root, "notes.txt")
+	for i := range 300 {
+		if err := os.Rename(file, away); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		wg.Go(func() { ix.RefreshDir(ctx, "media", "Docs") })
+		time.Sleep(time.Duration(i%30) * 20 * time.Microsecond)
+		if err := os.Rename(away, file); err != nil {
+			t.Fatal(err)
+		}
+		ix.RefreshDir(ctx, "media", "Docs")
+		wg.Wait()
+		seenOf(t, ix, "media", "Docs/notes.txt")
+	}
+}
