@@ -16,7 +16,7 @@ type Kinds = {
   music: 'copies' | 'inside' | 'names' | 'save' | 'look-albums' | 'look-lyrics'
   books: 'duplicates' | 'tidy' | 'beside' | 'inside' | 'look' | 'save'
   movies: 'order' | 'clean'
-  files: 'dupes' | 'similar'
+  files: 'dupes' | 'similar' | 'suggestions' | 'suggestions-undo'
 }
 const AT: Record<keyof Kinds, string> = { music: '/api/m/music/work', books: '/api/m/books/admin/work', movies: '/api/m/movies/admin/work', files: '/api/work' }
 

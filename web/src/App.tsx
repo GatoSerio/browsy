@@ -24,6 +24,7 @@ const CalendarPage = lazy(() => import('./pages/Calendar'))
 const Offline = lazy(() => import('./pages/Offline'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
+const Suggestions = lazy(() => import('./pages/Suggestions'))
 const WhatsNew = lazy(() => import('./pages/WhatsNew'))
 const About = lazy(() => import('./pages/About'))
 const Duplicates = lazy(() => import('./pages/Duplicates'))
@@ -137,6 +138,7 @@ function LoggedIn() {
             <Route path="/speedtest" element={<SpeedTest user={me.data} />} />
             <Route path="/disks/:disk" element={<DiskDetail user={me.data} />} />
             <Route path="/account" element={<Account user={me.data} />} />
+            <Route path="/suggestions" element={<Suggestions />} />
             <Route path="/whats-new" element={<WhatsNew />} />
             <Route path="/about" element={<About user={me.data} />} />
             <Route path="/shares" element={<Shares user={me.data} />} />

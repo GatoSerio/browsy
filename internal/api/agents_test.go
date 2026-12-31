@@ -330,6 +330,11 @@ func TestAgentsMusic(t *testing.T) {
 	if e := m.admin.editLook(map[string]any{"songs": []string{onda.ID}}); e[0].Now["album"] != "Mar" || len(e[0].Fixed) != 0 {
 		t.Fatalf("%+v", e)
 	}
+	// Asked again, it can be said yes to again.
+	m.admin.answers("wait", it.ID)
+	if it := m.admin.suggestion(s[0].ID)[0]; it.State != "new" {
+		t.Fatalf("%+v", it)
+	}
 	// What someone changed meanwhile stays.
 	suggest(set(purr.ID, "year", "1997"))
 	m.admin.ok("PUT", "/api/m/music/edit", fixes(set(purr.ID, "year", "1996")), 200)
@@ -351,6 +356,16 @@ func TestAgentsMusic(t *testing.T) {
 	it = m.admin.suggestion(m.admin.suggestions()[0].ID)[0]
 	if it.By != "3" || it.Changes[0].From != "Pop; Rock" {
 		t.Fatalf("%+v", it)
+	}
+	var heard []song // to hear what it is about
+	json.Unmarshal(m.admin.ok("GET", "/api/m/music/find/songs?named=genre&name=Pop&name=Rock", nil, 200), &heard)
+	if len(heard) != 3 {
+		t.Fatalf("%+v", heard)
+	}
+	// As if it had stopped halfway, with one song done.
+	m.admin.ok("PUT", "/api/m/music/edit", fixes(set(purr.ID, "genre", "Pop/Rock")), 200)
+	if _, err := m.s.DB.Exec(`UPDATE suggestion_items SET was = ? WHERE id = ?`, `{"`+purr.ID+`":{"genre":"Rock"}}`, it.ID); err != nil {
+		t.Fatal(err)
 	}
 	if f := m.admin.answers("yes", it.ID); len(f) != 0 {
 		t.Fatal(f)

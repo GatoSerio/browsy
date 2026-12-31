@@ -16,6 +16,7 @@ import { cancelled, createPasskey, passkeysSupported } from '../lib/webauthn'
 import { useConfirmed } from '../lib/reauth'
 import { MODULES } from '../modules'
 import { partOf } from '../lib/app'
+import Agents from '../components/Agents'
 import Avatar, { AvatarEditor } from '../components/Avatar'
 import { SpaceBar } from '../components/Space'
 import { LimitsSummary, hasLimits } from '../components/Limits'
@@ -73,7 +74,7 @@ export default function Account({ user }: { user: User }) {
           <TotpSection user={user} />
           <SessionsSection />
         </div>
-        <div className="xl:col-start-1 2xl:col-start-3 2xl:row-start-1">
+        <div className="space-y-6 xl:col-start-1 2xl:col-start-3 2xl:row-start-1">
           {user.clients === 'web' && user.role !== 'admin' && !only ? (
             <Card title={tr('Apps and network drive')}>
               <p className="text-read text-faint">{tr('Your account uses the web app only. Ask an admin if you need the Nextcloud apps or the network drive.')}</p>
@@ -81,6 +82,7 @@ export default function Account({ user }: { user: User }) {
           ) : (
             <DriveSection only={only} />
           )}
+          {!only && <Agents user={user} title={(x) => <Card title={tr('AI agents')}>{x}</Card>} />}
         </div>
       </div>
     </div>

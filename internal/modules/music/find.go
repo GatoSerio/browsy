@@ -44,6 +44,9 @@ func (c *call) asked() (string, []any) {
 		}
 		and(`f.id IN (SELECT song_id FROM music_genres WHERE key IN (?`+strings.Repeat(`, ?`, len(of)-1)+`))`, keys...)
 	}
+	if at, names := nameTables[c.q.Get("named")], c.q["name"]; at != "" && len(names) > 0 { // written just so
+		and(`f.id IN (SELECT song_id FROM `+at+` WHERE name IN (?`+strings.Repeat(`, ?`, len(names)-1)+`))`, anys(names)...)
+	}
 	between := func(col string, from, to int) {
 		if from > 0 || to > 0 {
 			if to == 0 {

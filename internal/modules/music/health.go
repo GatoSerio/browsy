@@ -175,19 +175,24 @@ func (o oneWay) in(field string) string {
 
 // withName is a condition for the songs that have one of the names to change.
 func (c *call) withName(o oneWay) (string, []any) {
-	args := []any{}
-	for _, n := range o.From {
-		args = append(args, n)
+	return c.where(`f.id IN (SELECT song_id FROM `+nameTables[o.Kind]+` WHERE name IN (`+strings.TrimSuffix(strings.Repeat("?,", len(o.From)), ",")+`))`, anys(o.From)...)
+}
+
+var nameTables = map[string]string{"artist": "music_artists", "genre": "music_genres"}
+
+func anys(of []string) []any {
+	out := make([]any, len(of))
+	for i, s := range of {
+		out[i] = s
 	}
-	table := map[string]string{"artist": "music_artists", "genre": "music_genres"}[o.Kind]
-	return c.where(`f.id IN (SELECT song_id FROM `+table+` WHERE name IN (`+strings.TrimSuffix(strings.Repeat("?,", len(o.From)), ",")+`))`, args...)
+	return out
 }
 
 // before is what fields of songs said, by song and field.
 type before map[int64]map[string]string
 
 // rename leaves out the songs the person may not change. It returns what the
-// others said.
+// others said, also when it couldn't go on to the end.
 func (c *call) rename(req oneWay) (before, error) {
 	in := nameFields[req.Kind]
 	w, args := c.withName(req)
@@ -212,7 +217,7 @@ func (c *call) rename(req oneWay) (before, error) {
 	for part := range slices.Chunk(ids, mostEdited) {
 		songs, err := c.editable(part, "")
 		if err != nil {
-			return nil, err
+			return was, err
 		}
 		songs = slices.DeleteFunc(songs, func(s editSong) bool { return s.Locked })
 		locked += len(part) - len(songs)
@@ -233,12 +238,12 @@ func (c *call) rename(req oneWay) (before, error) {
 			}
 			return out
 		}, nil, nil); err != nil {
-			return nil, err
+			return was, err
 		}
 		changed += len(songs)
 	}
 	if changed == 0 && locked > 0 {
-		return nil, sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
+		return was, sayNo{http.StatusForbidden, "only people who can change the files can change their details"}
 	}
 	return was, nil
 }

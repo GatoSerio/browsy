@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.50.0] - 2026-12-31
+
+- **AI agents can help with your library.** An agent such as Claude comes in with a key you make in **Account**, looks through Music and Books, and suggests what to put right: a missing year, a genre written in three ways, the series of a book. Browsy has no AI of its own and sends nothing by itself. It is off until an admin turns it on ([how](docs/agents.md)).
+- **Suggestions**, in the menu: what each thing says now, what it would say, and why. Listen to the song or open the book before you decide. Accept or refuse one, some or all, in the background, and undo what you accepted.
+- An agent can also make playlists and shelves for you, at once. It can't delete, move or share anything, and it sees only what you see.
+- **Activity log:** more of what is done in Movies, Music and calendars has a proper name, also in Portuguese.
+
 ## [1.49.0] - 2026-12-31
 
 - **Books, Movies and Files work in the background too**, as Music does since 1.48.0. You can leave the page, or close the browser: the bar at the bottom says how far it is, what stays on the page gets shorter as it goes, and what didn't work says why.

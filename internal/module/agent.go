@@ -101,6 +101,7 @@ type Suggested struct {
 	Path    string   `json:"path"`
 	Why     string   `json:"why,omitempty"`
 	Changes []Change `json:"changes"`
+	Was     string   `json:"-"` // what Do gave when it failed halfway, for the next go
 }
 
 type Change struct {
@@ -111,7 +112,8 @@ type Change struct {
 
 // Suggests is a kind of suggestion. Both are called in the background, as the
 // person, with the rights they have then. Do first looks whether the thing
-// still is as the agent saw it; what it returns is given to Undo.
+// still is as the agent saw it; what it returns is given to Undo, also when it
+// failed after doing a part.
 type Suggests struct {
 	Do   func(r *http.Request, s Suggested) (was string, err error)
 	Undo func(r *http.Request, s Suggested, was string) error

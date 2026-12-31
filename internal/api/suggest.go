@@ -204,7 +204,7 @@ func (s *Server) suggestionGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) suggestionsAnswer(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Items  []int64
-		Answer string // "yes", "no", "undo", or "wait": not no after all
+		Answer string // "yes", "no", "undo", or "wait": asked again
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -216,13 +216,13 @@ func (s *Server) suggestionsAnswer(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r).ID
 	switch req.Answer {
 	case "no", "wait":
-		from, to := "new", "no"
+		from, to := `'new'`, "no"
 		if req.Answer == "wait" {
-			from, to = to, from
+			from, to = `'no', 'undone'`, "new"
 		}
 		ids, _ := json.Marshal(req.Items)
-		res, err := s.DB.ExecContext(r.Context(), `UPDATE suggestion_items SET state = ?, failed = '', changed_at = ? WHERE state = ? AND id IN (SELECT value FROM json_each(?))
-			AND suggestion_id IN (SELECT id FROM suggestions WHERE user_id = ?)`, to, time.Now().Unix(), from, string(ids), user)
+		res, err := s.DB.ExecContext(r.Context(), `UPDATE suggestion_items SET state = ?, failed = '', changed_at = ? WHERE state IN (`+from+`) AND id IN (SELECT value FROM json_each(?))
+			AND suggestion_id IN (SELECT id FROM suggestions WHERE user_id = ?)`, to, time.Now().Unix(), string(ids), user)
 		if err != nil {
 			failErr(w, err)
 			return
@@ -269,8 +269,11 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 	if s.accessAt(u, x.Disk, x.Path) < Write {
 		err = module.Refused("you have read-only access here")
 	} else if undo {
-		err = how.Undo(r, x.Suggested, x.was)
+		if err = how.Undo(r, x.Suggested, x.was); err == nil {
+			x.was = ""
+		}
 	} else {
+		x.Was = x.was
 		x.was, err = how.Do(r, x.Suggested)
 	}
 	if err != nil && r.Context().Err() != nil {

@@ -221,8 +221,8 @@ func TestMusicLookAll(t *testing.T) {
 
 	// It can be stopped, and started again at once.
 	held.Store(true)
-	first := look("genre", true)
 	n = asked.Load()
+	first := look("genre", true)
 	soon(t, "it asks", func() bool { return asked.Load() > n })
 	var jobs []struct{ ID, Type, Status string }
 	json.Unmarshal(m.admin.ok("GET", "/api/jobs", nil, 200), &jobs)

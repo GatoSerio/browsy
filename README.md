@@ -50,6 +50,10 @@ E-books, comics and audiobooks, to read or listen to in the browser, or on a Kob
   <img alt="Books: a shelf of covers" src="docs/images/books-light.webp">
 </picture>
 
+### AI agents
+
+Let Claude, or another agent you use, look through your music and books and suggest what to put right. You see each change before it is made, and can listen or read first. Browsy itself has no AI and sends nothing anywhere ([how](docs/agents.md)).
+
 ### On a phone
 
 Open it in the browser and add it to the home screen.
@@ -67,6 +71,7 @@ Browsy runs in Docker on a Linux machine (x86-64). Follow [docs/install.md](docs
 
 - [What's new](CHANGELOG.md)
 - [Optional parts: Books, Music and Movies](docs/modules.md)
+- [AI agents](docs/agents.md)
 - [Sync API](docs/sync-api.md)
 - [Steps to test each feature](docs/TEST-GUIDE.md)
 - [Languages: correct or add a translation](docs/languages.md)

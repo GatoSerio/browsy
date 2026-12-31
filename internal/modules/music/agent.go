@@ -108,8 +108,8 @@ func (l *library) suggests() map[string]module.Suggests {
 		suggestName: {
 			Do: func(r *http.Request, s module.Suggested) (was string, err error) {
 				err = l.asPerson(r, func(c *call) error {
-					before, err := c.rename(oneWayOf(s))
-					b, _ := json.Marshal(before)
+					had, err := c.rename(oneWayOf(s))
+					b, _ := json.Marshal(had.and(s.Was))
 					was = string(b)
 					return err
 				})
@@ -685,6 +685,19 @@ func (c *call) withNames(o oneWay) (n int, first place, err error) {
 		n = 0
 	}
 	return n, first, rows.Err()
+}
+
+// and adds what songs said before an earlier go, which failed halfway.
+func (b before) and(earlier string) before {
+	had := before{}
+	json.Unmarshal([]byte(earlier), &had) // or there was none
+	for id, fields := range b {
+		if had[id] == nil {
+			had[id] = map[string]string{}
+		}
+		maps.Copy(had[id], fields)
+	}
+	return had
 }
 
 func (c *call) undoRename(o oneWay, was string) error {
