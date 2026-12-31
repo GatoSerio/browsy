@@ -2,7 +2,10 @@
 
 Your files and photos on your own home server, in a web app that also works on your phone. One small container, no separate database.
 
-![Browsy at work: a folder of photos, an album playing, a film to go on with, and a shelf of books](docs/images/browsy.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/browsy-dark.webp">
+  <img alt="Browsy at work: a folder of photos, an album playing, a film to go on with, and a shelf of books" src="docs/images/browsy-light.webp">
+</picture>
 
 **Browsy is not a backup.** Disks fail and people make mistakes: keep a second copy of anything you can't lose, on another device.
 
@@ -24,25 +27,37 @@ Each is off until you turn it on, works on the folders you already have, and nev
 
 Your films and series in the browser and in Jellyfin's apps on the TV and the phone. Go on where you were, subtitles, what to watch tonight, and the episodes that are missing.
 
-![Movies: a film to go on with, and what is being watched](docs/images/movies.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/movies-dark.webp">
+  <img alt="Movies: a film to go on with, and what is being watched" src="docs/images/movies-light.webp">
+</picture>
 
 ### Music
 
 An album goes on playing while you look at other pages, and Subsonic apps can connect to it. Playlists, lyrics, radio, songs kept on the phone, and links for people without an account.
 
-![Music: the player, with the wave of the song and the songs that come next](docs/images/music.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/music-dark.webp">
+  <img alt="Music: an album playing, with the wave of the song" src="docs/images/music-light.webp">
+</picture>
 
 ### Books
 
 E-books, comics and audiobooks, to read or listen to in the browser, or on a Kobo and other e-readers, going on where you stopped.
 
-![Books: a shelf of covers](docs/images/books.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/books-dark.webp">
+  <img alt="Books: a shelf of covers" src="docs/images/books-light.webp">
+</picture>
 
 ### On a phone
 
 Open it in the browser and add it to the home screen.
 
-![Four phones: films to go on with, the page of a film, a song playing, and a folder of photos](docs/images/phone.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.webp">
+  <img alt="Four phones: films to go on with, the page of a film, a song playing, and a folder of photos" src="docs/images/phone-light.webp">
+</picture>
 
 ## Install
 
