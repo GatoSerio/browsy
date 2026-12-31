@@ -354,6 +354,13 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
   - tested with a real CalDAV client
 - **Sync API** for desktop sync apps: stable file IDs, a change feed with long polling, and version-checked uploads ([sync-api.md](sync-api.md)). Browsy's own sync apps are not built.
 
+### AI agents
+
+- **An AI agent can help with your library** ([how](agents.md)). An agent such as Claude comes in with a key each person makes in **Account**, over MCP, and sees only what they see. Off until an admin turns it on. Browsy has no AI of its own and sends nothing by itself.
+- **Suggestions:** the agent suggests better details for songs and books, and one name for artists and genres written in several ways. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song or open the book first. Undo what you accepted.
+- **Playlists and shelves** it makes at once.
+- **It can't** delete, move or share anything, or touch accounts and settings.
+
 ### Administration
 
 - **Admin** tabs:

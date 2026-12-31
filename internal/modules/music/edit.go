@@ -324,6 +324,22 @@ func (c *call) editLook() (any, error) {
 
 // ---- putting it right ----
 
+// tidied is what someone wrote for a field, as it is kept.
+func tidied(name string, v *string) (string, error) {
+	f, ok := fields[name]
+	if !ok || v == nil {
+		return "", sayNo{http.StatusBadRequest, "no such field"}
+	}
+	t, ok := f.tidy(*v)
+	if !ok {
+		return "", sayNo{http.StatusBadRequest, map[string]string{"year": "a year has four digits", "track": "the number isn't right", "disc": "the disc isn't right", "bpm": "the speed (BPM) isn't right"}[name]}
+	}
+	if name == "title" && t == "" {
+		return "", sayNo{http.StatusBadRequest, "a song needs a title"}
+	}
+	return t, nil
+}
+
 func (c *call) editSave() (any, error) {
 	var req struct {
 		Songs []struct {
@@ -345,19 +361,12 @@ func (c *call) editSave() (any, error) {
 			return nil, err
 		}
 		for name, v := range s.Set {
-			f, ok := fields[name]
-			if !ok {
-				return nil, sayNo{http.StatusBadRequest, "no such field"}
-			}
-			if v == nil {
+			if v == nil && fields[name].get != nil {
 				continue
 			}
-			t, ok := f.tidy(*v)
-			if !ok {
-				return nil, sayNo{http.StatusBadRequest, map[string]string{"year": "a year has four digits", "track": "the number isn't right", "disc": "the disc isn't right", "bpm": "the speed (BPM) isn't right"}[name]}
-			}
-			if name == "title" && t == "" {
-				return nil, sayNo{http.StatusBadRequest, "a song needs a title"}
+			t, err := tidied(name, v)
+			if err != nil {
+				return nil, err
 			}
 			s.Set[name] = &t
 		}

@@ -454,6 +454,22 @@ export type PublicShare = {
 // A logged-in browser, for the list on the Account page.
 export type Session = { id: number; device: string; ip: string; created: string; lastSeen: string; current: boolean }
 
+// AI agents that come in with a key, and what they suggest (pages/Suggestions).
+export type Agent = { id: number; name: string; areas: string[]; createdAt: string; lastUsed?: string }
+export type Agents = { on: boolean; may: boolean; areas: string[]; agents: Agent[] }
+export type Suggestion = { id: number; agent: string; module: string; kind: string; title: string; why: string; createdAt: string; waiting: number; accepted: number; refused: number; undone: number }
+export type SuggestedItem = {
+  id: number
+  key: string // what the module knows it by
+  name: string
+  by?: string
+  disk: string
+  path: string
+  why?: string
+  changes: { field: string; from: string; to: string }[]
+  state: 'new' | 'done' | 'no' | 'undone'
+  failed?: string
+}
 export type AppPassword = { id: number; name: string; createdAt: string; lastUsed?: string; scope?: string } // scope: the module it opens, if only one
 export type Passkey = { id: string; name: string; createdAt: string; lastUsed?: string }
 
@@ -856,6 +872,13 @@ export const api = {
   appPasswords: () => get<AppPassword[]>('/api/me/app-passwords'),
   createAppPassword: (name: string) => post<{ id: number; name: string; password: string }>('/api/me/app-passwords', { name }),
   deleteAppPassword: (id: number) => request('DELETE', `/api/me/app-passwords/${id}`),
+  agents: () => get<Agents>('/api/me/agents'),
+  createAgent: (name: string, areas: string[]) => post<{ id: number; name: string; key: string }>('/api/me/agents', { name, areas }),
+  deleteAgent: (id: number) => request('DELETE', `/api/me/agents/${id}`),
+  letAgentsIn: (on: boolean) => request('PUT', '/api/admin/agents', { on }),
+  suggestions: () => get<Suggestion[]>('/api/suggestions'),
+  suggestion: (id: number) => get<SuggestedItem[]>(`/api/suggestions/${id}`),
+  answerSuggestions: (items: number[], answer: 'yes' | 'no' | 'undo' | 'wait') => post<{ n: number }>('/api/suggestions/answer', { items, answer }),
   passkeys: () => get<Passkey[]>('/api/me/passkeys'),
   passkeyRegisterBegin: () => post<{ id: string; options: { publicKey: unknown } }>('/api/me/passkeys/begin'),
   passkeyRegisterFinish: (id: string, name: string, credential: unknown) => post('/api/me/passkeys/finish', { id, name, credential }),

@@ -46,7 +46,7 @@ type Job struct {
 
 // Event is sent to clients over /api/events.
 type Event struct {
-	Type string `json:"type"` // "job" | "fs"
+	Type string `json:"type"` // "job" | "fs" | "suggestions"
 	Job  *Job   `json:"job,omitempty"`
 	Disk string `json:"disk,omitempty"`
 	Dir  string `json:"dir,omitempty"` // folder whose contents changed
@@ -242,6 +242,21 @@ func (m *Manager) emit(j *Job, force bool) {
 	snap := j.snapshot()
 	m.mu.Unlock()
 	m.publish(Event{Type: "job", Job: &snap}, snap.UserID)
+}
+
+// Tell sends one person's open browsers an event, whoever else is an admin.
+func (m *Manager) Tell(user int64, ev Event) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for s := range m.subs {
+		if s.userID != user {
+			continue
+		}
+		select {
+		case s.ch <- ev:
+		default:
+		}
+	}
 }
 
 // Changed tells clients that the contents of a folder changed.

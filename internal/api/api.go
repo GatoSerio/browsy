@@ -105,7 +105,8 @@ type Server struct {
 
 	modules []runningModule // the optional parts that are on (modules.go)
 
-	works   works.Works // long work on files (dupes.go)
+	works   works.Works   // long work on files (dupes.go), and suggestions (suggest.go)
+	tools   chan struct{} // room for agents' tools (agents.go)
 	trashed trashedFrom
 
 	auto autoChecks // duplicates and similar images kept current (autocheck.go)
@@ -187,6 +188,7 @@ func New(cfg config.Config, db *sql.DB, web fs.FS, version string) *Server {
 		Index:           index.New(db, cfg.DisksRoot, cfg.RequireMount, cfg.RescanEvery),
 		Thumbs:          th,
 		bg:              context.Background(),
+		tools:           make(chan struct{}, toolsBusy),
 	}
 	s.works.Kinds = workKinds
 	s.works.Queue = func(r *http.Request, lane, kind, title string, do func(module.Work) error) {
@@ -287,6 +289,9 @@ func (s *Server) Router() http.Handler {
 			r.Get("/me/app-passwords", s.appPasswordsList)
 			r.Post("/me/app-passwords", s.appPasswordCreate)
 			r.Delete("/me/app-passwords/{id}", s.appPasswordDelete)
+			r.Get("/me/agents", s.agentsList) // AI agents (agents.go)
+			r.Post("/me/agents", s.agentCreate)
+			r.Delete("/me/agents/{id}", s.agentDelete)
 			r.Get("/me/push", s.pushGet) // push.go
 			r.Put("/me/push", s.pushPut)
 			r.Delete("/me/push", s.pushDelete)
@@ -419,6 +424,11 @@ func (s *Server) Router() http.Handler {
 			r.Post("/reminders", s.remindersSet)
 			r.Delete("/reminders", s.remindersDelete)
 
+			// What AI agents would change (suggest.go).
+			r.Get("/suggestions", s.suggestionsList)
+			r.With(gzipJSON).Get("/suggestions/{id}", s.suggestionGet)
+			r.Post("/suggestions/answer", s.suggestionsAnswer)
+
 			r.Get("/jobs", s.jobsList)
 			r.Delete("/jobs/{id}", s.jobCancel)
 			r.Get("/events", s.events)
@@ -456,6 +466,7 @@ func (s *Server) Router() http.Handler {
 				r.Post("/health/check", s.healthCheckNow)
 				r.Post("/health/selftest", s.healthSelfTest)
 				r.Put("/trash", s.trashSettingsPut)
+				r.Put("/agents", s.agentsPut)
 				r.Get("/alerts", s.alertsGet)
 				r.Put("/alerts", s.alertsPut)
 				r.Get("/mounts", s.mountsStatus)
@@ -473,6 +484,7 @@ func (s *Server) Router() http.Handler {
 	dav := s.davHandler()
 	r.Handle(davPrefix, dav)
 	r.Handle(davPrefix+"/*", dav)
+	r.Handle("/mcp", s.mcpHandler())           // AI agents (agents.go)
 	s.ncRoutes(r)                              // Nextcloud desktop client (nextcloud.go)
 	s.moduleDeviceRoutes(r)                    // e-readers: /m/<id>, and music apps: /rest (modules.go)
 	s.caldavRoutes(r)                          // calendar apps (caldav.go)

@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Lightbulb, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
 import { useActivity } from '../lib/activity'
@@ -21,13 +21,15 @@ import Avatar from './Avatar'
 import { BackupWindow } from './BackupNotice'
 import { useLogout } from './Person'
 import { TYPE_LABEL, diskType, groupDisks, isFolder, shownDisks } from '../lib/disks'
-import { tr, trn } from '../lib/i18n'
+import { useSuggested } from '../lib/suggested'
+import { locale, tr, trn } from '../lib/i18n'
 
 export default function Shell({ user, children }: { user: User; children: ReactNode }) {
   const activityShown = useActivityShown()
   const { busy } = useActivity()
   const fresh = useUnseen().length > 0
   const disks = useQuery({ queryKey: ['disks'], queryFn: api.disks })
+  const { suggested, waiting } = useSuggested()
   const navigate = useNavigate()
 
   // The bar at the bottom lies beside the menu, or on a phone above it.
@@ -103,6 +105,12 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           <NavLink to="/shares" className={side}>
             <Link2 className="h-4 w-4" /> {tr('Shares')}
           </NavLink>
+          {!!suggested.length && (
+            <NavLink to="/suggestions" className={side}>
+              <Lightbulb className="h-4 w-4" /> {tr('Suggestions')}
+              {waiting > 0 && <span className="ml-auto rounded-full bg-main px-2 text-side text-white">{waiting.toLocaleString(locale)}</span>}
+            </NavLink>
+          )}
           <NavLink to="/trash" className={side}>
             <Trash2 className="h-4 w-4" /> {tr('Trash')}
           </NavLink>
@@ -169,7 +177,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
 }
 
 // The tab that stays lit on pages without one.
-const HOME_PAGES = ['/calendar', '/shares', '/speedtest', '/account', '/admin', '/whats-new', '/about']
+const HOME_PAGES = ['/calendar', '/shares', '/suggestions', '/speedtest', '/account', '/admin', '/whats-new', '/about']
 const FILE_PAGES = ['/trash', '/disks', '/duplicates', '/compare']
 
 function Tab({ to, Icon, label, also = [] }: { to: string; Icon: ComponentType<{ className?: string }>; label: string; also?: string[] }) {

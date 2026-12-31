@@ -75,7 +75,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       es.onopen = () => {
         wait = 3000
         qc.invalidateQueries({ queryKey: ['jobs'] })
-        if (missed) for (const key of ['list', 'disks', 'trash']) qc.invalidateQueries({ queryKey: [key] })
+        if (missed) for (const key of ['list', 'disks', 'trash', 'suggestions']) qc.invalidateQueries({ queryKey: [key] })
         missed = false
       }
       es.onmessage = (m) => {
@@ -99,9 +99,11 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
           if (job.status !== 'running' && job.status !== 'queued' && job.type.startsWith('m:')) {
             const [, of, kind] = job.type.split(':')
             qc.invalidateQueries({ queryKey: [of] })
-            if (of === 'files') qc.invalidateQueries({ queryKey: [kind] })
+            if (of === 'files') qc.invalidateQueries({ queryKey: [kind.split('-')[0]] })
           }
           if (job.type === 'similar') qc.invalidateQueries({ queryKey: ['similar'] }) // progress and results
+        } else if (ev.type === 'suggestions') {
+          qc.invalidateQueries({ queryKey: ['suggestions'] })
         } else if (ev.type === 'fs') {
           changed.set(`${ev.disk}\0${ev.dir}`, [ev.disk, ev.dir ?? '']) // the top folder's name is left out of the event
           flushing ??= setTimeout(flush, FS_DELAY)

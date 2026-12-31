@@ -88,6 +88,10 @@ type Running struct {
 	// new tags into a song and put its old date back. Not on disks that
 	// can't tell (network disks). It must return at once.
 	Touched func(disk, dir string)
+	// Tools are what AI agents may do (agent.go), and Suggests, by kind, what
+	// they may suggest.
+	Tools    []Tool
+	Suggests map[string]Suggests
 }
 
 // User is the person making a request.
@@ -285,6 +289,12 @@ type Host interface {
 	// goes one at a time. do is called even if it was stopped before its turn;
 	// it is lost if Browsy restarts, so each step should be whole by itself.
 	Queue(r *http.Request, lane, kind, title string, do func(Work) error)
+
+	// Suggest puts what an agent would change on the person's list, under one
+	// title and reason. r is the agent's request, and kind one of Suggests.
+	// Things that wait there already, or that the person said no to, are left
+	// out: it says which, and how many are new.
+	Suggest(r *http.Request, kind, title, why string, items []Suggested) (added int, not []NotSuggested, err error)
 
 	Audit(r *http.Request, action, disk, path string, detail any)
 

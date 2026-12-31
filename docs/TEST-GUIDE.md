@@ -483,6 +483,17 @@ Do these from outside the home network as well as from home.
 
 - [ ] **19.27 On a phone**, in the browser and in Jellyfin's app. **For you** opens with a large picture under the tabs, and a finger moves to the next. **⋯** has the rest. In **Films**, only the search and one button are above the posters; the filters open over the page, and the button says how many are on. On the page of a film the buttons are a line of icons that moves sideways, and the page itself doesn't.
 
+## 20. AI agents
+
+- [ ] **20.1 Off at first.** `https://your-address/mcp` answers with an error, and only admins see **AI agents** in **Account**. Tick **Let AI agents in**: everyone who may use apps sees it.
+- [ ] **20.2 Connect.** Make a key for Claude with Music and Books, and add it as a custom connector. Ask "what is in my music?": it answers with your genres and what is missing. In **Account**, the key says when it was last used.
+- [ ] **20.3 A playlist.** Ask for a playlist of an hour: it is in **Music**, **Playlists**, at once.
+- [ ] **20.4 Suggestions.** Ask for years for a few albums. **Suggestions** shows in the menu with how many wait, without loading the page again. Nothing has changed in Music.
+- [ ] **20.5 Decide.** Play a song from the list, and open a book. Untick one, accept the others, and leave the page: they are done. Undo them: the songs say what they did before.
+- [ ] **20.6 Refuse** one, and ask the agent for the same: it says that you said no.
+- [ ] **20.7 Only what you see.** Someone with read access asks their agent for changes: it says that they can't change the files, and nothing waits in **Suggestions**.
+- [ ] **20.8 Revoke** the key: the agent can't come in any more.
+
 ## After testing
 
 - File each failure as a GitHub issue, with the step number.

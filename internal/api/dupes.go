@@ -209,6 +209,8 @@ const (
 var workKinds = map[string]works.Kind{
 	workDupes:   {Title: "Duplicates, to the trash", Lane: "trash"},
 	workSimilar: {Title: "Similar images, to the trash", Lane: "trash"},
+	workSuggest: {Title: "Suggestions you accepted", Lane: "suggestions"},
+	workUndo:    {Title: "Undo suggestions", Lane: "suggestions"},
 }
 
 func (s *Server) workNow(w http.ResponseWriter, r *http.Request) {

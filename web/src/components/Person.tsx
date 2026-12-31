@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, CalendarDays, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
+import { Activity, CalendarDays, Lightbulb, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
 import { api } from '../api'
 import { useActivity } from '../lib/activity'
 import { partOf } from '../lib/app'
@@ -13,7 +13,8 @@ import Avatar from './Avatar'
 import { IconButton, Menu, MenuItem, cx, useDialogs } from './ui'
 import { keptCount, leave, ready } from '../modules/music/device'
 import { keptCount as filmsKept, leave as leaveFilms, ready as filmsReady } from '../modules/movies/device'
-import { tr, trn } from '../lib/i18n'
+import { useSuggested } from '../lib/suggested'
+import { locale, tr, trn } from '../lib/i18n'
 
 export function useLogout() {
   const qc = useQueryClient()
@@ -44,6 +45,7 @@ export default function Person({ search = true }: { search?: boolean }) {
   const { data: user } = useQuery({ queryKey: ['me'], queryFn: api.me })
   const { busy } = useActivity()
   const fresh = useUnseen().length > 0
+  const { suggested, waiting } = useSuggested()
   const navigate = useNavigate()
   const logout = useLogout()
   if (!user) return null
@@ -52,6 +54,7 @@ export default function Person({ search = true }: { search?: boolean }) {
     [tr('Account'), UserIcon, () => navigate('/account')],
     [tr('Calendar'), CalendarDays, () => navigate('/calendar')],
     [tr('Shares'), Link2, () => navigate('/shares')],
+    ...(suggested.length ? [[waiting ? tr('Suggestions ({n})', { n: waiting.toLocaleString(locale) }) : tr('Suggestions'), Lightbulb, () => navigate('/suggestions')] as const] : []),
     [tr('Trash'), Trash2, () => navigate('/trash')],
     [busy ? tr('Activity ({busy})', { busy }) : tr('Activity'), Activity, () => showActivity(true)],
     ...(user.role === 'admin' ? [[tr('Admin'), Shield, () => navigate('/admin')] as const] : []),
