@@ -93,8 +93,7 @@ func (l *library) jellyfin(r chi.Router) {
 	r.Get("/quickconnect/connect", l.codeState)
 	r.Post("/users/authenticatewithquickconnect", l.codeLogin)
 
-	// The app would hear of news there; without it, it asks again when needed.
-	r.Get("/socket", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNotFound) })
+	r.Get("/socket", l.socket) // what the TV is told to play (tv.go)
 
 	get := func(p string, fn func(*call) (any, error)) { r.Get(p, l.loggedOnly(fn)) }
 	post := func(p string, fn func(*call) (any, error)) { r.Post(p, l.loggedOnly(fn)) }
@@ -105,8 +104,8 @@ func (l *library) jellyfin(r chi.Router) {
 	get("/system/info", (*call).info)
 	get("/users/me", (*call).me)
 	get("/users/{id}", (*call).me)
-	post("/sessions/capabilities", nothing)
-	post("/sessions/capabilities/full", nothing)
+	post("/sessions/capabilities", (*call).canDo)
+	post("/sessions/capabilities/full", (*call).canDo)
 	post("/sessions/logout", nothing)
 	get("/displaypreferences/{id}", (*call).prefs)
 	post("/displaypreferences/{id}", (*call).prefsSave)
@@ -151,6 +150,9 @@ func (l *library) jellyfin(r chi.Router) {
 	for p, fn := range map[string]func(*call) error{
 		"/items/{id}/images/{type}":                                    (*call).picture,
 		"/items/{id}/images/{type}/{index}":                            (*call).picture,
+		"/audio/{id}/stream":                                           (*call).sendSong,
+		"/audio/{id}/stream.{ext}":                                     (*call).sendSong,
+		"/audio/{id}/universal":                                        (*call).sendSong,
 		"/videos/{id}/stream":                                          (*call).stream,
 		"/videos/{id}/stream.{ext}":                                    (*call).stream,
 		"/videos/{id}/{source}/subtitles/{index}/stream.{ext}":         (*call).subtitle,

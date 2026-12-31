@@ -54,7 +54,7 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 
 ## Playing on a device
 
-The agent can play music on any device where you have Browsy open. Give the device a name you can say: in **Music**, the button **Play on another device**, then the pencil. The browser there may want one press on the page before it makes a sound, and a phone with its screen off may not answer.
+The agent can play music on any device where you have Browsy open. Give the device a name you can say: in **Music**, the button **Play on another device**, then the pencil. A TV with Jellyfin's app for Android TV open counts too, under the name it has. The browser there may want one press on the page before it makes a sound, and a phone with its screen off may not answer.
 
 ## Before you do
 

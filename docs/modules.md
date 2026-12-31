@@ -453,6 +453,8 @@ If the TV doesn't find the server, look whether something in front of Browsy has
 
 Without Quick Connect, make a password there and type it on the TV with your username. Your Browsy password doesn't work in these apps. Each TV is listed in **Account** under app passwords, where you can disconnect it.
 
+**Music on the TV.** With the Music module on, and Jellyfin for Android TV open on the screen, the TV shows in **Play on another device** in Music: choose it, and the songs you choose play there, with pause, next, position and volume from where you are. It takes up to 150 songs at a time, plays the files as they are, and a new list takes the place of the one before. The TV has to be connected by the same person. If it doesn't show, close the app on the TV and open it again, and see whether what is in front of Browsy lets WebSocket through ([Installing](install.md)).
+
 ### Jellyfin's apps for Windows, Android and iPhone
 
 Those three only show the pages of the server they are given. With Browsy's address followed by `/jellyfin`, that is **Movies**, and you log in with your Browsy username and password, as in a browser. On Android, iPhone and iPad they show only that and your account, whoever logs in; the rest of Browsy is in the browser as always. If you use another program as your browser anyway, installing Browsy itself as an app gives the same.
@@ -518,7 +520,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 2. **One import** in `cmd/browsy/modules.go`.
 3. **The page**, in `web/src/modules/<id>`, and one line in `web/src/modules/index.ts`: it shows in the menu at `/<id>` and its code loads when it is first opened. With `GoOn` and `Home` it also adds something to Browsy’s first page: what you are in the middle of, at the top, and what else there is, and with `Always` it does something on every page. `Link` is what a share link of its shows, and `calendar` gives it a calendar of its own, which only shows and each person can turn off. `Check` is how a person hears or sees what an agent's suggestion is about.
 4. **For AI agents** ([AI agents](agents.md)), if it helps: `Running.Tools` are what an agent can ask of it, each with a name, a description and its arguments (`internal/module/agent.go`). They run as the person whose key it is. What changes the library isn't done by a tool: it calls `Host.Suggest`, and `Running.Suggests` says how to do each kind of suggestion once the person accepts it, and how to undo it. Only what is the person's own and easily undone, such as a playlist, is made at once.
-5. **On another device**, if it has something to play: `play` in its line of `web/src/modules/index.ts` plays the list of ids another device sent here. `Host.Players` are the person’s devices with Browsy open, and `Host.TellPlayer` has one of them play.
+5. **On another device**, if it has something to play: `play` in its line of `web/src/modules/index.ts` plays the list of ids another device sent here. `Host.Players` are the person’s devices with Browsy open, and `Host.TellPlayer` has one of them play. `Running.Songs` lets another module’s apps play a module’s songs: that is how Movies plays Music on the TV, which it adds with `Host.AddPlayer`.
 
 Rules:
 

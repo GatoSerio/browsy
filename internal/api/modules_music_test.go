@@ -226,8 +226,8 @@ type musicEnv struct {
 	rita, bia  musicApp // rita is the admin, bia sees the folder Music only
 }
 
-func newMusic(t *testing.T, watch bool) *musicEnv {
-	e := newEnvWith(t, func(c *config.Config) { c.Modules = []string{"music"} })
+func newMusic(t *testing.T, watch bool, also ...string) *musicEnv {
+	e := newEnvWith(t, func(c *config.Config) { c.Modules = append([]string{"music"}, also...) })
 	m := &musicEnv{env: e, s: srvOf(e), music: filepath.Join(e.disks, "media", "Music"), raw: filepath.Join(e.disks, "media", "Music-raw")}
 	red, blue := jpegOf(t, color.RGBA{200, 0, 0, 255}), jpegOf(t, color.RGBA{0, 0, 200, 255})
 	songFile(t, filepath.Join(m.music, "Bia", "Mar", "01 Onda.mp3"), 100, map[string]string{"TIT2": "Onda", "TPE1": "Bía Sol", "TALB": "Mar", "TRCK": "1/2", "TCON": "Pop", "TYER": "2001", "APIC": red})

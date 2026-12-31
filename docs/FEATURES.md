@@ -161,6 +161,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - a small player in its own window, over the others in Chrome and Edge, with moving pictures or only the cover; a notification with each new song; keys for everything
   - next up: put in order by dragging, saved as a playlist
   - on another device: songs of Music go on, from the same second, on any computer, phone or tablet of yours with Browsy open, and you control them from here
+  - on the TV: the same, with Jellyfin's app for Android TV open
   - lock-screen and media keys
   - audio quality details
 - **Audiobooks** (`.m4b`): chapters, speed from 0.75× to 2×, a sleep timer, and carry on where you stopped.

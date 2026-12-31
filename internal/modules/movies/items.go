@@ -667,6 +667,9 @@ func (c *call) items() (any, error) {
 	if c.q.Get("parentid") == "" && c.q.Get("recursive") != "true" && len(c.many("ids"))+len(c.many("includeitemtypes")) == 0 && c.q.Get("searchterm") == "" {
 		return c.views()
 	}
+	if ids := c.songIDs(c.many("ids")); len(ids) > 0 {
+		return c.songItems(ids)
+	}
 	fs, err := c.listed()
 	if err != nil {
 		return nil, err
@@ -678,6 +681,13 @@ func (c *call) items() (any, error) {
 
 func (c *call) item() (any, error) {
 	id := plainID(chi.URLParam(c.r, "id"))
+	if song := c.songID(id); song != "" {
+		s, err := c.song(song)
+		if err != nil {
+			return nil, err
+		}
+		return c.songItem(s), nil
+	}
 	folders, err := c.myFolders()
 	if err != nil {
 		return nil, err

@@ -47,7 +47,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	ch, unsubscribe := s.Jobs.Subscribe(u.ID, u.IsAdmin(), canSee)
 	defer unsubscribe()
 	q := r.URL.Query()
-	if leave, ok := s.players.join(u.ID, q.Get("device"), q.Get("tab"), browserName(r.UserAgent())); ok {
+	if leave, ok := s.players.join(&playerTab{user: u.ID, device: q.Get("device"), tab: q.Get("tab")}, browserName(r.UserAgent())); ok {
 		told := func() { s.Jobs.Tell(u.ID, jobs.Event{Type: "players"}) }
 		told()
 		defer told()

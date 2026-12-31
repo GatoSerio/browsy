@@ -34,6 +34,7 @@ type playerTab struct {
 	tab     string
 	lastSay time.Time
 	now     module.Player
+	do      func(context.Context, module.Tell) (module.Player, error) // for one that isn't a page
 }
 
 const (
@@ -46,12 +47,14 @@ var tabName = regexp.MustCompile(`^[A-Za-z0-9-]{8,40}$`)
 // playerAnswer is how long a device has to answer.
 var playerAnswer = 8 * time.Second
 
-// join is called as a page opens its event stream; what it gives, as that ends.
-func (p *players) join(user int64, device, tab, name string) (leave func(), ok bool) {
-	if !tabName.MatchString(device) || !tabName.MatchString(tab) {
+// join is called as a page opens its event stream, and leave as that ends.
+// It says no if there are too many, or the names aren't right.
+func (p *players) join(t *playerTab, name string) (leave func(), ok bool) {
+	if !tabName.MatchString(t.device) || !tabName.MatchString(t.tab) {
 		return nil, false
 	}
-	t := &playerTab{user: user, device: device, tab: tab, lastSay: time.Now(), now: module.Player{ID: device, Name: name, Volume: 1}}
+	user, tab := t.user, t.tab
+	t.lastSay, t.now = time.Now(), module.Player{ID: t.device, Name: name, Volume: 1}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	n := 0
@@ -135,6 +138,11 @@ func (s *Server) tellPlayer(ctx context.Context, user int64, device string, what
 	if i < 0 {
 		return no("that device isn’t there: open Browsy on it")
 	}
+	if t := tabs[i]; t.do != nil {
+		now, err := t.do(ctx, what)
+		now.ID, now.Name = t.device, t.now.Name
+		return now, err
+	}
 	p := &s.players
 	p.mu.Lock()
 	p.last++
@@ -167,6 +175,38 @@ func (h moduleHost) TellPlayer(r *http.Request, device string, what module.Tell)
 		what.List.Module = h.id
 	}
 	return h.s.tellPlayer(r.Context(), userFrom(r).ID, device, what)
+}
+
+func (h moduleHost) AddPlayer(r *http.Request, id, name string, do func(context.Context, module.Tell) (module.Player, error)) (func(module.Player), func()) {
+	s, user := h.s, userFrom(r).ID
+	news := func() { s.Jobs.Tell(user, jobs.Event{Type: "players"}) }
+	p, t := &s.players, &playerTab{user: user, device: id, tab: id, do: do}
+	leave, ok := p.join(t, name)
+	if !ok {
+		return func(module.Player) {}, func() {}
+	}
+	news()
+	return func(now module.Player) {
+			p.mu.Lock()
+			now.ID, now.Name, now.List = id, name, nil
+			t.now, t.lastSay = now, time.Now()
+			p.mu.Unlock()
+			news()
+		}, func() {
+			leave()
+			news()
+		}
+}
+
+func (h moduleHost) Songs(r *http.Request) *module.Songs {
+	for _, m := range h.s.modules {
+		if u := userFrom(r); m.Songs != nil && (u.IsAdmin() || u.Only == "" || u.Only == m.id) {
+			songs := *m.Songs
+			songs.Module = m.id
+			return &songs
+		}
+	}
+	return nil
 }
 
 // ---- for the web app ----
