@@ -15,6 +15,8 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 | **Calendar** | See what is in your calendars and those shared with you, and when. Add events, also ones that repeat, with reminders. | Another title, time, place or notes for an event, or to take it out. Of one that repeats, one time or all. |
 | **Notes** | Find and read your notes, and see what links to one. Write new ones, and add at the end of one. | Other words for a part of a note. |
 | **Recipes** | Find and read recipes, meal plans and the pantry. Write new recipes and meal plans. | Other words for a part of a recipe or a plan. |
+| **Shares** | See what you share: links, links to send you files, people and groups, and calendars, and what is worth a look. For admins: what everyone shares. | Nothing: it only looks. |
+| **Disks and copies** | For admins. See how each disk is and how fast it fills, how the scheduled copies went, what the last check of each found, and which disks nothing is copied from. | Nothing: it only looks. |
 
 Whatever its key is for, an agent can also look in all those parts at once, tell what is new and what you used last, and see how things stand: Browsy's version, what the key may see, and when each disk was last looked through.
 
@@ -24,12 +26,14 @@ It can't delete or share anything, or touch people, access and settings. It move
 
 **Calendar, Notes and Recipes hold what you wrote**, so they are off for a new key until you tick them. There the agent reads everything, not only names, and that goes to the company that runs it. Notes are all the Markdown files you can open (`.md`), wherever they are, and Recipes are the `.cook` files with `Meal plan.md` and `pantry.conf`. You can't limit an agent to one folder of them. What it writes never replaces anything, and when it adds to a note, or you accept a change, the earlier one stays in **Versions**.
 
+**Shares, and Disks and copies** are off for a new key too. The agent is never told a link's address, as anyone with it could open what it leads to. It can't stop a link, start a copy or test a disk: you do that, in **Shares**, **Disks** and **Admin**. Someone who stops being an admin takes Disks and copies away from their agents too.
+
 An agent sees what the person who made its key sees, and never more. If you can't change a folder, neither can what your agent suggests.
 
 ## Turning it on
 
 1. An admin opens **Account**, **AI agents**, and ticks **Let AI agents in**.
-2. Each person who wants one gives the agent a name, chooses what it may see: Files, Calendar, Notes, Recipes, Books, Music, Movies, and presses **Make a key**. Browsy may ask for your password first.
+2. Each person who wants one gives the agent a name, chooses what it may see: Files, Calendar, Notes, Recipes, Shares, Disks and copies (admins), Books, Music, Movies, and presses **Make a key**. Browsy may ask for your password first.
 3. Copy the address and the key. The key is shown once.
 
 The pencil beside a key changes what it may see. The key stays the same.

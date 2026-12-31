@@ -4,6 +4,12 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.60.0] - 2027-01-01
+
+- **Ask an AI agent how the server is** ([how](docs/agents.md)): what each disk says of its health, its temperature and age, whether bad sectors are growing, and how fast it fills. Also when each scheduled copy last ran, what it copied, what the last check found, and which disks nothing is copied from. For admins.
+- **And what you share:** links, links to send you files, people and groups, and calendars, with what is worth a look, such as a link with no password that never ends, one nobody has used for six months, or one to something that is gone. An admin can ask for everyone's.
+- **Only to look at.** The agent can't stop a link, start a copy or test a disk, and it is never told a link's address. Both are off for every key until you tick them in **Account**.
+
 ## [1.59.0] - 2027-01-01
 
 - **AI agents can help with your calendar** ([how](docs/agents.md)): "what do I have next week?", "put the dentist on Friday at ten". New events are there at once, also ones that repeat, with reminders. To change or take out an event, the agent suggests it, and you say yes or no.

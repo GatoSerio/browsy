@@ -60,6 +60,8 @@ export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [
   { id: 'calendar', label: tr('Calendar'), Check: lazy(() => import('../components/CheckEvent')) },
   { id: 'notes', label: tr('Notes'), Check: CheckFile },
   { id: 'recipes', label: tr('Recipes'), Check: CheckFile },
+  { id: 'shares', label: tr('Shares') },
+  { id: 'care', label: tr('Disks and copies') },
   ...MODULES,
 ]
 

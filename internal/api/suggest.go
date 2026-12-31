@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/jobs"
 	"github.com/GatoSerio/browsy/internal/module"
 	"github.com/GatoSerio/browsy/internal/module/works"
@@ -300,7 +301,7 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 
 // howTo is how a part of Browsy does what is suggested for it.
 func (s *Server) howTo(area string) map[string]module.Suggests {
-	for _, c := range s.coreAreas() {
+	for _, c := range s.coreAreas(&auth.User{}) {
 		if c.id == area {
 			return c.suggests
 		}
