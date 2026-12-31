@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type BarButton = 'heart' | 'back' | 'order' | 'volume' | 'sound' | 'mini'
+export type BarButton = 'heart' | 'back' | 'order' | 'volume' | 'sound' | 'devices' | 'mini'
 export type BarOpens = 'player' | 'full' | 'mini'
 type Bar = { without: BarButton[]; opens: BarOpens; wave: boolean }
 

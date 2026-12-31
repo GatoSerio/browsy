@@ -8,7 +8,7 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 
 | | At once | Only suggests |
 |---|---|---|
-| **Music** | Look at songs, albums, artists, genres and what is missing. Make playlists and change yours. | Details of a song: title, artist, album, album artist, genre, year, number, disc, speed. One name for an artist or genre written in several ways. |
+| **Music** | Look at songs, albums, artists, genres and what is missing. Make playlists and change yours. Play on a device of yours that has Browsy open, pause, skip and set the volume. | Details of a song: title, artist, album, album artist, genre, year, number, disc, speed. One name for an artist or genre written in several ways. |
 | **Books** | Look at books, authors, series and what is missing. Make shelves and change yours. | Details of a book: title, authors, series and number, year, language, publisher, ISBN, description. |
 
 It can't delete, move or share anything, open your files, or touch people, access and settings. Movies and Files aren't open to agents yet.
@@ -49,7 +49,12 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 - "Look at my music and suggest years for the albums without one. Leave out those you aren't sure of."
 - "Are there genres in my library that mean the same? Suggest one name for each."
 - "Make a playlist of an hour, calm, for reading."
+- "Play that playlist on the living room computer, quietly."
 - "Which of my books are part of a series, and lack it? Suggest the series and number."
+
+## Playing on a device
+
+The agent can play music on any device where you have Browsy open. Give the device a name you can say: in **Music**, the button **Play on another device**, then the pencil. The browser there may want one press on the page before it makes a sound, and a phone with its screen off may not answer.
 
 ## Before you do
 

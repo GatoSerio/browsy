@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Files, PictureInPicture2, SlidersHorizontal, Upload, X } from 'lucide-react'
 import { useActivity } from '../lib/activity'
@@ -7,8 +7,9 @@ import { showActivity, useChoosing, useCovered, useMessage } from '../lib/dock'
 import { layerOpen } from '../lib/layers'
 import { canMini, closeMini, openMini, useMini } from '../lib/mini'
 import { useGlow } from '../lib/palette'
-import { isBook, nowPlaying, onLost, stop, usePlayer, usePlayerTime, withBar } from '../lib/player'
+import { isBook, nowPlaying, onLost, stop, usePlayer, usePlayerTime, volume, withBar } from '../lib/player'
 import { playerKey } from '../lib/playerKeys'
+import { canSend, changed, maybeMoved, useThere } from '../lib/players'
 import { useSongNotices } from '../lib/songNotice'
 import { useTimers } from '../lib/timers'
 import { IconButton, cx, useToast } from './ui'
@@ -16,6 +17,8 @@ import Artwork from './Artwork'
 import { Panel } from './Dock'
 import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, SkipButton, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, overRow } from './playerParts'
+import { PlayersButton } from './PlayersDialog'
+import ThereBar from './ThereBar'
 import { TimerList } from './Timers'
 import { locale, tr, trServer, trn } from '../lib/i18n'
 
@@ -39,10 +42,24 @@ export default function PlayerBar() {
   useEffect(withBar, [])
   useEffect(() => onLost(() => toast(tr('There is no connection, so the music stopped. Press play to go on from there.'), 'error')), [toast])
   useSongNotices(t)
+  const there = useThere()
+  const far = there && !s.playing ? there : null // what is chosen plays there
+  // The other devices know what plays on this one.
+  const loudness = volume()
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) first.current = false
+    else changed()
+  }, [t?.key, s.playing, s.blocked, loudness])
+  useEffect(() => {
+    if (!s.playing) return
+    const id = setInterval(maybeMoved, 5000)
+    return () => clearInterval(id)
+  }, [s.playing])
   const on = !!t
   useEffect(() => {
-    if (!on) setOpen(false), setSound(false)
-  }, [on])
+    if (!on || far) setOpen(false), setSound(false)
+  }, [on, !!far])
   const { list: timers, shownHere } = useTimers()
   const { busy } = useActivity()
   const message = useMessage()
@@ -51,21 +68,22 @@ export default function PlayerBar() {
   // The music's own pages have some of its keys.
   const music = useLocation().pathname.startsWith('/music')
   useEffect(() => {
-    if (!on || !music) return
+    if (!on || !music || far) return
     const onKey = (e: KeyboardEvent) => void (!layerOpen() && playerKey(e, { page: true }))
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [on, music])
+  }, [on, music, far])
   useEffect(() => {
     if (!on) closeMini()
   }, [on])
   const waiting = timers.length > 0 && !shownHere && !covered
-  if (!t && !busy && !waiting) return null
+  if (!t && !busy && !waiting && !far) return null
   const small = async () => !(await openMini()) && toast(tr('The browser didn’t allow another window.'), 'error')
   return (
     <>
-      <Panel off={off} look={`${!!t} ${waiting}`} label={tr('What goes on')} style={glow} className={cx(t ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
-        {t && (
+      <Panel off={off} look={`${!!t} ${waiting} ${!!far}`} label={tr('What goes on')} style={far ? undefined : glow} className={cx(t || far ? 'glow-bar w-full max-w-5xl' : 'max-md:w-full', waiting && (t || far ? 'flex-col-reverse' : 'max-md:flex-col-reverse'))}>
+        {far && <ThereBar there={far} />}
+        {t && !far && (
           <section aria-label={tr('Player')} data-player className="flex w-full min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <Line />
             <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-control p-1 hover:bg-lift lg:max-w-xs lg:grow-0 lg:basis-1/4">
@@ -103,6 +121,7 @@ export default function PlayerBar() {
                 <SlidersHorizontal className="h-5 w-5" />
               </IconButton>
             )}
+            {has('devices') && canSend(t) && <PlayersButton className="max-sm:hidden" />}
             {canMini && has('mini') && (
               <IconButton label={mini ? tr('Close the small player') : tr('Small player')} aria-pressed={!!mini} className={cx('max-md:hidden', mini && 'text-accent')} onClick={() => (mini ? closeMini() : small())}>
                 <PictureInPicture2 className="h-5 w-5" />
@@ -114,7 +133,7 @@ export default function PlayerBar() {
             </IconButton>
           </section>
         )}
-        {!t && busy > 0 && <OnItsWay />}
+        {!t && !far && busy > 0 && <OnItsWay />}
         {waiting && <TimerList className={cx('shrink-0', t ? 'w-full' : 'max-md:w-full')} />}
       </Panel>
       {mini && (

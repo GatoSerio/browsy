@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"path"
@@ -56,6 +57,8 @@ func (l *library) tools() []module.Tool {
 		songFields[f] = module.Schema{"type": "string", "description": about}
 	}
 	songID := module.Text("A song's id.")
+	playerID := module.Text("The device's id, from players.")
+	volume := module.Schema{"type": "integer", "minimum": 0, "maximum": 100, "description": "How loud, from 0 to 100. Leave it out to keep it as it is."}
 	return []module.Tool{
 		{Name: "overview", Title: "The music library at a glance", Args: module.Object(module.Schema{}),
 			About: "Tells how much music there is, the genres with their songs, how many songs lack something, and names of artists and genres that look written in several ways. Start here.",
@@ -81,6 +84,17 @@ func (l *library) tools() []module.Tool {
 		{Name: "change_playlist", Title: "Change a playlist", Writes: true, About: "Renames one of the person's own playlists, adds songs at its end or takes some out, at once. The songs themselves stay in the library.",
 			Args: module.Object(module.Schema{"id": module.Text("The playlist's id (pl-…)."), "name": module.Text("A new name."), "add": module.List(songID, "Songs to add at the end."), "remove": module.List(songID, "Songs to take out.")}, "id"),
 			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentChanges(args) })},
+		{Name: "players", Title: "Where music can play", Args: module.Object(module.Schema{}),
+			About: "Lists the person's devices that have Browsy open now, each with its name and what plays there. Look here before you play something.",
+			Do:    l.tool(func(c *call, _ json.RawMessage) (any, error) { return c.tellPlayers(), nil })},
+		{Name: "play", Title: "Play music on a device", Writes: true,
+			About: "Plays songs, an album or a playlist on one of the person's devices, at once. Do it only when they ask for music. If they have several devices and didn't say which, ask. If blocked is true in the answer, the browser there wants a press on the page first: tell them.",
+			Args: module.Object(module.Schema{"player": playerID, "songs": module.List(songID, "Songs, in order. At most 1000."), "album": module.Text("Or an album's id (al-…)."), "playlist": module.Text("Or a playlist's id (pl-…)."),
+				"shuffle": module.Schema{"type": "boolean", "description": "In no order."}, "when": module.OneOf("now unless you say; next puts it after the song that plays, last at the end.", "now", "next", "last"), "volume": volume}, "player"),
+			Do: l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentPlays(args) })},
+		{Name: "control_player", Title: "Control what plays", Writes: true, About: "Pauses, goes on, skips to the next song, goes back, or sets the volume on one of the person's devices.",
+			Args: module.Object(module.Schema{"player": playerID, "do": module.OneOf("What to do.", "pause", "resume", "skip", "back", "volume"), "volume": volume}, "player", "do"),
+			Do:   l.tool(func(c *call, args json.RawMessage) (any, error) { return c.agentControls(args) })},
 		{Name: "suggest_details", Title: "Suggest details for songs",
 			About: "Suggests what songs should say about themselves: title, artist, album, year, genre and so on. Nothing changes until the person says yes. The files aren't changed, only what Browsy says. An empty text takes a detail away. For an album, give each song in it.",
 			Args: module.Object(module.Schema{"title": module.Text("What this is, in a few words, for the person."), "why": module.Text("Why, and how sure you are."),
@@ -425,6 +439,125 @@ func (c *call) agentChanges(args json.RawMessage) (any, error) {
 		return nil, err
 	}
 	return only(now["playlist"].(obj), "id", "name", "songCount"), nil
+}
+
+// ---- playing ----
+
+func heard(p module.Player) obj {
+	o := obj{"id": p.ID, "name": p.Name, "playing": p.Playing, "volume": int(math.Round(p.Volume * 100))}
+	if p.Title != "" {
+		o["title"], o["artist"], o["seconds"], o["length"] = p.Title, p.Artist, int(p.Seconds), int(p.Length)
+	}
+	if p.Blocked {
+		o["blocked"] = true
+	}
+	return o
+}
+
+func (c *call) tellPlayers() any {
+	out := []obj{}
+	for _, p := range c.Players(c.r) {
+		out = append(out, heard(p))
+	}
+	o := obj{"players": out}
+	if len(out) == 0 {
+		o["note"] = "Browsy isn't open anywhere now. The person has to open it on the device that should play."
+	}
+	return o
+}
+
+func (c *call) agentPlays(args json.RawMessage) (any, error) {
+	var a struct {
+		Player, Album, Playlist, When string
+		Songs                         []string
+		Shuffle                       bool
+		Volume                        *int
+	}
+	if err := module.Args(args, &a); err != nil {
+		return nil, err
+	}
+	ids, from := []string{}, 0
+	add := func(songs []obj, err error) error {
+		for _, s := range songs {
+			ids = append(ids, s["id"].(string))
+		}
+		return err
+	}
+	if len(a.Songs) > 0 {
+		from++
+		for _, s := range a.Songs {
+			if _, err := c.songID(s); err != nil {
+				return nil, err
+			}
+		}
+		ids = append(ids, a.Songs...)
+	}
+	if a.Album != "" {
+		from++
+		key, ok := strings.CutPrefix(a.Album, "al-")
+		if !ok {
+			return nil, errUnknown
+		}
+		if err := add(c.songs(`f.album_key = ?`, `ORDER BY `+inAlbum+` LIMIT 1000`, key)); err != nil {
+			return nil, err
+		}
+	}
+	if a.Playlist != "" {
+		from++
+		id, err := playlistID(a.Playlist)
+		if err != nil {
+			return nil, err
+		}
+		if p, err := c.playlists(`AND p.id = ?`, id); err != nil || len(p) == 0 {
+			return nil, orUnknown(err)
+		}
+		if err := add(c.briefly(`JOIN music_playlist_songs s ON s.song_id = f.id `, `s.playlist_id = ?`, `ORDER BY s.pos LIMIT 1000`, id)); err != nil {
+			return nil, err
+		}
+	}
+	if from != 1 {
+		return nil, module.Refused("say which songs, or an album, or a playlist: one of them")
+	}
+	if len(ids) == 0 {
+		return nil, module.Refused("there are no songs in it")
+	}
+	if a.Shuffle {
+		rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	}
+	do := a.When
+	if do == "" || do == "now" {
+		do = "play"
+	}
+	now, err := c.TellPlayer(c.r, a.Player, module.Tell{Do: do, List: &module.ToPlay{Items: ids}, Volume: loud(a.Volume)})
+	if err != nil {
+		return nil, err
+	}
+	o := heard(now)
+	o["songs"] = len(ids)
+	return o, nil
+}
+
+func loud(percent *int) *float64 {
+	if percent == nil {
+		return nil
+	}
+	v := float64(min(max(*percent, 0), 100)) / 100
+	return &v
+}
+
+func (c *call) agentControls(args json.RawMessage) (any, error) {
+	var a struct {
+		Player, Do string
+		Volume     *int
+	}
+	if err := module.Args(args, &a); err != nil {
+		return nil, err
+	}
+	now, err := c.TellPlayer(c.r, a.Player, module.Tell{Do: a.Do, Volume: loud(a.Volume)})
+	if err != nil {
+		return nil, err
+	}
+	return heard(now), nil
 }
 
 // ---- suggesting details ----

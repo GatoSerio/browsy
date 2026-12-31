@@ -160,6 +160,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
   - full screen with large synced lyrics, in the colours of the cover
   - a small player in its own window, over the others in Chrome and Edge, with moving pictures or only the cover; a notification with each new song; keys for everything
   - next up: put in order by dragging, saved as a playlist
+  - on another device: songs of Music go on, from the same second, on any computer, phone or tablet of yours with Browsy open, and you control them from here
   - lock-screen and media keys
   - audio quality details
 - **Audiobooks** (`.m4b`): chapters, speed from 0.75× to 2×, a sleep timer, and carry on where you stopped.
@@ -357,6 +358,7 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 ### AI agents
 
 - **An AI agent can help with your library** ([how](agents.md)). An agent such as Claude comes in with a key each person makes in **Account**, over MCP, and sees only what they see. Off until an admin turns it on. Browsy has no AI of its own and sends nothing by itself.
+- **Music where you want it:** ask the agent to play something on one of your devices with Browsy open, or to pause, skip or change the volume.
 - **Suggestions:** the agent suggests better details for songs and books, and one name for artists and genres written in several ways. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song or open the book first. Undo what you accepted.
 - **Playlists and shelves** it makes at once.
 - **It can't** delete, move or share anything, or touch accounts and settings.

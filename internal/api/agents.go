@@ -274,6 +274,7 @@ const agentWords = `Browsy is a home server with someone's own files. You help t
 - Suggest things that belong together at the same time (an album, a genre), at most 500.
 - Look with the suggestions tool at what the person said no to, and learn from it.
 - Playlists and shelves you make are the person's own and are made at once. Say what you made.
+- Play music on the person's devices only when they ask for it, on the device they mean.
 - You can't delete files or share anything, and you never see text from inside files.`
 
 // mcpServer is what one agent can do, for one request of it.

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Hand, Import, ListPlus, Pencil, Plus, RefreshCw, Search, Settings2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trash2, Users } from 'lucide-react'
 import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
+import { PlayersButton, PlayersFirst } from '../../components/PlayersDialog'
 import PageHeader from '../../components/PageHeader'
 import ViewBar from '../../components/ViewBar'
 import { Empty, TidyButton } from '../../components/Listing'
@@ -90,6 +91,7 @@ export default function Music({ user }: { user: User }) {
         <Button onClick={() => setApps(true)}>
           <Smartphone className="h-4 w-4" /> <span className="max-sm:sr-only">{tr('Apps')}</span>
         </Button>
+        {status.data?.setUp && <PlayersButton className="max-sm:hidden" />}
         {status.data?.setUp && (
           <IconButton label={tr('Bring from Spotify or another server')} onClick={() => setBring(true)}>
             <Import className="h-5 w-5" />
@@ -112,6 +114,7 @@ export default function Music({ user }: { user: User }) {
               <Button onClick={() => run(() => playAnything())} title={tr('Everything, in no order')}>
                 <Shuffle className="h-4 w-4" /> <span>{tr('Shuffle all')}</span>
               </Button>
+              <PlayersFirst />
             </>
           )}
           {reading && (

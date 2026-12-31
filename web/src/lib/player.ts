@@ -50,6 +50,7 @@ export type PlayerState = {
   source: Source
   playing: boolean // wanted, also while it loads
   waiting: boolean // for the connection, long enough to say so
+  blocked: boolean // the browser wants a press before it makes a sound
   failed: string | null // the key of the last that couldn't be played
   resumed: number | null // went on from here
   shuffle: boolean
@@ -69,7 +70,7 @@ let loud = Math.min(1, Math.max(0, Number(prefs.volume ?? 1))) // as set by the 
 const keepPrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify({ shuffle: chosen, repeat: state.repeat, volume: loud }))
 
 const NOTHING: Source = { id: '' }
-let state: PlayerState = { tracks: [], at: 0, source: NOTHING, playing: false, waiting: false, failed: null, resumed: null, shuffle: !!prefs.shuffle, repeat: prefs.repeat }
+let state: PlayerState = { tracks: [], at: 0, source: NOTHING, playing: false, waiting: false, blocked: false, failed: null, resumed: null, shuffle: !!prefs.shuffle, repeat: prefs.repeat }
 let sorted: Track[] = [] // in their own order, for when shuffle goes off
 let clockNow = { time: 0, duration: 0, loaded: 0 } // loaded: how far it is here, in seconds
 
@@ -448,7 +449,7 @@ const start = () => {
     .catch((e) => {
       if (e?.name !== 'NotAllowedError') return // the browser wants a press first
       calm()
-      put({ playing: false })
+      put({ playing: false, blocked: true })
     })
   if (audio().readyState < HTMLMediaElement.HAVE_FUTURE_DATA) beginCut()
   hold()
@@ -567,7 +568,7 @@ function load(play: boolean) {
     })
   }
   level()
-  put({ playing: play, resumed: null, failed: null })
+  put({ playing: play, blocked: false, resumed: null, failed: null })
   if (play) {
     if (!coming) start()
     state.source.report?.(t, 'started')
@@ -598,6 +599,16 @@ function go(at: number, playing = true, seconds = 0) {
 
 // ---- what pages and the bar ask for ----
 
+// Where another device plays what is chosen here (players.ts), this sends it.
+type Elsewhere = (tracks: Track[], how: 'play' | 'next' | 'last', at: number, seconds: number) => boolean
+let elsewhere: Elsewhere | undefined
+export const setElsewhere = (f: Elsewhere) => void (elsewhere = f)
+
+// Once it makes a sound, or can't without a press, or takes long.
+export async function settled() {
+  for (let i = 0; i < 40 && state.playing && !(made && !made.paused && made.readyState > 2); i++) await new Promise((r) => setTimeout(r, 100))
+}
+
 // play starts a list, at one of its songs (or any, shuffled). The song that
 // plays already goes on.
 export function play(tracks: Track[], opts: { at?: number; source: Source; shuffle?: boolean; from?: number }) {
@@ -607,6 +618,7 @@ export function play(tracks: Track[], opts: { at?: number; source: Source; shuff
   const shuffle = opts.shuffle ?? (known ? state.shuffle : chosen)
   const same = known && sorted.length === tracks.length && sorted.every((t, i) => t.key === tracks[i].key)
   const first = opts.at ?? (shuffle ? Math.floor(Math.random() * tracks.length) : 0)
+  if (elsewhere?.(shuffle ? [tracks[first], ...shuffled(tracks.filter((_, i) => i !== first))] : tracks, 'play', shuffle ? 0 : first, opts.from ?? 0)) return
   const key = tracks[first].key
   const now = nowPlaying()?.key
   if (same && opts.at !== undefined && opts.shuffle === undefined) {
@@ -646,7 +658,7 @@ export function restore(tracks: Track[], at: number, seconds: number, source: So
 
 export function resume() {
   if (!nowPlaying()) return
-  put({ playing: true })
+  put({ playing: true, blocked: false })
   if (coming) return // it starts by itself
   const el = audio()
   if (rescuing) return
@@ -690,6 +702,7 @@ export function back() {
   if (el.currentTime > 3 || state.tracks.length < 2 || (state.at === 0 && nowPlaying()?.part)) el.currentTime = 0
   else go(state.at > 0 ? state.at - 1 : state.tracks.length - 1)
 }
+export { next as skipOn, back as skipBack }
 export const jump = (i: number) => (i === state.at ? resume() : go(i))
 
 export function seek(t: number) {
@@ -722,6 +735,7 @@ export function skip(by: number) {
 // Adds songs after this one, or at the end. With nothing playing they start.
 export function enqueue(tracks: Track[], where: 'next' | 'last', source: Source) {
   if (!tracks.length) return
+  if (elsewhere?.(tracks, where, 0, 0)) return
   tracks = tracks.map((t) => ({ ...t })) // one can be there twice
   if (!state.tracks.length) return play(tracks, { source, shuffle: false })
   const i = where === 'next' ? state.at + 1 : state.tracks.length

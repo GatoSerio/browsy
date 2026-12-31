@@ -45,10 +45,11 @@ let messages: Message[] = []
 
 // The last one is shown. When its time is over, the one before it comes back
 // for what it had left: an Undo isn't lost because a copy finished meanwhile.
-export function say(text: string, kind: Message['kind'] = 'info', action?: Message['action']) {
+export function say(text: string, kind: Message['kind'] = 'info', action?: Message['action']): number {
   const rest = messages.filter((m) => m.text !== text && !(action && m.action) && (m.kind === 'error' || m.action))
   messages = [...rest, { id: next++, text, kind, action, left: timeOf({ kind, action }) }].slice(-MAX)
   tell()
+  return next - 1
 }
 export function unsay(id: number) {
   messages = messages.filter((m) => m.id !== id)
