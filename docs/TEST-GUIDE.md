@@ -509,6 +509,8 @@ Do these from outside the home network as well as from home.
 - [ ] **20.20 Everywhere.** Ask the agent for a word that is in a song and in a file: it finds both. Ask what is new, and what its key may see: it names the parts it isn't let into.
 - [ ] **20.21 Marks.** Ask it to give a song four stars, to say that you saw a film last Sunday, and that you finished a book. Each shows in its page, and the film and the book are in your diary on the right day. Ask it to take them back.
 - [ ] **20.22 Check and take back.** Ask it to check a suggestion without sending it: **Suggestions** stays empty. Have it send the suggestion and then take it back: it goes from the page.
+- [ ] **20.23 Photos.** Ask which occasions are in a folder of photos: the days are those in **Photos by date**. Ask for the photos of one month, and where one was taken: without **Pictures and first pages too** it can't say.
+- [ ] **20.24 Albums and favourites.** Ask it to make an album of three photos from different folders, and to add one to your favourites. A search for the tag finds the three, and the other is under **Favorites**.
 
 ## After testing
 

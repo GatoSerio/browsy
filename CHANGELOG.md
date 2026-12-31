@@ -4,6 +4,12 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.58.0] - 2026-12-31
+
+- **AI agents know your photos by when they were taken** ([how](docs/agents.md)), as the camera wrote it, and not by the date of the file. Ask for the photos of a summer, or which trips are in a folder: they are grouped by occasion, as in **Photos by date**. Then have the folders named, or the photos put in one for each year, as a suggestion.
+- **Albums and favourites by asking:** a tag of yours makes an album of photos from any folder, and the agent can put photos and files among your favourites, list them, or take them off.
+- **What a photo says of itself:** camera, lens, exposure and size. Where it was taken is told only if you let that agent see pictures, as it may be your home.
+
 ## [1.57.0] - 2026-12-31
 
 - **AI agents look everywhere at once** ([how](docs/agents.md)). Ask for a name or a title, and the agent looks in all the parts its key is for: files, music, books and films. Ask what is new, and it tells what came last and what you opened, played, watched or read last.

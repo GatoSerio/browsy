@@ -17,6 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/chapters"
 	"github.com/GatoSerio/browsy/internal/fsx"
 	"github.com/GatoSerio/browsy/internal/index"
@@ -113,17 +114,27 @@ func (s *Server) fsPhotos(w http.ResponseWriter, r *http.Request) {
 			zone = time.FixedZone("", m*60)
 		}
 	}
-	rel := relTo(root, abs)
-	p := s.permsFor(userFrom(r))
+	out, err := s.photosIn(r.Context(), userFrom(r), disk, root, relTo(root, abs), zone, maxTimelinePhotos)
+	if err != nil {
+		failErr(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-cache")
+	writeJSON(w, http.StatusOK, out)
+}
+
+// photosIn are the photos in a folder u may open, out of the most that
+// changed last.
+func (s *Server) photosIn(ctx context.Context, u *auth.User, disk, root, rel string, zone *time.Location, most int) (*timeline, error) {
+	p := s.permsFor(u)
 	var scope *index.Scope
 	if !p.admin {
 		allow, deny := p.Scope(disk)
 		scope = &index.Scope{Allow: allow, Deny: deny}
 	}
-	hits, more, err := s.Index.Media(r.Context(), disk, rel, []string{"image"}, scope, maxTimelinePhotos)
+	hits, more, err := s.Index.Media(ctx, disk, rel, []string{"image"}, scope, most)
 	if err != nil {
-		failErr(w, err)
-		return
+		return nil, err
 	}
 	var list []index.Hit
 	for _, h := range hits {
@@ -134,7 +145,7 @@ func (s *Server) fsPhotos(w http.ResponseWriter, r *http.Request) {
 		list = append(list, h)
 	}
 
-	cache := s.photoCache(r.Context(), disk, rel)
+	cache := s.photoCache(ctx, disk, rel)
 	metas := make([]*photoMeta, len(list))
 	var todo []int
 	for i, h := range list {
@@ -144,9 +155,9 @@ func (s *Server) fsPhotos(w http.ResponseWriter, r *http.Request) {
 			todo = append(todo, i)
 		}
 	}
-	pending := s.readPhotos(r.Context(), disk, root, list, todo, metas, p)
+	pending := s.readPhotos(ctx, disk, root, list, todo, metas, p)
 
-	out := timeline{Photos: []timelinePhoto{}, Events: []timelineEvent{}, More: more, Pending: pending}
+	out := &timeline{Photos: []timelinePhoto{}, Events: []timelineEvent{}, More: more, Pending: pending}
 	for i, h := range list {
 		ph := timelinePhoto{Name: strings.TrimPrefix(strings.TrimPrefix(h.Path, rel), "/"), Size: h.Size, MTime: h.MTime.Format(time.RFC3339)}
 		if m := metas[i]; m != nil {
@@ -171,8 +182,7 @@ func (s *Server) fsPhotos(w http.ResponseWriter, r *http.Request) {
 		return a.Name < b.Name
 	})
 	out.Events = groupEvents(out.Photos)
-	w.Header().Set("Cache-Control", "private, no-cache")
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
 // hiddenPath: a path with a part starting with a dot (.thumbnails, .trash…).
