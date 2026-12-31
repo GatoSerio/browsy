@@ -419,23 +419,19 @@ func TestMoviesOrder(t *testing.T) {
 	if _, st := x.to("Films/Novo (2020).mkv"); st != "arriving" {
 		t.Fatal(st)
 	}
-	type done struct {
-		Moved  int
-		Failed []struct{ ID, Error string }
-	}
-	move := func(c *client, kind string, moves ...map[string]string) (d done) {
+	move := func(how map[string]any) map[string]string {
 		t.Helper()
-		json.Unmarshal(c.ok("POST", moviesAt+"/admin/order", map[string]any{"kind": kind, "moves": moves}, 200), &d)
-		return d
+		m.admin.ok("POST", moviesAt+"/admin/order", how, 200)
+		return m.admin.moviesWorked("order")
 	}
-	seaID, boatID := m.idOf(seaFile), m.idOf(boatFile)
+	seaID := m.idOf(seaFile)
 	m.ana.ok("PUT", moviesAt+"/item/"+seaID+"/stars", map[string]int{"stars": 8}, 200)
-	d := move(m.admin, "films", map[string]string{"id": seaID, "to": newSea}, map[string]string{"id": boatID, "to": "Films/elsewhere.mp4"})
-	if d.Moved != 1 || len(d.Failed) != 1 {
-		t.Fatalf("%+v", d)
+	newID := m.idOf("Films/Novo (2020).mkv")
+	if failed := move(map[string]any{"kind": "films", "only": []string{seaID, newID}}); len(failed) != 1 || failed[newID] == "" {
+		t.Fatal(failed)
 	}
-	if d = move(m.admin, "films", map[string]string{"id": boatID, "to": newBoat}); d.Moved != 1 {
-		t.Fatalf("%+v", d)
+	if failed := move(map[string]any{"kind": "films", "except": []string{m.idOf(secret)}}); len(failed) != 0 {
+		t.Fatal(failed)
 	}
 	for _, p := range []string{newSea, "Films/O Mar (2001)/O Mar (2001).pt.srt", "Films/O Mar (2001)/O Mar (2001)-trailer.mkv", "Films/O Mar (2001)/poster.jpg", "Films/O Mar (2001)/fanart.jpg", "Films/O Mar (2001)/movie.nfo",
 		newBoat, "Films/Barco (1999)/Barco (1999).en.srt", "Films/Barco (1999)/Barco (1999)-poster.jpg"} {
@@ -460,18 +456,16 @@ func TestMoviesOrder(t *testing.T) {
 	m.s.DB.QueryRow(`SELECT uid FROM movies_shows`).Scan(&show)
 	m.ana.ok("PUT", moviesAt+"/item/"+show+"/favorite", map[string]bool{"on": true}, 200)
 	x = read[tOrder](m.admin, "/admin/order?kind=episodes")
-	var moves []map[string]string
 	for _, y := range x.Moves {
 		if y.State != "ready" {
 			t.Fatalf("%+v", y)
 		}
-		moves = append(moves, map[string]string{"id": y.ID, "to": y.To})
 	}
 	if to, _ := x.to(oneFile); to != "Films/A Série/Season 01/A Série - S01E01.mkv" {
 		t.Fatal(to)
 	}
-	if d := move(m.admin, "episodes", moves...); d.Moved != 2 {
-		t.Fatalf("%+v", d)
+	if failed := move(map[string]any{"kind": "episodes"}); len(failed) != 0 || len(x.Moves) != 2 {
+		t.Fatal(failed)
 	}
 	for _, p := range []string{"Films/A Série/poster.jpg", "Films/A Série/Season 01/folder.jpg", "Films/A Série/Season 01/A Série - S01E02.pt.srt", "Films/A Série/Season 01/A Série - S01E02.mkv"} {
 		if !m.isThere(p) {

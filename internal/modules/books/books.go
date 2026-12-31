@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 //go:embed migrations/*.sql
@@ -40,7 +41,7 @@ type library struct {
 	converting *module.Slots // room for conversions at one time
 	covering   *module.Slots // for covers
 	asks       *module.Slots // and for questions to online sources
-	refreshing chan struct{} // for one book at a time, of many
+	works      works.Works
 
 	mail mailer
 	kobo koboSync
@@ -50,7 +51,8 @@ type library struct {
 }
 
 func start(h module.Host) (*module.Running, error) {
-	l := &library{Host: h, wake: make(chan struct{}, 1), converting: module.NewSlots(2, 1), covering: module.NewSlots(2, 1), asks: module.NewSlots(6, 3), refreshing: make(chan struct{}, 1)}
+	l := &library{Host: h, wake: make(chan struct{}, 1), converting: module.NewSlots(2, 1), covering: module.NewSlots(2, 1), asks: module.NewSlots(6, 3)}
+	l.works.Queue, l.works.Kinds = h.Queue, workKinds
 	return &module.Running{
 		Routes:      l.routes,
 		AdminRoutes: l.adminRoutes,

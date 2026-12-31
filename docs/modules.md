@@ -108,13 +108,19 @@ which gives `Arthur Conan Doyle/Sherlock Holmes/05. The Hound of the Baskerville
 
 What goes, goes to the trash with its cover and details file, and can be restored from there. One file of each format always stays, and files said to be identical are compared to the last byte first. Shelves pass to the book that stays; so does each person's place when the files are identical, and otherwise only that they finished it. If the one that stays is in a folder fewer people can open, the page says so.
 
+**Keep one of each identical** does it for all identical files at once, also those not shown, but not where you chose otherwise.
+
 **Not the same book** (or **Keep them all**) takes them off the list for good.
+
+### What goes on in the background
+
+Moving books, moving copies to the trash, looking details up and saving them don't need the page open. The bar at the bottom says how far it is, and you can stop it there or on the page, where the list gets shorter as it goes. Each book is looked at again just before it changes: one that is no longer as the list showed is left as it is, and the page says why. If Browsy restarts, the rest is not done: start it again, and it does only what is left.
 
 ### Details of many books
 
 **Books**, **Tidy up**, **Details** is for admins, and has three parts. Each lists what it would do first.
 
-- **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and stops when the catalogues say it is enough: press **Go on** later. Keep the page open.
+- **Find online** looks up, one after the other, the books that lack something (or all of them), in the same catalogues as **Find online** in a book. Only sure matches count: the same ISBN, or the same title and author, in the book's language. What a book lacks is ticked; what it says differently is shown unticked. What someone typed is never replaced. It goes slowly on purpose, about a book a second or slower, and goes on after you leave the page or close the browser. What it finds waits in the list until you save it, on any device; **Discard** lets go of it. If the catalogues say it is enough it rests, and gives up after about half an hour: press **Go on** later. A book with nothing new, or not found, is left out for 30 days, unless you tick the box.
 - **Save beside** writes the details in a small `.opf` file with the book's name (`Dune.opf` for `Dune.epub`). The book isn't touched. It works for every kind of book, and other programs can read it. For a folder of MP3s it goes inside, with the folder's name. Calibre's `metadata.opf` is never changed: the new file goes beside it, and wins over it here. A chosen cover isn't in it.
 - **Save inside** writes the details, and the cover chosen in Browsy, in the book itself. Do it at any time, also long after saving `.opf` files; tick **Then move their .opf to the trash** to be left with only the book. Kindle books, PDFs, comics and audiobooks can't be written yet.
 
@@ -474,7 +480,7 @@ For admins, the list at the top of **Movies**. Each has the films or series it i
 - **Here more than once**: the same film or episode in more than one file, side by side, with their size, picture, sound and subtitles. Keep one, and the others go to the trash. What people saw, liked and where they were passes to the one that stays.
 - **Without subtitles** (nor sound) in your language, without a poster, a description or a year, episodes without a number, and files that can't be read.
 
-**Put in order** gives films and episodes the right names, each film in its folder and each episode in that of its season, as in `The Sea (2001)/The Sea (2001).mkv`. Change the pattern if you like another. It lists every move first, and moves only what you leave ticked; the subtitles, posters and `.nfo` go along. What people saw, their stars and links stay. What TMDB didn't find, or whose number isn't known, stays where it is. Don't use it on folders that Radarr, Sonarr or another program manages.
+**Put in order** gives films and episodes the right names, each film in its folder and each episode in that of its season, as in `The Sea (2001)/The Sea (2001).mkv`. Change the pattern if you like another. It lists every move first, and moves only what you leave ticked; the subtitles, posters and `.nfo` go along. What people saw, their stars and links stay. What TMDB didn't find, or whose number isn't known, stays where it is. Don't use it on folders that Radarr, Sonarr or another program manages. It goes on in the background: you can leave the page, and stop it there or in the bar at the bottom.
 
 **Make room** offers what was seen and nobody holds on to. Nothing goes by itself. It leaves out what is locked, what is a favourite or in **To watch** of anyone, what someone is in the middle of, an episode that someone who watches the series hasn't reached, and what was seen in the last days (you say how many). **Lock**, there or on the page of a film or series, keeps it from ever being offered.
 
@@ -515,7 +521,7 @@ A module is a Go package plus, usually, a page in the web app. Adding one must n
 Rules:
 
 - Start every table's name with `<id>_`, and refer to `users(id)` with `ON DELETE CASCADE`.
-- Reach files, the index and people's access only through `Host`. Work that goes through many things belongs in `Queue`: it goes on after the person leaves, shows in the bar at the bottom, and `Work.Request` gives a request with the rights they have at that moment. `Files` and `Open` don't check anyone's access: filter with `Readable`, `CanRead` or `CanWrite` before showing what came from them. Write files only with `Save`, which keeps the old one as a version. Move files only with `Move`, and delete them only with `Trash`: they check access, never replace or destroy a file, and keep what belongs to it.
+- Reach files, the index and people's access only through `Host`. Work that goes through many things belongs in `Queue`: it goes on after the person leaves, shows in the bar at the bottom, and `Work.Request` gives a request with the rights they have at that moment. For a list of things to do one by one, use `internal/module/works`: it counts, stops, joins what is added meanwhile and keeps why each one failed, and `useWork` (`web/src/components/work.tsx`) shows it on a page. `Files` and `Open` don't check anyone's access: filter with `Readable`, `CanRead` or `CanWrite` before showing what came from them. Write files only with `Save`, which keeps the old one as a version. Move files only with `Move`, and delete them only with `Trash`: they check access, never replace or destroy a file, and keep what belongs to it.
 - Work on files from strangers that could crash or never end belongs in a command (`Commands`): it runs in a process of its own, without Browsy's settings.
 - A module runs inside Browsy with all its rights. There is no sandbox: only compile in code you trust.
 

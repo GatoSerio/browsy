@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, FolderInput } from 'lucide-react'
 import Choice from '../../components/Choice'
+import { Going, usePick, useWork } from '../../components/work'
 import { Heading } from '../../components/Listing'
 import { ActionBar, Button, Input, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { count } from '../../lib/counts'
@@ -20,7 +21,6 @@ const WHY: Partial<Record<MoveState, string>> = {
   denied: tr('You can’t change this file or that folder'),
 }
 const movable = (m: Move) => m.state === 'ready' || m.state === 'audience'
-const AT_ONCE = 20
 
 // Films and episodes put in their place by a pattern, with what goes with
 // them. Everything that would move is listed first.
@@ -31,48 +31,50 @@ export default function Order() {
   const [kind, setKind] = useState<Which>('films')
   const [typed, setTyped] = useState<string | null>(null) // null: the one saved
   const [pattern, setPattern] = useState('')
-  // Changed by hand: files move unless someone else would see them.
-  const [flipped, setFlipped] = useState<Set<string>>(new Set())
-  const [progress, setProgress] = useState<{ done: number; of: number } | null>(null)
-  const [failed, setFailed] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (typed === null) return
     const t = setTimeout(() => setPattern(typed.trim()), 400)
     return () => clearTimeout(t)
   }, [typed])
-  useEffect(() => {
-    setFlipped(new Set())
-    setFailed({})
-  }, [kind, pattern])
-  const plan = useQuery({ queryKey: ['movies', 'order', kind, pattern], queryFn: () => moviesApi.order(kind, pattern), placeholderData: (was, q) => (q?.queryKey[2] === kind ? keepPreviousData(was) : undefined), retry: false })
+  const key = ['movies', 'order', kind, pattern]
+  const work = useWork('movies', 'order', {
+    onGone: (ids) => {
+      const gone = new Set(ids)
+      qc.setQueryData<typeof plan.data>(key, (old) => {
+        if (!old) return old
+        const moves = old.moves.filter((m) => !gone.has(m.id))
+        const n = old.moves.length - moves.length
+        const ready = old.moves.filter((m) => m.state === 'ready' && gone.has(m.id)).length
+        return { ...old, moves, total: old.total - n, inPlace: old.inPlace + n, counts: { ...old.counts, ready: (old.counts.ready ?? 0) - ready } }
+      })
+    },
+  })
+  const plan = useQuery({ queryKey: key, queryFn: () => moviesApi.order(kind, pattern), placeholderData: (was, q) => (q?.queryKey[2] === kind ? keepPreviousData(was) : undefined), retry: false })
   const waiting = typed !== null && typed.trim() !== pattern
   const p = plan.data
-  const chosen = (m: Move) => movable(m) && (m.state === 'ready') !== flipped.has(m.id)
-  const picked = p?.moves.filter(chosen) ?? []
+  // Files move unless someone else would see them.
+  const pick = usePick(p?.moves ?? [], p?.counts.ready ?? 0)
+  const { reset } = pick
+  useEffect(reset, [kind, pattern]) // eslint-disable-line react-hooks/exhaustive-deps
+  const few = !!work.job && !!p && p.moves.length < 20 && p.total > p.moves.length
+  useEffect(() => {
+    if (few) qc.invalidateQueries({ queryKey: ['movies', 'order'] })
+  }, [few, qc])
+  const off = busy || !!work.job
 
   const go = async () => {
-    const list = picked // what is on the screen, whatever changes meanwhile
-    const n = count(list.length, 'file')
+    const n = count(pick.n, 'file')
     if (!(await dialogs.confirm({ title: tr('Move {n}?', { n }), message: tr('They are moved and renamed on the disk as the list shows, with their subtitles, posters and other files. There is no way to undo it at once. If another program, such as Radarr or Sonarr, manages these folders, it loses track of them.'), confirm: tr('Move {n}', { n }) }))) return
-    const errors: Record<string, string> = {}
-    let moved = 0
-    setProgress({ done: 0, of: list.length })
+    setBusy(true)
     try {
-      for (let i = 0; i < list.length; i += AT_ONCE) {
-        const r = await moviesApi.putInOrder(kind, p!.pattern, list.slice(i, i + AT_ONCE))
-        moved += r.moved
-        r.failed.forEach((f) => (errors[f.id] = trServer(f.error)))
-        setProgress({ done: Math.min(i + AT_ONCE, list.length), of: list.length })
-      }
+      await moviesApi.putInOrder(kind, p!.pattern, pick.asked)
+      work.added(p!.moves.filter(pick.on).map((m) => m.id))
+      reset()
     } catch (e) {
       toast(errorText(e), 'error')
     }
-    await qc.invalidateQueries({ queryKey: ['movies'] })
-    setProgress(null)
-    setFlipped(new Set())
-    setFailed(errors)
-    const bad = Object.keys(errors).length
-    toast(trn(moved, '{n} file moved{x}', '{n} files moved{x}', { x: bad ? tr(', {bad} not', { bad }) : '' }), bad ? 'error' : undefined)
+    setBusy(false)
   }
 
   return (
@@ -80,13 +82,13 @@ export default function Order() {
       <Heading back="/movies/tidy">{tr('Put in order')}</Heading>
       <p className="mt-1 mb-4 max-w-3xl text-read text-faint">{tr('Each film in a folder of its own, and each episode in that of its season, with the right names. Subtitles, posters and other files go along. Films and series don’t change place on the TV, nor does what people saw.')}</p>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Choice label={tr('Which files')} value={kind} disabled={!!progress} onChange={(k) => (setKind(k), setTyped(null), setPattern(''))} options={[['films', tr('Films')], ['episodes', tr('Episodes')]]} />
+        <Choice label={tr('Which files')} value={kind} disabled={off} onChange={(k) => (setKind(k), setTyped(null), setPattern(''))} options={[['films', tr('Films')], ['episodes', tr('Episodes')]]} />
         <label className="min-w-64 flex-1">
           <span className="mb-1 block text-read text-faint">{tr('Where each file goes, and its name')}</span>
-          <Input value={typed ?? p?.pattern ?? ''} disabled={!!progress} spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
+          <Input value={typed ?? p?.pattern ?? ''} disabled={off} spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
         </label>
         {p && (typed ?? p.pattern) !== p.default && (
-          <Button disabled={!!progress} onClick={() => setTyped(p.default)}>
+          <Button disabled={off} onClick={() => setTyped(p.default)}>
             {tr('Use the default')}
           </Button>
         )}
@@ -97,21 +99,27 @@ export default function Order() {
       {p && !plan.isError && (
         <div className={cx((waiting || plan.isPlaceholderData) && 'opacity-60')}>
           <ActionBar>
-            {p.moves.some(movable) && (
-              <label className="flex min-h-10 items-center gap-3 text-read">
-                <input type="checkbox" disabled={!!progress} checked={picked.length > 0} onChange={() => setFlipped(new Set(picked.length ? p.moves.filter((m) => m.state === 'ready').map((m) => m.id) : []))} />
-                {tr('{n} of {n2} chosen', { n: picked.length, n2: p.moves.filter(movable).length })}
-              </label>
-            )}
-            <span className="text-read text-faint">
-              {p.total === 0 ? tr('Every file is in its place.') : tr('{total} to move{x}', { total: p.total.toLocaleString(locale), x: p.total > p.moves.length ? tr(', the first {n} shown', { n: p.moves.length }) : '' })}
-              {p.total > 0 && tr(', {inPlace} in place', { inPlace: p.inPlace.toLocaleString(locale) })}
-            </span>
-            {p.total > 0 && (
-              <Button variant="primary" className="ml-auto" busy={!!progress} disabled={!picked.length || waiting || plan.isPlaceholderData} onClick={go}>
-                <FolderInput className="h-4 w-4" />
-                {progress ? tr('{done} of {of}', { done: progress.done, of: progress.of }) : trn(picked.length, 'Move {n} file', 'Move {n} files')}
-              </Button>
+            {work.job ? (
+              <Going work={work} />
+            ) : (
+              <>
+                {p.moves.some(movable) && (
+                  <label className="flex min-h-10 items-center gap-3 text-read">
+                    <input type="checkbox" disabled={off} checked={pick.n > 0} onChange={pick.toggle} />
+                    {tr('{n} of {n2} chosen', { n: pick.n.toLocaleString(locale), n2: ((p.counts.ready ?? 0) + (p.counts.audience ?? 0)).toLocaleString(locale) })}
+                  </label>
+                )}
+                <span className="text-read text-faint">
+                  {p.total === 0 ? tr('Every file is in its place.') : tr('{total} to move{x}', { total: p.total.toLocaleString(locale), x: p.total > p.moves.length ? tr(', the first {n} shown', { n: p.moves.length }) : '' })}
+                  {p.total > 0 && tr(', {inPlace} in place', { inPlace: p.inPlace.toLocaleString(locale) })}
+                </span>
+                {p.total > 0 && (
+                  <Button variant="primary" className="ml-auto" busy={busy} disabled={!pick.n || waiting || plan.isPlaceholderData} onClick={go}>
+                    <FolderInput className="h-4 w-4" />
+                    {trn(pick.n, 'Move {n} file', 'Move {n} files')}
+                  </Button>
+                )}
+              </>
             )}
           </ActionBar>
           {!!p.counts.unsure && (
@@ -123,7 +131,7 @@ export default function Order() {
           )}
           <ul className="divide-y divide-lift">
             {p.moves.map((m) => (
-              <Row key={m.id} m={m} on={chosen(m)} busy={!!progress} error={failed[m.id]} onFlip={() => setFlipped((s) => (s.has(m.id) ? new Set([...s].filter((x) => x !== m.id)) : new Set(s).add(m.id)))} />
+              <Row key={m.id} m={m} on={work.job ? work.waits.has(m.id) : pick.on(m)} busy={off} error={work.waits.has(m.id) ? undefined : trServer(work.failed[m.id])} onFlip={() => pick.flip(m)} />
             ))}
           </ul>
         </div>
@@ -134,7 +142,7 @@ export default function Order() {
 
 function Row({ m, on, busy, error, onFlip }: { m: Move; on: boolean; busy: boolean; error?: string; onFlip: () => void }) {
   const cut = m.to.lastIndexOf('/') + 1
-  const why = error ?? WHY[m.state]
+  const why = error || WHY[m.state]
   return (
     <li className="flex gap-3 py-2 text-read">
       <input type="checkbox" aria-label={tr('Move {title}', { title: m.title })} checked={on} disabled={busy || !movable(m)} onChange={onFlip} />

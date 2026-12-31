@@ -213,15 +213,15 @@ export const moviesApi = {
   traktApp: () => request<{ on: boolean }>('GET', `${at}/admin/trakt`),
   setTraktApp: (o: { id: string; secret: string }) => request('PUT', `${at}/admin/trakt`, o),
   order: (kind: Which, pattern: string) => request<Order>('GET', `${at}/admin/order?${new URLSearchParams({ kind, pattern })}`),
-  putInOrder: (kind: Which, pattern: string, moves: Move[]) =>
-    request<{ moved: number; failed: { id: string; error: string }[] }>('POST', `${at}/admin/order`, { kind, pattern, moves: moves.map((m) => ({ id: m.id, to: m.to })) }),
+  putInOrder: (kind: Which, pattern: string, picked: { only?: string[]; except?: string[]; also?: string[] }) =>
+    request<{ n: number }>('POST', `${at}/admin/order`, { kind, pattern, ...picked }),
 
   tidy: (lang: string) => request<Record<Lack, number>>('GET', `${at}/admin/tidy?lang=${lang}`),
   lacking: (lack: Lack, lang: string) => request<{ all: Lacking[]; of: number }>('GET', `${at}/admin/tidy/${lack}?lang=${lang}`),
   fine: (what: string) => request('POST', `${at}/admin/fine`, { what }),
   keepCopy: (keep: string) => request<Done>('POST', `${at}/admin/copies`, { keep }),
   goes: (days: number) => request<{ films: Goes[]; kept: Partial<Record<Kept, number>> }>('GET', `${at}/admin/clean?days=${days}`),
-  clean: (days: number, ids: string[]) => request<Done>('POST', `${at}/admin/clean?days=${days}`, { ids }),
+  clean: (days: number, ids: string[]) => request<{ n: number }>('POST', `${at}/admin/clean?days=${days}`, { ids }),
   lock: (id: string, on: boolean) => request('PUT', `${at}/admin/item/${id}/lock`, { on }),
 
   // Whether the TV gets through: asked without a login, as it does. What stands

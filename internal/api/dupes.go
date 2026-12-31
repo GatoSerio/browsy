@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/GatoSerio/browsy/internal/compare"
@@ -19,6 +19,7 @@ import (
 	"github.com/GatoSerio/browsy/internal/dupes"
 	"github.com/GatoSerio/browsy/internal/fsx"
 	"github.com/GatoSerio/browsy/internal/jobs"
+	"github.com/GatoSerio/browsy/internal/module/works"
 	"github.com/GatoSerio/browsy/internal/similar"
 )
 
@@ -142,116 +143,203 @@ type fileRef struct {
 	Path string `json:"path"`
 }
 
-// dupesTrash moves chosen copies to the trash. Each one must still be the
-// file that was hashed, and at least one other copy of its group must still
-// exist on disk (verified now), so the last copy can never go.
+// dupesTrash moves chosen copies to the trash, in the background. Each one
+// must still be the file that was hashed, and at least one other copy of its
+// group must still exist on disk. That is verified now, and again just before
+// each goes, so the last copy can never go.
 func (s *Server) dupesTrash(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Items []fileRef `json:"items"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	if len(req.Items) == 0 {
-		fail(w, http.StatusBadRequest, "nothing selected")
+	items, ok := s.toTrash(w, r)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
-	u := userFrom(r)
-	type plan struct {
-		ref  fileRef
-		root string
-		hash string
-	}
-	var plans []plan
-	deleting := map[string]bool{}
-	roots := map[string]string{}
-	for _, it := range req.Items {
-		it.Path = strings.Trim(it.Path, "/")
-		if fsx.ValidName(it.Disk) != nil || it.Path == "" || fsx.IsInternal(it.Path) {
-			fail(w, http.StatusBadRequest, "invalid item")
-			return
-		}
-		root, ok := roots[it.Disk]
-		if !ok {
-			if root, ok = s.diskBase(w, r, it.Disk); !ok {
-				return
-			}
-			roots[it.Disk] = root
-		}
-		if !s.checkAccess(w, r, it.Disk, it.Path, Write) {
-			return
-		}
-		var size, mtime int64
-		if err := s.DB.QueryRowContext(ctx, `SELECT size, mtime FROM files WHERE disk = ? AND path = ? AND is_dir = 0`, it.Disk, it.Path).Scan(&size, &mtime); err != nil {
-			fail(w, http.StatusConflict, it.Path+" is no longer in the index; scan again")
-			return
-		}
+	hashes := map[string]string{} // → one that has it
+	steps := []works.Step{}
+	deleting := map[fileRef]bool{}
+	for _, it := range items {
 		hash, err := s.Dupes.ValidHash(ctx, dupes.Ref{Disk: it.Disk, Path: it.Path})
 		if err != nil {
 			failErr(w, err)
 			return
 		}
-		if hash == "" || !s.unchanged(root, it.Path, size, mtime) {
+		if hash == "" || !s.isAsIndexed(ctx, it) {
 			fail(w, http.StatusConflict, it.Path+" changed since the scan; scan again")
 			return
 		}
-		plans = append(plans, plan{it, root, hash})
-		deleting[it.Disk+"\x00"+it.Path] = true
+		hashes[hash], deleting[it] = it.Path, true
+		steps = append(steps, works.Step{Key: it.key(), Do: func(r *http.Request) error { return s.trashDupe(r, it, hash) }})
 	}
 	// Every group must keep a verified copy.
-	checked := map[string]bool{}
-	for _, p := range plans {
-		if checked[p.hash] {
-			continue
-		}
-		checked[p.hash] = true
-		copies, err := s.Dupes.CopiesOf(ctx, p.hash)
-		if err != nil {
+	for hash, p := range hashes {
+		if kept, err := s.staysOne(ctx, hash, deleting); err != nil {
 			failErr(w, err)
 			return
-		}
-		kept := false
-		for _, c := range copies {
-			if deleting[c.Disk+"\x00"+c.Path] {
-				continue
-			}
-			if root := disks.Dir(s.Cfg.DisksRoot, c.Disk); s.unchanged(root, c.Path, c.Size, c.Mtime) {
-				kept = true
-				break
-			}
-		}
-		if !kept {
-			fail(w, http.StatusConflict, "that would remove every copy of "+path.Base(p.ref.Path)+"; keep at least one")
+		} else if !kept {
+			fail(w, http.StatusConflict, "that would remove every copy of "+path.Base(p)+"; keep at least one")
 			return
 		}
 	}
-	trashed := 0
-	var freed int64
-	var problems []string
-	dirs := map[[2]string]bool{}
-	for _, p := range plans {
-		dir, name := path.Dir(p.ref.Path), path.Base(p.ref.Path)
-		if dir == "." {
-			dir = ""
-		}
-		info, _ := os.Lstat(filepath.Join(p.root, filepath.FromSlash(p.ref.Path)))
-		if _, err := s.deleteToTrash(ctx, u.ID, p.ref.Disk, p.root, dir, name); err != nil {
-			problems = append(problems, fmt.Sprintf("%s: %v", p.ref.Path, err))
-			continue
-		}
-		trashed++
-		if info != nil {
-			freed += info.Size()
-		}
-		s.Dupes.Forget(ctx, p.ref.Disk, p.ref.Path)
-		dirs[[2]string{p.ref.Disk, dir}] = true
+	writeJSON(w, http.StatusAccepted, map[string]any{"n": s.works.Add(r, userFrom(r).ID, workDupes, steps, s.tellTrashed)})
+}
+
+// similarTrash moves chosen images to the trash, in the background.
+func (s *Server) similarTrash(w http.ResponseWriter, r *http.Request) {
+	items, ok := s.toTrash(w, r)
+	if !ok {
+		return
 	}
+	steps := []works.Step{}
+	for _, it := range items {
+		steps = append(steps, works.Step{Key: it.key(), Do: func(r *http.Request) error {
+			if !s.isAsIndexed(r.Context(), it) {
+				return works.Say(it.Path + " changed since the scan; scan again")
+			}
+			_, err := s.trashFile(r, it, "delete")
+			return err
+		}})
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"n": s.works.Add(r, userFrom(r).ID, workSimilar, steps, s.tellTrashed)})
+}
+
+const (
+	workDupes   = "dupes"
+	workSimilar = "similar"
+)
+
+var workKinds = map[string]works.Kind{
+	workDupes:   {Title: "Duplicates, to the trash", Lane: "trash"},
+	workSimilar: {Title: "Similar images, to the trash", Lane: "trash"},
+}
+
+func (s *Server) workNow(w http.ResponseWriter, r *http.Request) {
+	now, ok := s.works.Now(userFrom(r).ID, r.URL.Query().Get("kind"))
+	if !ok {
+		fail(w, http.StatusBadRequest, "not understood")
+		return
+	}
+	writeJSON(w, http.StatusOK, now)
+}
+
+func (f fileRef) key() string { return f.Disk + "\x00" + f.Path }
+
+// toTrash reads the files in a request, all of which the person may change.
+func (s *Server) toTrash(w http.ResponseWriter, r *http.Request) ([]fileRef, bool) {
+	var req struct {
+		Items []fileRef `json:"items"`
+	}
+	if !readJSON(w, r, &req) {
+		return nil, false
+	}
+	if len(req.Items) == 0 {
+		fail(w, http.StatusBadRequest, "nothing selected")
+		return nil, false
+	}
+	roots := map[string]bool{}
+	for i := range req.Items {
+		it := &req.Items[i]
+		it.Path = strings.Trim(it.Path, "/")
+		if fsx.ValidName(it.Disk) != nil || it.Path == "" || fsx.IsInternal(it.Path) {
+			fail(w, http.StatusBadRequest, "invalid item")
+			return nil, false
+		}
+		if !roots[it.Disk] {
+			if _, ok := s.diskBase(w, r, it.Disk); !ok {
+				return nil, false
+			}
+			roots[it.Disk] = true
+		}
+		if !s.checkAccess(w, r, it.Disk, it.Path, Write) {
+			return nil, false
+		}
+	}
+	return req.Items, true
+}
+
+// isAsIndexed: the file is there, as the index knows it.
+func (s *Server) isAsIndexed(ctx context.Context, it fileRef) bool {
+	var size, mtime int64
+	err := s.DB.QueryRowContext(ctx, `SELECT size, mtime FROM files WHERE disk = ? AND path = ? AND is_dir = 0`, it.Disk, it.Path).Scan(&size, &mtime)
+	return err == nil && s.unchanged(disks.Dir(s.Cfg.DisksRoot, it.Disk), it.Path, size, mtime)
+}
+
+// staysOne: a copy that isn't among those going is there.
+func (s *Server) staysOne(ctx context.Context, hash string, going map[fileRef]bool) (bool, error) {
+	copies, err := s.Dupes.CopiesOf(ctx, hash)
+	for _, c := range copies {
+		if !going[fileRef{c.Disk, c.Path}] && s.unchanged(disks.Dir(s.Cfg.DisksRoot, c.Disk), c.Path, c.Size, c.Mtime) {
+			return true, err
+		}
+	}
+	return false, err
+}
+
+func (s *Server) trashDupe(r *http.Request, it fileRef, hash string) error {
+	ctx := r.Context()
+	now, err := s.Dupes.ValidHash(ctx, dupes.Ref{Disk: it.Disk, Path: it.Path})
+	if err != nil {
+		return err
+	}
+	if now != hash || !s.isAsIndexed(ctx, it) {
+		return works.Say(it.Path + " changed since the scan; scan again")
+	}
+	if kept, err := s.staysOne(ctx, hash, map[fileRef]bool{it: true}); err != nil {
+		return err
+	} else if !kept {
+		return works.Say("that would remove every copy of " + path.Base(it.Path) + "; keep at least one")
+	}
+	gone, err := s.trashFile(r, it, "dupes.trash")
+	if gone {
+		s.Dupes.Forget(context.WithoutCancel(ctx), it.Disk, it.Path)
+	}
+	return err
+}
+
+func (s *Server) trashFile(r *http.Request, it fileRef, action string) (gone bool, err error) {
+	u := userFrom(r)
+	if s.accessAt(u, it.Disk, it.Path) < Write { // any more
+		return false, works.Say("you have read-only access here")
+	}
+	dir, name := path.Dir(it.Path), path.Base(it.Path)
+	if dir == "." {
+		dir = ""
+	}
+	if _, err := s.deleteToTrash(r.Context(), u.ID, it.Disk, disks.Dir(s.Cfg.DisksRoot, it.Disk), dir, name); err != nil {
+		if r.Context().Err() != nil {
+			return false, err
+		}
+		return false, works.Say(err.Error())
+	}
+	s.audit(r, action, it.Disk, it.Path, nil)
+	s.trashed.Lock()
+	if s.trashed.dirs == nil {
+		s.trashed.dirs = map[fileRef]bool{}
+	}
+	s.trashed.dirs[fileRef{it.Disk, dir}] = true
+	due := time.Since(s.trashed.told) > 2*time.Second
+	s.trashed.Unlock()
+	if due {
+		s.tellTrashed(r.Context())
+	}
+	return true, nil
+}
+
+// trashedFrom are the folders files went out of. They are read again now and
+// then, not after each file: they can hold thousands.
+type trashedFrom struct {
+	sync.Mutex
+	dirs map[fileRef]bool
+	told time.Time
+}
+
+func (s *Server) tellTrashed(context.Context) error {
+	s.trashed.Lock()
+	dirs := s.trashed.dirs
+	s.trashed.dirs, s.trashed.told = nil, time.Now()
+	s.trashed.Unlock()
 	for d := range dirs {
-		s.changed(d[0], d[1])
+		s.changed(d.Disk, d.Path)
 	}
-	s.audit(r, "dupes.trash", "", "", map[string]any{"count": trashed, "bytes": freed})
-	writeJSON(w, http.StatusOK, map[string]any{"trashed": trashed, "bytes": freed, "problems": problems})
+	return nil
 }
 
 // unchanged reports whether a file still exists with the given size and mtime.

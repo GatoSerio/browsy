@@ -294,14 +294,9 @@ func TestMoviesClean(t *testing.T) {
 	}
 	mark(m.ana, two, "seen", true) // which ends that
 	m.ana.ok("POST", moviesAt+"/admin/clean", map[string]any{"ids": []string{m.idOf(two)}}, 403)
-	var got struct {
-		Gone   int
-		Freed  int64
-		Failed []any
-	}
-	b := m.admin.ok("POST", moviesAt+"/admin/clean?days=7", map[string]any{"ids": []string{m.idOf(two), m.idOf(three), m.idOf(four), m.idOf(episode)}}, 200)
-	if json.Unmarshal(b, &got); got.Gone != 2 || got.Freed == 0 || len(got.Failed) != 0 {
-		t.Fatalf("%s", b)
+	m.admin.ok("POST", moviesAt+"/admin/clean?days=7", map[string]any{"ids": []string{m.idOf(two), m.idOf(three), m.idOf(four), m.idOf(episode)}}, 200)
+	if failed := m.admin.moviesWorked("clean"); len(failed) != 0 {
+		t.Fatal(failed)
 	}
 	for p, want := range map[string]bool{two: false, "Films/Dois (2002)/Dois.pt.srt": false, "Films/Dois (2002)/fanart.jpg": false, "Films/Dois (2002)/notes.txt": true, "Films/Série": false,
 		three: true, "Films/Tres (2003)/poster.jpg": true, four: true} {
@@ -371,4 +366,9 @@ func TestMoviesNotices(t *testing.T) {
 	if n := m.count(`SELECT count(*) FROM push_devices`); n != 0 {
 		t.Fatal("still there after the logout")
 	}
+}
+
+func (c *client) moviesWorked(kind string) map[string]string {
+	c.e.t.Helper()
+	return c.workedIn("movies", moviesAt+"/admin/work", kind)
 }

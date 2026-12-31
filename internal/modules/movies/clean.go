@@ -3,14 +3,13 @@ package movies
 import (
 	"cmp"
 	"context"
-	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/GatoSerio/browsy/internal/auth"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 // Making room: what was seen, and nobody holds on to, can go to the trash.
@@ -157,30 +156,49 @@ func (c *call) cleanGo() (any, error) {
 	if err := readBody(c.r, &req); err != nil {
 		return nil, err
 	}
-	if len(req.IDs) > 100 {
-		return nil, refused(http.StatusBadRequest)
+	days := c.cleanDays()
+	may, asked := map[string]*film{}, time.Time{}
+	steps := []step{}
+	for _, id := range req.IDs {
+		steps = append(steps, step{id, func(c *call) error {
+			if time.Since(asked) > cleanLook {
+				films, _, _, err := c.canGo(days)
+				if err != nil {
+					return err
+				}
+				asked = time.Now()
+				clear(may)
+				for _, f := range films {
+					may[f.uid] = f
+				}
+			}
+			f := may[plainID(id)]
+			if f == nil {
+				return nil // it stays, and the page says why
+			}
+			return c.cleanOne(f)
+		}})
 	}
-	films, _, _, err := c.canGo(c.cleanDays())
-	if err != nil {
-		return nil, err
-	}
+	return obj{"n": c.queue(workClean, steps)}, nil
+}
+
+// cleanLook is how long what may go is taken as true.
+const cleanLook = 5 * time.Second
+
+func (c *call) cleanOne(f *film) error {
 	in, err := c.folderOf(c.r.Context())
 	if err != nil {
-		return nil, err
+		return err
 	}
-	d := done{Failed: []failed{}}
-	for _, id := range req.IDs {
-		i := slices.IndexFunc(films, func(f *film) bool { return f.uid == plainID(id) })
-		if i < 0 {
-			continue
-		}
-		if d.throw(c, films[i], in(films[i])) {
-			c.sweep(c.r, films[i], in(films[i]))
-		}
+	// Begun, it is done whole, even if the person stops it now.
+	c.r = c.r.WithContext(context.WithoutCancel(c.r.Context()))
+	d := done{}
+	if !d.throw(c, f, in(f)) {
+		return works.Say(d.Failed[0].Why)
 	}
-	c.Audit(c.r, "movies_clean", "", "", obj{"gone": d.Gone, "bytes": d.Freed})
-	c.changed()
-	return d, nil
+	c.sweep(c.r, f, in(f))
+	c.Audit(c.r, "movies_clean", f.disk, f.path, obj{"bytes": f.size})
+	return nil
 }
 
 // lock keeps a film or a series from ever being offered there.

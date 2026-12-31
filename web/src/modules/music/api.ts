@@ -46,10 +46,6 @@ export type Place = { id: string; name: string; for: string; on: boolean }
 export type Lack = 'cover' | 'year' | 'genre' | 'lyrics' | 'names' | 'whole'
 export type TwoWays = { kind: 'artist' | 'genre'; names: string; ways: { name: string; songs: number }[] }
 export type Health = { songs: number; lacks: Record<Lack, number>; ways: TwoWays[]; inside: number }
-// What goes on in the background (work.tsx). left and failed are by what the
-// page knows each thing as.
-export type WorkKind = 'copies' | 'inside' | 'names' | 'save' | 'look-albums' | 'look-lyrics'
-export type WorkNow = { left: string[]; n: number; failed: Record<string, string>; stopped: boolean }
 export type FoundField = { field: 'cover' | 'year' | 'genre' | 'lyrics'; value: string; source: string; timed?: boolean }
 export type FoundRow = { id: string; key: string; title: string; artist: string; found: FoundField[]; error?: string }
 export type Found = { rows: FoundRow[]; n: number; none: number; last: string; lacking: number; unknown?: FoundRow[] }
@@ -187,7 +183,6 @@ export const musicApi = {
   copies: () => request<{ groups: Copies[]; same: number; albums: number; easy: { groups: number; songs: number; size: number } }>('GET', `${at}/copies`),
   trashCopies: (key: string, keep: string, trash: string[]) => request<{ n: number }>('POST', `${at}/copies/trash`, { key, keep, trash }),
   trashBest: (except: string[]) => request<{ n: number }>('POST', `${at}/copies/trash`, { best: true, except }),
-  work: (kind: WorkKind) => request<WorkNow>('GET', `${at}/work?${form({ kind })}`),
   look: (lack: Lack, again: boolean) => request<{ n: number }>('POST', `${at}/look`, { lack, again }),
   found: (lack: Lack, after: string) => request<Found>('GET', `${at}/found?${form({ lack, after })}`),
   saveFound: (lack: Lack, last: string, except: Record<string, string[]>) => request<{ n: number }>('POST', `${at}/found/save`, { lack, last, except }),

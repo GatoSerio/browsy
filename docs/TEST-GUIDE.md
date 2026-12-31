@@ -160,7 +160,7 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
   - **Details** (ⓘ) shows the camera, exposure and location, with map links.
 - [ ] **6.1b Two fingers.** On a phone, spread two fingers on a list, a menu and the first page: nothing gets larger. On a photo, a comic and a PDF only the picture or page does; one finger moves it, without going to the next one, and two fingers together make it small again. Two taps on a photo do the same. In an e-book, spread them on a picture: it opens by itself.
 - [ ] **6.2 Photos by date.** Photos are grouped into events and days. **Map** shows markers; clicking one zooms in.
-- [ ] **6.3 Similar images.** It finds a resized copy of a photo.
+- [ ] **6.3 Similar images.** It finds a resized copy of a photo. Choose it and move it to the trash: it leaves the list.
 - [ ] **6.4 Video.**
   - It plays and seeks, and the subtitles are in its menu.
   - Chapters show under the player.
@@ -212,7 +212,7 @@ Open each test file from section 0.2. Swipe or use the arrow keys to go to the n
 - [ ] **7.7 Compare.**
   - Two folders: **Copy what is missing** and **Update the older side** work.
   - Two text files show a diff, and two images a slider.
-- [ ] **7.8 Duplicates.** Both copies of a photo are found.
+- [ ] **7.8 Duplicates.** Both copies of a photo are found. Choose many by a rule and move them to the trash: the list gets shorter as they go, and it goes on if you leave the page.
   - Keep one with a rule; the other goes to the trash.
   - Browsy won't remove the last copy.
 - [ ] **7.9 Recipes.** Open a `.cook` file.
@@ -387,10 +387,10 @@ Do these from outside the home network as well as from home.
 - [ ] **17.14 On the e-reader.** Download that book on the Kobo: it has the new title and cover. The file on the disk is unchanged.
 - [ ] **17.15 More sources.** **Library folders**, **What Browsy asks online**: turn on Goodreads, and Apple Books with your country. Search for a Portuguese book: results from both appear, and **Compare** on a Goodreads one brings its description. Turned off, they are no longer named under the search.
 - [ ] **17.16 Go on where you were.** From **Books**, read some pages of an EPUB and listen to a minute of an audiobook. The first page starts with both, under **Carry on**, with how far you are; on another device each opens at the same place. **Mark as finished** takes it out. Another person sees nothing of this.
-- [ ] **17.17 New books.** **Books**, **Tidy up**, **Put in order**: choose a folder for new books and copy two into it from another computer. Within a minute or two they are listed, with where they would go. Correct one's title: its new name follows. **Move**: both are in the library, and the folder is empty but still there.
+- [ ] **17.17 New books.** **Books**, **Tidy up**, **Put in order**: choose a folder for new books and copy two into it from another computer. Within a minute or two they are listed, with where they would go. Correct one's title: its new name follows. **Move**, and go to another page: both reach the library, and the folder is empty but still there.
 - [ ] **17.18 The whole library.** In a test folder, **The whole library** lists what would move. Change the pattern: the list follows; a wrong one says what is wrong. Untick one and press **Move**: that one stays. A second copy of a book says the name is taken. The place where you were reading is kept.
-- [ ] **17.19 Duplicates.** Copy a book you are reading to another folder of the library. **Books**, **Tidy up**, **Books you have twice** shows both, one marked for the trash. Mark both: it says one has to stay. Move one to the trash: the other keeps your place and shelves. Restore it from the trash: it is on the list again.
-- [ ] **17.20 Many books' details.** **Books**, **Tidy up**, **Details**, **Look them up**: books are filled in one by one, with what they lack ticked. A book you corrected by hand is never offered a replacement. **Save** some.
+- [ ] **17.19 Duplicates.** Copy a book you are reading to another folder of the library. **Books**, **Tidy up**, **Books you have twice** shows both, one marked for the trash. Mark both: it says one has to stay. Move one to the trash: the other keeps your place and shelves. Restore it from the trash: it is on the list again. With several identical ones, **Keep one of each identical** does them all, also if you leave the page.
+- [ ] **17.20 Many books' details.** **Books**, **Tidy up**, **Details**, **Look them up**: books are filled in one by one, with what they lack ticked. A book you corrected by hand is never offered a replacement. Close the browser: later there are more. Untick one and **Save**: the others are saved, and leave the list. **Discard** takes away the rest.
 - [ ] **17.21 Details on the disk.** Correct a book, then **Save beside**: an `.opf` with its name appears in **Files**. Then **Save inside**, with the `.opf` going to the trash: the book opens as before, another program shows the new details, and **Versions** in **Files** has the old file.
 - [ ] **17.22 How a book looks.** Open an EPUB from **Books** and press **T**: change the size, letters, colours and spacing, and switch between **Scroll** and **Pages**. You stay at the same words each time. In **Pages**, turn with the arrow keys, the wheel, and on a phone with a swipe and a tap at each side. No line is cut at the bottom. A tap outside the settings closes them. **Full screen** leaves only the page; on a phone a tap in the middle hides the buttons and brings them back, and in a short chapter **Next** is still at the bottom.
 - [ ] **17.23 Bookmarks.** Mark a page, and a passage you select. Write a note on one. They are in the list by the contents, and open the right place, also on another device. Try them in a PDF and an audiobook. Another person doesn't see them.
@@ -477,7 +477,7 @@ Do these from outside the home network as well as from home.
 - [ ] **19.21 Stars and year.** Give stars, see a film to the end, and add another day by hand: **My year** has it all, and nobody else sees it.
 - [ ] **19.22 Filters and small posters**, on a phone and a computer. The filters stay after going back from a film.
 - [ ] **19.23 By link.** Share a film and a series. In a private window they play and download, and nothing else of the library can be opened. Turn the link off: it stops.
-- [ ] **19.24 Put in order.** Try it with a copy of a few films: the files get the names listed, with their subtitles, and are still seen and with their stars.
+- [ ] **19.24 Put in order.** Try it with a copy of a few films: the files get the names listed, with their subtitles, and are still seen and with their stars. Try a series too, and leave the page meanwhile: it is one series still, with its poster and its favourites.
 - [ ] **19.25 Calendar.** Follow a series with episodes to come: they show in **Calendar**, open its page, and go away when **Episodes** is unticked.
 - [ ] **19.26 Trakt and Letterboxd.** Connect Trakt with the code, see a film to the end, and it is in your history there within minutes. Bring your `.zip` from Letterboxd: films here are marked, and the others listed.
 

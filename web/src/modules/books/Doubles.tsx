@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Link2, Trash2, Unlink } from 'lucide-react'
-import { Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
+import { ActionBar, Button, LoadError, Waiting, cx, errorText, useDialogs, useToast } from '../../components/ui'
 import { formatBytes, hours } from '../../lib/format'
 import { booksApi, isAudio, type Book, type DoubleFile, type Doubles as Group } from './api'
 import { Cover } from './Cover'
 import Choice from '../../components/Choice'
-import { tr, trn } from '../../lib/i18n'
+import { Going, useWork } from '../../components/work'
+import { tr, trServer, trn } from '../../lib/i18n'
 
 const WHY = {
   identical: tr('The same file more than once'),
@@ -38,54 +39,67 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
   const list = useQuery({ queryKey: ['books', 'duplicates'], queryFn: booksApi.doubles })
   const [flipped, setFlipped] = useState<Set<number>>(new Set())
   const [busy, setBusy] = useState('') // which group, or "all"
-  const [done, setDone] = useState(0)
+  const work = useWork('books', 'duplicates', {
+    onGone: (keys) => {
+      const gone = new Set(keys)
+      qc.setQueryData<typeof list.data>(['books', 'duplicates'], (old) => {
+        if (!old) return old
+        const groups = old.groups.filter((g) => !gone.has(idOf(g)))
+        return { ...old, groups, total: old.total - (old.groups.length - groups.length) }
+      })
+    },
+  })
+  // The next ones, when those shown are nearly done.
+  const few = !!work.job && !!list.data && list.data.groups.length < 10 && list.data.total > list.data.groups.length
+  useEffect(() => {
+    if (few) qc.invalidateQueries({ queryKey: ['books', 'duplicates'] })
+  }, [few, qc])
 
-  const run = async (name: string, what: () => Promise<unknown>, said: string) => {
+  const run = async (name: string, what: () => Promise<unknown>, said?: string) => {
     setBusy(name)
     try {
       await what()
-      toast(said)
+      if (said) {
+        toast(said)
+        await qc.invalidateQueries({ queryKey: ['books'] })
+      }
     } catch (e) {
       toast(errorText(e), 'error')
     }
-    await qc.invalidateQueries({ queryKey: ['books'] })
     setBusy('')
   }
 
   if (list.isLoading) return <Waiting className="py-12" label={tr('Comparing the books…')} />
   if (!list.data) return <LoadError query={list} />
   const { groups, total } = list.data
-  // Only those that are nothing but copies, and that nobody touched.
-  const easy = groups.filter((g) => g.why === 'identical' && spare(g).length > 0 && !g.files.some((f) => flipped.has(f.id)))
-  const easyFiles = easy.flatMap(spare)
+  // Those that are nothing but copies, also those not shown; but not where
+  // someone has chosen otherwise.
+  const touched = groups.filter((g) => g.why === 'identical' && g.files.some((f) => flipped.has(f.id)))
+  const others = touched.flatMap(spare)
+  const easy = {
+    groups: list.data.easy.groups - touched.filter((g) => spare(g).length > 0).length,
+    files: list.data.easy.files - others.length,
+    size: list.data.easy.size - others.reduce((n, f) => n + f.size, 0),
+  }
 
   const all = async () => {
     const ok = await confirm({
-      title: trn(easyFiles.length, 'Move {n} identical copy to the trash?', 'Move {n} identical copies to the trash?'),
-      message: tr('One of each stays. This is about {size}, freed when the trash is emptied.', { size: formatBytes(easyFiles.reduce((n, f) => n + f.size, 0)) }),
+      title: trn(easy.files, 'Move {n} identical copy to the trash?', 'Move {n} identical copies to the trash?'),
+      message: tr('One of each stays. This is about {size}, freed when the trash is emptied.', { size: formatBytes(easy.size) }),
       confirm: tr('Move to the trash'),
       danger: true,
     })
-    if (!ok) return
-    setBusy('all')
-    setDone(0)
-    let moved = 0
-    const errors: string[] = []
-    for (const [i, g] of easy.entries()) {
-      const out = spare(g)
-      try {
-        await booksApi.trashDoubles(g.files.filter((f) => !out.includes(f)).map((f) => f.id), out.map((f) => f.id))
-        moved += out.length
-      } catch (e) {
-        errors.push(`${g.files[0].title}: ${errorText(e)}`)
-      }
-      setDone(i + 1)
-    }
-    await qc.invalidateQueries({ queryKey: ['books'] })
-    setBusy('')
-    if (moved) toast(trn(moved, '{n} copy moved to the trash', '{n} copies moved to the trash'))
-    if (errors.length) toast(errors.length === 1 ? errors[0] : tr('{n} weren’t moved. {errors}', { n: errors.length, errors: errors[0] }), 'error')
+    if (ok)
+      await run('all', async () => {
+        await booksApi.trashSpare(touched.map(idOf))
+        work.added(groups.filter((g) => g.why === 'identical' && !touched.includes(g) && spare(g).length > 0).map(idOf))
+      })
   }
+  const trash = (g: Group, keep: DoubleFile[], out: DoubleFile[]) =>
+    run(idOf(g), async () => {
+      await booksApi.trashDoubles(keep.map((f) => f.id), out.map((f) => f.id))
+      work.added([idOf(g)])
+    })
 
   return (
     <div>
@@ -95,12 +109,17 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
             ? tr('No book is here twice.')
             : trn(total, '{n} book seems to be here more than once{x}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.', '{n} books seem to be here more than once{x}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.', { x: total > groups.length ? tr('; the first {n} are shown', { n: groups.length }) : '' })}
         </p>
-        {easy.length > 1 && (
+        {!work.job && easy.groups > 1 && (
           <Button busy={busy === 'all'} disabled={!!busy || reading} onClick={all}>
-            <Copy className="h-4 w-4" /> {busy === 'all' ? tr('{done} of {n}', { done, n: easy.length }) : tr('Keep one of each identical ({n} to the trash)', { n: easyFiles.length })}
+            <Copy className="h-4 w-4" /> {tr('Keep one of each identical ({n} to the trash)', { n: easy.files })}
           </Button>
         )}
       </div>
+      {work.job && (
+        <ActionBar>
+          <Going work={work} />
+        </ActionBar>
+      )}
       <ul className="space-y-6">
         {groups.map((g) => {
           const usual = spare(g)
@@ -110,7 +129,8 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
           const orphan = out.find((f) => !keep.some((k) => k.format === f.format))
           const loses = out.some((f) => !keep.some((k) => k.format === f.format && k.audience === f.audience))
           const name = idOf(g)
-          const off = !!busy || reading
+          const waits = work.waits.has(name)
+          const off = !!busy || reading || waits
           return (
             <li key={name} className="rounded-card bg-raised p-3 sm:p-4" aria-label={g.files[0].title}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -127,14 +147,15 @@ export default function Doubles({ reading, onBook }: { reading: boolean; onBook:
                 ) : (
                   <Button
                     variant="primary"
-                    busy={busy === name}
+                    busy={busy === name || waits}
                     disabled={off || !out.length || !!orphan}
-                    onClick={() => run(name, () => booksApi.trashDoubles(keep.map((f) => f.id), out.map((f) => f.id)), tr('{n} moved to the trash', { n: out.length }))}
+                    onClick={() => trash(g, keep, out)}
                   >
-                    <Trash2 className="h-4 w-4" /> {out.length ? tr('Move {n} to the trash', { n: out.length }) : tr('Choose what goes')}
+                    <Trash2 className="h-4 w-4" /> {waits ? tr('Waiting its turn') : out.length ? tr('Move {n} to the trash', { n: out.length }) : tr('Choose what goes')}
                   </Button>
                 )}
               </div>
+              {!waits && work.failed[name] && <p className="mb-3 text-read text-bad">{trServer(work.failed[name])}</p>}
               {orphan && <p className="mb-3 text-read text-warn">{tr('One {format} has to stay.', { format: orphan.format.toUpperCase() })}</p>}
               {g.join && g.files.some((f) => f.audience !== g.files[0].audience) && <p className="mb-3 text-read text-warn">{tr('Not the same people can open them all. As one book, whoever can open one of them sees the details of all.')}</p>}
               {!orphan && loses && <p className="mb-3 text-read text-warn">{tr('Not the same people can open the one that stays: someone may lose this book.')}</p>}

@@ -17,6 +17,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 // Putting the library's files in order: each one goes where a pattern says,
@@ -473,9 +475,12 @@ type tidyFile struct {
 	meta                  Meta // of the book
 }
 
-func (l *library) tidyFiles(ctx context.Context) ([]tidyFile, error) {
+// tidyFiles are the files of the library; or only some.
+func (l *library) tidyFiles(ctx context.Context, only ...int64) ([]tidyFile, error) {
+	some, args := someFiles(only)
 	authors := map[int64][]Author{}
-	rows, err := l.DB().QueryContext(ctx, `SELECT x.book_id, a.name FROM books_book_authors x JOIN books_authors a ON a.id = x.author_id ORDER BY x.book_id, x.pos`)
+	rows, err := l.DB().QueryContext(ctx, `SELECT x.book_id, a.name FROM books_book_authors x JOIN books_authors a ON a.id = x.author_id
+		WHERE x.book_id IN (SELECT f.book_id FROM books_files f WHERE f.missing_since IS NULL`+some+`) ORDER BY x.book_id, x.pos`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -492,7 +497,7 @@ func (l *library) tidyFiles(ctx context.Context) ([]tidyFile, error) {
 		return nil, err
 	}
 	files, err := l.DB().QueryContext(ctx, `SELECT f.id, f.book_id, f.size, f.mtime, f.disk, f.path, f.format, f.extra, b.title, b.series, b.series_index, b.year, b.language, b.publisher, b.isbn
-		FROM books_files f JOIN books_books b ON b.id = f.book_id WHERE f.missing_since IS NULL ORDER BY f.disk, f.path`)
+		FROM books_files f JOIN books_books b ON b.id = f.book_id WHERE f.missing_since IS NULL`+some+` ORDER BY f.disk, f.path`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -510,6 +515,15 @@ func (l *library) tidyFiles(ctx context.Context) ([]tidyFile, error) {
 		out = append(out, f)
 	}
 	return out, files.Err()
+}
+
+// someFiles is a condition for only some files (f); none are all.
+func someFiles(only []int64) (string, []any) {
+	if len(only) == 0 {
+		return "", nil
+	}
+	b, _ := json.Marshal(only)
+	return ` AND f.id IN (SELECT value FROM json_each(?))`, []any{string(b)}
 }
 
 const tidyShown = 500
@@ -545,33 +559,23 @@ func (l *library) tidyPlan(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tidyMove moves files that tidyPlan showed. Each is worked out again: one
-// that would now go elsewhere isn't moved.
+// tidyMove moves files as tidyPlan showed. Where each goes is worked out once,
+// and looked at again just before it moves.
 func (l *library) tidyMove(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		tidyAsk
-		Moves []struct {
-			ID     int64  `json:"id"`
-			ToDisk string `json:"toDisk"`
-			To     string `json:"to"`
-		} `json:"moves"`
+		picked
 	}
 	if !l.Read(w, r, &req) {
 		return
 	}
-	if len(req.Moves) == 0 || len(req.Moves) > 100 {
-		l.Fail(w, http.StatusBadRequest, "choose 1 to 100 files at a time")
-		return
-	}
-	// Not while the library is being read: it would see files half way.
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	all, err := l.folders(r.Context())
+	ctx := r.Context()
+	all, err := l.folders(ctx)
 	if err != nil {
 		l.Error(w, err)
 		return
 	}
-	l.tidyAsk(r.Context(), &req.tidyAsk, all)
+	l.tidyAsk(ctx, &req.tidyAsk, all)
 	if _, err := parsePattern(req.Pattern); err != nil {
 		l.Fail(w, http.StatusBadRequest, err.Error())
 		return
@@ -581,52 +585,56 @@ func (l *library) tidyMove(w http.ResponseWriter, r *http.Request) {
 		l.Error(w, err)
 		return
 	}
-	byID := map[int64]*move{}
+	steps := []works.Step{}
+	listed := map[int64]bool{}
 	for _, m := range moves {
-		byID[m.ID] = m
-	}
-	type failure struct {
-		ID    int64  `json:"id"`
-		Error string `json:"error"`
-	}
-	moved, failed := 0, []failure{}
-	left := map[place]folder{} // folders files went out of
-	for _, x := range req.Moves {
-		m := byID[x.ID]
-		if m == nil || m.To != x.To || m.ToDisk != x.ToDisk {
-			failed = append(failed, failure{x.ID, "It changed since the list was made"})
-			continue
-		}
-		if m.State != stReady && m.State != stAudience {
-			failed = append(failed, failure{x.ID, map[string]string{stTaken: "Something has that name already", stArriving: "It is still arriving", stDenied: "You can't change it"}[m.State]})
-			continue
-		}
-		if err := l.moveBook(r, m); err != nil {
-			if r.Context().Err() != nil {
-				return
-			}
-			slog.Warn("books: tidy", "disk", m.Disk, "path", m.From, "err", err)
-			failed = append(failed, failure{x.ID, whyNot(err)})
-			continue
-		}
-		moved++
-		left[place{m.Disk, homeOf(m.From, m.Tracks > 0)}] = m.home
-		for _, t := range m.extra.Tracks {
-			left[place{m.Disk, dirOf(path.Join(m.From, t.Path))}] = m.home
+		listed[m.ID] = true
+		if req.has(m.ID, m.State == stReady) {
+			steps = append(steps, works.Step{Key: itoa(m.ID), Do: func(r *http.Request) error { return l.tidyOne(r, m) }})
 		}
 	}
-	if moved > 0 { // the pattern was right
-		if err := errors.Join(l.saveSetting(r.Context(), "tidy_pattern", req.Pattern), l.saveSetting(r.Context(), "tidy_folder", strconv.FormatInt(req.Folder, 10))); err != nil {
+	steps = req.gone(steps, func(id int64) bool { return listed[id] })
+	if len(steps) > 0 { // the pattern was right
+		if err := errors.Join(l.saveSetting(ctx, "tidy_pattern", req.Pattern), l.saveSetting(ctx, "tidy_folder", strconv.FormatInt(req.Folder, 10))); err != nil {
 			slog.Warn("books: settings", "err", err)
 		}
 	}
-	for at, home := range left {
-		if at.path != home.Path {
-			l.RemoveEmpty(r, at.disk, at.path, home.Path)
+	l.queue(w, r, workTidy, steps)
+}
+
+var saidState = map[string]works.Say{stTaken: "Something has that name already", stArriving: "It is still arriving", stDenied: saidDenied}
+
+func (l *library) tidyOne(r *http.Request, m *move) error {
+	if said := saidState[m.State]; said != "" {
+		return said
+	}
+	// Not while the library is being read: it would see files half way.
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now, err := l.tidyFiles(r.Context(), m.ID)
+	if err != nil {
+		return err
+	}
+	if len(now) == 0 || now[0].disk != m.Disk || now[0].path != m.From || now[0].size != m.size {
+		return saidChanged
+	}
+	if err := l.moveBook(r, m); err != nil {
+		if r.Context().Err() != nil {
+			return err
+		}
+		slog.Warn("books: tidy", "disk", m.Disk, "path", m.From, "err", err)
+		return works.Say(whyNot(err))
+	}
+	dirs := []string{}
+	for _, t := range m.extra.Tracks {
+		dirs = append(dirs, dirOf(path.Join(m.From, t.Path)))
+	}
+	for _, d := range append(dirs, homeOf(m.From, m.Tracks > 0)) {
+		if d != m.home.Path {
+			l.RemoveEmpty(r, m.Disk, d, m.home.Path)
 		}
 	}
-	l.changed()
-	l.JSON(w, http.StatusOK, map[string]any{"moved": moved, "failed": failed})
+	return nil
 }
 
 func whyNot(err error) string {
@@ -705,6 +713,7 @@ func (l *library) moveBook(r *http.Request, m *move) error {
 	if err := move(r, m); err != nil {
 		return err
 	}
+	r = r.WithContext(context.WithoutCancel(r.Context())) // what goes with it goes too
 	detail, _ := json.Marshal(map[string]string{"toDisk": m.ToDisk, "to": m.To})
 	l.Audit(r, "books_tidied", m.Disk, m.From, json.RawMessage(detail))
 	for _, x := range m.along {

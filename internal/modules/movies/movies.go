@@ -16,6 +16,7 @@ import (
 
 	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 //go:embed migrations/*.sql
@@ -47,7 +48,9 @@ type library struct {
 	tickets sync.Map       // an app's password → its ticket
 	unknown unknown
 
+	works   works.Works
 	syncing sync.Mutex // while the lists change
+	halfway time.Time  // until then a series is on its way to another folder (orderOne); under syncing
 	online  online
 	brings  brings
 	words   wordsLogin
@@ -56,6 +59,7 @@ type library struct {
 
 func start(h module.Host) (*module.Running, error) {
 	l := &library{Host: h, wake: make(chan struct{}, 1), guesses: auth.NewThrottle(10, 15*time.Minute), brings: brings{wrong: auth.NewThrottle(10, 15*time.Minute)}}
+	l.works.Queue, l.works.Kinds = h.Queue, workKinds
 	l.ffprobe, _ = exec.LookPath("ffprobe")
 	l.ffmpeg, _ = exec.LookPath("ffmpeg")
 	l.making = module.NewSlots(8, 4)

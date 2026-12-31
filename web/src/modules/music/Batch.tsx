@@ -7,7 +7,7 @@ import { ActionBar, Button, LoadError, cx, errorText, useToast } from '../../com
 import { End } from '../../components/Listing'
 import { albumLink, musicApi, offeredCover, type FoundField, type FoundRow, type Lack } from './api'
 import { WordsDialog, useEdits } from './Edit'
-import { Going, useWork } from './work'
+import { Going, useWork } from '../../components/work'
 import { listed, locale, tr, trServer, trn } from '../../lib/i18n'
 
 // Looking up all that lacks a cover, year, genre or lyrics. Browsy does it in
@@ -38,8 +38,8 @@ function LookUp({ lack, some, children }: Props) {
     getNextPageParam: (last, all) => (all.reduce((n, p) => n + p.rows.length, 0) < all[0].n ? last.rows.at(-1)?.id : undefined),
   })
   const onStep = () => void qc.invalidateQueries({ queryKey: key })
-  const look = useWork(words ? 'look-lyrics' : 'look-albums', { onStep })
-  const save = useWork('save', { onStep })
+  const look = useWork('music', words ? 'look-lyrics' : 'look-albums', { onStep })
+  const save = useWork('music', 'save', { onStep })
   const [left, setLeft] = useState<Record<string, string[]>>({}) // unticked: answer → fields
   const [again, setAgain] = useState(false)
   const [busy, setBusy] = useState('')
@@ -67,13 +67,13 @@ function LookUp({ lack, some, children }: Props) {
     run('look', async () => {
       const r = await musicApi.look(lack, again)
       if (!r.n) toast(tr('All of them were looked up lately. Tick the box to look again.'))
-      look.ask()
+      look.added([])
       setAgain(false)
     })
   const keep = () =>
     run('save', async () => {
       await musicApi.saveFound(lack, last, left)
-      save.ask()
+      save.added([])
     })
 
   const name = (r: FoundRow) => {

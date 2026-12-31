@@ -20,9 +20,14 @@ type moduleWork struct {
 }
 
 func (h moduleHost) Queue(r *http.Request, lane, kind, title string, do func(module.Work) error) {
+	h.s.queue(r, h.id, lane, kind, title, do)
+}
+
+// queue puts work of a module, or of "files", in the queue.
+func (s *Server) queue(r *http.Request, id, lane, kind, title string, do func(module.Work) error) {
 	user := userFrom(r).ID
-	h.s.Jobs.SubmitIn(h.id+" "+lane, user, "m:"+h.id+":"+kind, title, func(ctx context.Context, j *jobs.Job) error {
-		return do(moduleWork{h.s, ctx, user, j})
+	s.Jobs.SubmitIn(id+" "+lane, user, "m:"+id+":"+kind, title, func(ctx context.Context, j *jobs.Job) error {
+		return do(moduleWork{s, ctx, user, j})
 	})
 }
 

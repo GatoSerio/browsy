@@ -315,6 +315,15 @@ func (l *library) sync(ctx context.Context, folders []folder) error {
 
 func (l *library) listAll(ctx context.Context, folders []folder) error {
 	l.syncing.Lock()
+	for time.Now().Before(l.halfway) { // seen now, the series would be two
+		l.syncing.Unlock()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+		l.syncing.Lock()
+	}
 	defer l.syncing.Unlock()
 	here := map[place]*found{}
 	beside := map[place][]module.File{} // a folder → what is in it besides films

@@ -62,9 +62,9 @@ func TestBooksDetailsWritten(t *testing.T) {
 	}
 
 	type row struct {
-		ID, Book                int64
-		Title, To, State, Stamp string
-		Changes                 []struct{ Field, From, To string }
+		ID, Book         int64
+		Title, To, State string
+		Changes          []struct{ Field, From, To string }
 	}
 	plan := func(query string) map[string]row {
 		t.Helper()
@@ -76,14 +76,15 @@ func TestBooksDetailsWritten(t *testing.T) {
 		}
 		return by
 	}
-	write := func(inside, trash bool, want string, rows ...row) {
+	write := func(inside, trash bool, want string, x row) { // want: why not
 		t.Helper()
-		var fs []map[string]any
-		for _, x := range rows {
-			fs = append(fs, map[string]any{"id": x.ID, "stamp": x.Stamp})
+		admin.ok("POST", "/api/m/books/admin/details", map[string]any{"inside": inside, "trashOpf": trash, "only": []int64{x.ID}}, 200)
+		kind := "beside"
+		if inside {
+			kind = "inside"
 		}
-		if b := string(admin.ok("POST", "/api/m/books/admin/details", map[string]any{"inside": inside, "trashOpf": trash, "files": fs}, 200)); !strings.Contains(b, want) {
-			t.Fatalf("%s, want %s", b, want)
+		if why := admin.booksWorked(kind)[itoa(x.ID)]; !strings.Contains(why, want) || (why == "") != (want == "") {
+			t.Fatalf("%s, want %s", why, want)
 		}
 	}
 	if p := plan(""); len(p) != 0 {
@@ -105,10 +106,8 @@ func TestBooksDetailsWritten(t *testing.T) {
 	if x.To != "Livros/a/maias.opf" || x.State != "ready" || len(x.Changes) != 5 {
 		t.Fatalf("%+v", x)
 	}
-	bad := x
-	bad.Stamp = "0"
-	write(false, false, `"done":0`, bad)
-	write(false, false, `"done":1`, x)
+	write(false, false, "changed", row{ID: 999})
+	write(false, false, "", x)
 	if b, _ := os.ReadFile(filepath.Join(lib, "a", "metadata.opf")); string(b) != calibre {
 		t.Fatal("Calibre's file changed")
 	}
@@ -125,7 +124,7 @@ func TestBooksDetailsWritten(t *testing.T) {
 	orig, _ := os.ReadFile(filepath.Join(lib, "a", "maias.epub"))
 	in := plan("inside=1")
 	write(true, true, `protected`, in["Locked"])
-	write(true, true, `"done":1`, in["Os Maias"])
+	write(true, true, "", in["Os Maias"])
 	now, _ := os.ReadFile(filepath.Join(lib, "a", "maias.epub"))
 	if string(now) == string(orig) || len(now) == 0 {
 		t.Fatal("not written")
@@ -159,28 +158,83 @@ func TestBooksDetailsWritten(t *testing.T) {
 	})
 
 	// Many at once: what is missing is offered, and taken when chosen.
-	if b := string(admin.ok("GET", "/api/m/books/admin/lookup", nil, 200)); !strings.Contains(b, `"title":"Emma"`) || !strings.Contains(b, `"description"`) {
-		t.Fatal(b)
+	lookPace := books.LookPace
+	books.LookPace = time.Millisecond
+	t.Cleanup(func() { books.LookPace = lookPace })
+	const at = "/api/m/books/admin/lookup"
+	type found struct {
+		Rows []struct {
+			ID, Book int64
+			Error    string
+			Changes  []struct {
+				Field, To string
+				Missing   bool
+			}
+		}
+		Unknown                             []struct{ Title string }
+		N, Chosen, None, Last, Todo, Rested int64
 	}
-	at := "/api/m/books/admin/lookup/" + itoa(ids["Emma"])
+	list := func() (f found) {
+		t.Helper()
+		json.Unmarshal(admin.ok("GET", at, nil, 200), &f)
+		return f
+	}
+	look := func(again bool) found {
+		t.Helper()
+		admin.ok("POST", at, map[string]bool{"again": again}, 200)
+		if failed := admin.booksWorked("look"); len(failed) != 0 {
+			t.Fatal(failed)
+		}
+		return list()
+	}
+	save := func(want string, f found, flipped ...string) {
+		t.Helper()
+		admin.ok("POST", at+"/save", map[string]any{"last": f.Last, "flipped": map[int64][]string{f.Rows[0].ID: flipped}}, 200)
+		if why := admin.booksWorked("save")[itoa(f.Rows[0].ID)]; !strings.Contains(why, want) || (why == "") != (want == "") {
+			t.Fatalf("%s, want %s", why, want)
+		}
+	}
 	ana.ok("POST", at, nil, 403)
-	b := string(admin.ok("POST", at, nil, 200))
-	if !strings.Contains(b, `"to":"A matchmaker"`) || !strings.Contains(b, `"to":"ol:7"`) {
-		t.Fatal(b)
+	if f := list(); f.Todo != 3 || f.Last != 0 {
+		t.Fatalf("%+v", f)
 	}
-	admin.ok("POST", at+"/take", map[string]any{"set": map[string]string{"description": "A matchmaker", "cover": "ol:7"}}, 204)
+	f := look(false)
+	if len(f.Rows) != 1 || f.Rows[0].Book != ids["Emma"] || f.N != 1 || f.Chosen != 1 || f.None != 2 || len(f.Unknown) != 2 || f.Todo != 0 || f.Rested != 2 {
+		t.Fatalf("%+v", f)
+	}
+	if b, _ := json.Marshal(f.Rows[0].Changes); !strings.Contains(string(b), `"To":"A matchmaker","Missing":true`) || !strings.Contains(string(b), `"To":"ol:7","Missing":false`) {
+		t.Fatal(string(b))
+	}
+	save("", f, "cover")
 	emma := plan("inside=1")["Emma"]
-	if len(emma.Changes) != 2 {
+	if n := len(emma.Changes); n < 2 || emma.Changes[n-1].Field != "cover" {
 		t.Fatalf("%+v", emma)
 	}
-	write(true, false, `"done":1`, emma)
+	if f := list(); f.N != 0 || f.Rested != 3 {
+		t.Fatalf("%+v", f)
+	}
+	write(true, false, "", emma)
 	soon(t, "the cover inside", func() bool { _, there := plan("inside=1")["Emma"]; return !there })
-	// What was typed isn't contradicted; what was looked up can be.
-	admin.ok("POST", at+"/take", map[string]any{"set": map[string]string{"description": "Another"}}, 204)
+	// What someone changed meanwhile stays.
+	s.DB.Exec(`UPDATE books_books SET description = '' WHERE id = ?`, ids["Emma"])
+	if f = look(true); len(f.Rows) != 1 {
+		t.Fatalf("%+v", f)
+	}
 	edit("Emma", map[string]any{"title": "Emma", "authors": []string{"Jane Austen"}, "description": "Mine"})
-	admin.ok("POST", at+"/take", map[string]any{"set": map[string]string{"description": "Another"}}, 409)
-	admin.ok("POST", at+"/take", map[string]any{"set": map[string]string{"publisher": "Egmont"}}, 204)
-	if b := string(admin.ok("GET", "/api/m/books/books/"+itoa(ids["Emma"]), nil, 200)); !strings.Contains(b, "Mine") || !strings.Contains(b, "Egmont") {
+	save("meanwhile", f)
+	if f = list(); len(f.Rows) != 1 || !strings.Contains(f.Rows[0].Error, "meanwhile") {
+		t.Fatalf("%+v", f)
+	}
+	if b := string(admin.ok("GET", "/api/m/books/books/"+itoa(ids["Emma"]), nil, 200)); !strings.Contains(b, "Mine") {
 		t.Fatal(b)
 	}
+	admin.ok("POST", at+"/forget", map[string]any{"last": f.Last}, 204)
+	if f = list(); len(f.Rows) != 0 {
+		t.Fatalf("%+v", f)
+	}
+}
+
+func (c *client) booksWorked(kind string) map[string]string {
+	c.e.t.Helper()
+	return c.workedIn("books", "/api/m/books/admin/work", kind)
 }

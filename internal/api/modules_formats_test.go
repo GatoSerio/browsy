@@ -328,24 +328,23 @@ func TestBooksFormats(t *testing.T) {
 	}
 	var plan struct {
 		Files []struct {
-			ID    int64
-			To    string
-			Stamp string
+			ID int64
+			To string
 		}
 		Others int
 	}
 	json.Unmarshal(admin.ok("GET", "/api/m/books/admin/details", nil, 200), &plan)
 	i := slices.IndexFunc(plan.Files, func(f struct {
-		ID    int64
-		To    string
-		Stamp string
+		ID int64
+		To string
 	}) bool {
 		return f.To == "Livros/Kid/D/D.opf"
 	})
 	if i < 0 {
 		t.Fatalf("%+v", plan)
 	}
-	admin.ok("POST", "/api/m/books/admin/details", map[string]any{"files": []any{map[string]any{"id": plan.Files[i].ID, "stamp": plan.Files[i].Stamp}}}, 200)
+	admin.ok("POST", "/api/m/books/admin/details", map[string]any{"only": []int64{plan.Files[i].ID}}, 200)
+	admin.booksWorked("beside")
 	if o, _ := os.ReadFile(at("Kid/D/D.opf")); !bytes.Contains(o, []byte("1965")) {
 		t.Fatalf("%s", o)
 	}
@@ -383,15 +382,15 @@ func TestBooksFormats(t *testing.T) {
 	if m := by["Kid/D"]; m.Along != 2 || m.State != "audience" {
 		t.Fatalf("%+v", m)
 	}
-	var moves []any
+	var also []int64
 	for _, m := range ask.Moves {
-		if m.State == "ready" || m.State == "audience" {
-			moves = append(moves, map[string]any{"id": m.ID, "toDisk": m.ToDisk, "to": m.To})
+		if m.State == "audience" {
+			also = append(also, m.ID)
 		}
 	}
-	b = string(admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"moves": moves}, 200))
-	if !strings.Contains(b, `"failed":[]`) {
-		t.Fatal(b)
+	admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"also": also}, 200)
+	if failed := admin.booksWorked("tidy"); len(failed) != 0 {
+		t.Fatal(failed)
 	}
 	home := "Frank Herbert/Dune - Frank Herbert (1965)"
 	for _, p := range []string{home + "/CD1/b.mp3", home + "/CD2/z.mp3", home + "/cover.jpg", home + "/Dune - Frank Herbert (1965).opf", home + ".epub", "Ana Um/First Tale - Ana Um/First Tale - Ana Um.mp3"} {
@@ -451,12 +450,16 @@ func TestBooksFormats(t *testing.T) {
 	bad[len(bad)/2] ^= 0xff
 	os.WriteFile(other, bad, 0o644)
 	os.Chtimes(other, st.ModTime(), st.ModTime())
-	if c, b := admin.do("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": []int64{keep}, "trash": []int64{trash}}); c != 409 || !there("Again/CD1/b.mp3") {
-		t.Fatalf("%d %s", c, b)
+	admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": []int64{keep}, "trash": []int64{trash}}, 200)
+	if failed := admin.booksWorked("duplicates"); len(failed) != 1 || !there("Again/CD1/b.mp3") {
+		t.Fatal(failed)
 	}
 	os.WriteFile(other, was, 0o644)
 	os.Chtimes(other, st.ModTime(), st.ModTime())
-	admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": []int64{keep}, "trash": []int64{trash}}, 204)
+	admin.ok("POST", "/api/m/books/admin/duplicates/trash", map[string]any{"keep": []int64{keep}, "trash": []int64{trash}}, 200)
+	if failed := admin.booksWorked("duplicates"); len(failed) != 0 {
+		t.Fatal(failed)
+	}
 	if there("Again/CD1") || there("Again/CD2") || there("Again/cover.jpg") || !there("Again/mine.txt") || !there(home+"/CD1/b.mp3") {
 		t.Fatal("the wrong files went")
 	}

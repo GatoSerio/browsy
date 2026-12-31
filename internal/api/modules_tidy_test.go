@@ -129,32 +129,30 @@ func TestBooksTidy(t *testing.T) {
 	dune := find("Dune")
 	admin.ok("PUT", "/api/m/books/places", map[string]any{"disk": "media", "path": "Livros/calibre/Dune (12)/dune.EPUB", "at": 3, "progress": 0.4}, 204)
 
-	move := func(pattern string, want string, ms ...tMove) {
+	move := func(incoming bool, want int, ms ...tMove) {
 		t.Helper()
-		var list []map[string]any
+		var ids []int64
 		for _, m := range ms {
-			list = append(list, map[string]any{"id": m.ID, "toDisk": m.ToDisk, "to": m.To})
+			ids = append(ids, m.ID)
 		}
-		b := string(admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"pattern": pattern, "incoming": strings.Contains(want, "incoming"), "moves": list}, 200))
-		if !strings.Contains(b, strings.TrimPrefix(want, "incoming ")) {
-			t.Fatalf("%s, want %s", b, want)
+		admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"incoming": incoming, "only": ids}, 200)
+		if failed := admin.booksWorked("tidy"); len(ms)-len(failed) != want {
+			t.Fatalf("%v, want %d moved", failed, want)
 		}
 	}
-	// Shown one place, asked for another: nothing moves.
-	odd := by["x1.epub"]
-	odd.To = "Livros/../../etc/x.epub"
-	move("", `"moved":0`, odd)
-	move("{title}", `"moved":0`, by["x1.epub"])
-	move("", `"moved":0`, by["x2.epub"], by["late.epub"])
+	move(false, 0, by["x2.epub"], by["late.epub"], tMove{ID: 999})
 	// Someone took the name meanwhile: it isn't replaced.
 	write("Livros/Ana Um/Twice - Ana Um.epub", "mine")
-	move("", `"moved":0`, by["x1.epub"])
+	move(false, 0, by["x1.epub"])
 	if b, _ := os.ReadFile(filepath.Join(lib, "Ana Um", "Twice - Ana Um.epub")); string(b) != "mine" {
 		t.Fatal("replaced")
 	}
 	os.Remove(filepath.Join(lib, "Ana Um", "Twice - Ana Um.epub"))
 
-	move("", `"moved":3`, by["a/maias.epub"], by["calibre/Dune (12)/dune.EPUB"], by["Kid/hobbit.epub"])
+	admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"except": []int64{by["x1.epub"].ID}, "also": []int64{by["Kid/hobbit.epub"].ID}}, 200)
+	if failed := admin.booksWorked("tidy"); len(failed) != 0 {
+		t.Fatal(failed)
+	}
 	for p, there := range map[string]bool{
 		"Eça de Queirós/Os Maias - Eça de Queirós (1888).epub": true,
 		"Eça de Queirós/Os Maias - Eça de Queirós (1888).jpg":  true,
@@ -188,7 +186,7 @@ func TestBooksTidy(t *testing.T) {
 	if m := in["_New/sub/new.epub"]; len(in) != 1 || m.To != "Livros/Ana Um/Brand New - Ana Um.epub" || m.State != "ready" {
 		t.Fatalf("%+v", in)
 	}
-	move("", `incoming "moved":1`, in["_New/sub/new.epub"])
+	move(true, 1, in["_New/sub/new.epub"])
 	if _, err := os.Lstat(filepath.Join(lib, "_New", "sub")); err == nil {
 		t.Error("the empty folder stayed")
 	}
@@ -221,9 +219,9 @@ func TestBooksTidyLinks(t *testing.T) {
 	var p tPlan
 	json.Unmarshal(admin.ok("GET", "/api/m/books/admin/tidy", nil, 200), &p)
 	m := p.Moves[0]
-	b := string(admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"moves": []map[string]any{{"id": m.ID, "toDisk": m.ToDisk, "to": m.To}}}, 200))
-	if !strings.Contains(b, `"moved":0`) {
-		t.Fatal(b)
+	admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"only": []int64{m.ID}}, 200)
+	if failed := admin.booksWorked("tidy"); len(failed) != 1 {
+		t.Fatal(failed)
 	}
 	if des, _ := os.ReadDir(out); len(des) != 0 {
 		t.Fatal("written outside the disk")
@@ -269,9 +267,9 @@ func TestBooksTidyDisks(t *testing.T) {
 	var p tPlan
 	json.Unmarshal(admin.ok("GET", "/api/m/books/admin/tidy?incoming=1", nil, 200), &p)
 	m := p.Moves[0]
-	b := string(admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"incoming": true, "moves": []map[string]any{{"id": m.ID, "toDisk": m.ToDisk, "to": m.To}}}, 200))
-	if !strings.Contains(b, `"moved":1`) || m.ToDisk != "media" {
-		t.Fatal(b, m)
+	admin.ok("POST", "/api/m/books/admin/tidy", map[string]any{"incoming": true}, 200)
+	if failed := admin.booksWorked("tidy"); len(failed) != 0 || m.ToDisk != "media" {
+		t.Fatal(failed, m)
 	}
 	if st, err := os.Stat(filepath.Join(e.disks, "media", m.To)); err != nil || st.ModTime().Unix() != old.Unix() {
 		t.Fatal(st, err)

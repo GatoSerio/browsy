@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 // Looking up all that lacks a cover, year, genre or lyrics, one after the
@@ -26,13 +27,8 @@ const (
 	lookedAlbum = "album"
 	lookedSong  = "song"
 
-	lookAgain  = 30 * 24 * time.Hour // for what wasn't found
-	silentMost = 3                   // in a row, and it rests
-	restMost   = 6                   // rests in a row, and it stops
+	lookAgain = 30 * 24 * time.Hour // for what wasn't found
 )
-
-// LookRest is how long it rests when nobody answers. Tests shorten it.
-var LookRest = 5 * time.Minute
 
 var albumFields = []string{"cover", "year", "genre"}
 
@@ -103,7 +99,7 @@ func (c *call) look() (any, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	steps, rest := []step{}, &rests{}
+	steps, rest := []step{}, &works.Rests{}
 	for rows.Next() {
 		var k string
 		if err := rows.Scan(&k); err != nil {
@@ -117,15 +113,12 @@ func (c *call) look() (any, error) {
 	return obj{"n": c.queue(work, steps, nil)}, nil
 }
 
-// rests counts how often in a row nobody answered.
-type rests struct{ silent, taken int }
-
 var (
 	errSilent = errors.New("nobody answers")
 	errAwayIt = errors.New("not theirs to change")
 )
 
-func (c *call) lookOne(kind, key string, rest *rests) error {
+func (c *call) lookOne(kind, key string, rest *works.Rests) error {
 	ask := c.lookAlbum
 	if kind == lookedSong {
 		ask = c.lookWords
@@ -138,25 +131,13 @@ func (c *call) lookOne(kind, key string, rest *rests) error {
 	case c.r.Context().Err() != nil:
 		return c.r.Context().Err()
 	case err == errOff:
-		return errStop{err}
+		return works.Stop{Err: err}
 	case errors.Is(err, errSilent), errors.Is(err, errAsked):
-		// It is asked about the next time. Asking on now would only make it worse.
-		if rest.silent++; rest.silent < silentMost {
-			return nil
-		}
-		if rest.taken++; rest.taken > restMost {
-			return errStop{errors.New("nobody answers, try again later")}
-		}
-		rest.silent = 0
-		select {
-		case <-c.r.Context().Done():
-		case <-time.After(LookRest):
-		}
-		return c.r.Context().Err()
+		return rest.Silent(c.r.Context()) // it is asked about the next time
 	case err != nil:
 		return err
 	}
-	*rest = rests{}
+	rest.Answered()
 	if len(found)+len(missed) == 0 {
 		return nil
 	}
@@ -534,7 +515,7 @@ func (c *call) saveFound(kind string, id int64, not []string) error {
 		if c.r.Context().Err() != nil {
 			return err
 		}
-		err = sayNo{http.StatusConflict, c.why(err)}
+		err = sayNo{http.StatusConflict, c.works.Why(err)}
 		_, dbErr := c.DB().ExecContext(ctx, `UPDATE music_looked SET error = ? WHERE id = ?`, err.Error(), id)
 		return cmp.Or(dbErr, err)
 	}

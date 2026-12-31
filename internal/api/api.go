@@ -31,6 +31,8 @@ import (
 	"github.com/GatoSerio/browsy/internal/health"
 	"github.com/GatoSerio/browsy/internal/index"
 	"github.com/GatoSerio/browsy/internal/jobs"
+	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 	"github.com/GatoSerio/browsy/internal/notify"
 	"github.com/GatoSerio/browsy/internal/similar"
 	"github.com/GatoSerio/browsy/internal/thumbs"
@@ -102,6 +104,9 @@ type Server struct {
 	linkStarts *auth.Throttle // uploads started per upload link and address (uploadreq.go)
 
 	modules []runningModule // the optional parts that are on (modules.go)
+
+	works   works.Works // long work on files (dupes.go)
+	trashed trashedFrom
 
 	auto autoChecks // duplicates and similar images kept current (autocheck.go)
 
@@ -182,6 +187,10 @@ func New(cfg config.Config, db *sql.DB, web fs.FS, version string) *Server {
 		Index:           index.New(db, cfg.DisksRoot, cfg.RequireMount, cfg.RescanEvery),
 		Thumbs:          th,
 		bg:              context.Background(),
+	}
+	s.works.Kinds = workKinds
+	s.works.Queue = func(r *http.Request, lane, kind, title string, do func(module.Work) error) {
+		s.queue(r, "files", lane, kind, title, do)
 	}
 	s.Sessions.Secure = s.secureCookie
 	// Files changed outside Browsy show up in open browsers too.
@@ -389,6 +398,8 @@ func (s *Server) Router() http.Handler {
 			r.Post("/dupes/trash", s.dupesTrash)
 			r.With(gzipJSON).Get("/similar", s.similarList)
 			r.Post("/similar/scan", s.similarScan)
+			r.Post("/similar/trash", s.similarTrash)
+			r.Get("/work", s.workNow)
 			r.Get("/autocheck/{kind}", s.autoGet)
 			r.Put("/autocheck/{kind}", s.autoSet)
 			r.Get("/compare/file", s.compareFile)

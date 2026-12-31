@@ -65,9 +65,14 @@ export type DoubleFile = {
 } & Look
 export type Doubles = { why: 'identical' | 'isbn' | 'title' | 'similar'; files: DoubleFile[]; join?: boolean }
 // What writing a book's details to the disk would change.
-export type Written = { id: number; book: number; title: string; disk: string; path: string; to: string; changes: { field: string; from?: string; to?: string }[]; state: 'ready' | 'arriving' | 'denied'; stamp: string }
-export type Lacking = { id: number; title: string; authors: string[]; missing: string[] }
+export type Written = { id: number; book: number; title: string; disk: string; path: string; to: string; changes: { field: string; from?: string; to?: string }[]; state: 'ready' | 'arriving' | 'denied' }
+// Files chosen from a list (usePick).
+export type Picked = { only?: number[]; except?: number[]; also?: number[] }
 export type Suggestion = { field: string; from?: string; to: string; seriesIndex?: number; source: string; missing: boolean }
+// What was found about a book and waits to be saved.
+export type Answer = { id: number; book: number; title: string; authors: string[]; changes: Suggestion[]; error?: string }
+// The first page also has how it all stands; last is the newest answer.
+export type Looked = { rows: Answer[]; n?: number; chosen?: number; none?: number; last?: number; todo?: number; rested?: number; unknown?: Answer[] }
 export type Status = { setUp: boolean; reading: boolean; todo: number; done: number; arrived: number }
 
 export type Reader = { name: string; ip: string; outside: boolean; sameNetwork: boolean }
@@ -152,17 +157,19 @@ export const booksApi = {
   folders: () => get<LibraryFolder[]>('/admin/folders'),
   addFolder: (disk: string, path: string, incoming = false) => request<LibraryFolder[]>('POST', `${at}/admin/folders`, { disk, path, incoming }),
   tidyPlan: (a: TidyAsk) => get<TidyPlan>(`/admin/tidy?${qs({ pattern: a.pattern || undefined, incoming: a.incoming ? '1' : undefined, folder: a.folder ? String(a.folder) : undefined })}`),
-  tidyMove: (a: TidyAsk, moves: Move[]) => request<{ moved: number; failed: { id: number; error: string }[] }>('POST', `${at}/admin/tidy`, { ...a, moves: moves.map((m) => ({ id: m.id, toDisk: m.toDisk, to: m.to })) }),
-  doubles: () => get<{ groups: Doubles[]; total: number }>('/admin/duplicates'),
+  tidyMove: (a: TidyAsk & Picked) => request<{ n: number }>('POST', `${at}/admin/tidy`, a),
+  doubles: () => get<{ groups: Doubles[]; total: number; easy: { groups: number; files: number; size: number } }>('/admin/duplicates'),
+  // All that are nothing but copies, but for some groups.
+  trashSpare: (except: string[]) => request('POST', `${at}/admin/duplicates/trash`, { best: true, except }),
   trashDoubles: (keep: number[], trash: number[]) => request('POST', `${at}/admin/duplicates/trash`, { keep, trash }),
   joinDoubles: (books: number[]) => request('POST', `${at}/admin/duplicates/join`, { books }),
   distinctDoubles: (books: number[]) => request('POST', `${at}/admin/duplicates/distinct`, { books }),
-  writePlan: (inside: boolean) => get<{ files: Written[]; total: number; others: number }>(`/admin/details${inside ? '?inside=1' : ''}`),
-  writeDetails: (inside: boolean, trashOpf: boolean, files: Written[]) =>
-    request<{ done: number; failed: { id: number; error: string }[] }>('POST', `${at}/admin/details`, { inside, trashOpf, files: files.map((f) => ({ id: f.id, stamp: f.stamp })) }),
-  lacking: () => get<Lacking[]>('/admin/lookup'),
-  lookupMany: (id: number) => request<{ changes: Suggestion[]; found: boolean; silent: boolean; failed: { source: string; busy: boolean }[] }>('POST', `${at}/admin/lookup/${id}`),
-  takeMany: (id: number, set: Record<string, string>, seriesIndex: number) => request('POST', `${at}/admin/lookup/${id}/take`, { set, seriesIndex }),
+  writePlan: (inside: boolean) => get<{ files: Written[]; total: number; ready: number; others: number }>(`/admin/details${inside ? '?inside=1' : ''}`),
+  writeDetails: (a: { inside: boolean; trashOpf: boolean } & Picked) => request<{ n: number }>('POST', `${at}/admin/details`, a),
+  looked: (every: boolean, after: number) => get<Looked>(`/admin/lookup?${qs({ every: every ? '1' : undefined, after: after ? String(after) : undefined })}`),
+  lookAll: (every: boolean, again: boolean) => request<{ n: number }>('POST', `${at}/admin/lookup`, { every, again }),
+  saveLooked: (last: number, flipped: Record<number, string[]>) => request<{ n: number }>('POST', `${at}/admin/lookup/save`, { last, flipped }),
+  forgetLooked: (last: number) => request('POST', `${at}/admin/lookup/forget`, { last }),
   removeFolder: (id: number) => request<LibraryFolder[]>('DELETE', `${at}/admin/folders/${id}`),
 }
 

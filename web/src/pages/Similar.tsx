@@ -7,11 +7,12 @@ import { useActivity } from '../lib/activity'
 import AutoCheck from '../components/AutoCheck'
 import { formatBytes, formatShortDate, parentOf } from '../lib/format'
 import { compareUrl } from '../lib/urls'
-import { Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
+import { ActionBar, Button, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { filesUrl } from './Browser'
 import { Chips } from '../components/Choice'
 import { Chosen } from '../components/Dock'
-import { locale, tr, trn } from '../lib/i18n'
+import { Going, useWork } from '../components/work'
+import { locale, tr, trServer, trn } from '../lib/i18n'
 
 const PAGE = 30
 const LEVELS: [number, string, string][] = [
@@ -54,7 +55,7 @@ export default function Similar() {
     const next = new Set(selected)
     if (next.has(k)) next.delete(k)
     else {
-      if (images.every((x) => x === im || next.has(key(x)))) return toast(tr('Keep at least one image of each group'), 'error')
+      if (images.every((x) => x === im || next.has(key(x)) || work.waits.has(key(x)))) return toast(tr('Keep at least one image of each group'), 'error')
       next.add(k)
     }
     setSelected(next)
@@ -81,20 +82,21 @@ export default function Similar() {
       danger: true,
     })
     if (!ok) return
-    // The normal delete moves to the trash, one folder at a time.
-    const byDir = new Map<string, { disk: string; dir: string; names: string[] }>()
-    for (const it of items) {
-      const dir = parentOf(it.path)
-      const k = `${it.disk}\u0000${dir}`
-      if (!byDir.has(k)) byDir.set(k, { disk: it.disk, dir, names: [] })
-      byDir.get(k)!.names.push(baseName(it.path))
+    try {
+      await api.similarTrash(items)
+      setSelected(new Set())
+      work.added(items.map(key))
+    } catch (e) {
+      toast(errorText(e), 'error')
     }
-    let failed = 0
-    for (const g of byDir.values()) await api.remove(g.disk, g.dir, g.names).catch(() => (failed += g.names.length))
-    toast(failed ? tr('{failed} could not be moved to the trash', { failed }) : tr('Moved {n} to the trash', { n: items.length }), failed ? 'error' : undefined)
-    setSelected(new Set())
-    setTimeout(() => qc.invalidateQueries({ queryKey: ['similar'] }), 500) // after the index refresh
   }
+  const work = useWork('files', 'similar', {
+    onGone: (keys) => {
+      const gone = new Set(keys)
+      qc.setQueriesData<typeof q.data>({ queryKey: ['similar'] }, (old) =>
+        old && { ...old, pages: old.pages.map((p) => ({ ...p, groups: p.groups.map((g) => ({ ...g, images: g.images.filter((im) => !gone.has(key(im))) })).filter((g) => g.images.length > 1) })) })
+    },
+  })
 
   const pending = first ? first.images - first.hashed - first.unreadable : 0
   return (
@@ -159,6 +161,11 @@ export default function Similar() {
         </p>
       )}
 
+      {work.job && (
+        <ActionBar>
+          <Going work={work} />
+        </ActionBar>
+      )}
       {groups.map((g) => {
         const picked = g.images.filter((im) => selected.has(key(im)))
         return (
@@ -180,7 +187,8 @@ export default function Similar() {
               {g.images.map((im, i) => {
                 const k = key(im)
                 const on = selected.has(k)
-                const canTrash = writable.has(im.disk)
+                const waits = work.waits.has(k)
+                const canTrash = writable.has(im.disk) && !waits
                 return (
                   <li key={k} className={cx('overflow-hidden rounded-control border bg-ground', on ? 'border-bad' : 'border-lift')}>
                     <button
@@ -190,7 +198,7 @@ export default function Similar() {
                       aria-label={`${on ? tr('Keep') : tr('Select for trash')}: ${im.path}`}
                       className="relative block aspect-square w-full bg-raised"
                     >
-                      <img src={thumbUrl(im.disk, im.path)} alt="" loading="lazy" className={cx('h-full w-full object-cover', on && 'opacity-50')} />
+                      <img src={thumbUrl(im.disk, im.path)} alt="" loading="lazy" className={cx('h-full w-full object-cover', (on || waits) && 'opacity-50')} />
                       {on && (
                         <span className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-mark bg-bad-main px-1.5 py-0.5 text-side text-white">
                           <Trash2 className="h-3 w-3" /> {tr('Trash')}
@@ -206,6 +214,7 @@ export default function Similar() {
                       <p className="truncate text-soft" title={im.path}>
                         {baseName(im.path)}
                       </p>
+                      {waits ? <p className="text-faint">{tr('Waiting its turn')}</p> : work.failed[k] && <p className="text-bad">{trServer(work.failed[k])}</p>}
                       <p className="truncate text-faint" title={[im.disk, parentOf(im.path)].filter(Boolean).join('/')}>
                         {[im.disk, parentOf(im.path)].filter(Boolean).join('/')}
                       </p>

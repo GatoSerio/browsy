@@ -4,6 +4,17 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.49.0] - 2026-12-31
+
+- **Books, Movies and Files work in the background too**, as Music does since 1.48.0. You can leave the page, or close the browser: the bar at the bottom says how far it is, what stays on the page gets shorter as it goes, and what didn't work says why.
+  - **Books:** putting them in order, moving those you have twice to the trash, looking details up and saving them, beside the books or inside.
+  - **Movies:** putting films and episodes in order, and making room.
+  - **Files:** moving duplicates and similar images to the trash.
+- **Details of many books:** what was found waits to be saved, on any device. Before, it was lost when you left the page. If the catalogues stop answering it rests and tries again, and a book not found isn't asked about again for 30 days unless you want it.
+- **Put in order**, **Keep one of each identical** and **Save inside** do all there is, not only the first ones shown.
+- Each file is looked at again just before it is moved or changed. One that changed since the list was made is left as it is.
+- **All about this file** in Music: each tag is on one line, with the name the file gives it at the end.
+
 ## [1.48.0] - 2026-12-31
 
 - **Tidy up in Music goes on in the background.** Looking up covers, years, genres and lyrics, saving them, moving songs you have twice to the trash, writing inside the files and writing names in one way no longer need the page open, nor the browser. The bar at the bottom says how far it is, and what stays on the page gets shorter as it goes.

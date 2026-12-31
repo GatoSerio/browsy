@@ -74,8 +74,6 @@
  " or more": " ou mais",
  " Phone reminders come from the server by {channels}, even with Browsy closed.": " Os lembretes do telemóvel vêm do servidor por {channels}, mesmo com o Browsy fechado.",
  " Their groups can give more access.": " Os grupos podem dar mais acesso.",
- ", {bad} not": ", {bad} não",
- ", {done} done": ", {done} feitos",
  ", {inPlace} in place": ", {inPlace} no lugar",
  ", {n} events": {
   "one": ", {n} evento",
@@ -150,9 +148,6 @@
  "{different} different": "{different} diferentes",
  "{dims} units": "{dims} unidades",
  "{distance} of 64 details differ": "{distance} de 64 pormenores diferentes",
- "{done} looked up, {n} to go. Keep this page open.": "{done} procurados, faltam {n}. Mantenha esta página aberta.",
- "{done} of {n}": "{done} de {n}",
- "{done} of {of}": "{done} de {of}",
  "{downMbps} Mbps": "{downMbps} Mbps",
  "{due} behind": "{due} de atraso",
  "{e} m at {d}": "{e} m aos {d}",
@@ -160,7 +155,6 @@
  "{expiresAt} · created {date}": "{expiresAt} · criada {date}",
  "{extra} extra": "{extra} a mais",
  "{extra} on the copy that the original no longer has": "{extra} na cópia que já não estão no original",
- "{failed} could not be moved to the trash": "{failed} não foram movidas para o lixo",
  "{fields}. A / makes a folder. What is between < > is left out when nothing says it.": "{fields}. Uma / cria uma pasta. O que está entre < > fica de fora quando não se sabe.",
  "{fields}. A / makes a folder. What is between < > is left out when the book doesn’t say it.": "{fields}. Uma / cria uma pasta. O que está entre < > fica de fora quando o livro não o diz.",
  "{file} stays. This is about {size}, freed when the trash is emptied.": "Fica {file}. São cerca de {size}, libertados quando o lixo for esvaziado.",
@@ -227,17 +221,9 @@
   "one": "{n} livro",
   "other": "{n} livros"
  },
- "{n} books saved": {
-  "one": "{n} livro guardado",
-  "other": "{n} livros guardados"
- },
  "{n} books seem to be here more than once{x}. Choose what stays: the rest goes to the trash, and what people had in it (shelves, and their place in an identical file) passes to the one that stays.": {
   "one": "{n} livro parece estar aqui mais de uma vez{x}. Escolha o que fica: o resto vai para o lixo, e o que as pessoas lá tinham (estantes, e onde iam num ficheiro igual) passa para o que fica.",
   "other": "{n} livros parecem estar aqui mais de uma vez{x}. Escolha o que fica: o resto vai para o lixo, e o que as pessoas lá tinham (estantes, e onde iam num ficheiro igual) passa para o que fica."
- },
- "{n} books written{x}": {
-  "one": "{n} livro escrito{x}",
-  "other": "{n} livros escritos{x}"
  },
  "{n} can’t go, as Browsy doesn’t know what MusicBrainz calls them: edit them and use Find online.": {
   "one": "{n} não pode ir, porque o Browsy não sabe o número dela no MusicBrainz: edite-a e use Procurar online.",
@@ -247,10 +233,6 @@
  "{n} contacts": {
   "one": "{n} contacto",
   "other": "{n} contactos"
- },
- "{n} copies moved to the trash": {
-  "one": "{n} cópia movida para o lixo",
-  "other": "{n} cópias movidas para o lixo"
  },
  "{n} days": {
   "one": "{n} dia",
@@ -295,10 +277,6 @@
  "{n} files differ": {
   "one": "{n} ficheiro diferente",
   "other": "{n} ficheiros diferentes"
- },
- "{n} files moved{x}": {
-  "one": "{n} ficheiro movido{x}",
-  "other": "{n} ficheiros movidos{x}"
  },
  "{n} files will be made in this folder:": {
   "one": "Vai ser criado {n} ficheiro nesta pasta:",
@@ -355,7 +333,6 @@
   "one": "Mais {n} tem correções, mas só se podem escrever dados em MP3, FLAC e M4A. As dela ficam no Browsy.",
   "other": "Mais {n} têm correções, mas só se podem escrever dados em MP3, FLAC e M4A. As delas ficam no Browsy."
  },
- "{n} moved to the trash": "{n} movidos para o lixo",
  "{n} new books wait to be put in the library": {
   "one": "{n} livro novo espera ser posto na biblioteca",
   "other": "{n} livros novos esperam ser postos na biblioteca"
@@ -435,9 +412,7 @@
  "{n} things on their way": "{n} operações em curso",
  "{n} times": "{n} vezes",
  "{n} to come": "faltam {n}",
- "{n} to go": "Faltam {n}",
  "{n} to look up": "{n} por procurar",
- "{n} to look up{x}": "{n} por procurar{x}",
  "{n} weeks": {
   "one": "{n} semana",
   "other": "{n} semanas"
@@ -446,7 +421,6 @@
   "one": "{n} foi visto há pouco tempo",
   "other": "{n} foram vistos há pouco tempo"
  },
- "{n} weren’t moved. {errors}": "{n} não foram movidas. {errors}",
  "{n}, take off": "{n}, retirar",
  "{name} archive": "Arquivo {name}",
  "{name} country, two letters": "País de {name}, duas letras",
@@ -733,6 +707,7 @@
  "Also remove my passkeys": "Remover também as minhas chaves de acesso",
  "Also remove this account’s passkeys": "Remover também as chaves de acesso desta conta",
  "Also removes from the copy what was deleted from the original (into that disk’s trash).": "Também retira da cópia o que foi eliminado do original (para o lixo desse disco).",
+ "Also those looked up in the last {n} days": "Também os procurados nos últimos {n} dias",
  "Also those not found in the last {n} days": "Também os que não foram encontrados nos últimos {n} dias",
  "Also to read": "Também para ler",
  "Among the new books": "Entre os livros novos",
@@ -1274,6 +1249,7 @@
  "Discard changes?": "Descartar as alterações?",
  "Discard mine": "Descartar o meu",
  "Discard mine and reload": "Descartar a minha e recarregar",
+ "Discard what was found?": "Descartar o que foi encontrado?",
  "Discard your changes?": "Descartar as alterações?",
  "Disconnect": "Desligar",
  "Disconnect from Trakt?": "Desligar do Trakt?",
@@ -1971,7 +1947,6 @@
  "Look them up": "Procurar",
  "Look up “{base}”": "Procurar “{base}”",
  "Looking at the library…": "A ver a biblioteca…",
- "Looking books up…": "A procurar livros…",
  "Looking for books": "À procura de livros",
  "Looking for duplicates…": "À procura de duplicados…",
  "Looking for links here…": "A procurar ligações para aqui…",
@@ -2130,7 +2105,6 @@
   "one": "{n} ficheiro movido para o lixo",
   "other": "{n} ficheiros movidos para o lixo"
  },
- "Moved {n} to the trash": "{n} movidas para o lixo",
  "Moved a duplicate book to the trash": "Moveu um livro duplicado para o lixo",
  "Moved a duplicate song to the trash": "Moveu uma música duplicada para o lixo",
  "Moved to the trash": "Movidas para o lixo",
@@ -2333,7 +2307,6 @@
  "None left.": "Não resta nenhum.",
  "None marked with @.": "Nenhum marcado com @.",
  "None of the books says it is part of a series.": "Nenhum dos livros diz que faz parte de uma série.",
- "None of the catalogues answers. Try again later.": "Nenhum dos catálogos responde. Tente mais tarde.",
  "None of the songs says its genre.": "Nenhuma das músicas indica o género.",
  "None of them. Show no biography": "Nenhum destes. Não mostrar biografia",
  "None of these": "Nenhum destes",
@@ -2352,7 +2325,6 @@
  "Not for details: what a word means, for anyone who asks while reading. Only that word is sent.": "Não é para dados de livros: é para o significado de uma palavra, a quem o pede enquanto lê. Só essa palavra é enviada.",
  "Not found": "Não encontrados",
  "Not found there": "Não encontrada lá",
- "Not found with certainty: open it to search yourself": "Não encontrado com certeza: abra-o para procurar você",
  "Not found, so not on the list: {x}": "Não encontradas, por isso fora da lista: {x}",
  "Not given": "Não indicado",
  "Not growing over this period": "Não cresceu neste período",
@@ -2422,7 +2394,6 @@
  "Nothing seen that can go": "Nada já visto que possa sair",
  "Nothing sent.": "Nada foi enviado.",
  "Nothing this month.": "Nada neste mês.",
- "Nothing to add": "Nada a acrescentar",
  "nothing today": "nada hoje",
  "Nothing uploaded yet": "Ainda não chegou nada",
  "Nothing waiting to be saved.": "Não há nada à espera de ser guardado.",
@@ -3074,6 +3045,7 @@
  "server|at most 20 tags on one item": "no máximo 20 etiquetas por item",
  "server|bad request": "pedido inválido",
  "server|blkid is not answering (a device may be hanging)": "o blkid não responde (um dispositivo pode estar bloqueado)",
+ "server|Books that are there twice, to the trash": "Livros repetidos, para o lixo",
  "server|both sides must be files": "os dois lados têm de ser ficheiros",
  "server|both sides must be folders": "os dois lados têm de ser pastas",
  "server|Browsy can't send notices to this browser": "o Browsy não consegue enviar avisos para este navegador",
@@ -3123,6 +3095,7 @@
  "server|disk not mounted": "o disco não está montado",
  "server|disks themselves can't be moved": "os discos em si não podem ser movidos",
  "server|document too large to read in full": "documento demasiado grande para ler por inteiro",
+ "server|Duplicates, to the trash": "Duplicados, para o lixo",
  "server|e-mail isn't set up: an admin does that in Admin, Alerts": "o e-mail não está configurado: um administrador faz isso em Administração, Alertas",
  "server|email is not set up": "o e-mail não está configurado",
  "server|email is not set up (Admin → Alerts)": "o e-mail não está configurado (Administração → Alertas)",
@@ -3196,7 +3169,9 @@
  "server|ListenBrainz refused what was sent": "o ListenBrainz recusou o que foi enviado",
  "server|locked with a password": "protegido com palavra-passe",
  "server|Look up covers, years and genres": "Procurar capas, anos e géneros",
+ "server|Look up details of books": "Procurar detalhes de livros",
  "server|Look up lyrics": "Procurar letras",
+ "server|Make room: films to the trash": "Libertar espaço: filmes para o lixo",
  "server|many tries at this link's password right now: try again in a minute": "há muitas tentativas à palavra-passe desta ligação: tente daqui a um minuto",
  "server|missing or too big": "em falta ou demasiado grande",
  "server|mount failed": "não foi possível montar",
@@ -3304,6 +3279,8 @@
  "server|path too deep": "há demasiadas pastas umas dentro das outras",
  "server|Permanently delete {a} item(s)": "Eliminar {a} item(ns) de vez",
  "server|permission denied on disk": "o disco não deu permissão",
+ "server|Put books in their place": "Pôr livros no seu lugar",
+ "server|Put films and episodes in order": "Pôr filmes e episódios em ordem",
  "server|reading the archive: {error}": "ao ler o arquivo: {error}",
  "server|Reallocated sectors rose from {a} to {b} in the last 30 days ({c} of them in the last 7 days): the disk is wearing out; keep your backups current.": "Os setores realocados subiram de {a} para {b} nos últimos 30 dias ({c} deles nos últimos 7 dias): o disco está a gastar-se; mantenha as cópias de segurança em dia.",
  "server|Reallocated sectors rose from {a} to {b} in the last 30 days: the disk is wearing out; keep your backups current.": "Os setores realocados subiram de {a} para {b} nos últimos 30 dias: o disco está a gastar-se; mantenha as cópias de segurança em dia.",
@@ -3311,8 +3288,11 @@
  "server|resetting a password by email is not set up: ask an admin to reset your password": "repor a palavra-passe por e-mail não está configurado: peça a um administrador que a reponha",
  "server|Running hot: {a} °C (warning from {b} °C).": "Está quente: {a} °C (aviso a partir de {b} °C).",
  "server|same size, different date": "o mesmo tamanho, data diferente",
+ "server|Save details beside the books": "Guardar detalhes ao lado dos livros",
+ "server|Save details inside the books": "Guardar detalhes dentro dos livros",
  "server|Save details inside the songs": "Gravar os detalhes dentro das músicas",
  "server|Save the details found": "Gravar os detalhes encontrados",
+ "server|Save the details found for books": "Guardar os detalhes encontrados para livros",
  "server|say first where your e-reader takes books, in E-readers": "diga primeiro onde é que o seu leitor recebe livros, em Leitores",
  "server|say how many books, up to 10,000": "diga quantos livros, até 10 000",
  "server|scan once first; then later changes can be checked automatically": "faça primeiro uma análise; depois, as alterações podem ser verificadas automaticamente",
@@ -3324,6 +3304,7 @@
  "server|sharing with people is turned off for you": "a partilha com pessoas está desligada para si",
  "server|sharing with people is turned off for your account": "a partilha com pessoas está desligada para a sua conta",
  "server|sharing with people needs home folders, which are off": "partilhar com pessoas precisa de pastas pessoais, que estão desligadas",
+ "server|Similar images, to the trash": "Imagens semelhantes, para o lixo",
  "server|size changed while reading": "o tamanho mudou durante a leitura",
  "server|sizes can't be negative": "os tamanhos não podem ser negativos",
  "server|smartctl is busy with other disks; try again later.": "O smartctl está ocupado com outros discos; tente mais tarde.",
@@ -3936,7 +3917,6 @@
  "The books on the shelves you choose arrive on your Kobo when it syncs, and each shelf is a collection there. EPUB, AZW3 and MOBI books go. How far you read on the Kobo shows here.": "Os livros das estantes que escolher chegam ao seu Kobo quando ele sincroniza, e cada estante é lá uma coleção. Vão os livros EPUB, AZW3 e MOBI. Até onde leu no Kobo aparece aqui.",
  "The browser didn’t allow another window.": "O navegador não permitiu outra janela.",
  "the catalogues": "os catálogos",
- "The catalogues take no more questions for now. Go on later.": "Os catálogos não aceitam mais perguntas por agora. Continue mais tarde.",
  "The check failed": "A verificação falhou",
  "The code ran out. Ask for another.": "O código expirou. Peça outro.",
  "The connection broke off": "A ligação caiu",
@@ -4370,6 +4350,7 @@
  "What Browsy keeps": "O que o Browsy guarda",
  "What goes on": "O que está em curso",
  "What I listened to": "O que ouvi",
+ "What is listed here goes away without being saved. The books stay as they are, and aren’t looked up again for {n} days unless you ask.": "O que está nesta lista desaparece sem ser guardado. Os livros ficam como estão e não voltam a ser procurados durante {n} dias, a não ser que peça.",
  "What isn’t translated yet is shown in English.": "O que ainda não está traduzido aparece em inglês.",
  "What MusicBrainz calls {n} songs is saved too, so that ListenBrainz knows them.": {
   "one": "O número de {n} música no MusicBrainz também é guardado, para o ListenBrainz saber qual é.",

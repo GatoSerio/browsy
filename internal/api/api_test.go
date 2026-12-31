@@ -485,9 +485,14 @@ func TestDupesAndCompare(t *testing.T) {
 	// Trashing every copy is refused; trashing two of three works.
 	all := []map[string]string{{"disk": "media", "path": "a.jpg"}, {"disk": "media", "path": "dir/a copy.jpg"}, {"disk": "backup", "path": "a.jpg"}}
 	admin.ok("POST", "/api/dupes/trash", map[string]any{"items": all}, 409)
-	body := admin.ok("POST", "/api/dupes/trash", map[string]any{"items": all[:2]}, 200)
-	if !strings.Contains(string(body), `"trashed":2`) {
-		t.Fatalf("trash: %s", body)
+	admin.ok("POST", "/api/dupes/trash", map[string]any{"items": all[:2]}, 202)
+	if failed := admin.workedIn("files", "/api/work", "dupes"); len(failed) != 0 {
+		t.Fatal(failed)
+	}
+	for _, x := range all[:2] {
+		if _, err := os.Stat(filepath.Join(e.disks, x["disk"], x["path"])); err == nil {
+			t.Fatal("still there: ", x["path"])
+		}
 	}
 	if _, err := os.Stat(filepath.Join(e.disks, "backup", "a.jpg")); err != nil {
 		t.Fatal("the kept copy is gone")
@@ -519,6 +524,19 @@ func TestDupesAndCompare(t *testing.T) {
 	admin.ok("GET", "/api/compare/dir?adisk=media&apath=&bdisk=media&bpath=", nil, 400)
 	admin.ok("POST", "/api/compare/verify", map[string]any{"a": map[string]string{"disk": "media", "path": ""}, "b": map[string]string{"disk": "backup", "path": ""}}, 202)
 	admin.waitJobs()
+
+	// Similar images: chosen by eye, and gone if they are as they were.
+	os.WriteFile(filepath.Join(e.disks, "media", "s1.jpg"), []byte("one"), 0o644)
+	os.WriteFile(filepath.Join(e.disks, "media", "s2.jpg"), []byte("two"), 0o644)
+	srv.Index.ScanDisk(context.Background(), "media")
+	os.WriteFile(filepath.Join(e.disks, "media", "s2.jpg"), []byte("another"), 0o644)
+	admin.ok("POST", "/api/similar/trash", map[string]any{"items": []map[string]string{{"disk": "media", "path": "s1.jpg"}, {"disk": "media", "path": "s2.jpg"}}}, 202)
+	if failed := admin.workedIn("files", "/api/work", "similar"); len(failed) != 1 || !strings.Contains(failed["media\x00s2.jpg"], "changed") {
+		t.Fatal(failed)
+	}
+	if _, err := os.Stat(filepath.Join(e.disks, "media", "s1.jpg")); err == nil {
+		t.Fatal("still there")
+	}
 
 	// A user who can only read sees groups but cannot trash.
 	admin.ok("POST", "/api/admin/users", map[string]any{"username": "guest", "password": "a-long-password", "role": "user"}, 200)

@@ -2,6 +2,7 @@ package movies
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -19,6 +20,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/GatoSerio/browsy/internal/module"
+	"github.com/GatoSerio/browsy/internal/module/works"
 )
 
 // Putting the files in order: each film and episode goes where a pattern
@@ -28,13 +30,13 @@ import (
 func (l *library) orderRoutes(r chi.Router) {
 	r.Get("/order", l.fromWeb((*call).orderPlan))
 	r.Post("/order", l.fromWeb((*call).orderGo))
+	r.Get("/work", l.fromWeb((*call).workNow))
 }
 
 const (
 	maxPattern   = 300
 	filmPattern  = `{title}< ({year})>/{title}< ({year})>`
 	orderShown   = 500
-	orderAtOnce  = 100
 	stillComing  = 60 // seconds a file must have been left alone
 	orderFilms   = "films"
 	orderEpisode = "episodes"
@@ -486,26 +488,17 @@ func (c *call) orderPlan() (any, error) {
 		"total": len(moves), "counts": counts, "inPlace": inPlace}, nil
 }
 
-// orderGo moves what orderPlan showed. Each is worked out again: one that
-// would now go elsewhere isn't moved.
+// orderGo moves films as orderPlan showed. Where each goes is worked out once,
+// and looked at again just before it moves.
 func (c *call) orderGo() (any, error) {
 	var req struct {
 		Kind    string `json:"kind"`
 		Pattern string `json:"pattern"`
-		Moves   []struct {
-			ID string `json:"id"`
-			To string `json:"to"`
-		} `json:"moves"`
+		picked
 	}
 	if err := readBody(c.r, &req); err != nil {
 		return nil, err
 	}
-	if len(req.Moves) == 0 || len(req.Moves) > orderAtOnce {
-		return nil, refused(http.StatusBadRequest)
-	}
-	// Not while the library is being read: it would see things half way.
-	c.syncing.Lock()
-	defer c.syncing.Unlock()
 	o, pattern, err := c.orderer(req.Kind, req.Pattern)
 	if err != nil {
 		return nil, err
@@ -514,49 +507,69 @@ func (c *call) orderGo() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	byID := map[string]*move{}
+	chosen, listed := []*move{}, map[string]bool{}
 	for _, m := range all {
-		byID[m.ID] = m
-	}
-	type failure struct {
-		ID    string `json:"id"`
-		Error string `json:"error"`
-	}
-	moved, failed := 0, []failure{}
-	houses := map[place]*move{} // the old folders of a series or a season → one that went out of it
-	for _, x := range req.Moves {
-		m := byID[x.ID]
-		if m == nil || m.To != x.To || m.State != stReady && m.State != stAudience {
-			failed = append(failed, failure{x.ID, "It changed since the list was made"})
-			continue
-		}
-		if err := c.moveFilm(m); err != nil {
-			if c.r.Context().Err() != nil {
-				break // what was done stays, and is found again
-			}
-			slog.Warn("movies: order", "disk", m.Disk, "path", m.From, "err", err)
-			failed = append(failed, failure{x.ID, whyNot(err)})
-			continue
-		}
-		moved++
-		for _, h := range m.houses {
-			houses[place{m.Disk, h[0]}] = m
+		listed[m.ID] = true
+		if req.has(m.ID, m.State == stReady) {
+			chosen = append(chosen, m)
 		}
 	}
-	for at, m := range houses {
-		for _, h := range m.houses {
-			if h[0] == at.path {
-				c.moveHouse(m, h[0], h[1])
-			}
+	// One series after the other.
+	slices.SortStableFunc(chosen, func(a, b *move) int { return cmp.Compare(a.series(), b.series()) })
+	steps := []step{}
+	for i, m := range chosen {
+		more := i+1 < len(chosen) && m.series() != 0 && chosen[i+1].series() == m.series()
+		steps = append(steps, step{m.ID, func(c *call) error { return c.orderOne(m, more) }})
+	}
+	for _, id := range slices.Concat(req.Only, req.Also) {
+		if !listed[id] {
+			steps = append(steps, step{id, func(*call) error { return saidChanged }})
 		}
 	}
-	if moved > 0 { // the pattern was right
+	if len(steps) > 0 { // the pattern was right
 		if err := c.set(c.r.Context(), "order_"+req.Kind, pattern); err != nil {
 			slog.Warn("movies: settings", "err", err)
 		}
-		c.changed()
 	}
-	return obj{"moved": moved, "failed": failed}, nil
+	return obj{"n": c.queue(workOrder, steps)}, nil
+}
+
+const saidChanged works.Say = "It changed since the list was made"
+
+// series is that of an episode, 0 for a film.
+func (m *move) series() int64 { return m.film.show.id }
+
+// orderOne moves a film or an episode. more: the next one is of the same
+// series, and the library isn't read until it went too, or it doesn't come.
+func (c *call) orderOne(m *move, more bool) error {
+	// Not while the library is being read: it would see things half way.
+	c.syncing.Lock()
+	defer c.syncing.Unlock()
+	c.halfway = time.Time{}
+	if more {
+		defer func() { c.halfway = time.Now().Add(5 * time.Second) }()
+	}
+	if m.State != stReady && m.State != stAudience {
+		return saidChanged
+	}
+	var there bool
+	if err := c.DB().QueryRowContext(c.r.Context(), `SELECT EXISTS (SELECT 1 FROM movies_films WHERE id = ? AND disk = ? AND path = ? AND missing_since IS NULL)`, m.film.id, m.Disk, m.From).Scan(&there); err != nil {
+		return err
+	}
+	if !there {
+		return saidChanged
+	}
+	// Begun, it is done whole: a film without what goes with it is no use.
+	c.r = c.r.WithContext(context.WithoutCancel(c.r.Context()))
+	if err := c.moveFilm(m); err != nil {
+		slog.Warn("movies: order", "disk", m.Disk, "path", m.From, "err", err)
+		return works.Say(whyNot(err))
+	}
+	// Of a series or a season, once its last episode is out.
+	for _, h := range m.houses {
+		c.moveHouse(m, h[0], h[1])
+	}
+	return nil
 }
 
 func whyNot(err error) string {
