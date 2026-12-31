@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -162,7 +164,20 @@ func TestPlayersTV(t *testing.T) {
 	if !p.Playing || p.Title != "Onda" || p.Artist != "Bía Sol" || p.Seconds < 29 || p.Volume != 0.4 || p.Length < 99 || !strings.HasPrefix(p.Cover, "/api/m/music/rest/getCoverArt?") {
 		t.Fatalf("%+v", p)
 	}
-	m.admin.ok("GET", p.Cover, nil, 200)
+	// Pictures are made by ffmpeg. Without it, the one asked for is found and
+	// may be seen, and that is as far as it goes.
+	_, noFFmpeg := exec.LookPath("ffmpeg")
+	picture := func(code int, b []byte) {
+		t.Helper()
+		if noFFmpeg != nil {
+			if code != 404 || !strings.Contains(string(b), "no thumbnail") {
+				t.Fatalf("%d %.200s", code, b)
+			}
+		} else if code != 200 || !strings.HasPrefix(string(b), "\xff\xd8") {
+			t.Fatalf("%d %.200s", code, b)
+		}
+	}
+	picture(m.admin.do("GET", p.Cover, nil))
 
 	// What the app asks to play it: the songs, how, the file and the cover.
 	x.mu.Lock()
@@ -191,8 +206,14 @@ func TestPlayersTV(t *testing.T) {
 		t.Fatalf("%d %q", code, b)
 	}
 	stranger.is(401, "GET", "/Audio/"+dashed+"/stream?static=true", nil)
-	if code, h, _ := stranger.ask("GET", "/Items/"+ids[0]+"/Images/Primary?tag="+items.Items[0].ImageTags["Primary"], nil); code != 200 || !strings.HasPrefix(h.Get("Content-Type"), "image/") {
-		t.Fatal(code, h)
+	uid := func(id string) string {
+		n, _ := strconv.Atoi(id)
+		return ids[0][:16] + fmt.Sprintf("%016x", n)
+	}
+	for _, id := range []string{ids[0], uid(purr.ID)} { // inside the file, and beside it
+		a.get("/Items?ids="+id, &items)
+		code, _, b := stranger.ask("GET", "/Items/"+id+"/Images/Primary?tag="+items.Items[0].ImageTags["Primary"], nil)
+		picture(code, b)
 	}
 
 	if p = tell(map[string]any{"do": "pause"}, 200); p.Playing || p.Title != "Onda" {
@@ -248,10 +269,7 @@ func TestPlayersTV(t *testing.T) {
 
 	// Bia sees Music, and not Music-raw: so does her TV.
 	bia := m.ana.withCode()
-	hidden := ids[0][:16] + "000000000000" + func() string {
-		n, _ := strconv.Atoi(all["Chegada"].ID)
-		return strings.Repeat("0", 4-len(strconv.FormatInt(int64(n), 16))) + strconv.FormatInt(int64(n), 16)
-	}()
+	hidden := uid(all["Chegada"].ID)
 	a.is(200, "GET", "/Items/"+hidden, nil)
 	bia.is(404, "GET", "/Items/"+hidden, nil)
 	bia.is(404, "GET", "/Audio/"+hidden+"/stream", nil)
