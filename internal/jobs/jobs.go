@@ -60,11 +60,12 @@ type subscriber struct {
 }
 
 type Manager struct {
-	db   *sql.DB
-	sem  chan struct{}
-	mu   sync.Mutex
-	jobs map[string]*Job
-	subs map[*subscriber]struct{}
+	db    *sql.DB
+	sem   chan struct{}
+	mu    sync.Mutex
+	lanes map[string]chan struct{}
+	jobs  map[string]*Job
+	subs  map[*subscriber]struct{}
 }
 
 func NewManager(db *sql.DB, workers int) *Manager {
@@ -73,7 +74,7 @@ func NewManager(db *sql.DB, workers int) *Manager {
 	if err != nil {
 		slog.Error("jobs: mark interrupted", "err", err)
 	}
-	return &Manager{db: db, sem: make(chan struct{}, workers), jobs: map[string]*Job{}, subs: map[*subscriber]struct{}{}}
+	return &Manager{db: db, sem: make(chan struct{}, workers), lanes: map[string]chan struct{}{}, jobs: map[string]*Job{}, subs: map[*subscriber]struct{}{}}
 }
 
 func newID() string {
@@ -85,6 +86,24 @@ func newID() string {
 // Submit queues fn to run in the background and returns a snapshot of the
 // new job right away.
 func (m *Manager) Submit(userID int64, typ, title string, fn func(ctx context.Context, j *Job) error) Job {
+	return m.submit(m.sem, false, userID, typ, title, fn)
+}
+
+// SubmitIn is Submit for work that can take hours: those of one lane go one
+// at a time, and never in the way of copies. fn is called even if the job was
+// cancelled before its turn, with a context that has ended.
+func (m *Manager) SubmitIn(lane string, userID int64, typ, title string, fn func(ctx context.Context, j *Job) error) Job {
+	m.mu.Lock()
+	sem := m.lanes[lane]
+	if sem == nil {
+		sem = make(chan struct{}, 1)
+		m.lanes[lane] = sem
+	}
+	m.mu.Unlock()
+	return m.submit(sem, true, userID, typ, title, fn)
+}
+
+func (m *Manager) submit(sem chan struct{}, always bool, userID int64, typ, title string, fn func(ctx context.Context, j *Job) error) Job {
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &Job{ID: newID(), UserID: userID, Type: typ, Title: title, Status: Queued, CreatedAt: time.Now().UTC(), cancel: cancel, m: m}
 	m.mu.Lock()
@@ -98,29 +117,31 @@ func (m *Manager) Submit(userID int64, typ, title string, fn func(ctx context.Co
 	}
 	m.emit(j, true)
 
+	run := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("jobs: panic", "job", j.ID, "panic", r)
+				err = errors.New("internal error")
+			}
+		}()
+		return fn(ctx, j)
+	}
 	go func() {
 		select {
-		case m.sem <- struct{}{}:
+		case sem <- struct{}{}:
 		case <-ctx.Done():
+			if always {
+				_ = run()
+			}
 			m.finish(j, ctx.Err())
 			return
 		}
-		defer func() { <-m.sem }()
+		defer func() { <-sem }()
 		m.mu.Lock()
 		j.Status = Running
 		m.mu.Unlock()
 		m.emit(j, true)
-		var err error
-		func() {
-			defer func() {
-				if r := recover(); r != nil {
-					slog.Error("jobs: panic", "job", j.ID, "panic", r)
-					err = errors.New("internal error")
-				}
-			}()
-			err = fn(ctx, j)
-		}()
-		m.finish(j, err)
+		m.finish(j, run())
 	}()
 	return snap
 }

@@ -5,7 +5,7 @@ import { Bell, CalendarSync, ChartColumn, Dices, Ellipsis, Import, ListChecks, S
 import type { User } from '../../api'
 import PageHeader from '../../components/PageHeader'
 import Choice from '../../components/Choice'
-import { Heading } from '../../components/Listing'
+import { Heading, TidyButton } from '../../components/Listing'
 import { Button, IconButton, LoadError, Menu, MenuItem, Spinner, cx } from '../../components/ui'
 import { locale, tr, trc } from '../../lib/i18n'
 import { TvDialog } from './Dialogs'
@@ -90,11 +90,7 @@ function Lists({ user }: { user: User }) {
           <IconButton label={tr('Tell me what is new')} onClick={() => setBell(true)}>
             <Bell className="h-5 w-5" />
           </IconButton>
-          {admin && (
-            <IconButton label={tr('Tidy up')} onClick={() => navigate('/movies/tidy')}>
-              <ListChecks className="h-5 w-5" />
-            </IconButton>
-          )}
+          {admin && <TidyButton to="/movies/tidy" />}
           {admin && (
             <IconButton label={tr('Settings')} onClick={() => setSettings(true)}>
               <Settings2 className="h-5 w-5" />

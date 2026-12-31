@@ -6,7 +6,7 @@ import type { User } from '../../api'
 import Artwork from '../../components/Artwork'
 import PageHeader from '../../components/PageHeader'
 import ViewBar from '../../components/ViewBar'
-import { Empty } from '../../components/Listing'
+import { Empty, TidyButton } from '../../components/Listing'
 import { Button, IconButton, Input, LoadError, Spinner, Waiting, cx, useDialogs } from '../../components/ui'
 import { fold } from '../../lib/fold'
 import { artistLink, coverUrl, lasts, musicApi } from './api'
@@ -36,7 +36,6 @@ const VIEWS = [
   ['favourites', tr('Favourites')],
   ['listening', tr('My listening')],
   ['device', tr('On this device')],
-  ['tidy', tr('Tidy up')],
 ] as const
 export default function Music({ user }: { user: User }) {
   const [params, setParams] = useSearchParams()
@@ -57,7 +56,9 @@ export default function Music({ user }: { user: User }) {
   useEffect(() => {
     if (!status.data || (reading && shown.current.reading && Date.now() - shown.current.at < 6000)) return
     shown.current = { at: Date.now(), reading }
-    qc.invalidateQueries({ queryKey: ['music'], predicate: (q) => q.queryKey[1] !== 'status' })
+    // These two go through the whole library: at the end only.
+    const later = reading ? ['status', 'copies', 'inside'] : ['status']
+    qc.invalidateQueries({ queryKey: ['music'], predicate: (q) => !later.includes(q.queryKey[1] as string) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading, done])
 
@@ -65,6 +66,7 @@ export default function Music({ user }: { user: User }) {
   const view = p('view')
   const q = p('q')
   const inside = (['album', 'artist', 'playlist', 'genre'] as const).find((k) => p(k))
+  const tidying = view === 'tidy' && !inside && !q // a page of its own
   const state = useLocation().state as { begun?: boolean } | null
   const navigate = useNavigate()
   const [text, setText] = useState(q)
@@ -93,14 +95,15 @@ export default function Music({ user }: { user: User }) {
             <Import className="h-5 w-5" />
           </IconButton>
         )}
+        {edits && status.data?.setUp && <TidyButton to="/music?view=tidy" />}
         <IconButton label={tr('Music folders')} onClick={() => setFolders(true)}>
           <Settings2 className="h-5 w-5" />
         </IconButton>
       </PageHeader>
       <div className="p-4">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <ViewBar views={VIEWS.filter(([v]) => v !== 'tidy' || edits).map(([v, label]) => ({ to: v ? `/music?view=${v}` : '/music', label, on: !inside && !q && view === v }))} />
-          {status.data?.setUp && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden">
+          {!tidying && <ViewBar views={VIEWS.map(([v, label]) => ({ to: v ? `/music?view=${v}` : '/music', label, on: !inside && !q && view === v }))} />}
+          {status.data?.setUp && !tidying && (
             <>
               <div className="relative min-w-36 flex-1 sm:max-w-sm sm:min-w-52">
                 <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-faint" />

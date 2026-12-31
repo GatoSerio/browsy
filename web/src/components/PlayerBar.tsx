@@ -17,7 +17,7 @@ import { Panel } from './Dock'
 import { BackButton, NextButton, PlayPause, RepeatButton, SeekBar, ShuffleButton, SkipButton, VolumeControl } from './PlayerControls'
 import { AlbumName, ArtistNames, overRow } from './playerParts'
 import { TimerList } from './Timers'
-import { locale, tr, trn } from '../lib/i18n'
+import { locale, tr, trServer, trn } from '../lib/i18n'
 
 const SoundDialog = lazy(() => import('./SoundDialog'))
 const NowPlaying = lazy(() => import('./NowPlaying'))
@@ -149,9 +149,10 @@ function OnItsWay({ small }: { small?: boolean }) {
   let of = 0
   if (sending.length) for (const u of size) (done += u.sent), (of += u.file.size)
   for (const j of live) if (j.bytesTotal) (done += j.bytesDone), (of += j.bytesTotal)
+  if (!of) for (const j of live) (done += j.filesDone), (of += j.filesTotal)
   const part = of ? Math.min(1, done / of) : 0
   const n = sending.length + live.length
-  const what = !live.length ? trn(sending.length, 'Uploading 1 file', 'Uploading {n} files') : !sending.length && live.length === 1 ? live[0].title : tr('{n} things on their way', { n: n.toLocaleString(locale) })
+  const what = !live.length ? trn(sending.length, 'Uploading 1 file', 'Uploading {n} files') : !sending.length && live.length === 1 ? trServer(live[0].title) : tr('{n} things on their way', { n: n.toLocaleString(locale) })
   const percent = of ? `${Math.floor(part * 100)}%` : ''
   if (small)
     return (

@@ -207,7 +207,7 @@ func TestMusicCopies(t *testing.T) {
 	m.ana.ok("POST", "/api/m/music/copies/trash", map[string]any{"keep": best.ID, "trash": []string{worse.ID}}, 403)
 	trash := func(status int, keep string, gone ...string) {
 		t.Helper()
-		m.admin.ok("POST", "/api/m/music/copies/trash", map[string]any{"keep": keep, "trash": gone}, status)
+		m.admin.ok("POST", "/api/m/music/copies/trash", map[string]any{"key": x.Groups[0].Key, "keep": keep, "trash": gone}, status)
 	}
 	trash(400, best.ID)
 	trash(400, best.ID, best.ID)
@@ -220,6 +220,9 @@ func TestMusicCopies(t *testing.T) {
 	m.rita.ok("createPlaylist", "name", "Um", "songId", worse.ID)
 	m.rita.ok("createPlaylist", "name", "Os dois", "songId", best.ID, "songId", worse.ID)
 	trash(200, best.ID, worse.ID)
+	if failed := m.admin.worked("copies"); len(failed) != 0 {
+		t.Fatal(failed)
+	}
 	if _, err := os.Stat(filepath.Join(dir, "1.mp3")); !os.IsNotExist(err) {
 		t.Fatal("it is still there")
 	}
@@ -264,7 +267,10 @@ func TestMusicCopies(t *testing.T) {
 	}
 	soon(t, "a link", func() bool { return look().Same == 1 })
 	x = look()
-	trash(409, x.Groups[0].Songs[0].ID, x.Groups[0].Songs[1].ID)
+	m.admin.ok("POST", "/api/m/music/copies/trash", map[string]any{"best": true}, 200)
+	if failed := m.admin.worked("copies"); !strings.Contains(failed[x.Groups[0].Key], "one file") {
+		t.Fatal(failed)
+	}
 	if _, err := os.Stat(filepath.Join(dir, "2.mp3")); err != nil {
 		t.Fatal(err)
 	}

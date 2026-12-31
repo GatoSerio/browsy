@@ -79,6 +79,35 @@ func onePlace(a, b *copyFile) bool {
 	return a.album == b.album && (a.Track == 0 || b.Track == 0 || a.Track == b.Track) && (a.Disc == 0 || b.Disc == 0 || a.Disc == b.Disc)
 }
 
+const copyCols = `SELECT f.id, f.title, f.artist, f.album, f.year, f.track, f.disc, f.duration, f.bitrate, f.bits, f.rate, f.size, f.mtime, f.disk, f.path, f.art, f.picture, f.album_key, f.lrc, f.words
+	FROM music_songs f WHERE `
+
+func (c *call) copyFiles(q string, args ...any) ([]*copyFile, error) {
+	rows, err := c.DB().QueryContext(c.r.Context(), q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*copyFile
+	for rows.Next() {
+		x := &copyFile{}
+		var art, picture int64
+		var words bool
+		if err := rows.Scan(&x.id, &x.Title, &x.Artist, &x.Album, &x.Year, &x.Track, &x.Disc, &x.Seconds, &x.Bitrate, &x.Bits, &x.Rate, &x.Size, &x.mtime, &x.Disk, &x.Path, &art, &picture, &x.album, &x.lrc, &words); err != nil {
+			return nil, err
+		}
+		x.ID, x.Format, x.Words, x.Album = strconv.FormatInt(x.id, 10), strings.ToUpper(strings.TrimPrefix(path.Ext(x.Path), ".")), words || x.lrc != "", named(x.Album, unknownAlbum)
+		if art > 0 {
+			x.Cover = artID(art, picture)
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// name is its artist and title, read in one way.
+func (x *copyFile) name() string { return fold(x.Artist) + "|" + fold(x.Title) }
+
 func (c *call) copies() ([]*copies, error) {
 	ctx := c.r.Context()
 	apart := map[string]bool{}
@@ -97,32 +126,16 @@ func (c *call) copies() ([]*copies, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	// Its artist and title, read in one way. What has no artist is told
-	// apart by its file's name only, which says too little.
+	// What has no artist is told apart by its file's name only, which says
+	// too little.
 	w, args := c.where(`f.artist != ? AND f.duration > 0`, unknownArtist)
-	rows, err = c.DB().QueryContext(ctx, `SELECT f.id, f.title, f.artist, f.album, f.year, f.track, f.disc, f.duration, f.bitrate, f.bits, f.rate, f.size, f.mtime, f.disk, f.path, f.art, f.picture, f.album_key, f.lrc, f.words
-		FROM music_songs f WHERE `+w+` ORDER BY f.duration, f.id`, args...)
+	songs, err := c.copyFiles(copyCols+w+` ORDER BY f.duration, f.id`, args...)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	by := map[string][]*copyFile{}
-	for rows.Next() {
-		x := &copyFile{}
-		var art, picture int64
-		var words bool
-		if err := rows.Scan(&x.id, &x.Title, &x.Artist, &x.Album, &x.Year, &x.Track, &x.Disc, &x.Seconds, &x.Bitrate, &x.Bits, &x.Rate, &x.Size, &x.mtime, &x.Disk, &x.Path, &art, &picture, &x.album, &x.lrc, &words); err != nil {
-			return nil, err
-		}
-		x.ID, x.Format, x.Words, x.Album = strconv.FormatInt(x.id, 10), strings.ToUpper(strings.TrimPrefix(path.Ext(x.Path), ".")), words || x.lrc != "", named(x.Album, unknownAlbum)
-		if art > 0 {
-			x.Cover = artID(art, picture)
-		}
-		k := fold(x.Artist) + "|" + fold(x.Title)
-		by[k] = append(by[k], x)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, x := range songs {
+		by[x.name()] = append(by[x.name()], x)
 	}
 	out := []*copies{}
 	add := func(why string, songs []*copyFile) {
@@ -177,6 +190,36 @@ func (c *call) copies() ([]*copies, error) {
 	return out, nil
 }
 
+// locks says who can open each song of a group, as a number, and which the
+// person can't change.
+func (c *call) locks() func(g *copies) error {
+	numbers, dirs := map[string]int{}, map[place]string{}
+	return func(g *copies) error {
+		for _, s := range g.Songs {
+			d := place{s.Disk, s.Path}.dir()
+			a, ok := dirs[d]
+			if !ok {
+				var err error
+				if a, err = c.Audience(c.r.Context(), d.disk, d.path); err != nil {
+					return err
+				}
+				dirs[d] = a
+			}
+			if _, ok := numbers[a]; !ok {
+				numbers[a] = len(numbers)
+			}
+			s.Audience, s.Locked = numbers[a], !c.CanWrite(c.r, s.Disk, s.Path)
+		}
+		return nil
+	}
+}
+
+// easy: of one place on an album, all but the best can go, and the same
+// people can open that one.
+func (g *copies) easy() bool {
+	return g.Why == copySame && !slices.ContainsFunc(g.Songs[1:], func(s *copyFile) bool { return s.Locked || s.Audience != g.Songs[0].Audience })
+}
+
 func (c *call) copiesList() (any, error) {
 	if err := onlyAdmins(c); err != nil {
 		return nil, err
@@ -187,102 +230,154 @@ func (c *call) copiesList() (any, error) {
 	}
 	// Both kinds are shown, however many there are of the first.
 	shown, counts := []*copies{}, map[string]int{copySame: 0, copyAlbums: 0}
+	easy, songs, size := 0, 0, int64(0)
+	lock := c.locks()
 	for _, g := range all {
-		if counts[g.Why]++; counts[g.Why] <= copyShown {
+		counts[g.Why]++
+		show := counts[g.Why] <= copyShown
+		if show || g.Why == copySame {
+			if err := lock(g); err != nil {
+				return nil, err
+			}
+		}
+		if show {
 			shown = append(shown, g)
 		}
-	}
-	numbers, dirs := map[string]int{}, map[place]string{}
-	for _, g := range shown {
-		for _, s := range g.Songs {
-			d := place{s.Disk, s.Path}.dir()
-			a, ok := dirs[d]
-			if !ok {
-				if a, err = c.Audience(c.r.Context(), d.disk, d.path); err != nil {
-					return nil, err
-				}
-				dirs[d] = a
+		if g.easy() {
+			easy++
+			for _, s := range g.Songs[1:] {
+				songs++
+				size += s.Size
 			}
-			if _, ok := numbers[a]; !ok {
-				numbers[a] = len(numbers)
-			}
-			s.Audience, s.Locked = numbers[a], !c.CanWrite(c.r, s.Disk, s.Path)
 		}
 	}
-	return obj{"groups": shown, "same": counts[copySame], "albums": counts[copyAlbums]}, nil
+	return obj{"groups": shown, "same": counts[copySame], "albums": counts[copyAlbums], "easy": obj{"groups": easy, "songs": songs, "size": size}}, nil
 }
 
-// copiesTrash keeps one song of a group and sends others to the trash.
+var errChanged = sayNo{http.StatusConflict, "these changed since the list was made: look at them again"}
+
+// copiesTrash keeps one song of a group and sends others to the trash; or,
+// with best, does so in every group where it is clear which stays. except are
+// the groups to leave.
 func (c *call) copiesTrash() (any, error) {
 	if err := onlyAdmins(c); err != nil {
 		return nil, err
 	}
 	var req struct {
-		Keep  string   `json:"keep"`
-		Trash []string `json:"trash"`
+		Key    string   `json:"key"`
+		Keep   string   `json:"keep"`
+		Trash  []string `json:"trash"`
+		Best   bool     `json:"best"`
+		Except []string `json:"except"`
 	}
 	if err := c.read(&req); err != nil {
 		return nil, err
 	}
-	if req.Keep == "" || len(req.Trash) == 0 || slices.Contains(req.Trash, req.Keep) {
+	steps := []step{}
+	add := func(key string, songs []*copyFile) {
+		steps = append(steps, step{key, func(c *call) error { return c.trashCopies(songs[0], songs[1:]) }})
+	}
+	if req.Best {
+		all, err := c.copies()
+		if err != nil {
+			return nil, err
+		}
+		lock := c.locks()
+		for _, g := range all {
+			if g.Why != copySame || slices.Contains(req.Except, g.Key) {
+				continue
+			}
+			if err := lock(g); err != nil {
+				return nil, err
+			}
+			if g.easy() {
+				add(g.Key, g.Songs)
+			}
+		}
+		return obj{"n": c.queue(workCopies, steps, c.pictures)}, nil
+	}
+	if req.Key == "" || req.Keep == "" || len(req.Trash) == 0 || len(req.Trash) > mostEdited || slices.Contains(req.Trash, req.Keep) {
 		return nil, sayNo{http.StatusBadRequest, "choose what stays and what goes"}
 	}
-	c.editing.Lock()
-	defer c.editing.Unlock()
-	all, err := c.copies()
+	songs := []*copyFile{}
+	for _, s := range append([]string{req.Keep}, req.Trash...) {
+		id, err := c.songID(s)
+		if err != nil {
+			return nil, err
+		}
+		x, err := c.copyFile(id)
+		if err != nil {
+			return nil, err
+		}
+		if len(songs) > 0 && !songs[0].isLike(x) {
+			return nil, errChanged
+		}
+		songs = append(songs, x)
+	}
+	add(req.Key, songs)
+	return obj{"n": c.queue(workCopies, steps, c.pictures)}, nil
+}
+
+func (c *call) copyFile(id int64) (*copyFile, error) {
+	w, args := c.where(`f.id = ?`, id)
+	x, err := c.copyFiles(copyCols+w, args...)
+	if err == nil && len(x) == 0 {
+		err = errChanged
+	}
 	if err != nil {
 		return nil, err
 	}
-	stale := sayNo{http.StatusConflict, "these changed since the list was made: look at them again"}
-	var keep *copyFile
-	var gone []*copyFile
-	for _, g := range all {
-		find := func(id string) *copyFile {
-			if i := slices.IndexFunc(g.Songs, func(s *copyFile) bool { return s.ID == id }); i >= 0 {
-				return g.Songs[i]
-			}
-			return nil
-		}
-		k, out := find(req.Keep), []*copyFile{}
-		for _, id := range req.Trash {
-			if s := find(id); s != nil && !slices.Contains(out, s) {
-				out = append(out, s)
-			}
-		}
-		if k != nil && len(out) == len(req.Trash) {
-			keep, gone = k, out
-			break
-		}
+	return x[0], nil
+}
+
+// isLike: they go by one name and are as long. Longest and shortest of a
+// group are no more than copyWithin apart.
+func (x *copyFile) isLike(y *copyFile) bool {
+	return x.id != y.id && x.name() == y.name() && math.Abs(x.Seconds-y.Seconds) <= copyWithin
+}
+
+func (c *call) trashCopies(keep *copyFile, gone []*copyFile) error {
+	if err := onlyAdmins(c); err != nil { // they were when they asked
+		return err
 	}
-	if keep == nil {
-		return nil, stale
+	c.editing.Lock()
+	defer c.editing.Unlock()
+	for _, was := range append([]*copyFile{keep}, gone...) {
+		now, err := c.copyFile(was.id)
+		if err != nil {
+			return err
+		}
+		if now.name() != was.name() || now.album != was.album || now.Size != was.Size || now.mtime != was.mtime || now.Disk != was.Disk || now.Path != was.Path {
+			return errChanged
+		}
+		*was = *now
 	}
 	for _, s := range gone {
 		switch err := c.reallyTwo(keep, s); {
 		case errors.Is(err, errOneFile):
-			return nil, sayNo{http.StatusConflict, "these two are one file, seen in two places: taking one away could take both"}
+			return sayNo{http.StatusConflict, "these two are one file, seen in two places: taking one away could take both"}
 		case errors.Is(err, errStale):
-			return nil, stale
+			return errChanged
 		case err != nil:
 			slog.Warn("music: copies", "err", err)
-			return nil, sayNo{http.StatusConflict, "one of them can't be read now, so nothing was changed"}
+			return sayNo{http.StatusConflict, "one of them can't be read now, so nothing was changed"}
 		}
 	}
 	for _, s := range gone {
 		if err := c.Trash(c.r, s.Disk, s.Path); err != nil {
 			slog.Warn("music: copies", "disk", s.Disk, "path", s.Path, "err", err)
-			return nil, sayNo{http.StatusConflict, "“" + s.Path + "” couldn't be moved to the trash"}
+			return sayNo{http.StatusConflict, "“" + s.Path + "” couldn't be moved to the trash"}
 		}
 		ctx := context.WithoutCancel(c.r.Context())
 		c.Audit(c.r, "music_copy_trashed", s.Disk, s.Path, map[string]string{"keptDisk": keep.Disk, "kept": keep.Path})
 		if err := c.handOver(ctx, s.id, keep.id); err != nil {
-			return nil, err
+			return err
 		}
 		if err := c.trashWords(ctx, s, keep); err != nil {
 			slog.Warn("music: copies", "disk", s.Disk, "path", s.lrc, "err", err)
 		}
 	}
-	return obj{"gone": len(gone)}, c.pictures(context.WithoutCancel(c.r.Context()))
+	return nil
 }
 
 var errOneFile = errors.New("one file")

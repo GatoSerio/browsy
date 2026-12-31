@@ -276,6 +276,13 @@ type lookupQuery struct {
 	Seconds float64 `json:"seconds"`
 }
 
+func (q *lookupQuery) tidy() {
+	q.Title, q.Artist, q.Album = clean(q.Title, 200), clean(q.Artist, 200), clean(q.Album, 200)
+	if n := split(q.Artist); len(n) > 0 {
+		q.Artist = n[0]
+	}
+}
+
 func (c *call) lookupAsks(title bool) (q lookupQuery, done func(), err error) {
 	if err = c.read(&q); err != nil {
 		return q, nil, err
@@ -283,10 +290,7 @@ func (c *call) lookupAsks(title bool) (q lookupQuery, done func(), err error) {
 	if err = c.mayEdit(q.Song); err != nil {
 		return q, nil, err
 	}
-	q.Title, q.Artist, q.Album = clean(q.Title, 200), clean(q.Artist, 200), clean(q.Album, 200)
-	if n := split(q.Artist); len(n) > 0 {
-		q.Artist = n[0]
-	}
+	q.tidy()
 	if title && fold(q.Title) == "" {
 		return q, nil, sayNo{http.StatusBadRequest, "type the song's title"}
 	}
@@ -397,17 +401,19 @@ func (c *call) lookupAlbums() (any, error) {
 		return nil, err
 	}
 	defer done()
+	all, failed, err := c.albumOffers(q)
+	return obj{"results": all, "failed": failed}, err
+}
+
+func (c *call) albumOffers(q lookupQuery) ([]offer, []unanswered, error) {
 	all, failed, err := c.askAll(q, map[string]askPlace{"musicbrainz": c.brainzAlbums, "deezer": c.deezerAlbums})
-	if err != nil {
-		return nil, err
-	}
-	return obj{"results": likely(all, func(o offer) int {
+	return likely(all, func(o offer) int {
 		n := alike(o.Album, q.Album, 6) + alike(o.AlbumArtist, q.Artist, 6)
 		if q.Songs > 0 && o.Songs == q.Songs {
 			n += 3
 		}
 		return n
-	}), "failed": failed}, nil
+	}), failed, err
 }
 
 func (c *call) lookupSongs() (any, error) {
@@ -437,7 +443,11 @@ func (c *call) lookupMore() (any, error) {
 	if err := c.mayEdit(c.q.Get("song")); err != nil {
 		return nil, err
 	}
-	src, id, _ := strings.Cut(c.q.Get("id"), ":")
+	return c.moreOf(c.q.Get("id"))
+}
+
+func (c *call) moreOf(offered string) (any, error) {
+	src, id, _ := strings.Cut(offered, ":")
 	place := "deezer"
 	if src == "mb" {
 		place = "musicbrainz"
@@ -918,12 +928,13 @@ func (c *call) lookupLyrics() (any, error) {
 		return nil, err
 	}
 	defer done()
-	places, err := c.placesNow(c.r.Context())
-	if err != nil {
-		return nil, err
-	}
-	if i := slices.IndexFunc(places, func(p lookupPlace) bool { return p.ID == "lrclib" }); !places[i].On {
-		return nil, sayNo{http.StatusForbidden, "an admin has turned off looking for lyrics"}
+	out, err := c.lyricsOffers(q)
+	return obj{"results": out}, err
+}
+
+func (c *call) lyricsOffers(q lookupQuery) ([]offerWords, error) {
+	if on, err := c.placeOn(c.r.Context(), "lrclib"); err != nil || !on {
+		return nil, cmp.Or(err, error(sayNo{http.StatusForbidden, "an admin has turned off looking for lyrics"}))
 	}
 	var found []struct {
 		Title    string `json:"trackName"`
@@ -967,5 +978,5 @@ func (c *call) lookupLyrics() (any, error) {
 		return n - float64(alike(w.Title, q.Title, 20)+alike(w.Artist, q.Artist, 20))
 	}
 	slices.SortStableFunc(out, func(a, b offerWords) int { return cmp.Compare(away(a), away(b)) })
-	return obj{"results": out[:min(len(out), 20)]}, nil
+	return out[:min(len(out), 20)], nil
 }

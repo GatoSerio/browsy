@@ -5,9 +5,8 @@ import Artwork from '../../components/Artwork'
 import { Button, Field, IconButton, Input, LoadError, Modal, Spinner, Waiting, cx, errorText, useToast } from '../../components/ui'
 import { clock } from '../../lib/subtitles'
 import { coverUrl, musicApi, offeredCover, type EditSong, type FieldName, type Fields, type Offer, type Place } from './api'
-import { writeInside } from './inside'
 import { knows, matchTracks, numbersFor } from './match'
-import { listed, locale, rich, tr, trn } from '../../lib/i18n'
+import { listed, locale, rich, tr, trServer, trn } from '../../lib/i18n'
 import { count } from '../../lib/counts'
 
 // Putting right what one song, some, or an album say. What is written is
@@ -70,7 +69,6 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
   const [offer, setOffer] = useState<{ found: Offer; before: Form } | null>(null)
   const [own, setOwn] = useState('') // the picture from this device, to show it
   const [busy, setBusy] = useState(false)
-  const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
   const bar = useRef<HTMLDivElement>(null)
   const pick = useRef<HTMLInputElement>(null)
@@ -250,8 +248,17 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
       // Saved in Browsy by now: what goes wrong in a file is said, and waits in Tidy up.
       let not = ''
       if (admin && inside) {
-        const r = await writeInside((await musicApi.insideLook(changes.map((c) => c.id))).songs, (n, of) => setProgress(of > 1 ? tr('{n} of {of}', { n, of }) : '')).catch((e) => ({ failed: [errorText(e)] }))
-        if (r.failed.length) not = r.failed.length === 1 ? tr('Saved in Browsy, but not inside the file: {failed}', { failed: lower(r.failed[0]) }) : tr('Saved in Browsy, but not inside {n} files. See Tidy up.', { n: r.failed.length })
+        const ids = changes.map((c) => c.id)
+        try {
+          if (ids.length > 1) await musicApi.insideAll({ only: ids })
+          else {
+            const r = await musicApi.insideWrite((await musicApi.insideLook(ids)).songs)
+            if (r.failed.length) not = trServer(r.failed[0].error)
+          }
+        } catch (e) {
+          not = errorText(e)
+        }
+        if (not) not = tr('Saved in Browsy, but not inside the file: {failed}', { failed: lower(not) })
       }
       await qc.invalidateQueries({ queryKey: ['music'], predicate: (x) => x.queryKey[1] !== 'edit' })
       toast(not || (done.songs === 1 ? tr('Saved') : tr('Saved in {songs} songs', { songs: done.songs.toLocaleString(locale) })), not ? 'error' : undefined)
@@ -411,7 +418,7 @@ function Editor({ all, onClose, onDone }: { all: EditSong[]; onClose: () => void
             {tr('Cancel')}
           </Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!changes.length}>
-            {progress || tr('Save')}
+            {tr('Save')}
           </Button>
         </div>
       </form>

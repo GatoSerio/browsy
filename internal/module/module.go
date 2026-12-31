@@ -140,6 +140,18 @@ type Notice struct {
 	Tag   string `json:"tag"`
 }
 
+// Work is a piece of work going on in the queue (Host.Queue).
+type Work interface {
+	// Steps says how many there are; more can come meanwhile.
+	Steps(n int)
+	// Step says that one is over.
+	Step()
+	// Request is one to act with as the person who asked, with the rights
+	// they have now. An error if the work was stopped, or they are no longer
+	// let in: end with it.
+	Request() (*http.Request, error)
+}
+
 // Host is what Browsy offers a module.
 //
 // Folder, Readable, CanRead and CanWrite apply the person's access. Files
@@ -265,6 +277,14 @@ type Host interface {
 	// LinksFollow makes everyone's links to an item lead to another: it is
 	// the same thing under a new name.
 	LinksFollow(ctx context.Context, from, to string) error
+
+	// Queue does work for the person asking after they have left, also with
+	// Browsy closed. They see it in the bar at the bottom, with its title (in
+	// languages/server.json), and can stop it. kind is a word for the web app,
+	// which has it as the job's type, "m:<module>:<kind>". Work in one lane
+	// goes one at a time. do is called even if it was stopped before its turn;
+	// it is lost if Browsy restarts, so each step should be whole by itself.
+	Queue(r *http.Request, lane, kind, title string, do func(Work) error)
 
 	Audit(r *http.Request, action, disk, path string, detail any)
 

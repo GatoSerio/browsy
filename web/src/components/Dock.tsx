@@ -96,7 +96,9 @@ function Playing({ className }: { className?: string }) {
   return (
     <span className={cx('relative shrink-0', className)}>
       <Artwork src={t.cover} className="h-11 w-11 rounded-mark" />
-      <PlayPause small className="absolute inset-0 m-auto h-9 w-9 !p-2" />
+      <span className="absolute inset-0 grid place-items-center">
+        <PlayPause small className="!p-2" />
+      </span>
     </span>
   )
 }

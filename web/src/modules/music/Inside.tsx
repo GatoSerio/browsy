@@ -1,37 +1,48 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileInput } from 'lucide-react'
 import { ActionBar, Button, LoadError, Waiting, cx, errorText, useToast } from '../../components/ui'
 import { Empty, Heading } from '../../components/Listing'
 import { musicApi, type InsideSong } from './api'
 import { LABELS } from './Edit'
-import { writeInside } from './inside'
-import { locale, tr, trn } from '../../lib/i18n'
+import { Going, useWork } from './work'
+import { locale, tr, trServer, trn } from '../../lib/i18n'
 
 // Corrections that only Browsy knows, to write in the files (admins).
 export default function Inside() {
   const qc = useQueryClient()
   const toast = useToast()
   const plan = useQuery({ queryKey: ['music', 'inside'], queryFn: () => musicApi.insideLook() })
-  const [left, setLeft] = useState<Set<string>>(new Set()) // unticked
-  const [progress, setProgress] = useState('')
-  const [failed, setFailed] = useState<Record<string, string>>({})
-  const { songs = [], total = 0, others = 0 } = plan.data ?? {}
-  const ready = songs.filter((s) => s.state === 'ready')
-  const picked = ready.filter((s) => !left.has(s.id))
+  const [pick, setPick] = useState({ all: true, but: new Set<string>() })
+  const [busy, setBusy] = useState(false)
+  const work = useWork('inside', {
+    onGone: (ids) => {
+      const gone = new Set(ids)
+      qc.setQueryData<typeof plan.data>(['music', 'inside'], (old) => {
+        if (!old) return old
+        const songs = old.songs.filter((s) => !gone.has(s.id))
+        return { ...old, songs, total: old.total - (old.songs.length - songs.length), ready: old.ready - (old.songs.length - songs.length) }
+      })
+    },
+  })
+  const { songs = [], total = 0, ready = 0, others = 0 } = plan.data ?? {}
+  const n = pick.all ? ready - pick.but.size : pick.but.size
+  const few = !!work.job && songs.length < 20 && total > songs.length
+  useEffect(() => {
+    if (few) qc.invalidateQueries({ queryKey: ['music', 'inside'] })
+  }, [few, qc])
 
+  const flip = (id: string) => setPick((x) => ({ ...x, but: x.but.has(id) ? new Set([...x.but].filter((i) => i !== id)) : new Set(x.but).add(id) }))
   const go = async () => {
-    setProgress('…')
+    setBusy(true)
     try {
-      const r = await writeInside(picked, (n, of) => setProgress(tr('{n} of {of}', { n, of })))
-      setFailed(r.errors)
-      const bad = r.failed.length
-      toast(trn(r.done, '{n} song written{x}', '{n} songs written{x}', { x: bad ? tr(', {bad} not', { bad }) : '' }), bad ? 'error' : undefined)
+      await musicApi.insideAll({ [pick.all ? 'except' : 'only']: [...pick.but] })
+      work.ask()
+      setPick({ all: true, but: pick.all ? pick.but : new Set() })
     } catch (e) {
       toast(errorText(e), 'error')
     }
-    await qc.invalidateQueries({ queryKey: ['music'] })
-    setProgress('')
+    setBusy(false)
   }
   return (
     <>
@@ -49,19 +60,25 @@ export default function Inside() {
       {plan.data && !total && <Empty>{tr('The files say all that Browsy does.')}</Empty>}
       {total > 0 && (
         <ActionBar>
-          <label className="flex min-h-10 items-center gap-3">
-            <input type="checkbox"  disabled={!!progress || !ready.length} checked={picked.length > 0} onChange={() => setLeft(new Set(picked.length ? ready.map((s) => s.id) : []))} />
-            {tr('{n} of {n2} chosen', { n: picked.length.toLocaleString(locale), n2: ready.length.toLocaleString(locale) })}
-          </label>
-          {total > songs.length && <span className="text-faint">{tr('The first {n} of {total} are shown', { n: songs.length, total: total.toLocaleString(locale) })}</span>}
-          <Button variant="primary" className="ml-auto" busy={!!progress} disabled={!picked.length || plan.isFetching} onClick={go}>
-            <FileInput className="h-4 w-4" /> {progress || trn(picked.length, 'Write {n} song', 'Write {n} songs')}
-          </Button>
+          {work.job ? (
+            <Going work={work} />
+          ) : (
+            <>
+              <label className="flex min-h-10 items-center gap-3">
+                <input type="checkbox" disabled={busy || !ready} checked={n > 0} onChange={() => setPick({ all: n === 0, but: new Set() })} />
+                {tr('{n} of {n2} chosen', { n: n.toLocaleString(locale), n2: ready.toLocaleString(locale) })}
+              </label>
+              {total > songs.length && <span className="text-faint">{tr('The first {n} of {total} are shown', { n: songs.length, total: total.toLocaleString(locale) })}</span>}
+              <Button variant="primary" className="ml-auto" busy={busy} disabled={!n || plan.isFetching} onClick={go}>
+                <FileInput className="h-4 w-4" /> {trn(n, 'Write {n} song', 'Write {n} songs')}
+              </Button>
+            </>
+          )}
         </ActionBar>
       )}
       <ul className="divide-y divide-lift">
         {songs.map((s) => (
-          <Row key={s.id} s={s} on={s.state === 'ready' && !left.has(s.id)} busy={!!progress} error={failed[s.id]} onFlip={() => setLeft((x) => (x.has(s.id) ? new Set([...x].filter((i) => i !== s.id)) : new Set(x).add(s.id)))} />
+          <Row key={s.id} s={s} on={work.job ? work.waits.has(s.id) : s.state === 'ready' && pick.all !== pick.but.has(s.id)} busy={busy || !!work.job} error={work.waits.has(s.id) ? undefined : trServer(work.failed[s.id])} onFlip={() => flip(s.id)} />
         ))}
       </ul>
     </>
@@ -69,7 +86,7 @@ export default function Inside() {
 }
 
 function Row({ s, on, busy, error, onFlip }: { s: InsideSong; on: boolean; busy: boolean; error?: string; onFlip: () => void }) {
-  const why = error ?? (s.state === 'denied' ? tr('You can’t change this file') : s.state === 'arriving' ? tr('It changed just now: look again in a minute') : '')
+  const why = error || (s.state === 'denied' ? tr('You can’t change this file') : s.state === 'arriving' ? tr('It changed just now: look again in a minute') : '')
   return (
     <li className="flex gap-3 py-3 text-read">
       <input type="checkbox" aria-label={tr('Write {title}', { title: s.title })} checked={on} disabled={busy || s.state !== 'ready'} onChange={onFlip} />

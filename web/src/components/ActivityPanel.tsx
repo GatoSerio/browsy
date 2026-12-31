@@ -3,7 +3,7 @@ import { api, type Job } from '../api'
 import { useActivity, type UploadTask } from '../lib/activity'
 import { formatBytes } from '../lib/format'
 import { Button, IconButton, Modal, Spinner } from './ui'
-import { tr, trServer } from '../lib/i18n'
+import { locale, tr, trServer } from '../lib/i18n'
 
 export default function ActivityPanel({ onClose }: { onClose: () => void }) {
   const { jobs, uploads, cancelUpload, retryUpload, clearFinished } = useActivity()
@@ -64,6 +64,8 @@ function Bar({ done, total }: { done: number; total: number }) {
   )
 }
 
+const STATUS: Record<Job['status'], string> = { queued: tr('Waiting its turn'), running: tr('On its way'), done: tr('Done'), failed: tr('Failed'), cancelled: tr('Stopped') }
+
 function JobRow({ job }: { job: Job }) {
   const live = job.status === 'queued' || job.status === 'running'
   return (
@@ -76,7 +78,9 @@ function JobRow({ job }: { job: Job }) {
             ? trServer(job.error)
             : job.bytesTotal > 0
               ? tr('{size} of {size2} · {filesDone}/{filesTotal} files', { size: formatBytes(job.bytesDone), size2: formatBytes(job.bytesTotal), filesDone: job.filesDone, filesTotal: job.filesTotal })
-              : job.status}
+              : live && job.filesTotal > 0
+                ? tr('{n} of {of}', { n: job.filesDone.toLocaleString(locale), of: job.filesTotal.toLocaleString(locale) })
+                : STATUS[job.status]}
         </p>
         {live && <Bar done={job.bytesTotal ? job.bytesDone : job.filesDone} total={job.bytesTotal || job.filesTotal} />}
       </div>
