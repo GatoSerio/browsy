@@ -10,6 +10,7 @@ To make a release, add a section at the top with the next number and today's dat
 - **The agent knows where it stands:** Browsy's version, what its key may see and what it isn't let into, when each disk was last looked through, and how many suggestions wait for you.
 - **More of your own marks by asking:** favourites and stars for songs, albums and artists; films, series and episodes you saw, with the day if you say it, and stars; books you finished, and when, and stars. What you listened to still counts only by playing it.
 - **Better suggestions:** an agent can check a suggestion before it puts it in front of you, and take back one of its own that still waits. What you answered stays as it is.
+- Fixed: while Movies took in new files, an episode could show for an instant as a film without a name.
 
 ## [1.56.0] - 2026-12-31
 

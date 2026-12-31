@@ -110,8 +110,11 @@ func TestLiveEditing(t *testing.T) {
 	}
 	eventually(t, "the save", func() bool { return read() == "milk\neggs\n" })
 	var versions, edits int
+	eventually(t, "the log", func() bool { // written right after the file
+		srvOf(e).DB.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = 'edit' AND path = 'notes/todo.md'`).Scan(&edits)
+		return edits > 0
+	})
 	srvOf(e).DB.QueryRow(`SELECT COUNT(*) FROM versions WHERE path = 'notes/todo.md'`).Scan(&versions)
-	srvOf(e).DB.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = 'edit' AND path = 'notes/todo.md'`).Scan(&edits)
 	if versions != 1 || edits != 1 {
 		t.Fatalf("versions %d, edits %d", versions, edits)
 	}

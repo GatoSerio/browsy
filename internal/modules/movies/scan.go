@@ -441,9 +441,10 @@ func (l *library) take(ctx context.Context, f *found, k, was *have) error {
 			added = min(added, f.MTime) // all were here before: the newest file is the newest film
 		}
 		k = &have{size: -1}
-		if err := l.DB().QueryRowContext(ctx, `INSERT INTO movies_films(folder_id, disk, path, size, mtime, added_at, beside, title, sort_title, year, plot, tagline,
+		// Gone until all is known of it, or an episode would show as a film.
+		if err := l.DB().QueryRowContext(ctx, `INSERT INTO movies_films(folder_id, disk, path, size, mtime, missing_since, added_at, beside, title, sort_title, year, plot, tagline,
 			genres, official, rating, ids, poster, poster_time, backdrop, backdrop_time, subs)
-			VALUES (?, ?, ?, -1, 0, ?, '', '', '', 0, '', '', '[]', '', 0, '{}', '', 0, '', 0, '[]') RETURNING id`, f.folder.ID, f.Disk, f.Path, added).Scan(&k.id); err != nil {
+			VALUES (?, ?, ?, -1, 0, ?, ?, '', '', '', 0, '', '', '[]', '', 0, '{}', '', 0, '', 0, '[]') RETURNING id`, f.folder.ID, f.Disk, f.Path, time.Now().Unix(), added).Scan(&k.id); err != nil {
 			return err
 		}
 	}
