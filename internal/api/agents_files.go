@@ -41,7 +41,7 @@ var fileKinds = []string{"folder", "image", "video", "audio", "pdf", "document",
 
 func (s *Server) filesTools() []module.Tool {
 	file := module.Text("Its disk and path, such as media/Photos/beach.jpg.")
-	return []module.Tool{
+	return append([]module.Tool{
 		{Name: "overview", Title: "The disks at a glance", Args: module.Object(module.Schema{}), Do: s.tellDisks,
 			About: "Lists the disks the person sees, with the space on each and what fills it, and the person's tags. Start here."},
 		{Name: "find", Title: "Find files", Do: s.tellFound, Finds: true, Lately: map[string]module.Schema{"changed": {"sort": "newest"}},
@@ -70,15 +70,15 @@ func (s *Server) filesTools() []module.Tool {
 			About: "Shows up to 6 files: a small picture of a photo, nine moments of a video, a page of a PDF, large enough to read, or a cover. For other documents and notes, the first words. Good for naming scans and photos.",
 			Args: module.Object(module.Schema{"files": module.List(file, "Which ones."), "page": module.Number("For PDFs: this page, not the first."),
 				"large": module.Schema{"type": "boolean", "description": "Photos in a larger size, to read what is written in them."}}, "files")},
-		{Name: "tag", Title: "Tag files", Writes: true, Do: s.agentTags,
-			About: "Puts the person's own tags and colour on files and folders, or takes them off, at once. Nobody else sees them, and the files stay as they are.",
+		{Name: "tag", Title: "Tag files, and favourites", Writes: true, Do: s.agentTags,
+			About: "Puts the person's own tags and colour on files and folders or among their favourites, or takes them off, at once. Nobody else sees them, and the files stay as they are. A tag also makes an album of photos from any folder: files_photos with that tag shows it.",
 			Args: module.Object(module.Schema{"files": module.List(file, "At most 200."), "add": module.List(module.Text("A tag."), "Tags to put on."), "remove": module.List(module.Text("A tag."), "Tags to take off."),
-				"colour": module.OneOf("Its colour, or none to take it off.", append(module.Names(labelColors), "none")...)}, "files")},
+				"colour": module.OneOf("Its colour, or none to take it off.", append(module.Names(labelColors), "none")...), "favorite": module.Schema{"type": "boolean"}}, "files")},
 		{Name: "suggest_places", Title: "Suggest names and folders", Do: s.suggestPlaces,
 			About: "Suggests another name or folder for files and folders. Nothing moves until the person says yes, and they can undo it. A folder moves with all that is in it, on the same disk. Folders that aren't there yet are made. Nothing is ever replaced.",
 			Args: module.Object(module.Schema{"title": module.Text("What this is, in a few words, for the person."), "why": module.Text("Why, and how sure you are."),
 				"files": module.List(module.Object(module.Schema{"file": file, "name": module.Text("Its new name, with the same ending."), "folder": module.Text("The folder it goes to, with its disk, such as media/Bills/2024."), "why": module.Text("Only if this one has a reason of its own.")}, "file"), "At most 500.")}, "title", "why", "files")},
-	}
+	}, s.photoTools()...)
 }
 
 func (s *Server) filesSuggests() map[string]module.Suggests {
@@ -443,6 +443,7 @@ func (s *Server) agentTags(r *http.Request, args json.RawMessage) (any, error) {
 	var a struct {
 		Files, Add, Remove []string
 		Colour             string
+		Favorite           *bool
 	}
 	if err := module.Args(args, &a); err != nil {
 		return nil, err
@@ -459,8 +460,8 @@ func (s *Server) agentTags(r *http.Request, args json.RawMessage) (any, error) {
 	switch {
 	case len(a.Files) == 0 || len(a.Files) > mostTagged:
 		return nil, module.Refused("name 1 to 200 files")
-	case len(add)+len(remove) == 0 && label == nil:
-		return nil, module.Refused("say which tags or colour")
+	case len(add)+len(remove) == 0 && label == nil && a.Favorite == nil:
+		return nil, module.Refused("say which tags or colour, or favorite")
 	}
 	not, n := []module.NotSuggested{}, 0
 	for _, f := range a.Files {
@@ -471,8 +472,15 @@ func (s *Server) agentTags(r *http.Request, args json.RawMessage) (any, error) {
 			not = append(not, module.NotSuggested{Key: f, Why: w.Why().Error()})
 			continue
 		}
-		if err := s.retag(r.Context(), userFrom(r), disk, rel, add, remove, label); err != nil {
-			return nil, err
+		if len(add)+len(remove) > 0 || label != nil {
+			if err := s.retag(r.Context(), userFrom(r), disk, rel, add, remove, label); err != nil {
+				return nil, err
+			}
+		}
+		if a.Favorite != nil {
+			if err := s.setFavorite(userFrom(r), disk, rel, *a.Favorite); err != nil {
+				return nil, err
+			}
 		}
 		n++
 	}
