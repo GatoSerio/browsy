@@ -63,7 +63,7 @@ func (h moduleHost) Suggest(r *http.Request, kind, title, why string, items []mo
 		user, a.ID, a.Name, h.id, kind, title, why, now.Unix()).Scan(&id); err != nil {
 		return 0, nil, err
 	}
-	added := 0
+	added, fresh := 0, []module.Suggested{}
 	for _, it := range items {
 		b, _ := json.Marshal(it.Changes)
 		var state string
@@ -83,7 +83,11 @@ func (h moduleHost) Suggest(r *http.Request, kind, title, why string, items []mo
 			id, it.Key, string(b), it.Name, it.By, it.Disk, it.Path, shortText(it.Why, 1000), now.Unix()); err != nil {
 			return 0, nil, err
 		}
-		added++
+		added, fresh = added+1, append(fresh, it)
+	}
+	if c := checkOf(r); c != nil {
+		c.would = append(c.would, fresh...)
+		return added, not, nil // and nothing stays
 	}
 	if added == 0 {
 		return 0, not, nil // and the empty suggestion goes
@@ -122,7 +126,7 @@ func (s *Server) suggested(ctx context.Context, user, agent int64, most int) ([]
 	rows, err := s.DB.QueryContext(ctx, `SELECT x.id, x.agent, x.module, x.kind, x.title, x.why, x.created_at,
 		sum(i.state = 'new'), sum(i.state = 'done'), sum(i.state = 'no'), sum(i.state = 'undone')
 		FROM suggestions x JOIN suggestion_items i ON i.suggestion_id = x.id
-		WHERE x.user_id = ?1 AND (?2 = 0 OR x.agent_id = ?2) GROUP BY x.id ORDER BY sum(i.state = 'new') = 0, x.id DESC LIMIT ?3`, user, agent, most)
+		WHERE x.user_id = ?1 AND (?2 = 0 OR x.agent_id = ?2) AND i.state != 'withdrawn' GROUP BY x.id ORDER BY sum(i.state = 'new') = 0, x.id DESC LIMIT ?3`, user, agent, most)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +176,7 @@ func scanItem(scan func(...any) error) (x suggestionItem, err error) {
 // any more.
 func (s *Server) suggestionItems(r *http.Request, id, agent int64) ([]suggestionItem, error) {
 	u := userFrom(r)
-	rows, err := s.DB.QueryContext(r.Context(), `SELECT `+itemCols+` WHERE x.id = ?1 AND x.user_id = ?2 AND (?3 = 0 OR x.agent_id = ?3) ORDER BY i.id`, id, u.ID, agent)
+	rows, err := s.DB.QueryContext(r.Context(), `SELECT `+itemCols+` WHERE x.id = ?1 AND x.user_id = ?2 AND (?3 = 0 OR x.agent_id = ?3) AND i.state != 'withdrawn' ORDER BY i.id`, id, u.ID, agent)
 	if err != nil {
 		return nil, err
 	}
@@ -310,7 +314,7 @@ func (s *Server) howTo(area string) map[string]module.Suggests {
 
 // suggestionsTool lets an agent see what became of what it suggested.
 func (s *Server) suggestionsTool() module.Tool {
-	return module.Tool{Title: "What became of your suggestions",
+	return module.Tool{Name: "suggestions", Title: "What became of your suggestions",
 		About: "Lists what you suggested before, the newest first, and how many things in each wait for an answer, were accepted, refused, or accepted and undone. With an id, lists the things in that one and what the person said to each.",
 		Args:  module.Object(map[string]any{"id": map[string]any{"type": "integer", "description": "One suggestion, to see each thing in it."}}),
 		Do: func(r *http.Request, args json.RawMessage) (any, error) {

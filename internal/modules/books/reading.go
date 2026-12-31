@@ -1,6 +1,8 @@
 package books
 
 import (
+	"context"
+	"database/sql"
 	"net/http"
 	"time"
 )
@@ -85,21 +87,27 @@ func (l *library) finish(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	me := l.User(r).ID
-	var err error
-	if r.Method == http.MethodDelete {
-		_, err = l.DB().ExecContext(r.Context(), `DELETE FROM books_places WHERE user_id = ? AND file_id IN (SELECT id FROM books_files WHERE book_id = ?)`, me, b.ID)
-		if err == nil { // nor was it finished, this last time
-			_, err = l.DB().ExecContext(r.Context(), `DELETE FROM books_finished WHERE id = (SELECT id FROM books_finished WHERE user_id = ? AND book_id = ? ORDER BY at DESC LIMIT 1)`, me, b.ID)
-		}
-	} else {
-		_, err = l.DB().ExecContext(r.Context(), `INSERT INTO books_places(user_id, file_id, at, progress, finished, updated_at)
-			SELECT ?, id, 0, 1, 1, ? FROM books_files WHERE book_id = ? AND missing_since IS NULL
-			ON CONFLICT(user_id, file_id) DO UPDATE SET at = 0, frac = 0, progress = 1, finished = 1, updated_at = excluded.updated_at`, me, time.Now().UnixMilli(), b.ID)
-	}
-	if err != nil {
+	if err := setRead(r.Context(), l.DB(), l.User(r).ID, b.ID, r.Method != http.MethodDelete, time.Now()); err != nil {
 		l.Error(w, err)
 		return
 	}
 	l.book(w, r)
+}
+
+// setRead: they finished a book then, or not this last time. The diary
+// (books_finished) follows by itself.
+func setRead(ctx context.Context, db interface {
+	ExecContext(ctx context.Context, q string, args ...any) (sql.Result, error)
+}, user, book int64, on bool, at time.Time) error {
+	if on {
+		_, err := db.ExecContext(ctx, `INSERT INTO books_places(user_id, file_id, at, progress, finished, updated_at)
+			SELECT ?, id, 0, 1, 1, ? FROM books_files WHERE book_id = ? AND missing_since IS NULL
+			ON CONFLICT(user_id, file_id) DO UPDATE SET at = 0, frac = 0, progress = 1, finished = 1, updated_at = excluded.updated_at`, user, at.UnixMilli(), book)
+		return err
+	}
+	_, err := db.ExecContext(ctx, `DELETE FROM books_places WHERE user_id = ? AND file_id IN (SELECT id FROM books_files WHERE book_id = ?)`, user, book)
+	if err == nil {
+		_, err = db.ExecContext(ctx, `DELETE FROM books_finished WHERE id = (SELECT id FROM books_finished WHERE user_id = ? AND book_id = ? ORDER BY at DESC LIMIT 1)`, user, book)
+	}
+	return err
 }

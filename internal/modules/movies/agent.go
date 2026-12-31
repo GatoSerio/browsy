@@ -47,7 +47,7 @@ func (l *library) tools() []module.Tool {
 	return []module.Tool{
 		{Name: "overview", Title: "The film library at a glance", Args: module.Object(module.Schema{}), Do: does((*call).tellAll),
 			About: "Tells how many films, series and episodes there are, their genres and decades, what is lacking, and what the person may change. Start here."},
-		{Name: "find", Title: "Find films and series", Do: does((*call).tellFilms),
+		{Name: "find", Title: "Find films and series", Finds: true, Lately: map[string]module.Schema{"added": {"sort": "added"}}, Do: does((*call).tellFilms),
 			About: "Lists films and series, and what the person did with each. Everything asked for must fit. Good for choosing something to watch.",
 			Args: module.Object(module.Page(module.Schema{
 				"text":      module.Text("Words in the title."),
@@ -70,16 +70,17 @@ func (l *library) tools() []module.Tool {
 			Args:  module.Object(module.Schema{"ids": module.List(module.Schema{"type": "string"}, "Films or episodes; not a whole series.")}, "ids")},
 		{Name: "episodes", Title: "Episodes of a series", About: "Lists the episodes of a series that are here, with their files and which the person saw.", Do: does((*call).tellEpisodes),
 			Args: module.Object(module.Page(module.Schema{"series": id, "season": module.Number("Only this season; 0 for specials.")}), "series")},
-		{Name: "people", Title: "Actors and directors", About: "Lists who is in the films and series here or made them, those in most of them first.", Do: does((*call).tellPeople),
+		{Name: "people", Title: "Actors and directors", Finds: true, About: "Lists who is in the films and series here or made them, those in most of them first.", Do: does((*call).tellPeople),
 			Args: module.Object(module.Page(module.Schema{"text": module.Text("Part of the name."), "job": module.OneOf("What they did.", "actor", "director", "writer", "creator")}))},
-		{Name: "history", Title: "What the person watched", About: "Lists what the person saw and when, the latest first, with the stars they gave (up to 5).", Do: does((*call).tellHistory),
+		{Name: "history", Title: "What the person watched", Lately: map[string]module.Schema{"watched": {}}, About: "Lists what the person saw and when, the latest first, with the stars they gave (up to 5).", Do: does((*call).tellHistory),
 			Args: module.Object(module.Page(module.Schema{}))},
 		{Name: "to_tidy", Title: "What is lacking", Do: does((*call).tellLacks),
 			About: "Lists what has something wrong or lacking. found: not found at The Movie Database. sure: may be another film. number: an episode without a number. episodes: a series with some missing. one: here more than once, the best copy first. words: no subtitles or sound in the person's languages. read: the file can't be read.",
 			Args:  module.Object(module.Page(module.Schema{"what": module.OneOf("Which of them.", lacks...), "languages": module.List(lang("A language."), "For words: the languages the person understands.")}), "what")},
-		{Name: "mark", Title: "Change what to watch and favourites", Writes: true, Do: does((*call).agentMarks),
-			About: "Puts films or series on the person's list of what to watch, or among their favourites, or takes them off, at once.",
-			Args:  module.Object(module.Schema{"ids": module.List(id, "At most 200."), "toWatch": module.Schema{"type": "boolean"}, "favorite": module.Schema{"type": "boolean"}}, "ids")},
+		{Name: "mark", Title: "Change what to watch, what was seen, favourites and stars", Writes: true, Do: does((*call).agentMarks),
+			About: "Puts films or series on the person's list of what to watch or among their favourites, or takes them off, says that they saw them, or gives them stars, at once. Only as the person says. A whole series can be seen, or episodes of it. With a day, seen is also written in their diary, and goes to Trakt if they use it, as stars do.",
+			Args: module.Object(module.Schema{"ids": module.List(module.Schema{"type": "string"}, "Films, series or episodes. At most 200."), "toWatch": module.Schema{"type": "boolean"}, "favorite": module.Schema{"type": "boolean"}, "seen": module.Schema{"type": "boolean"},
+				"day": module.Text("With seen, for films and episodes: the day they saw it, such as 2024-01-31."), "stars": module.Schema{"type": "number", "minimum": 0, "maximum": 5, "multipleOf": 0.5, "description": "Up to 5, also halves, or 0 to take them away."}}, "ids")},
 		{Name: "players", Title: "TVs to play on", Args: module.Object(module.Schema{}), Do: does(func(c *call, _ json.RawMessage) (any, error) { return obj{"players": c.screens()}, nil }),
 			About: "Lists the person's TVs with Jellyfin's app for Android TV open now, and what plays there. Films play only on those. Look here before you play something."},
 		{Name: "play", Title: "Play a film on a TV", Writes: true, Do: does((*call).agentPlays),
@@ -644,9 +645,10 @@ func (c *call) tellLacks(args json.RawMessage) (any, error) {
 
 func (c *call) agentMarks(args json.RawMessage) (any, error) {
 	var a struct {
-		IDs      []string
-		ToWatch  *bool
-		Favorite *bool
+		IDs                     []string
+		ToWatch, Favorite, Seen *bool
+		Day                     string
+		Stars                   *float64
 	}
 	if err := module.Args(args, &a); err != nil {
 		return nil, err
@@ -654,16 +656,44 @@ func (c *call) agentMarks(args json.RawMessage) (any, error) {
 	switch {
 	case len(a.IDs) == 0 || len(a.IDs) > mostMarked:
 		return nil, module.Refused("say which: 1 to 200 at a time")
-	case a.ToWatch == nil && a.Favorite == nil:
-		return nil, module.Refused("say what to change: toWatch or favorite")
+	case a.ToWatch == nil && a.Favorite == nil && a.Seen == nil && a.Stars == nil:
+		return nil, module.Refused("say what to change: toWatch, favorite, seen or stars")
+	case a.Stars != nil && (*a.Stars < 0 || *a.Stars > 5 || *a.Stars*2 != math.Trunc(*a.Stars*2)):
+		return nil, module.Refused("stars are from 0 (none) to 5, also halves")
+	case a.Day != "" && (a.Seen == nil || !*a.Seen):
+		return nil, module.Refused("a day goes with seen")
 	}
-	by, err := c.titlesBy(a.IDs)
+	var day time.Time
+	if a.Day != "" {
+		var err error
+		if day, err = sawDay(a.Day, time.Local); err != nil {
+			return nil, module.Refused("the day is one that was, such as 2024-01-31")
+		}
+	}
+	by, err := c.titlesAnd(a.IDs)
 	if err != nil {
 		return nil, err
+	}
+	if a.Day != "" {
+		for _, f := range by {
+			if f.path == "" {
+				return nil, module.Refused("a day is for films and episodes, not a whole series")
+			}
+		}
 	}
 	seen := []string{}
 	for _, id := range a.IDs {
 		f := by[plainID(id)]
+		if a.Seen != nil {
+			if err := c.agentSaw(f, *a.Seen, day); err != nil {
+				return nil, err
+			}
+		}
+		if a.Stars != nil {
+			if err := c.setStars(f, int(*a.Stars*2)); err != nil {
+				return nil, err
+			}
+		}
 		if a.ToWatch != nil {
 			if *a.ToWatch && f.seen {
 				seen = append(seen, f.title)
@@ -683,6 +713,40 @@ func (c *call) agentMarks(args json.RawMessage) (any, error) {
 		out["seenBefore"] = seen // a film that was seen isn't on the list
 	}
 	return out, nil
+}
+
+// titlesAnd are films and series, and episodes, by their ids.
+func (c *call) titlesAnd(ids []string) (map[string]*film, error) {
+	all, err := c.titles()
+	if err != nil {
+		return nil, err
+	}
+	out, here := map[string]*film{}, map[string]*film{}
+	for _, f := range all {
+		here[f.uid] = f
+	}
+	for _, id := range ids {
+		f := here[plainID(id)]
+		if f == nil {
+			f, err = c.filmBy(id)
+			if err == error(notFound) {
+				err = module.Refused("there is no film, series or episode " + strconv.Quote(id))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+		out[plainID(id)] = f
+	}
+	return out, nil
+}
+
+func (c *call) agentSaw(f *film, on bool, day time.Time) error {
+	if !day.IsZero() {
+		return c.sawOn(f, day)
+	}
+	_, err := c.markOne(f, "seen", on)
+	return err
 }
 
 // ---- on a TV ----

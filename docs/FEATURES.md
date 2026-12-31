@@ -365,7 +365,8 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 - **Files in order:** ask where something is or what fills the disk, have files tagged, and get suggestions for better names and folders.
 - **Pictures, if you let it:** a few moments of a film, a small photo, a cover or the first pages of a book or document, so that it can tell what a file is without getting all of it. Off for each key until you turn it on.
 - **Suggestions:** the agent suggests better details for songs and books, and one name for artists, genres, authors, series and publishers written in several ways. For films, it suggests which one a file is, and a better name or folder for it. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song, or open the book or the film, first. Undo what you accepted.
-- **Playlists, shelves, tags, what to read or watch, and favourite films** it changes at once.
+- **Everything at once:** ask for a name or a title and it looks in files, music, books and films together, or ask what is new and what you used last.
+- **Playlists, shelves, tags, stars, favourites, what you read or saw, and what to read or watch** it changes at once.
 - **It can't** delete or share anything, move a file by itself, or touch accounts and settings.
 
 ### Administration

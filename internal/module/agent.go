@@ -21,6 +21,10 @@ type Tool struct {
 	Args   Schema
 	Writes bool
 	Looks  bool // answers with pictures (Seen): only for keys that may have them
+	Finds  bool // takes a text and a limit: part of searching everywhere
+	// Lately is what this tool tells of what is new or was used last, by what
+	// that is ("added") with the arguments to ask for it.
+	Lately map[string]Schema
 	// Do gets the arguments as they came. What a Refused error says is told to
 	// the agent; others are only logged.
 	Do func(r *http.Request, args json.RawMessage) (any, error)

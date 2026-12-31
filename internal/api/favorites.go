@@ -160,8 +160,11 @@ func (s *Server) favoritePaths(ctx context.Context, u *auth.User) map[string]boo
 // ---- Recent ----
 
 func (s *Server) recentList(w http.ResponseWriter, r *http.Request) {
-	u := userFrom(r)
-	writeJSON(w, http.StatusOK, s.placeList(r.Context(), u, `SELECT disk, path, action, at FROM recent WHERE user_id = ? ORDER BY at DESC, rowid DESC`, 50))
+	writeJSON(w, http.StatusOK, s.recentPlaces(r.Context(), userFrom(r), 50))
+}
+
+func (s *Server) recentPlaces(ctx context.Context, u *auth.User, most int) []placeItem {
+	return s.placeList(ctx, u, `SELECT disk, path, action, at FROM recent WHERE user_id = ? ORDER BY at DESC, rowid DESC`, most)
 }
 
 // recentOpened records a file opened in the viewer.
