@@ -113,7 +113,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Properties:** size, folder size and an on-demand SHA-256.
 - **Archives:** look inside zip, tar, tar.gz/bz2/xz/zst, .gz and others; preview or download one file; extract all or a selection; compress into zip or tar.gz.
 - **Favorites, recent files, Shared with me** on the home page and in the sidebar.
-- **On a phone**, a bar with Home, Files, Books and Music; search at the top of every page, and Trash, Activity, Shares, Calendar and Account behind your picture.
+- **On a phone**, a bar with Home, Files, Books, Music and Movies; search at the top of every page, and Trash, Activity, Shares, Calendar and Account behind your picture.
 - **Tags and colours:** your own tags and one of seven colours on any file or folder, one at a time or several at once. Only you see yours.
 - **Smart folders:** save any search, with its filters, in the sidebar.
 - **Live progress** for uploads and copy or move jobs, with cancel. Failed uploads can be tried again, one by one or all at once.
@@ -446,7 +446,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | **Running it** |  |  |  |
 | Containers to run | 1 | 3 or more | Nextcloud: the app, a database, Redis, and cron for background jobs. |
 | Licence | Free for non-commercial use | Open source (AGPL) | Companies may use Nextcloud freely. Browsy needs permission for that. |
-| App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in: Books and Music. |
+| App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in: Books, Music and Movies. |
 | Languages | English, Portuguese | Many |  |
 | Your own logo and colours | ❌ | ✅ |  |
 | Several servers working as one | ❌ | ✅ |  |

@@ -367,7 +367,7 @@ Do these from outside the home network as well as from home.
 - [ ] **16.4 Two columns.** On a computer, open **New event**, **Add user**, and in Music **Music folders**: two columns, without anything cut. On a phone, one.
 - [ ] **16.5 The bar at the bottom.** Play a song and upload some large files: the song stays, with a ring that shows how far the uploads are. Select files: what to do with them is in the bar, and the song is a small cover beside it. Move one to the trash: **Undo** is there, and waits while the mouse is on it.
 - [ ] **16.5b Long names.** On a phone, with a series, an author, an album and a folder that have very long names: no page moves sideways, and the names end with "…".
-- [ ] **16.6 On a phone.** Home, Files, Books and Music are in the bar. From any page, search is at the top and Trash, Activity and Account are behind your picture. Someone without Books and Music sees only Home and Files.
+- [ ] **16.6 On a phone.** Home, Files, Books, Music and Movies are in the bar. From any page, search is at the top and Trash, Activity and Account are behind your picture. Someone without Books, Music and Movies sees only Home and Files.
 
 ## 17. Books (optional module)
 
