@@ -91,7 +91,7 @@ export default function PlayersDialog({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </div>
-          {!others.length && <p className="text-soft">{tr('Open Browsy on another computer, phone or tablet, logged in as you, and it shows here.')}</p>}
+          {!others.length && <p className="text-soft">{tr('Open Browsy on another computer, phone or tablet, logged in as you, and it shows here. So does a TV with Jellyfin’s app open.')}</p>}
           <p className="text-side text-faint">{tr('Songs you choose here then play there. Browsy has to stay open on it, and a browser may want one press on the page before it makes a sound. A phone with its screen off may not answer.')}</p>
         </div>
       )}

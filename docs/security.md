@@ -10,6 +10,7 @@ What protects your files in Browsy, what doesn't, and how to report a problem.
 - **Container:** Browsy runs as an ordinary user, with a read-only image and no special rights. Mounting disks is done by a separate small helper that only accepts the disks in its own config file.
 - **Files from other people:** previews have limits on size, time and depth, so a harmful archive or document can't fill the memory or the disk.
 - **AI agents:** off until an admin lets them in. Each has a key of its own that opens nothing else, sees only what its person sees, and can be revoked. They can only suggest changes to details, and a person accepts them. At once they only make playlists and shelves, and play music on devices of the person who has Browsy open there ([AI agents](agents.md)).
+- **Devices that play:** only the person's own other devices, and their agent, can tell a device or a TV what to play. A TV's line closes when its app password is taken out.
 - **Browser:** a strict Content-Security-Policy, HTTPS-only cookies on HTTPS, and protection against requests from other sites.
 
 ## What it doesn't do

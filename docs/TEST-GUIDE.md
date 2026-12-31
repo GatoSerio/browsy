@@ -483,6 +483,7 @@ Do these from outside the home network as well as from home.
 - [ ] **19.26 Trakt and Letterboxd.** Connect Trakt with the code, see a film to the end, and it is in your history there within minutes. Bring your `.zip` from Letterboxd: films here are marked, and the others listed.
 
 - [ ] **19.27 On a phone**, in the browser and in Jellyfin's app. **For you** opens with a large picture under the tabs, and a finger moves to the next. **⋯** has the rest. In **Films**, only the search and one button are above the posters; the filters open over the page, and the button says how many are on. On the page of a film the buttons are a line of icons that moves sideways, and the page itself doesn't.
+- [ ] **19.28 Music on the TV.** With Music on too, open Jellyfin on Android TV, connected as you. On the phone, **Music**, **Play on another device** lists the TV by its name. Choose it and an album: it plays there with its cover. Pause, next, position and volume work from the phone, and what you heard shows in **My listening**. Choose this device again: the song goes on here, and stops on the TV. Start a film on the TV: its title shows on the phone. Leave the app: the TV is no longer in the list.
 
 ## 20. AI agents
 

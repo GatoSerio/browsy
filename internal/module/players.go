@@ -1,5 +1,7 @@
 package module
 
+import "net/http"
+
 // Player is a device of a person that can play: Browsy open in a browser.
 // Browsy can tell it what to play.
 type Player struct {
@@ -36,3 +38,26 @@ type Tell struct {
 // Tells are what a player understands. next and last put the list after what
 // plays now, or at the end. give stops it, and it says what it had.
 var Tells = []string{"play", "next", "last", "pause", "resume", "skip", "back", "seek", "volume", "give"}
+
+// Song is one that another module's apps can play: Movies has the TV.
+type Song struct {
+	ID, Title, Artist, Album, AlbumArtist, Genre string
+	Year, Track, Disc                            int
+	Seconds                                      float64
+	Kbps, Rate, Channels                         int
+	Disk, Path, Format, Kind                     string // the file, for Host.Open, and its MIME type
+	Picture                                      string // its address in the web app; "" for none
+}
+
+// Songs is what a module with songs offers for that. Each looks again at what
+// the person making the request may hear.
+type Songs struct {
+	Module string // set by Browsy
+	// Get is those of them that are there, in the order asked for.
+	Get func(r *http.Request, ids []string) ([]Song, error)
+	// SendPicture sends the picture of one.
+	SendPicture func(w http.ResponseWriter, r *http.Request, id string)
+	// Heard is told that the person began to hear one with an app, or (done)
+	// heard enough of it to count.
+	Heard func(r *http.Request, id, app string, done bool) error
+}

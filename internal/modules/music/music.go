@@ -88,6 +88,7 @@ func start(h module.Host) (*module.Running, error) {
 		Touched:     l.touched,
 		Tools:       l.tools(),
 		Suggests:    l.suggests(),
+		Songs:       l.forApps(),
 		Run: func(ctx context.Context) {
 			l.sendPlays(ctx)
 			l.askAbout(ctx)

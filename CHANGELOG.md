@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.52.0] - 2026-12-31
+
+- **Music on the TV.** With Jellyfin's app for Android TV open, the TV is one more of your devices in **Play on another device**. Songs, albums and playlists play there with their covers, and you pause, skip, seek and set the volume from your phone. An AI agent can do the same when you ask.
+- What you hear on the TV counts in **My listening**, as from any app.
+- While the TV shows a film, its title is there too, and you can pause it from your phone.
+- The TV shows while the app is on its screen. It takes 150 songs at a time, and a new list takes the place of the one that plays. If you reach Browsy through a proxy, it has to let WebSocket through ([how](docs/install.md)).
+
 ## [1.51.0] - 2026-12-31
 
 - **Play on another device.** Choose on the phone what the computer in the living room plays. The new button in the player, and at the top of **Music**, lists your devices with Browsy open. Choose one: what plays here goes on there, from the same second, and the songs you choose next play there too. The bar at the bottom shows what plays on it, with pause, next, position and volume. Choose this device again and it comes back.

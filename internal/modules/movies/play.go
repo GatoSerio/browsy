@@ -161,6 +161,14 @@ func (c *call) source(f *film) (obj, inside, error) {
 // playbackInfo tells an app how to play a film: as it is. An app that tried
 // that and couldn't asks again without it, and is told there is no other way.
 func (c *call) playbackInfo() (any, error) {
+	if song := c.songID(chi.URLParam(c.r, "id")); song != "" {
+		s, err := c.song(song)
+		if err != nil {
+			return nil, err
+		}
+		o := c.songItem(s)
+		return obj{"MediaSources": o["MediaSources"], "PlaySessionId": o["Id"]}, nil
+	}
 	f, err := c.film()
 	if err != nil {
 		return nil, err
@@ -323,6 +331,13 @@ func inUTF8(b []byte) []byte {
 // picture sends the poster, a frame of the film if it has none, or the
 // picture behind it.
 func (c *call) picture() error {
+	if song := c.songID(chi.URLParam(c.r, "id")); song != "" {
+		if chi.URLParam(c.r, "type") != "primary" {
+			return notFound
+		}
+		c.Songs(c.r).SendPicture(c.w, c.r, song)
+		return nil
+	}
 	f, err := c.any()
 	if err == error(notFound) {
 		p, _, err := c.personHere(chi.URLParam(c.r, "id"))
@@ -390,30 +405,40 @@ type report struct {
 	ItemID        string `json:"ItemId"`
 	PositionTicks *int64
 	Failed        bool
+	IsPaused      bool
+	IsMuted       bool
+	VolumeLevel   *float64 // 0 to 100
 }
 
-func (c *call) report() (*film, *report, error) {
+// report is what an app says about what it plays; no film if it is a song.
+func (c *call) report(over bool) (*film, *report, error) {
 	var req report
 	if err := readBody(c.r, &req); err != nil {
 		return nil, nil, err
 	}
+	if song := c.songID(req.ItemID); song != "" {
+		return nil, &req, c.hears(song, &req, over)
+	}
 	f, err := c.filmBy(req.ItemID)
+	if err == nil {
+		c.sees(f, &req, over)
+	}
 	return f, &req, err
 }
 
 // playing: the film began, or goes on. If the TV is turned off, this is the
 // last that is heard of it.
 func (c *call) playing() (any, error) {
-	f, req, err := c.report()
-	if err != nil {
+	f, req, err := c.report(false)
+	if err != nil || f == nil {
 		return nil, err
 	}
 	return nil, c.setPlace(f, req.PositionTicks, false)
 }
 
 func (c *call) stopped() (any, error) {
-	f, req, err := c.report()
-	if err != nil {
+	f, req, err := c.report(true)
+	if err != nil || f == nil {
 		return nil, err
 	}
 	if req.Failed {

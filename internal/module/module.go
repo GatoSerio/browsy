@@ -92,6 +92,9 @@ type Running struct {
 	// they may suggest.
 	Tools    []Tool
 	Suggests map[string]Suggests
+	// Songs is for a module with songs, so that other modules' apps can play
+	// them too.
+	Songs *Songs
 }
 
 // User is the person making a request.
@@ -301,6 +304,13 @@ type Host interface {
 	// can't do is a Refused.
 	Players(r *http.Request) []Player
 	TellPlayer(r *http.Request, id string, what Tell) (Player, error)
+	// AddPlayer adds a device of the person asking that isn't a page of
+	// Browsy, such as a TV. do has it do something, and answers with what it
+	// says then. Call say when what it plays changes, and leave when it goes.
+	AddPlayer(r *http.Request, id, name string, do func(context.Context, Tell) (Player, error)) (say func(Player), leave func())
+	// Songs are those of the module that has them; nil if there is none, or
+	// the person may not use it.
+	Songs(r *http.Request) *Songs
 
 	Audit(r *http.Request, action, disk, path string, detail any)
 

@@ -55,6 +55,7 @@ type library struct {
 	brings  brings
 	words   wordsLogin
 	trakt   trakt
+	tvs     tvs
 }
 
 func start(h module.Host) (*module.Running, error) {
