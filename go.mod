@@ -2,7 +2,7 @@ module github.com/GatoSerio/browsy
 
 go 1.26.0
 
-toolchain go1.26.12
+toolchain go1.27.5
 
 require (
 	github.com/beevik/etree v1.8.1
