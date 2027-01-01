@@ -35,8 +35,14 @@ jobs:
           again() { echo "Testing: $1"; exit 0; }
           base=$(git rev-parse -q --verify "$GITHUB_SHA^1") && head=$(git rev-parse -q --verify "$GITHUB_SHA^2") || again "not a merge"
           # With all of main in the branch, what the pull request tested (the
-          # branch merged into main) is the branch itself.
-          git merge-base --is-ancestor "$base" "$head" || again "the branch was behind main"
+          # branch merged into main) is the branch itself. Main may also have
+          # merges of what the branch has, if they changed nothing: that's what
+          # a pull request made on top of another one finds once that is merged.
+          more=$(git rev-list --first-parent "$base" "^$head") || again "main's history can't be read"
+          for merge in $more; do
+            git merge-base --is-ancestor "$merge^2" "$head" 2>/dev/null &&
+              git diff --quiet "$merge^2" "$merge" || again "the branch was behind main"
+          done
           git diff --quiet "$head" "$GITHUB_SHA" || again "the merge changed files"
           # Pull requests can only use the caches main has saved.
           git diff --quiet "$base" "$GITHUB_SHA" -- go.mod go.sum web/package-lock.json || again "new dependencies, to save in main's cache"
