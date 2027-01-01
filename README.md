@@ -102,6 +102,8 @@ Problems and ideas go in the issues here. For security problems, see [SECURITY.m
 
 Browsy is open source, under the [GNU Affero General Public License](LICENSE.md), version 3 or any later version (`AGPL-3.0-or-later`). You may use it, at home or at work, change it and share it. If you share a changed version, or let others use one over a network, offer them its source code under the same licence.
 
+**The name and the logo** are not part of that licence: the names Browsy and Gato Sério, their logos, and Browsy's icons (`icon.svg`, `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` in `web/public`) stay Gato Sério's. You may pass Browsy on with them as it is, and change it for yourself. A changed version that you share, or that you offer to others as a service, needs a name and icons of its own. You may say that it is based on Browsy.
+
 Versions up to 1.61.0 came out under the PolyForm Noncommercial License 1.0.0.
 
 Copyright 2026 Gato Sério (https://gatoserio.com) and contributors. Browsy comes without any warranty.

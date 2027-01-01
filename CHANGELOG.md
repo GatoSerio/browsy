@@ -7,6 +7,7 @@ To make a release, add a section at the top with the next number and today's dat
 ## [1.62.0] - 2027-01-01
 
 - **Browsy is open source**, under the [GNU AGPL](LICENSE.md), version 3 or later. You may use it at home or at work, change it and share it. Whoever shares a changed version, or lets others use one over a network, offers its source code too. Versions up to 1.61.0 keep the licence they came with.
+- **The name and the logo stay ours:** a changed version that you share needs its own ([the rule](README.md#licence)).
 - **About** shows the licence and where the source code is.
 - Want to help? [How to send a change](CONTRIBUTING.md).
 
