@@ -353,8 +353,22 @@ Do these from outside the home network as well as from home.
 - [ ] **15.13 Delete a calendar.** Delete the second calendar: its events go, and the phone loses it at the next sync.
 - [ ] **15.14 One repeat.** Make a weekly event. Open its second week, **Only this one**, and rename it: the others keep their name. Delete the third week's the same way. The phone shows both changes. Move **Every repeat** an hour later: the deleted one doesn't come back.
 - [ ] **15.15 Repeats from other apps.** On the phone, make an event on the last Friday of each month: Browsy shows it on the same days.
-- [ ] **15.16 Reminders.** Give an event a reminder 5 minutes before: the synced phone rings. Tick **Remind me in this browser** and leave Browsy open: a notification shows, once, even with two tabs. A reminder set on the phone shows in the event here.
+- [ ] **15.16 Reminders.** Give an event a reminder 5 minutes before: the synced phone rings. Tick **Remind me on this device** and close Browsy: a notification shows, once, and opens that day. The same for a task, and for a birthday at nine in the morning. Hide the calendar on that device: its events say nothing there. On an iPhone, add Browsy to the Home Screen first. A reminder set on the phone shows in the event here.
 - [ ] **15.17 Drag to move.** Drag an event to another day in the month, and to another hour in the week. **Undo** puts it back; Escape while dragging cancels. On a phone, press and drag in the day view; a quick swipe still scrolls. A repeating event asks whether to move one or all.
+
+## 15b. Tasks and contacts
+
+- [ ] **15b.1 Tasks.** Open **Tasks**, write one and press Enter. Paste three lines: three tasks. Open one, give it yesterday as its day: it goes under **Late**. Tick one: it goes to **Done**, and **Undo** brings it back.
+- [ ] **15b.2 A task that repeats.** Give one a day and **Every week**. Tick it: it is there again for next week.
+- [ ] **15b.3 Lists.** Make a list and share it with ana, to change. She adds a task and ticks another, and you see both. It isn't among the calendars in **Calendar**.
+- [ ] **15b.4 Shopping.** Open a recipe, tick what you have, and press **To a list**: the rest is in the list. Do it again: nothing is there twice.
+- [ ] **15b.5 Tasks on a phone.** With the CalDAV account of 15.6, turn on **Reminders**: the lists are in the iPhone's Reminders app. Tick one there, and it is done in Browsy. On Android, the same with DAVx⁵ and Tasks.org. A list made in Reminders shows in **Tasks**.
+- [ ] **15b.6 Contacts from a file.** Export your contacts from a phone, Google or Outlook as `.vcf`, and bring them in the settings of an address book. Accents, pictures and birthdays are right. Bring the same file again: it says they were there already.
+- [ ] **15b.7 Contacts on a phone.** In **Contacts**, **Connect your apps**, then add a CardDAV account on the iPhone (or tick the address book in DAVx⁵). A contact made on each side shows on the other. Change a number in Browsy: the rest of the contact stays as it was on the phone, also its ringtone and its own fields.
+- [ ] **15b.8 Groups.** Put two people in a group, and choose it at the side. A group made on a Mac or iPhone shows here with its people.
+- [ ] **15b.9 The same person twice.** Make the same person twice, with another number. **Look for the same person twice** shows them: merge, and both numbers are there. Two others that aren't the same: **Not the same**, and they don't come again.
+- [ ] **15b.10 Sharing an address book.** Share it with ana to see only: she finds the contacts, can't edit them, and her phone shows them. The birthdays show in her calendar too.
+- [ ] **15b.11 Birthdays.** A contact with a birthday this month is in **Calendar**, with the age. Untick **Birthdays**: it hides.
 
 ## 16. Colours
 
@@ -515,6 +529,7 @@ Do these from outside the home network as well as from home.
 - [ ] **20.26 Notes and recipes.** Ask what a note says, and to add a line to it: the line is at the end, and **Versions** has the note as it was. Ask it to correct a sentence: you see both in **Suggestions**. Ask for a new recipe, and for a meal plan with it: both open in Browsy as a recipe and a plan. A key without these three can't read any of them.
 - [ ] **20.27 Disks and copies.** As an admin, tick **Disks and copies** for a key and ask how the server is. What it says of each disk matches **Disks**, and of each copy matches **Admin**. It can't start a copy. Someone who isn't an admin has nothing to tick.
 - [ ] **20.28 Shares.** Make a link with no password and no end, tick **Shares** and ask what you share: it is listed as worth a look, and its address isn't told. Only an admin's agent can list what others share.
+- [ ] **20.29 Tasks and contacts.** With **Calendar** ticked, ask the agent to put milk on the shopping list and to tick a task off: both are done at once. Ask for another day for a task: it waits in **Suggestions**. Make a new key: **Contacts** isn't ticked. Tick it, ask for someone's number, and who is there twice: the merge waits in **Suggestions**, with what each has and what the one will have. Accept it, then undo it: both are back.
 
 ## After testing
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { copyText } from '../lib/clipboard'
+import AddToTasks from './AddToTasks'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, ChefHat, Copy, Minus, Package, Plus, Search, Trash2, X } from 'lucide-react'
+import { CalendarPlus, ChefHat, Copy, ListPlus, Minus, Package, Plus, Search, Trash2, X } from 'lucide-react'
 import { api, ApiError, type Entry, type FileSource } from '../api'
 import {
   addToPantry,
@@ -14,6 +15,7 @@ import {
   parseRecipe,
   pantrySet,
   servingsOf,
+  shoppingLine,
   shoppingText,
   titleFrom,
   type ListEntry,
@@ -156,7 +158,7 @@ export function usePantry(folder: Folder, kitchen?: KitchenCtx): PantryProp & { 
 export function RecipeWithPantry(props: { text: string; name: string; images?: RecipeImages; resolve?: (href: string) => string; folder: Folder; kitchen?: KitchenCtx }) {
   const pantry = usePantry(props.folder, props.kitchen)
   const key = props.kitchen ? `${props.kitchen.disk}/${joinPath(props.folder.dir, props.name)}` : undefined
-  return <RecipeView key={key ?? props.name} text={props.text} name={props.name} images={props.images} resolve={props.resolve} pantry={pantry} scheduleKey={key} />
+  return <RecipeView key={key ?? props.name} text={props.text} name={props.name} images={props.images} resolve={props.resolve} pantry={pantry} scheduleKey={key} toTasks={!!props.kitchen} />
 }
 
 // pantry.conf as a list, section by section.
@@ -347,6 +349,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
     void copyText(shoppingText(tr('Shopping list'), list.filter((e) => !had(e)), listLabel)).then((ok) => (ok ? toast(list.some(had) ? tr('Copied what you don’t have yet') : tr('Shopping list copied')) : toast(tr('Copying was not allowed'), 'error')))
 
   const [adding, setAdding] = useState<{ w: number; d: number } | null>(null)
+  const [shopping, setShopping] = useState(false)
   const openRecipe = (p: string) => {
     let rel: string | null = null
     try {
@@ -494,6 +497,11 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
             <button onClick={copyList} disabled={!list.length} title={tr('Copy the shopping list (without what you ticked)')} className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40">
               <Copy className="h-4 w-4" /> {tr('Copy list')}
             </button>
+            {kitchen && (
+              <button onClick={() => setShopping(true)} disabled={list.every(had)} title={tr('Put what you don’t have into a list of tasks, to tick off in the shop')} className="flex h-8 items-center gap-1.5 rounded-mark px-2 text-read text-soft hover:bg-lift disabled:opacity-40">
+                <ListPlus className="h-4 w-4" /> {tr('To a list')}
+              </button>
+            )}
           </div>
           {meals.length === 0 ? (
             <p className="text-read text-faint">{tr('Add recipes to the days above, and what they need adds up here.')}</p>
@@ -513,6 +521,7 @@ export function MealPlanView({ text, name, folder, kitchen, onSaved }: { text: s
         </section>
       </div>
 
+      {shopping && <AddToTasks items={list.filter((e) => !had(e)).map(shoppingLine)} onClose={() => setShopping(false)} />}
       {adding && kitchen && (
         <RecipePicker
           disk={kitchen.disk}

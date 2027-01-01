@@ -458,16 +458,16 @@ func (s *Server) setProps(u *auth.User, c *calendar) propSet {
 	}
 	if c.on == bookShelf {
 		return propSet{
-			{nsDAV, "resourcetype"}:                 "<d:collection/><card:addressbook/>",
-			{nsDAV, "displayname"}:                  xmlEscape(name),
-			{nsDAV, "current-user-principal"}:       hrefElem(principalHref(u.Username)),
-			{nsDAV, "owner"}:                        hrefElem(principalHref(c.Owner)),
-			{nsDAV, "current-user-privilege-set"}:   privileges(c.writable()),
-			{nsDAV, "supported-report-set"}:         reports("<card:addressbook-query/>", "<card:addressbook-multiget/>", "<d:sync-collection/>"),
-			{nsDAV, "sync-token"}:                   xmlEscape(calSyncToken(c)),
-			{nsCS, "getctag"}:                       strconv.FormatInt(c.Sync, 10),
-			{nsCardDAV, "supported-address-data"}:   `<card:address-data-type content-type="text/vcard" version="3.0"/><card:address-data-type content-type="text/vcard" version="4.0"/>`,
-			{nsCardDAV, "max-resource-size"}:        strconv.Itoa(calMaxObjectSize),
+			{nsDAV, "resourcetype"}:                "<d:collection/><card:addressbook/>",
+			{nsDAV, "displayname"}:                 xmlEscape(name),
+			{nsDAV, "current-user-principal"}:      hrefElem(principalHref(u.Username)),
+			{nsDAV, "owner"}:                       hrefElem(principalHref(c.Owner)),
+			{nsDAV, "current-user-privilege-set"}:  privileges(c.writable()),
+			{nsDAV, "supported-report-set"}:        reports("<card:addressbook-query/>", "<card:addressbook-multiget/>", "<d:sync-collection/>"),
+			{nsDAV, "sync-token"}:                  xmlEscape(calSyncToken(c)),
+			{nsCS, "getctag"}:                      strconv.FormatInt(c.Sync, 10),
+			{nsCardDAV, "supported-address-data"}:  `<card:address-data-type content-type="text/vcard" version="3.0"/><card:address-data-type content-type="text/vcard" version="4.0"/>`,
+			{nsCardDAV, "max-resource-size"}:       strconv.Itoa(calMaxObjectSize),
 			{nsCardDAV, "addressbook-description"}: xmlEscape(c.Description),
 		}
 	}

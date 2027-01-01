@@ -397,4 +397,3 @@ func bornBetween(all []contact, from, to time.Time) (out []born) {
 	slices.SortStableFunc(out, func(a, b born) int { return cmp.Or(a.day.Compare(b.day), cmp.Compare(a.Info.Name, b.Info.Name)) })
 	return out
 }
-

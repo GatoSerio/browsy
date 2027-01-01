@@ -458,24 +458,14 @@ func nextTime(td *ical.Comp, zone *time.Location, now time.Time) bool {
 // zoneIn is the clock of the browser that asks.
 func zoneIn(tz string) *time.Location { return ical.Location(tz) }
 
-type listView struct {
-	calendar
-	Shares []calShareView `json:"shares,omitempty"` // owner only
-}
-
 func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	lists, err := s.taskLists(r.Context(), userFrom(r))
 	if err != nil {
 		calFail(w, err)
 		return
 	}
-	out, tasks := []listView{}, []task{}
+	tasks := []task{}
 	for i := range lists {
-		v := listView{calendar: lists[i]}
-		if v.Access == "owner" {
-			v.Shares = s.calShares(r, &lists[i])
-		}
-		out = append(out, v)
 		l, err := s.tasksOf(r.Context(), &lists[i], zoneIn(r.URL.Query().Get("tz")))
 		if err != nil {
 			calFail(w, err)
@@ -483,7 +473,7 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 		}
 		tasks = append(tasks, l...)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"lists": out, "tasks": tasks})
+	writeJSON(w, http.StatusOK, map[string]any{"lists": s.calViews(r, lists), "tasks": tasks, "caldav": s.publicBase(r) + caldavPrefix + "/", "username": userFrom(r).Username, "apps": userFrom(r).UsesApps()})
 }
 
 func (s *Server) listFromURL(w http.ResponseWriter, r *http.Request) (*calendar, bool) {

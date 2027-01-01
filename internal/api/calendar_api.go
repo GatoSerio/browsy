@@ -62,17 +62,10 @@ type calView struct {
 	CalDAV string         `json:"caldav"`           // the calendar's own CalDAV address
 }
 
-func (s *Server) calendarsList(w http.ResponseWriter, r *http.Request) {
-	u := userFrom(r)
-	cals, err := s.calendars(r.Context(), u)
-	if err != nil {
-		calFail(w, err)
-		return
-	}
-	base := s.publicBase(r)
-	out := []calView{}
+func (s *Server) calViews(r *http.Request, cals []calendar) []calView {
+	base, out := s.publicBase(r), []calView{}
 	for _, c := range cals {
-		v := calView{calendar: c, CalDAV: base + c.on.setHref(u.Username, c.homeSegment())}
+		v := calView{calendar: c, CalDAV: base + c.on.setHref(userFrom(r).Username, c.homeSegment())}
 		s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM calendar_objects WHERE calendar_id = ?`, c.ID).Scan(&v.Events)
 		if c.Access == "owner" {
 			v.Shares = s.calShares(r, &c)
@@ -83,9 +76,20 @@ func (s *Server) calendarsList(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, v)
 	}
+	return out
+}
+
+func (s *Server) calendarsList(w http.ResponseWriter, r *http.Request) {
+	u := userFrom(r)
+	cals, err := s.calendars(r.Context(), u)
+	if err != nil {
+		calFail(w, err)
+		return
+	}
+	out := s.calViews(r, cals)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"calendars": out,
-		"caldav":    base + caldavPrefix + "/",
+		"caldav":    s.publicBase(r) + caldavPrefix + "/",
 		"username":  u.Username,
 		"apps":      u.UsesApps(),
 	})

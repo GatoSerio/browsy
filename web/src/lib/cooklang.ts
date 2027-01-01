@@ -644,9 +644,10 @@ export function combinedList(recipes: { title: string; items: Item[]; k: number 
 }
 
 // The ingredients as plain text, one per line, for a shopping list.
+export const shoppingLine = (e: ListEntry) => `${e.amount ? e.amount.text + ' ' : ''}${e.name}${e.optional ? tr(' (optional)') : ''}`
+
 export function shoppingText(title: string, list: ListEntry[], servings: string): string {
-  const lines = list.map((e) => `- ${e.amount ? e.amount.text + ' ' : ''}${e.name}${e.optional ? tr(' (optional)') : ''}`)
-  return `${title}${servings ? ` (${servings})` : ''}\n${lines.join('\n')}\n`
+  return `${title}${servings ? ` (${servings})` : ''}\n${list.map((e) => `- ${shoppingLine(e)}`).join('\n')}\n`
 }
 
 // A new recipe's first text.

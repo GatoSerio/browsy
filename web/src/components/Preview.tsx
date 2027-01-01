@@ -577,7 +577,7 @@ function RichBody({
     case 'pantry':
       return <PantryView text={text} />
     case 'contacts':
-      return <ContactsView text={text} />
+      return <ContactsView text={text} truncated={truncated} />
     case 'calendar':
       return <CalendarView text={text} />
     case 'track':

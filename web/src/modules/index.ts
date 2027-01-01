@@ -58,6 +58,7 @@ const CheckFile = lazy(() => import('../components/CheckFile'))
 export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [
   { id: 'files', label: tr('Files'), Check: CheckFile },
   { id: 'calendar', label: tr('Calendar'), Check: lazy(() => import('../components/CheckEvent')) },
+  { id: 'contacts', label: tr('Contacts'), Check: lazy(() => import('../components/CheckContact')) },
   { id: 'notes', label: tr('Notes'), Check: CheckFile },
   { id: 'recipes', label: tr('Recipes'), Check: CheckFile },
   { id: 'shares', label: tr('Shares') },

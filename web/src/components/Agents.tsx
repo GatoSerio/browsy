@@ -115,7 +115,7 @@ function May({ areas, may, onChange }: { areas: string[]; may: AgentMay; onChang
           </label>
         ))}
       </div>
-      <p className="text-side text-faint">{tr('In Calendar, Notes and Recipes it reads all that is written there, by you or shared with you. In the others, names and details.')}</p>
+      <p className="text-side text-faint">{tr('In Calendar, Contacts, Notes and Recipes it reads all that is written there, by you or shared with you. In the others, names and details.')}</p>
       <label className="flex min-h-10 items-start gap-2 pt-2">
         <input type="checkbox" className="mt-1" checked={may.pictures} onChange={(e) => onChange({ ...may, pictures: e.target.checked })} />
         <span>
@@ -196,7 +196,7 @@ function NewKey({ name, secret, url, onDone }: { name: string; secret: string; u
         </li>
         <li>{rich('<b>Others:</b> a remote MCP server at the address, with the header {header} and the key.', { b: (x) => <b>{x}</b>, header: <Mono>{'Authorization: Bearer'}</Mono> })}</li>
       </ul>
-      <p className="mt-2 text-side text-soft">{tr('Claude and most others come in over the internet, so Browsy’s address has to open from outside your home. What the agent reads here goes to the company that runs it: names and details, all that is in Calendar, Notes and Recipes if you choose them, and what is in other files only if you let it see pictures.')}</p>
+      <p className="mt-2 text-side text-soft">{tr('Claude and most others come in over the internet, so Browsy’s address has to open from outside your home. What the agent reads here goes to the company that runs it: names and details, all that is in Calendar, Contacts, Notes and Recipes if you choose them, and what is in other files only if you let it see pictures.')}</p>
       <Button className="mt-2" variant="ghost" onClick={onDone}>
         {tr('Done')}
       </Button>

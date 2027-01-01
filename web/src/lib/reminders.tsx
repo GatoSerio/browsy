@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { calendarsApi } from '../api'
-import { useToast } from '../components/ui'
+import { errorText, useToast } from '../components/ui'
 import { parseICS } from './ical'
 import { mayNotify, notify } from './timers'
 import { locale, tr } from './i18n'
 import { count } from './counts'
+import { HIDDEN_KEY, hiddenCalendars, pushAgain, pushKept, pushOff, pushOn, pushable } from './push'
 
-// Reminders of calendar events. They are kept in the event itself, so phones
-// and calendar apps ring by themselves; a browser does when asked to, while
-// Browsy is open in it.
+export { HIDDEN_KEY }
+
+// Reminders of calendar events and tasks. They are kept in the event itself, so
+// phones and calendar apps ring by themselves. A browser does when asked to: the
+// server tells it (lib/push), and where that can't be, it looks by itself
+// while Browsy is open.
 
 const MIN = 60_000
 const DAY = 86_400_000
 const ON_KEY = 'browsy.calendars.remind'
 const DONE_KEY = 'browsy.calendars.reminded' // shown already, by any tab
-export const HIDDEN_KEY = 'browsy.calendars.hidden'
 const AHEAD = 31 // days read ahead: enough for "4 weeks before"
 const LATE = 60 * MIN // after waking up, those of the last hour still show
 
@@ -25,17 +28,17 @@ export const DAY_REMINDERS = [-540, 360, 900, 2340, 9540]
 
 const clock = (minutes: number) => new Date(2000, 0, 1, 0, minutes).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
 
-export function reminderText(m: number, allDay: boolean): string {
+export function reminderText(m: number, allDay: boolean, task?: boolean): string {
   if (allDay) {
     const days = Math.ceil(m / 1440)
     const at = clock(days * 1440 - m)
     if (days <= 0) return tr('On the day at {at}', { at })
     return days % 7 === 0 ? tr('{days} before at {at}', { days: count(days / 7, 'week'), at }) : tr('{days} before at {at}', { days: count(days, 'day'), at })
   }
-  if (m === 0) return tr('When it starts')
+  if (m === 0) return task ? tr('When it is due') : tr('When it starts')
   const n = Math.abs(m)
   const long = n % 10080 === 0 ? count(n / 10080, 'week') : n % 1440 === 0 ? count(n / 1440, 'day') : n % 60 === 0 ? count(n / 60, 'hour') : count(n, 'minute')
-  return m > 0 ? tr('{time} before', { time: long }) : tr('{time} after it starts', { time: long })
+  return m > 0 ? tr('{time} before', { time: long }) : task ? tr('{time} after it is due', { time: long }) : tr('{time} after it starts', { time: long })
 }
 
 // The nearest sensible reminder when an event becomes all-day, or stops being.
@@ -46,12 +49,15 @@ export function convertReminders(list: number[], allDay: boolean): number[] {
 
 // ---- in this browser ----
 
+type Here = 'closed' | 'open' | '' // it comes also with Browsy closed, only while it is open, or not at all
 const listeners = new Set<() => void>()
-const read = () => {
+const tell = () => listeners.forEach((f) => f())
+const read = (): Here => {
   try {
-    return localStorage.getItem(ON_KEY) === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted'
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return ''
+    return pushKept().remind ? 'closed' : localStorage.getItem(ON_KEY) === '1' ? 'open' : ''
   } catch {
-    return false
+    return ''
   }
 }
 export const useRemindHere = () =>
@@ -64,8 +70,26 @@ export const useRemindHere = () =>
 export async function setRemindHere(on: boolean): Promise<string | undefined> {
   const wrong = on ? await mayNotify() : undefined
   if (wrong) return wrong
+  try {
+    if (!on && pushKept().remind) await pushOff('remind')
+    if (on && pushable()) {
+      await pushOn('remind')
+      on = false // the server does it
+    }
+  } catch (e) {
+    if (!on) return errorText(e)
+    // Some browsers have no service for it: then while Browsy is open.
+  }
   localStorage.setItem(ON_KEY, on ? '1' : '0')
-  listeners.forEach((f) => f())
+  tell()
+}
+
+// The server is told when other calendars are shown here.
+let later = 0
+export function hiddenChanged() {
+  if (!pushKept().remind) return
+  clearTimeout(later)
+  later = window.setTimeout(() => void pushAgain(), 1500)
 }
 
 function done(): Record<string, number> {
@@ -76,18 +100,14 @@ function done(): Record<string, number> {
   }
 }
 
-const hiddenCalendars = (): number[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
-    return Array.isArray(v) ? v : []
-  } catch {
-    return []
-  }
-}
-
 // Mounted once, while logged in.
 export function EventReminders() {
-  return useRemindHere() ? <Reminding /> : null
+  const here = useRemindHere()
+  // Turned on before the server could do it.
+  useEffect(() => {
+    if (here === 'open' && pushable()) void setRemindHere(true)
+  }, [here])
+  return here === 'open' ? <Reminding /> : null
 }
 
 function Reminding() {

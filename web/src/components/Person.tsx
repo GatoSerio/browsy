@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, CalendarDays, Lightbulb, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
+import { Activity, CalendarDays, ContactRound, Lightbulb, Link2, ListTodo, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon } from 'lucide-react'
 import { api } from '../api'
 import { useActivity } from '../lib/activity'
 import { partOf } from '../lib/app'
@@ -53,6 +53,8 @@ export default function Person({ search = true }: { search?: boolean }) {
   const all = [
     [tr('Account'), UserIcon, () => navigate('/account')],
     [tr('Calendar'), CalendarDays, () => navigate('/calendar')],
+    [tr('Tasks'), ListTodo, () => navigate('/tasks')],
+    [tr('Contacts'), ContactRound, () => navigate('/contacts')],
     [tr('Shares'), Link2, () => navigate('/shares')],
     ...(suggested.length ? [[waiting ? tr('Suggestions ({n})', { n: waiting.toLocaleString(locale) }) : tr('Suggestions'), Lightbulb, () => navigate('/suggestions')] as const] : []),
     [tr('Trash'), Trash2, () => navigate('/trash')],

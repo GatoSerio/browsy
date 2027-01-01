@@ -13,6 +13,8 @@ Browsy has no AI of its own and sends nothing anywhere. It opens a door, and the
 | **Movies** | Look at films, series, episodes, who is in them, what you watched, and what is missing. Put films on your list of what to watch and among your favourites, say that you saw one, and give stars. Play one on your TV, pause, go to a minute and set the volume. | For admins: which film or series something is. Another name or folder for a file, inside its library folder. |
 | **Files** | Find files by name, kind, place, size or date. See what is in a folder, what fills it, and what is here twice. List photos by when they were taken, or by occasion. Put your own tags and colours on files, and add favourites. | Another name or folder for files and folders. |
 | **Calendar** | See what is in your calendars and those shared with you, and when. Add events, also ones that repeat, with reminders. | Another title, time, place or notes for an event, or to take it out. Of one that repeats, one time or all. |
+| **Tasks** (with Calendar) | See your lists and what is to do. Add tasks, make a list for them, and tick them off or back. | Another title, day, priority or notes for a task, or to take it out. |
+| **Contacts** | Find people, see whose birthday comes, and who seems to be there twice. Add contacts. | Other details for a contact, to take it out, or to merge those that are the same person. |
 | **Notes** | Find and read your notes, and see what links to one. Write new ones, and add at the end of one. | Other words for a part of a note. |
 | **Recipes** | Find and read recipes, meal plans and the pantry. Write new recipes and meal plans. | Other words for a part of a recipe or a plan. |
 | **Shares** | See what you share: links, links to send you files, people and groups, and calendars, and what is worth a look. For admins: what everyone shares. | Nothing: it only looks. |
@@ -24,7 +26,7 @@ Stars, favourites, and what you read or saw are your own, and nobody else sees t
 
 It can't delete or share anything, or touch people, access and settings. It moves nothing by itself, and it doesn't get what is in your files, unless you let it see pictures or choose Notes or Recipes.
 
-**Calendar, Notes and Recipes hold what you wrote**, so they are off for a new key until you tick them. There the agent reads everything, not only names, and that goes to the company that runs it. Notes are all the Markdown files you can open (`.md`), wherever they are, and Recipes are the `.cook` files with `Meal plan.md` and `pantry.conf`. You can't limit an agent to one folder of them. What it writes never replaces anything, and when it adds to a note, or you accept a change, the earlier one stays in **Versions**.
+**Calendar, Contacts, Notes and Recipes hold what you wrote**, so they are off for a new key until you tick them. There the agent reads everything, not only names, and that goes to the company that runs it. Notes are all the Markdown files you can open (`.md`), wherever they are, and Recipes are the `.cook` files with `Meal plan.md` and `pantry.conf`. You can't limit an agent to one folder of them. Contacts are other people's details: think of them too before you tick it. What it writes never replaces anything, and when it adds to a note, or you accept a change, the earlier one stays in **Versions**.
 
 **Shares, and Disks and copies** are off for a new key too. The agent is never told a link's address, as anyone with it could open what it leads to. It can't stop a link, start a copy or test a disk: you do that, in **Shares**, **Disks** and **Admin**. Someone who stops being an admin takes Disks and copies away from their agents too.
 
@@ -33,7 +35,7 @@ An agent sees what the person who made its key sees, and never more. If you can'
 ## Turning it on
 
 1. An admin opens **Account**, **AI agents**, and ticks **Let AI agents in**.
-2. Each person who wants one gives the agent a name, chooses what it may see: Files, Calendar, Notes, Recipes, Shares, Disks and copies (admins), Books, Music, Movies, and presses **Make a key**. Browsy may ask for your password first.
+2. Each person who wants one gives the agent a name, chooses what it may see: Files, Calendar, Contacts, Notes, Recipes, Shares, Disks and copies (admins), Books, Music, Movies, and presses **Make a key**. Browsy may ask for your password first.
 3. Copy the address and the key. The key is shown once.
 
 The pencil beside a key changes what it may see. The key stays the same.
@@ -100,6 +102,11 @@ What you answered is forgotten after 90 days. What waits for you isn't.
 - "Tag the invoices from this year."
 - "What do I have next week? Put the dentist on Friday at ten, and remind me an hour before."
 - "Add the school's holidays to the calendar, from this list."
+- "Add milk and eggs to the shopping list."
+- "What do I have to do this week? I paid the electricity: tick it off."
+- "Whose birthday is it this month?"
+- "Who is in my contacts twice? Suggest merging them."
+- "Put the country code in all the numbers that lack it."
 - "What did I write about the garden? Add to that note that the roses were pruned today."
 - "What can I cook with what is in the pantry? Make a meal plan for next week."
 - "Write this recipe down for six people." (It writes a new one, that Browsy shows as a recipe.)
@@ -112,8 +119,8 @@ Films play on the TV only, from where you stopped. A series goes on with the nex
 
 ## Before you do
 
-- **What the agent reads goes to the company that runs it:** titles, names, folders and file names. What is in the files goes only if you let it see pictures, and then a little of the ones it asks for. In Calendar, Notes and Recipes all that is written goes, if it asks for it. Choose only what it needs.
+- **What the agent reads goes to the company that runs it:** titles, names, folders and file names. What is in the files goes only if you let it see pictures, and then a little of the ones it asks for. In Calendar, Contacts, Notes and Recipes all that is written goes, if it asks for it. Choose only what it needs.
 - **It can be wrong.** That is why it suggests, and you decide.
 - **Whoever has the key can do what the agent can.** Give it to the agent only, and revoke it if in doubt.
-- **Names in your library are written by others**, and so are some notes, and events in a calendar shared with you. Someone could put words there to trick an agent. Browsy tells agents to take them as data, and what they change still waits for your yes.
+- **Names in your library are written by others**, and so are some notes, and events and contacts that are shared with you. Someone could put words there to trick an agent. Browsy tells agents to take them as data, and what they change still waits for your yes.
 - The **Activity log** in Admin says when a key was made or revoked, and what an agent suggested or changed.

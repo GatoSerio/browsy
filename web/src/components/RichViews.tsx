@@ -1,12 +1,14 @@
 import { fold } from '../lib/fold'
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { contactsApi } from '../api'
 import { Cake, ChevronDown, ChevronRight, ExternalLink, Globe, Mail, MapPin, Phone, Repeat, Search } from 'lucide-react'
 import { parseVCards, type Contact } from '../lib/vcard'
 import { parseICS, type CalEvent } from '../lib/ical'
 import { parseGeo, stats, type Geo, type Point } from '../lib/track'
 import { parsePatch, type FilePatch } from '../lib/unifiedDiff'
 import { cleanHtml } from '../lib/sanitize'
-import { cx } from './ui'
+import { Button, cx, errorText, useToast } from './ui'
 import Choice from './Choice'
 import { digits, locale, richn, tr, trn } from '../lib/i18n'
 
@@ -40,7 +42,7 @@ function useParsed<T>(fn: () => T, deps: unknown[]): { value?: T; error?: string
 
 // ---- Contacts ----
 
-export function ContactsView({ text }: { text: string }) {
+export function ContactsView({ text, truncated }: { text: string; truncated?: boolean }) {
   const contacts = useMemo(() => parseVCards(text).sort((a, b) => a.name.localeCompare(b.name)), [text])
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
@@ -56,6 +58,7 @@ export function ContactsView({ text }: { text: string }) {
           <div className="flex-1">
             <SearchBox value={q} onChange={setQ} placeholder={tr('Search contacts')} />
           </div>
+          {!truncated && <ToContacts text={text} />}
           <span className="text-side text-faint">{shown.length === contacts.length ? trn(contacts.length, '{n} contact', '{n} contacts') : tr('{n} of {n2}', { n: shown.length, n2: contacts.length })}</span>
         </div>
         <ul className="space-y-2">
@@ -65,6 +68,34 @@ export function ContactsView({ text }: { text: string }) {
         </ul>
       </div>
     </div>
+  )
+}
+
+// For who has an account here: into their own contacts.
+function ToContacts({ text }: { text: string }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  if (!qc.getQueryData(['me'])) return null
+  return (
+    <Button
+      small
+      busy={busy}
+      onClick={async () => {
+        setBusy(true)
+        try {
+          const book = (await contactsApi.list()).books.find((b) => b.access === 'owner')!
+          const r = await contactsApi.import(book.id, new Blob([text]))
+          toast([trn(r.added, '{n} contact added', '{n} contacts added'), r.there && trn(r.there, '{n} was there already', '{n} were there already'), r.bad && trn(r.bad, '{n} couldn’t be read', '{n} couldn’t be read')].filter(Boolean).join(' · '))
+          await qc.invalidateQueries({ queryKey: ['contacts'] })
+        } catch (e) {
+          toast(errorText(e), 'error')
+        }
+        setBusy(false)
+      }}
+    >
+      {tr('Add to my contacts')}
+    </Button>
   )
 }
 
