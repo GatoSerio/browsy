@@ -88,8 +88,22 @@ const (
 // Check finds the central directory the way archive/zip does and counts
 // its entries, reading no more of it than the limits allow. Files that are
 // not zips are left for zip.NewReader to refuse.
+//
+// A directory size of 0xffff meant a zip64 end up to Go 1.26, and means just
+// that size since Go 1.27: both ways of reading it have to be within the
+// limits, so that they hold whichever Go built this.
 func (l Limit) Check(r io.ReaderAt, size int64) error {
-	records, dirSize, dirOffset, endOffset, ok := directoryEnd(r, size)
+	for _, size64 := range []uint64{0xffff, 0xffffffff} {
+		if err := l.check(r, size, size64); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// check is Check where the directory size size64 announces a zip64 end.
+func (l Limit) check(r io.ReaderAt, size int64, size64 uint64) error {
+	records, dirSize, dirOffset, endOffset, ok := directoryEnd(r, size, size64)
 	if !ok {
 		return nil
 	}
@@ -141,7 +155,7 @@ func (l Limit) count(r io.ReaderAt, size, start int64) error {
 
 // directoryEnd reads the directory end record (and its zip64 version), as
 // archive/zip's readDirectoryEnd does.
-func directoryEnd(r io.ReaderAt, size int64) (records, dirSize, dirOffset uint64, endOffset int64, ok bool) {
+func directoryEnd(r io.ReaderAt, size int64, size64 uint64) (records, dirSize, dirOffset uint64, endOffset int64, ok bool) {
 	var buf []byte
 	for i, bLen := range []int64{1024, 65 * 1024} {
 		bLen = min(bLen, size)
@@ -162,7 +176,7 @@ func directoryEnd(r io.ReaderAt, size int64) (records, dirSize, dirOffset uint64
 	records = uint64(le.Uint16(buf[10:]))
 	dirSize = uint64(le.Uint32(buf[12:]))
 	dirOffset = uint64(le.Uint32(buf[16:]))
-	if records == 0xffff || dirSize == 0xffff || dirOffset == 0xffffffff {
+	if records == 0xffff || dirSize == size64 || dirOffset == 0xffffffff {
 		if loc := endOffset - end64LocLen; loc >= 0 {
 			var b [end64LocLen]byte
 			if _, err := r.ReadAt(b[:], loc); err != nil {

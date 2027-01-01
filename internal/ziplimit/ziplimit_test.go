@@ -131,3 +131,56 @@ func TestMillionEntriesCheap(t *testing.T) {
 		t.Fatalf("allocated %d MB", n>>20)
 	}
 }
+
+// Go 1.27 changed which directory size announces a zip64 end: 0xffff before,
+// 0xffffffff since. A zip that says 0xffff has two directories, one for each,
+// and the limit has to hold for the one archive/zip reads.
+func TestTwoDirectories(t *testing.T) {
+	hdr := make([]byte, 46+1)
+	binary.LittleEndian.PutUint32(hdr, dirHeaderSig)
+	hdr[28] = 1 // a name of one byte
+	hdr[46] = 'a'
+	const many = 1<<16 + 101
+	crowd := bytes.Repeat(hdr, many)
+
+	// build puts a crowded directory at 0, and an empty one at its end. One is
+	// named by the zip64 end, the other by the plain one.
+	build := func(crowdIn64 bool) []byte {
+		b := append([]byte{}, crowd...)
+		at64 := uint64(len(b))
+		end64 := make([]byte, end64Len)
+		binary.LittleEndian.PutUint32(end64, end64Sig)
+		binary.LittleEndian.PutUint64(end64[4:], end64Len-12)
+		loc := make([]byte, end64LocLen)
+		binary.LittleEndian.PutUint32(loc, end64LocSig)
+		binary.LittleEndian.PutUint64(loc[8:], at64)
+		binary.LittleEndian.PutUint32(loc[16:], 1)
+		end := make([]byte, endLen)
+		binary.LittleEndian.PutUint32(end, endSig)
+		binary.LittleEndian.PutUint32(end[12:], 0xffff)
+		if crowdIn64 {
+			binary.LittleEndian.PutUint64(end64[24:], many)
+			binary.LittleEndian.PutUint64(end64[32:], 101)
+			binary.LittleEndian.PutUint64(end64[40:], at64)
+			binary.LittleEndian.PutUint32(end[16:], uint32(at64))
+		} else {
+			binary.LittleEndian.PutUint64(end64[48:], at64)
+			binary.LittleEndian.PutUint16(end[8:], 101)
+			binary.LittleEndian.PutUint16(end[10:], 101)
+		}
+		return bytes.Join([][]byte{b, end64, loc, end}, nil)
+	}
+	read := 0
+	for _, crowdIn64 := range []bool{false, true} {
+		b := build(crowdIn64)
+		if zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b))); err == nil && len(zr.File) == many {
+			read++
+		}
+		if _, err := small.NewReader(bytes.NewReader(b), int64(len(b))); !errors.Is(err, ErrTooMany) {
+			t.Errorf("crowd in zip64 %v: err %v", crowdIn64, err)
+		}
+	}
+	if read != 1 {
+		t.Errorf("archive/zip read the crowd in %d of the two, want 1", read)
+	}
+}
