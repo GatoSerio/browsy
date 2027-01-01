@@ -120,7 +120,7 @@ func Parse(text string) (*Comp, error) {
 	var stack []*Comp
 	var root *Comp
 	comps, props := 0, 0
-	for line := range logicalLines(text) {
+	for line := range Lines(text) {
 		if line == "" {
 			continue
 		}
@@ -170,9 +170,9 @@ func Parse(text string) (*Comp, error) {
 	return root, nil
 }
 
-// logicalLines unfolds the text: a line starting with a space or a tab
+// Lines unfolds the text: a line starting with a space or a tab
 // goes on the one before it. Lines end with CRLF, or LF alone.
-func logicalLines(text string) func(func(string) bool) {
+func Lines(text string) func(func(string) bool) {
 	return func(yield func(string) bool) {
 		var cur strings.Builder
 		have := false
@@ -202,8 +202,11 @@ func logicalLines(text string) func(func(string) bool) {
 	}
 }
 
-// parseLine splits "NAME;PARAM=a,"b";X=y:value".
-func parseLine(line string) (Prop, error) {
+func parseLine(line string) (Prop, error) { return ParseLine(line, "") }
+
+// ParseLine splits "NAME;PARAM=a,"b";X=y:value". bare is what a parameter
+// without a name is ("TEL;CELL:" of old vCards); "": not allowed.
+func ParseLine(line, bare string) (Prop, error) {
 	var p Prop
 	i := strings.IndexAny(line, ";:")
 	if i <= 0 {
@@ -217,6 +220,11 @@ func parseLine(line string) (Prop, error) {
 	for len(rest) > 0 && rest[0] == ';' {
 		rest = rest[1:]
 		eq := strings.IndexByte(rest, '=')
+		if end := strings.IndexAny(rest, ";:"); bare != "" && end > 0 && (eq < 0 || end < eq) {
+			p.Params = append(p.Params, Param{Name: bare, Values: []string{rest[:end]}})
+			rest = rest[end:]
+			continue
+		}
 		if eq <= 0 {
 			return p, ErrSyntax
 		}
@@ -277,14 +285,14 @@ func Encode(c *Comp) string {
 }
 
 func encode(b *strings.Builder, c *Comp) {
-	writeLine(b, "BEGIN:"+c.Name)
+	WriteLine(b, "BEGIN:"+c.Name)
 	for _, p := range c.Props {
-		writeLine(b, PropLine(p))
+		WriteLine(b, PropLine(p))
 	}
 	for _, k := range c.Comps {
 		encode(b, k)
 	}
-	writeLine(b, "END:"+c.Name)
+	WriteLine(b, "END:"+c.Name)
 }
 
 // PropLine is the property as one unfolded line.
@@ -299,7 +307,7 @@ func PropLine(p Prop) string {
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			if strings.ContainsAny(v, ",;:") {
+			if strings.ContainsAny(v, `,;:"`) {
 				b.WriteString(`"` + strings.ReplaceAll(v, `"`, "") + `"`)
 			} else {
 				b.WriteString(v)
@@ -311,7 +319,8 @@ func PropLine(p Prop) string {
 	return b.String()
 }
 
-func writeLine(b *strings.Builder, line string) {
+// WriteLine adds a line, folded.
+func WriteLine(b *strings.Builder, line string) {
 	first := true
 	for len(line) > 0 {
 		max := 75

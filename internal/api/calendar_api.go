@@ -26,13 +26,13 @@ import (
 func (s *Server) calendarAPIRoutes(r chi.Router) {
 	r.Get("/calendars", s.calendarsList)
 	r.Post("/calendars", s.calendarCreate)
-	r.Patch("/calendars/{id}", s.calendarPatch)
-	r.Delete("/calendars/{id}", s.calendarDelete)
+	r.Patch("/calendars/{id}", s.setPatch(calendarShelf))
+	r.Delete("/calendars/{id}", s.setDelete(calendarShelf))
 	r.Get("/calendars/events", s.calendarEvents)
 	r.Put("/calendars/{id}/events", s.calendarEventSave)
 	r.Delete("/calendars/{id}/events", s.calendarEventDelete)
-	r.Put("/calendars/{id}/shares", s.calendarShareSet)
-	r.Delete("/calendars/{id}/shares/{share}", s.calendarShareDelete)
+	r.Put("/calendars/{id}/shares", s.setShare(calendarShelf))
+	r.Delete("/calendars/{id}/shares/{share}", s.setUnshare(calendarShelf))
 	r.Post("/calendars/{id}/link", s.calendarLinkCreate)
 	r.Delete("/calendars/{id}/link", s.calendarLinkDelete)
 }
@@ -72,10 +72,10 @@ func (s *Server) calendarsList(w http.ResponseWriter, r *http.Request) {
 	base := s.publicBase(r)
 	out := []calView{}
 	for _, c := range cals {
-		v := calView{calendar: c, CalDAV: base + calHref(u.Username, c.homeSegment())}
+		v := calView{calendar: c, CalDAV: base + c.on.setHref(u.Username, c.homeSegment())}
 		s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM calendar_objects WHERE calendar_id = ?`, c.ID).Scan(&v.Events)
 		if c.Access == "owner" {
-			v.Shares = s.calShares(r, c.ID)
+			v.Shares = s.calShares(r, &c)
 			var tok string
 			if s.DB.QueryRowContext(r.Context(), `SELECT token FROM calendar_links WHERE calendar_id = ?`, c.ID).Scan(&tok) == nil {
 				v.Link = s.linkBase(r) + "/cal/" + tok + ".ics"
@@ -112,11 +112,11 @@ func (s *Server) linkBase(r *http.Request) string {
 	return s.publicBase(r)
 }
 
-func (s *Server) calShares(r *http.Request, calID int64) []calShareView {
+func (s *Server) calShares(r *http.Request, c *calendar) []calShareView {
 	out := []calShareView{}
-	rows, err := s.DB.QueryContext(r.Context(), `SELECT sh.id, COALESCE(sh.user_id, 0), COALESCE(sh.group_id, 0), COALESCE(u.username, g.name, ''), sh.access
-		FROM calendar_shares sh LEFT JOIN users u ON u.id = sh.user_id LEFT JOIN groups g ON g.id = sh.group_id
-		WHERE sh.calendar_id = ? ORDER BY sh.group_id IS NULL, 4 COLLATE NOCASE`, calID)
+	rows, err := s.DB.QueryContext(r.Context(), c.on.sql(`SELECT sh.id, COALESCE(sh.user_id, 0), COALESCE(sh.group_id, 0), COALESCE(u.username, g.name, ''), sh.access
+		FROM {shares} sh LEFT JOIN users u ON u.id = sh.user_id LEFT JOIN groups g ON g.id = sh.group_id
+		WHERE sh.{id} = ? ORDER BY sh.group_id IS NULL, 4 COLLATE NOCASE`), c.ID)
 	if err != nil {
 		return out
 	}
@@ -134,26 +134,45 @@ func (s *Server) calendarCreate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name  string `json:"name"`
 		Color string `json:"color"`
+		Tasks bool   `json:"tasks"` // a list of tasks, with no events
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
-	c, err := s.calCreate(r.Context(), userFrom(r), req.Name, req.Color, "")
+	var parts []string
+	if req.Tasks {
+		parts = []string{"VTODO"}
+	}
+	c, err := s.calCreate(r.Context(), calendarShelf, userFrom(r), req.Name, req.Color, "", parts)
 	if err != nil {
 		calFail(w, err)
 		return
 	}
-	s.audit(r, "calendar_created", "", "", map[string]any{"calendar": c.Name})
+	s.auditSet(r, c, "created", "")
 	writeJSON(w, http.StatusOK, c)
 }
 
+// auditSet notes in the activity log what happened to a calendar or an
+// address book.
+func (s *Server) auditSet(r *http.Request, c *calendar, what, via string) {
+	about := map[string]any{c.on.log: c.Name}
+	if via != "" {
+		about["via"] = via
+	}
+	s.audit(r, c.on.log+"_"+what, "", "", about)
+}
+
 func (s *Server) calFromURL(w http.ResponseWriter, r *http.Request) (*calendar, bool) {
+	return s.setFromURL(w, r, calendarShelf)
+}
+
+func (s *Server) setFromURL(w http.ResponseWriter, r *http.Request, on *shelf) (*calendar, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		fail(w, http.StatusBadRequest, "bad id")
 		return nil, false
 	}
-	c, err := s.calendar(r.Context(), userFrom(r), id)
+	c, err := s.fromShelf(r.Context(), on, userFrom(r), id)
 	if err != nil {
 		calFail(w, err)
 		return nil, false
@@ -161,38 +180,42 @@ func (s *Server) calFromURL(w http.ResponseWriter, r *http.Request) (*calendar, 
 	return c, true
 }
 
-func (s *Server) calendarPatch(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.calFromURL(w, r)
-	if !ok {
-		return
+func (s *Server) setPatch(on *shelf) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, ok := s.setFromURL(w, r, on)
+		if !ok {
+			return
+		}
+		var req struct {
+			Name        *string `json:"name"`
+			Color       *string `json:"color"`
+			Description *string `json:"description"`
+			Order       *int64  `json:"order"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		if err := s.calUpdate(r.Context(), c, req.Name, req.Color, req.Description, req.Order); err != nil {
+			calFail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, c)
 	}
-	var req struct {
-		Name        *string `json:"name"`
-		Color       *string `json:"color"`
-		Description *string `json:"description"`
-		Order       *int64  `json:"order"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	if err := s.calUpdate(r.Context(), c, req.Name, req.Color, req.Description, req.Order); err != nil {
-		calFail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, c)
 }
 
-func (s *Server) calendarDelete(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.calFromURL(w, r)
-	if !ok {
-		return
+func (s *Server) setDelete(on *shelf) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, ok := s.setFromURL(w, r, on)
+		if !ok {
+			return
+		}
+		if err := s.calDelete(r.Context(), c); err != nil {
+			calFail(w, err)
+			return
+		}
+		s.auditSet(r, c, "deleted", "")
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}
-	if err := s.calDelete(r.Context(), c); err != nil {
-		calFail(w, err)
-		return
-	}
-	s.audit(r, "calendar_deleted", "", "", map[string]any{"calendar": c.Name})
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // calendarEvents gives the events of the calendars shown, as iCalendar
@@ -231,7 +254,7 @@ func (s *Server) calendarEvents(w http.ResponseWriter, r *http.Request) {
 		if len(want) > 0 && !want[c.ID] {
 			continue
 		}
-		objs, err := s.calObjects(r.Context(), c.ID, from, to, true)
+		objs, err := s.calObjects(r.Context(), &c, from, to, true)
 		if err != nil {
 			calFail(w, err)
 			return
@@ -276,7 +299,7 @@ func (s *Server) calendarEventSave(w http.ResponseWriter, r *http.Request) {
 	}
 	var existing *calObject
 	if in.Name != "" {
-		o, err := s.calObject(r.Context(), c.ID, in.Name)
+		o, err := s.calObject(r.Context(), c, in.Name)
 		if err != nil {
 			calFail(w, err)
 			return
@@ -310,7 +333,7 @@ func (s *Server) calendarEventDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	if at := q.Get("only"); at != "" { // one of a repeating event
-		o, err := s.calObject(r.Context(), c.ID, q.Get("name"))
+		o, err := s.calObject(r.Context(), c, q.Get("name"))
 		if err != nil {
 			calFail(w, err)
 			return
@@ -753,95 +776,99 @@ func buildEvent(existing *calObject, in eventInput, now time.Time) (data, name s
 
 // ---- sharing ----
 
-func (s *Server) calendarShareSet(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.calFromURL(w, r)
-	if !ok {
-		return
+func (s *Server) setShare(on *shelf) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, ok := s.setFromURL(w, r, on)
+		if !ok {
+			return
+		}
+		u := userFrom(r)
+		if c.Access != "owner" {
+			calFail(w, on.owner)
+			return
+		}
+		if !s.limitsFor(r.Context(), u.ID).SharePeople {
+			fail(w, http.StatusForbidden, "sharing with people is turned off for your account")
+			return
+		}
+		var req struct {
+			UserID  int64  `json:"userId"`
+			GroupID int64  `json:"groupId"`
+			Access  string `json:"access"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		if req.Access != "read" && req.Access != "write" {
+			fail(w, http.StatusBadRequest, "access is read or write")
+			return
+		}
+		var n int
+		s.DB.QueryRowContext(r.Context(), on.sql(`SELECT COUNT(*) FROM {shares} WHERE {id} = ?`), c.ID).Scan(&n)
+		switch {
+		case (req.UserID == 0) == (req.GroupID == 0):
+			fail(w, http.StatusBadRequest, "share with a person or a group")
+			return
+		case req.UserID == u.ID:
+			fail(w, http.StatusBadRequest, "it's yours already")
+			return
+		case n >= calMaxShares:
+			fail(w, http.StatusForbidden, on.a+" can be shared with at most 100 people and groups")
+			return
+		}
+		var exists int
+		if req.UserID != 0 {
+			s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE id = ? AND `+auth.Active("users"), req.UserID).Scan(&exists)
+		} else {
+			s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM groups WHERE id = ?`, req.GroupID).Scan(&exists)
+		}
+		if exists == 0 {
+			fail(w, http.StatusNotFound, "no such person or group")
+			return
+		}
+		var uid, gid any
+		conflict := "user_id"
+		if req.UserID != 0 {
+			uid = req.UserID
+		} else {
+			gid, conflict = req.GroupID, "group_id"
+		}
+		_, err := s.DB.ExecContext(r.Context(), on.sql(`INSERT INTO {shares} ({id}, user_id, group_id, access, created_at) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT ({id}, `+conflict+`) DO UPDATE SET access = excluded.access`), c.ID, uid, gid, req.Access, time.Now().Unix())
+		if err != nil {
+			failErr(w, err)
+			return
+		}
+		// Apps notice the change at their next sync.
+		s.DB.ExecContext(r.Context(), on.sql(`UPDATE {sets} SET sync = sync + 1 WHERE id = ?`), c.ID)
+		s.audit(r, on.log+"_shared", "", "", map[string]any{on.log: c.Name, "user": req.UserID, "group": req.GroupID, "access": req.Access})
+		writeJSON(w, http.StatusOK, s.calShares(r, c))
 	}
-	u := userFrom(r)
-	if c.Access != "owner" {
-		calFail(w, errCalOwner)
-		return
-	}
-	if !s.limitsFor(r.Context(), u.ID).SharePeople {
-		fail(w, http.StatusForbidden, "sharing with people is turned off for your account")
-		return
-	}
-	var req struct {
-		UserID  int64  `json:"userId"`
-		GroupID int64  `json:"groupId"`
-		Access  string `json:"access"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	if req.Access != "read" && req.Access != "write" {
-		fail(w, http.StatusBadRequest, "access is read or write")
-		return
-	}
-	var n int
-	s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM calendar_shares WHERE calendar_id = ?`, c.ID).Scan(&n)
-	switch {
-	case (req.UserID == 0) == (req.GroupID == 0):
-		fail(w, http.StatusBadRequest, "share with a person or a group")
-		return
-	case req.UserID == u.ID:
-		fail(w, http.StatusBadRequest, "it's your own calendar")
-		return
-	case n >= calMaxShares:
-		fail(w, http.StatusForbidden, "a calendar can be shared with at most 100 people and groups")
-		return
-	}
-	var exists int
-	if req.UserID != 0 {
-		s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE id = ? AND `+auth.Active("users"), req.UserID).Scan(&exists)
-	} else {
-		s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM groups WHERE id = ?`, req.GroupID).Scan(&exists)
-	}
-	if exists == 0 {
-		fail(w, http.StatusNotFound, "no such person or group")
-		return
-	}
-	var uid, gid any
-	conflict := "user_id"
-	if req.UserID != 0 {
-		uid = req.UserID
-	} else {
-		gid, conflict = req.GroupID, "group_id"
-	}
-	_, err := s.DB.ExecContext(r.Context(), `INSERT INTO calendar_shares (calendar_id, user_id, group_id, access, created_at) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (calendar_id, `+conflict+`) DO UPDATE SET access = excluded.access`, c.ID, uid, gid, req.Access, time.Now().Unix())
-	if err != nil {
-		failErr(w, err)
-		return
-	}
-	// Apps notice the change at their next sync.
-	s.DB.ExecContext(r.Context(), `UPDATE calendars SET sync = sync + 1 WHERE id = ?`, c.ID)
-	s.audit(r, "calendar_shared", "", "", map[string]any{"calendar": c.Name, "user": req.UserID, "group": req.GroupID, "access": req.Access})
-	writeJSON(w, http.StatusOK, s.calShares(r, c.ID))
 }
 
-func (s *Server) calendarShareDelete(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.calFromURL(w, r)
-	if !ok {
-		return
+func (s *Server) setUnshare(on *shelf) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, ok := s.setFromURL(w, r, on)
+		if !ok {
+			return
+		}
+		if c.Access != "owner" {
+			calFail(w, on.owner)
+			return
+		}
+		id, _ := strconv.ParseInt(chi.URLParam(r, "share"), 10, 64)
+		res, err := s.DB.ExecContext(r.Context(), on.sql(`DELETE FROM {shares} WHERE id = ? AND {id} = ?`), id, c.ID)
+		if err != nil {
+			failErr(w, err)
+			return
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			fail(w, http.StatusNotFound, "no such share")
+			return
+		}
+		s.audit(r, on.log+"_unshared", "", "", map[string]any{on.log: c.Name, "share": id})
+		writeJSON(w, http.StatusOK, s.calShares(r, c))
 	}
-	if c.Access != "owner" {
-		calFail(w, errCalOwner)
-		return
-	}
-	id, _ := strconv.ParseInt(chi.URLParam(r, "share"), 10, 64)
-	res, err := s.DB.ExecContext(r.Context(), `DELETE FROM calendar_shares WHERE id = ? AND calendar_id = ?`, id, c.ID)
-	if err != nil {
-		failErr(w, err)
-		return
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		fail(w, http.StatusNotFound, "no such share")
-		return
-	}
-	s.audit(r, "calendar_unshared", "", "", map[string]any{"calendar": c.Name, "share": id})
-	writeJSON(w, http.StatusOK, s.calShares(r, c.ID))
 }
 
 // ---- subscription links ----
@@ -894,7 +921,7 @@ func (s *Server) calendarLinkServe(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var c calendar
+	c := calendar{on: calendarShelf}
 	var fetched sql.NullInt64
 	err := s.DB.QueryRowContext(r.Context(), `SELECT `+calCols+`, l.fetched_at FROM calendar_links l
 		JOIN calendars c ON c.id = l.calendar_id JOIN users u ON u.id = c.owner_id
@@ -919,13 +946,13 @@ func (s *Server) serveCalendarExport(w http.ResponseWriter, r *http.Request, c *
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	objs, err := s.calObjects(r.Context(), c.ID, nil, nil, true)
+	objs, err := s.calObjects(r.Context(), c, nil, nil, true)
 	if err != nil {
 		http.Error(w, "something went wrong", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-	w.Header().Set("Content-Disposition", `inline; filename="`+calSlugFrom(c.Name)+`.ics"`)
+	w.Header().Set("Content-Disposition", `inline; filename="`+calSlugFrom(c.Name, "calendar")+`.ics"`)
 	if r.Method == http.MethodHead {
 		return
 	}

@@ -51,20 +51,22 @@ func (s *Server) pushKey(ctx context.Context) (push.Key, error) {
 	return k, err
 }
 
-// pushGet is the key for the browser, and whether this login has notices on.
+// pushGet is the key for the browser, and what this login's device is told of:
+// what is new (notices), and the reminders of the calendar (remind.go).
 func (s *Server) pushGet(w http.ResponseWriter, r *http.Request) {
 	k, err := s.pushKey(r.Context())
 	if err != nil {
 		failErr(w, err)
 		return
 	}
-	var on, all int
-	if err := s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FILTER (WHERE s.rowid = ?), COUNT(*) FROM push_devices d JOIN sessions s ON s.token_hash = d.session WHERE d.user_id = ?`,
-		userFrom(r).SessionID, userFrom(r).ID).Scan(&on, &all); err != nil {
+	var on, notices, remind, all, reminded int
+	if err := s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FILTER (WHERE s.rowid = ?1), COUNT(*) FILTER (WHERE s.rowid = ?1 AND d.notices), COUNT(*) FILTER (WHERE s.rowid = ?1 AND d.remind),
+		COUNT(*) FILTER (WHERE d.notices), COUNT(*) FILTER (WHERE d.remind) FROM push_devices d JOIN sessions s ON s.token_hash = d.session WHERE d.user_id = ?2`,
+		userFrom(r).SessionID, userFrom(r).ID).Scan(&on, &notices, &remind, &all, &reminded); err != nil {
 		failErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"key": k.Public(), "on": on > 0, "devices": all})
+	writeJSON(w, http.StatusOK, map[string]any{"key": k.Public(), "on": on > 0, "notices": notices > 0, "remind": remind > 0, "devices": all, "reminded": reminded})
 }
 
 func (s *Server) pushPut(w http.ResponseWriter, r *http.Request) {
@@ -74,6 +76,12 @@ func (s *Server) pushPut(w http.ResponseWriter, r *http.Request) {
 			P256dh string `json:"p256dh"`
 			Auth   string `json:"auth"`
 		} `json:"keys"`
+		// What it is told of. Left out: as it was, and for a new one only what is new.
+		Notices *bool   `json:"notices"`
+		Remind  *bool   `json:"remind"`
+		Zone    string  `json:"zone"` // the device's clock, Europe/Lisbon
+		Lang    string  `json:"lang"`
+		Hidden  []int64 `json:"hidden"` // calendars not shown there
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -83,16 +91,37 @@ func (s *Server) pushPut(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "Browsy can't send notices to this browser")
 		return
 	}
+	if len(req.Zone) > 64 || len(req.Lang) > 16 || len(req.Hidden) > 1000 {
+		fail(w, http.StatusBadRequest, "not understood")
+		return
+	}
 	u := userFrom(r)
+	notices, remind := true, false
+	err := s.DB.QueryRowContext(r.Context(), `SELECT notices, remind FROM push_devices WHERE session = (SELECT token_hash FROM sessions WHERE rowid = ?)`, u.SessionID).Scan(&notices, &remind)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		failErr(w, err)
+		return
+	}
+	if req.Notices != nil {
+		notices = *req.Notices
+	}
+	if req.Remind != nil {
+		remind = *req.Remind
+	}
+	if req.Hidden == nil {
+		req.Hidden = []int64{}
+	}
+	hidden, _ := json.Marshal(req.Hidden)
 	// One login is one browser: what it had before is no more.
 	if _, err := s.DB.ExecContext(r.Context(), `DELETE FROM push_devices WHERE session = (SELECT token_hash FROM sessions WHERE rowid = ?)`, u.SessionID); err != nil {
 		failErr(w, err)
 		return
 	}
-	if _, err := s.DB.ExecContext(r.Context(), `INSERT INTO push_devices(endpoint, session, user_id, p256dh, auth, created_at)
-		SELECT ?, token_hash, user_id, ?, ?, ? FROM sessions WHERE rowid = ? AND user_id = ?
-		ON CONFLICT (endpoint) DO UPDATE SET session = excluded.session, user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
-		d.Endpoint, d.P256dh, d.Auth, time.Now().Unix(), u.SessionID, u.ID); err != nil {
+	if _, err := s.DB.ExecContext(r.Context(), `INSERT INTO push_devices(endpoint, session, user_id, p256dh, auth, created_at, notices, remind, zone, lang, hidden)
+		SELECT ?, token_hash, user_id, ?, ?, ?, ?, ?, ?, ?, ? FROM sessions WHERE rowid = ? AND user_id = ?
+		ON CONFLICT (endpoint) DO UPDATE SET session = excluded.session, user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+			notices = excluded.notices, remind = excluded.remind, zone = excluded.zone, lang = excluded.lang, hidden = excluded.hidden`,
+		d.Endpoint, d.P256dh, d.Auth, time.Now().Unix(), notices, remind, req.Zone, req.Lang, string(hidden), u.SessionID, u.ID); err != nil {
 		failErr(w, err)
 		return
 	}
@@ -111,10 +140,11 @@ func (s *Server) pushDelete(w http.ResponseWriter, r *http.Request) {
 	s.pushGet(w, r)
 }
 
-// tell sends a notice to all of a person's devices, and says how many got it.
+// tell sends a notice to those of a person's devices that want them, and says
+// how many got it.
 func (s *Server) tell(ctx context.Context, user int64, n module.Notice) (int, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT d.endpoint, d.p256dh, d.auth FROM push_devices d JOIN sessions s ON s.token_hash = d.session JOIN users u ON u.id = d.user_id
-		WHERE d.user_id = ? AND s.expires_at > ? AND `+auth.Active("u"), user, time.Now().UTC())
+		WHERE d.user_id = ? AND d.notices AND s.expires_at > ? AND `+auth.Active("u"), user, time.Now().UTC())
 	if err != nil {
 		return 0, err
 	}
