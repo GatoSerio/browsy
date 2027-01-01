@@ -23,7 +23,7 @@ import (
 // a key someone made for them in Account. They have that person's rights, in
 // the parts of Browsy the key names, and only through tools:
 // they read, make playlists and the like, and suggest the rest (suggest.go).
-// Files are the core's own area (agents_files.go).
+// The core has areas of its own (coreAreas).
 
 const agentsKey = "agents_on"
 
@@ -40,9 +40,34 @@ func (s *Server) agentsOn(ctx context.Context) bool {
 // it. So the person must be allowed both.
 func mayAgent(u *auth.User) bool { return u.UsesApps() && u.UsesWeb() }
 
-// agentAreas are the parts of Browsy an agent can be let into.
-func (s *Server) agentAreas() []string {
-	out := []string{filesArea}
+// coreArea is a part of Browsy that isn't a module, and that agents can be let
+// into. The web app ticks none for a new key: the person does.
+type coreArea struct {
+	id       string
+	tools    []module.Tool
+	suggests map[string]module.Suggests
+}
+
+func (s *Server) coreAreas(u *auth.User) []coreArea {
+	out := []coreArea{
+		{filesArea, s.filesTools(), s.filesSuggests()},
+		{calendarArea, s.calendarTools(), s.calendarSuggests()},
+		{notesArea, s.textTools(noteTexts), s.textSuggests(noteTexts)},
+		{recipesArea, s.textTools(recipeTexts), s.textSuggests(recipeTexts)},
+		{sharesArea, s.sharesTools(), nil},
+	}
+	if u.IsAdmin() {
+		out = append(out, coreArea{careArea, s.careTools(), nil})
+	}
+	return out
+}
+
+// agentAreas are the parts of Browsy an agent of theirs can be let into.
+func (s *Server) agentAreas(u *auth.User) []string {
+	out := []string{}
+	for _, c := range s.coreAreas(u) {
+		out = append(out, c.id)
+	}
 	for _, m := range s.modules {
 		if len(m.Tools) > 0 {
 			out = append(out, m.id)
@@ -98,7 +123,7 @@ func (s *Server) agentsList(w http.ResponseWriter, r *http.Request) {
 		failErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"on": s.agentsOn(r.Context()), "may": mayAgent(u), "areas": s.agentAreas(), "agents": list})
+	writeJSON(w, http.StatusOK, map[string]any{"on": s.agentsOn(r.Context()), "may": mayAgent(u), "areas": s.agentAreas(u), "agents": list})
 }
 
 const maxAgents = 20
@@ -125,7 +150,7 @@ func (s *Server) agentCreate(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "give the agent a name of 1 to 60 characters")
 		return
 	}
-	areas, ok := s.chosenAreas(w, req.Areas)
+	areas, ok := s.chosenAreas(w, userFrom(r), req.Areas)
 	if !ok {
 		return
 	}
@@ -156,8 +181,8 @@ type agentMay struct {
 	Pictures bool
 }
 
-func (s *Server) chosenAreas(w http.ResponseWriter, asked []string) ([]string, bool) {
-	areas := slices.DeleteFunc(s.agentAreas(), func(id string) bool { return !slices.Contains(asked, id) })
+func (s *Server) chosenAreas(w http.ResponseWriter, u *auth.User, asked []string) ([]string, bool) {
+	areas := slices.DeleteFunc(s.agentAreas(u), func(id string) bool { return !slices.Contains(asked, id) })
 	if len(areas) == 0 {
 		fail(w, http.StatusBadRequest, "choose what the agent can work on")
 	}
@@ -171,7 +196,7 @@ func (s *Server) agentChange(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) || !s.requireConfirmed(w, r) {
 		return
 	}
-	areas, ok := s.chosenAreas(w, req.Areas)
+	areas, ok := s.chosenAreas(w, userFrom(r), req.Areas)
 	if !ok {
 		return
 	}
@@ -315,9 +340,11 @@ const agentWords = `Browsy is a home server with someone's own files. You help t
 - Not sure that a suggestion will be taken as it is? Send it with check first: it tells what would be put before the person and what not, and puts nothing there. Take back with suggestions_withdraw what you see was wrong.
 - status tells what this key may see and how fresh what Browsy knows is. search looks everywhere at once.
 - For a song, book or film use the tools of Music, Books or Movies rather than those of Files, if you have them: they know what goes with it.
+- Calendar, Notes and Recipes hold what the person wrote. Use it for what they ask, and tell nobody else. New events, notes and recipes are there at once, and so is what you add at the end of a note: do it only when they ask. What is there already you suggest to change.
+- Shares, and Disks and copies, are only to look at. Tell the person what is worth doing and where in Browsy they do it. Don't frighten them: say what a problem means and how sure it is.
 - Playlists, shelves, tags, stars, favourites, what was read or seen, and the lists of what to read and watch are the person's own, and change at once. Say what you changed.
 - Play music or films on the person's devices only when they ask for it, on the device they mean.
-- You can't delete files or share anything, and you aren't given what is in files. If you have a *_look tool, the person lets you see small pictures of some: look only when names and details don't tell, and at few.`
+- You can't delete files or share anything, and you aren't given what is in files, but for notes and recipes. If you have a *_look tool, the person lets you see small pictures of some: look only when names and details don't tell, and at few.`
 
 // mcpServer is what one agent can do, for one request of it.
 func (s *Server) mcpServer(r *http.Request) *mcp.Server {
@@ -331,7 +358,7 @@ func (s *Server) mcpServer(r *http.Request) *mcp.Server {
 				return s.useTool(r, name, t, req.Params.Arguments), nil
 			})
 	}
-	theirs := s.toolsOf(agentFrom(r))
+	theirs := s.toolsOf(userFrom(r), agentFrom(r))
 	for _, t := range append(s.commonTools(theirs), theirs...) {
 		add(t.Name, t)
 	}
@@ -339,7 +366,8 @@ func (s *Server) mcpServer(r *http.Request) *mcp.Server {
 }
 
 // toolsOf are the tools of the parts a key is let into, by their whole names.
-func (s *Server) toolsOf(a *agent) (out []module.Tool) {
+// What is for admins goes when the person stops being one.
+func (s *Server) toolsOf(u *auth.User, a *agent) (out []module.Tool) {
 	of := func(id string, tools []module.Tool) {
 		for _, t := range tools {
 			if !slices.Contains(a.Areas, id) || t.Looks && !a.Pictures {
@@ -353,7 +381,9 @@ func (s *Server) toolsOf(a *agent) (out []module.Tool) {
 			out = append(out, t)
 		}
 	}
-	of(filesArea, s.filesTools())
+	for _, c := range s.coreAreas(u) {
+		of(c.id, c.tools)
+	}
 	for _, m := range s.modules {
 		of(m.id, m.Tools)
 	}

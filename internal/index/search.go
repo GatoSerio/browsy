@@ -17,8 +17,9 @@ type Query struct {
 	// Scopes narrows disks to some folders: allowed folders ("" = all of it)
 	// minus denied ones inside them. A disk in Disks without a scope is searched whole.
 	Scopes  map[string]Scope
-	In      string // only what is inside this folder (with one disk)
-	Kind    string // folder|image|video|audio|pdf|text|archive|other, or "" for all
+	In      string   // only what is inside this folder (with one disk)
+	Named   []string // only files with a name like one of these, as SQL's LIKE: "%.md"
+	Kind    string   // folder|image|video|audio|pdf|text|archive|other, or "" for all
 	MinSize int64
 	MaxSize int64 // 0 = no limit
 	After   int64 // unix seconds, 0 = no limit
@@ -189,6 +190,14 @@ func (ix *Indexer) Search(ctx context.Context, q Query) (*Result, error) {
 	if q.Label != "" {
 		where = append(where, `EXISTS (SELECT 1 FROM file_labels l WHERE l.user_id = ? AND l.disk = f.disk AND l.path = f.path AND l.color = ?)`)
 		args = append(args, q.TagUser, q.Label)
+	}
+	if len(q.Named) > 0 {
+		like := make([]string, len(q.Named))
+		for i, n := range q.Named {
+			like[i] = `f.name LIKE ?`
+			args = append(args, n)
+		}
+		where = append(where, `f.is_dir = 0 AND (`+strings.Join(like, " OR ")+`)`)
 	}
 	if q.Kind != "" {
 		where = append(where, `f.kind = ?`)

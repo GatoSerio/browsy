@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GatoSerio/browsy/internal/auth"
 	"github.com/GatoSerio/browsy/internal/jobs"
 	"github.com/GatoSerio/browsy/internal/module"
 	"github.com/GatoSerio/browsy/internal/module/works"
@@ -187,7 +188,7 @@ func (s *Server) suggestionItems(r *http.Request, id, agent int64) ([]suggestion
 		if err != nil {
 			return nil, err
 		}
-		if s.accessAt(u, x.Disk, x.Path) >= Read {
+		if x.module == calendarArea || s.accessAt(u, x.Disk, x.Path) >= Read {
 			out = append(out, x)
 		}
 	}
@@ -269,7 +270,7 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 	if how.Do == nil {
 		return works.Say("that part of Browsy is off")
 	}
-	if s.accessAt(u, x.Disk, x.Path) < Write {
+	if x.module != calendarArea && s.accessAt(u, x.Disk, x.Path) < Write {
 		err = module.Refused("you have read-only access here")
 	} else if undo {
 		if err = how.Undo(r, x.Suggested, x.was); err == nil {
@@ -300,8 +301,10 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 
 // howTo is how a part of Browsy does what is suggested for it.
 func (s *Server) howTo(area string) map[string]module.Suggests {
-	if area == filesArea {
-		return s.filesSuggests()
+	for _, c := range s.coreAreas(&auth.User{}) {
+		if c.id == area {
+			return c.suggests
+		}
 	}
 	i := slices.IndexFunc(s.modules, func(m runningModule) bool { return m.id == area })
 	if i < 0 {

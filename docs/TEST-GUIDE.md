@@ -511,6 +511,10 @@ Do these from outside the home network as well as from home.
 - [ ] **20.22 Check and take back.** Ask it to check a suggestion without sending it: **Suggestions** stays empty. Have it send the suggestion and then take it back: it goes from the page.
 - [ ] **20.23 Photos.** Ask which occasions are in a folder of photos: the days are those in **Photos by date**. Ask for the photos of one month, and where one was taken: without **Pictures and first pages too** it can't say.
 - [ ] **20.24 Albums and favourites.** Ask it to make an album of three photos from different folders, and to add one to your favourites. A search for the tag finds the three, and the other is under **Favorites**.
+- [ ] **20.25 Calendar.** Make a new key: **Calendar**, **Notes** and **Recipes** aren't ticked. Tick them. Ask what you have next week, and to add an event with a reminder: it is in the calendar at once. Ask it to move one of a weekly event: it waits in **Suggestions**, the button beside it opens its day, and only that week moves when you accept. Undo puts it back.
+- [ ] **20.26 Notes and recipes.** Ask what a note says, and to add a line to it: the line is at the end, and **Versions** has the note as it was. Ask it to correct a sentence: you see both in **Suggestions**. Ask for a new recipe, and for a meal plan with it: both open in Browsy as a recipe and a plan. A key without these three can't read any of them.
+- [ ] **20.27 Disks and copies.** As an admin, tick **Disks and copies** for a key and ask how the server is. What it says of each disk matches **Disks**, and of each copy matches **Admin**. It can't start a copy. Someone who isn't an admin has nothing to tick.
+- [ ] **20.28 Shares.** Make a link with no password and no end, tick **Shares** and ask what you share: it is listed as worth a look, and its address isn't told. Only an admin's agent can list what others share.
 
 ## After testing
 

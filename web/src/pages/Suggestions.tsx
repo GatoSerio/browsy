@@ -42,6 +42,12 @@ const FIELD: Record<string, string> = {
   episode: tr('Episode'),
   name: tr('Name'),
   folder: tr('Folder'),
+  start: tr('Starts'),
+  end: tr('Ends'),
+  place: tr('Place'),
+  notes: tr('Notes'),
+  event: tr('Event'),
+  text: tr('Text'),
 }
 
 const number = (n: number) => n.toLocaleString(locale)
@@ -219,7 +225,7 @@ function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; 
         <div className="min-w-0 pt-2">
           <p className="font-medium break-words">{x.name}</p>
           <p className="text-side break-words text-faint">{of?.module === 'files' ? trServer(x.by) : one ? x.by : of.module === 'books' ? trn(Number(x.by), '{n} book', '{n} books') : trn(Number(x.by), 'On {n} song', 'On {n} songs')}</p>
-          {one && (
+          {one && x.disk && (
             <Link to={filesUrl(x.disk, parentOf(x.path))} className="block text-side break-words text-faint hover:text-accent" title={tr('Open its folder in Files')}>
               {x.disk}/{x.path}
             </Link>

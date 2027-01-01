@@ -42,8 +42,8 @@ func (s *Server) commonTools(theirs []module.Tool) []module.Tool {
 
 func (s *Server) tellStatus(r *http.Request, _ json.RawMessage) (any, error) {
 	ctx, u, a := r.Context(), userFrom(r), agentFrom(r)
-	closed := slices.DeleteFunc(s.agentAreas(), func(id string) bool { return slices.Contains(a.Areas, id) })
-	open := slices.DeleteFunc(slices.Clone(a.Areas), func(id string) bool { return !slices.Contains(s.agentAreas(), id) })
+	closed := slices.DeleteFunc(s.agentAreas(u), func(id string) bool { return slices.Contains(a.Areas, id) })
+	open := slices.DeleteFunc(slices.Clone(a.Areas), func(id string) bool { return !slices.Contains(s.agentAreas(u), id) })
 	scans, err := s.Index.Status(ctx)
 	if err != nil {
 		return nil, err
