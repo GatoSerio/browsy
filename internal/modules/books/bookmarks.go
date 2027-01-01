@@ -18,7 +18,10 @@ type bookmark struct {
 	Created int64   `json:"created"` // unix seconds
 }
 
-const maxBookmarks = 5000 // of a person in a file
+const (
+	maxBookmarks = 5000 // of a person in a file
+	maxNote      = 2000 // bytes
+)
 
 var colours = []string{"yellow", "green", "blue", "pink"}
 
@@ -104,7 +107,7 @@ func (l *library) bookmarkAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := l.DB().ExecContext(r.Context(), `INSERT INTO books_bookmarks(user_id, file_id, at, frac, label, note, upto, colour)
 		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?8, ?9 WHERE (SELECT count(*) FROM books_bookmarks WHERE user_id = ?1 AND file_id = ?2) < ?7`,
-		l.User(r).ID, file, req.At, req.Frac, oneLine(req.Label, most), clip(req.Note, 2000), maxBookmarks, req.Upto, req.Colour)
+		l.User(r).ID, file, req.At, req.Frac, oneLine(req.Label, most), clip(req.Note, maxNote), maxBookmarks, req.Upto, req.Colour)
 	if err != nil {
 		l.Error(w, err)
 		return
@@ -134,7 +137,7 @@ func (l *library) bookmarkChange(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if req.Note != nil {
-			*req.Note = clip(*req.Note, 2000)
+			*req.Note = clip(*req.Note, maxNote)
 		}
 		res, err = l.DB().ExecContext(r.Context(), `UPDATE books_bookmarks SET note = COALESCE(?, note),
 			colour = CASE colour WHEN '' THEN '' ELSE COALESCE(?, colour) END WHERE id = ? AND user_id = ?`, req.Note, req.Colour, id, me)

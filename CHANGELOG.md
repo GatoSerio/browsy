@@ -4,6 +4,12 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.63.0] - 2027-01-01
+
+- **AI agents can read what you highlighted in books** ([how](docs/agents.md)): "what did I mark about memory, in any book?", "sum up my notes on this one". They find passages, bookmarks and your notes, by words, book or colour.
+- **And write a note on one,** when you ask. It goes below what you wrote, and never in its place.
+- **It is yours to open.** **Highlights in books** is a tick of its own in **Account**, off for every key, also those that have Books: there the agent reads passages of what you read and what you thought of them, and that goes to the company that runs it.
+
 ## [1.62.0] - 2027-01-01
 
 - **Browsy is open source**, under the [GNU AGPL](LICENSE.md), version 3 or later. You may use it at home or at work, change it and share it. Whoever shares a changed version, or lets others use one over a network, offers its source code too. Versions up to 1.61.0 keep the licence they came with.

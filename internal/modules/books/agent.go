@@ -57,7 +57,7 @@ func (l *library) tools() []module.Tool {
 			About: "Suggests what Browsy should say about books: title, authors, series, year and so on. Nothing changes until the person says yes. The files aren't changed. An empty text takes a detail away.",
 			Args: module.Object(module.Schema{"title": module.Text("What this is, in a few words, for the person."), "why": module.Text("Why, and how sure you are."),
 				"books": module.List(module.Object(module.Schema{"id": bookID, "set": module.Object(set), "why": module.Text("Only if this one has a reason of its own.")}, "id", "set"), "At most 500.")}, "title", "why", "books")},
-	}, l.moreTools()...)
+	}, append(l.moreTools(), l.markTools()...)...)
 }
 
 func (l *library) suggests() map[string]module.Suggests {
