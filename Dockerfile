@@ -36,6 +36,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 COPY --from=server /out/browsy /usr/local/bin/browsy
 COPY --from=server /out/browsy-mounter /usr/local/share/browsy/browsy-mounter
+COPY LICENSE.md /usr/local/share/browsy/
 COPY deploy/browsy-mounter.service deploy/browsy-mounter.conf.example deploy/install-mounter.sh /usr/local/share/browsy/
 ENV BROWSY_ADDR=:8080 BROWSY_DATA=/data BROWSY_DISKS_ROOT=/mnt/disks HOME=/tmp
 # The owner of the files on your disks (usually your login user, 1000).

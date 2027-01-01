@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.62.0] - 2027-01-01
+
+- **Browsy is open source**, under the [GNU AGPL](LICENSE.md), version 3 or later. You may use it at home or at work, change it and share it. Whoever shares a changed version, or lets others use one over a network, offers its source code too. Versions up to 1.61.0 keep the licence they came with.
+- **The name and the logo stay ours:** a changed version that you share needs its own ([the rule](README.md#licence)).
+- **About** shows the licence and where the source code is.
+- Want to help? [How to send a change](CONTRIBUTING.md).
+
 ## [1.61.0] - 2027-01-01
 
 - **Contacts.** Your people are in Browsy, and sync with your phone and computer, both ways: iPhone, iPad and Mac by themselves, Android with DAVx⁵, and eM Client and Thunderbird. In **Contacts** you search, edit, add a picture, and put people in groups. What other apps write in a contact is never lost.

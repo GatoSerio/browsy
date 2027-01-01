@@ -485,7 +485,7 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Antivirus, workflow rules | ❌ | ✅ |  |
 | **Running it** |  |  |  |
 | Containers to run | 1 | 3 or more | Nextcloud: the app, a database, Redis, and cron for background jobs. |
-| Licence | Free for non-commercial use | Open source (AGPL) | Companies may use Nextcloud freely. Browsy needs permission for that. |
+| Licence | Open source (AGPL) | Open source (AGPL) |  |
 | App store, plugins | ❌ | ✅ | Browsy has a few optional parts built in: Books, Music and Movies. |
 | Languages | English, Portuguese | Many |  |
 | Your own logo and colours | ❌ | ✅ |  |
