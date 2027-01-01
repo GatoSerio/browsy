@@ -29,6 +29,7 @@ type brainzThere struct {
 	loved []string       // hearts given and taken
 	lists map[string]string
 	asked []string
+	hold  func() // called once, before it answers
 }
 
 func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -47,6 +48,10 @@ func (b *brainzThere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !good {
 		w.WriteHeader(401)
 		return
+	}
+	if hold := b.hold; hold != nil {
+		b.hold = nil
+		hold()
 	}
 	if r.URL.Path == "/1/feedback/recording-feedback" {
 		var h struct {
@@ -116,6 +121,33 @@ func (b *brainzThere) until(t *testing.T, what string, fn func() bool) {
 		}
 	}
 	t.Fatalf("%s: got %q, now %q", what, b.got, b.now)
+}
+
+// during does something while the first request after what waits is let go is
+// still without an answer.
+func (b *brainzThere) during(t *testing.T, do func()) {
+	t.Helper()
+	// Twice away, so that the next round knows all that waits.
+	b.set(func() { b.posts = 0 })
+	b.until(t, "away", func() bool { return b.posts > 1 })
+	came, done := make(chan struct{}), make(chan struct{})
+	defer close(done)
+	b.set(func() { b.down, b.hold = 0, func() { close(came); <-done } })
+	select {
+	case <-came:
+	case <-time.After(10 * time.Second):
+		t.Fatal("nothing came")
+	}
+	do()
+}
+
+// roundOver waits until what was being sent is sent: only then goes what
+// someone who is connected hears now.
+func (b *brainzThere) roundOver(t *testing.T, c musicApp, song string) {
+	t.Helper()
+	b.set(func() { b.now = nil })
+	c.ok("scrobble", "id", song, "submission", "false")
+	b.until(t, "the round is over", func() bool { return len(b.now) > 0 })
 }
 
 type tListening struct {
@@ -305,6 +337,113 @@ func TestMusicPlays(t *testing.T) {
 	}
 	if p := played(bia, ""); len(p.Plays) != 1 {
 		t.Fatalf("%s", p)
+	}
+}
+
+// Who disconnects while plays or hearts are being sent: nothing more goes.
+func TestMusicDisconnectWhileSending(t *testing.T) {
+	const at = "/api/m/music"
+	start := func(t *testing.T) (there *brainzThere, m *musicEnv, onda, sal, purr string) {
+		there = &brainzThere{token: "good"}
+		srv := httptest.NewServer(there)
+		t.Cleanup(srv.Close)
+		music.ListenBrainz = srv.URL
+		m = newMusic(t, false)
+		for _, c := range []*client{m.admin, m.ana} {
+			c.ok("PUT", at+"/listenbrainz", map[string]string{"token": "good"}, 200)
+		}
+		all := m.rita.all()
+		return there, m, all["Onda"].ID, all["Sal"].ID, all["Purr"].ID
+	}
+	got := func(t *testing.T, there *brainzThere, want ...string) {
+		t.Helper()
+		there.mu.Lock()
+		defer there.mu.Unlock()
+		if strings.Join(there.got, "|") != strings.Join(want, "|") {
+			t.Fatalf("%q, not %q", there.got, want)
+		}
+	}
+
+	t.Run("between two batches", func(t *testing.T) {
+		there, m, onda, _, purr := start(t)
+		// As soon as it is noted that the first went, she (1) disconnects and
+		// plays another.
+		if _, err := m.s.DB.Exec(`CREATE TRIGGER meanwhile AFTER UPDATE OF sent ON music_listenbrainz WHEN NEW.user_id = 1 BEGIN
+			DELETE FROM music_listenbrainz WHERE user_id = 1;
+			INSERT INTO music_plays(user_id, at, app, title, artist, album) VALUES (1, 9950, 'test', 'Onda', 'Bia Sol', 'Mar');
+		END`); err != nil {
+			t.Fatal(err)
+		}
+		m.rita.ok("scrobble", "id", onda, "time", "9000000")
+		soon(t, "played the other", func() bool {
+			var n int
+			m.s.DB.QueryRow(`SELECT count(*) FROM music_plays WHERE at = 9950`).Scan(&n)
+			return n == 1
+		})
+		there.roundOver(t, m.bia, purr)
+		got(t, there, "Bía Sol - Onda @9000 test")
+	})
+
+	t.Run("a batch that is refused", func(t *testing.T) {
+		there, m, onda, sal, purr := start(t)
+		there.set(func() { there.down = 503 })
+		m.rita.ok("scrobble", "id", onda, "time", "9000000", "id", sal, "time", "1000000")
+		there.during(t, func() {
+			m.admin.ok("DELETE", at+"/listenbrainz", nil, 200)
+			m.rita.ok("scrobble", "id", onda, "time", "9950000")
+		})
+		there.roundOver(t, m.bia, purr)
+		got(t, there)
+	})
+
+	t.Run("while another's go", func(t *testing.T) {
+		there, m, onda, _, purr := start(t)
+		there.set(func() { there.down = 503 })
+		m.rita.ok("scrobble", "id", onda, "time", "9000000")
+		m.bia.ok("scrobble", "id", purr, "time", "9000000")
+		there.during(t, func() {
+			m.ana.ok("DELETE", at+"/listenbrainz", nil, 200)
+			m.bia.ok("scrobble", "id", purr, "time", "9950000")
+		})
+		there.roundOver(t, m.rita, onda)
+		got(t, there, "Bía Sol - Onda @9000 test")
+	})
+
+	for _, x := range []struct {
+		name string
+		do   func(t *testing.T, m *musicEnv)
+		kept int // hearts known to be there
+	}{
+		{"hearts", func(t *testing.T, m *musicEnv) { m.admin.ok("DELETE", at+"/listenbrainz", nil, 200) }, 0},
+		{"hearts no longer wanted", func(t *testing.T, m *musicEnv) {
+			m.admin.ok("PUT", at+"/listenbrainz/choices", map[string]bool{"hearts": false}, 200)
+		}, 1},
+		{"hearts and another token", func(t *testing.T, m *musicEnv) {
+			if _, err := m.s.DB.Exec(`UPDATE music_listenbrainz SET token = 'another' WHERE user_id = 1`); err != nil {
+				t.Fatal(err)
+			}
+		}, 0},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			there, m, onda, sal, purr := start(t)
+			there.set(func() { there.down = 503 })
+			for n, id := range map[string]string{"a": onda, "b": sal, "c": purr} {
+				m.admin.ok("PUT", at+"/edit", map[string]any{"songs": []any{map[string]any{"id": id, "brainz": map[string]any{"recording_mbid": mbid(n)}}}}, 200)
+			}
+			m.rita.ok("star", "id", onda, "id", sal, "id", purr)
+			m.admin.ok("PUT", at+"/listenbrainz/choices", map[string]bool{"hearts": true}, 200)
+			there.during(t, func() { x.do(t, m) })
+			there.roundOver(t, m.bia, purr)
+			there.set(func() {
+				if len(there.loved) != 1 {
+					t.Errorf("not only the one on its way: %q", there.loved)
+				}
+			})
+			var kept int
+			if err := m.s.DB.QueryRow(`SELECT count(*) FROM music_brainz_hearts`).Scan(&kept); err != nil || kept != x.kept {
+				t.Fatal(kept, err)
+			}
+		})
 	}
 }
 
