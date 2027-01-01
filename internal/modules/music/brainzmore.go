@@ -170,17 +170,22 @@ func (l *library) heartsOf(ctx context.Context, a brainzAccount) error {
 	}
 	rows.Close()
 	for _, h := range todo {
+		// Not if they disconnected, gave another token or no longer want it meanwhile.
+		var still bool
+		if err := l.DB().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM music_listenbrainz WHERE user_id = ? AND token = ? AND hearts = 1)`, a.user, a.sealed).Scan(&still); err != nil || !still {
+			return err
+		}
 		_, err := l.tell(ctx, "POST", "/1/feedback/recording-feedback", a.token, map[string]any{"recording_mbid": h.recording, "score": h.score})
 		if errors.Is(err, errRefused) {
 			slog.Warn("music: a heart that ListenBrainz doesn't take was left out", "err", err)
 		} else if err != nil {
 			return err
 		}
-		q := `DELETE FROM music_brainz_hearts WHERE user_id = ? AND recording = ?`
-		if h.score == 1 { // not if they disconnected meanwhile
-			q = `INSERT OR IGNORE INTO music_brainz_hearts(user_id, recording) SELECT user_id, ?2 FROM music_listenbrainz WHERE user_id = ?1`
+		q, args := `DELETE FROM music_brainz_hearts WHERE user_id = ? AND recording = ?`, []any{a.user, h.recording}
+		if h.score == 1 { // nor is it noted for another token
+			q, args = `INSERT OR IGNORE INTO music_brainz_hearts(user_id, recording) SELECT user_id, ?2 FROM music_listenbrainz WHERE user_id = ?1 AND token = ?3`, append(args, a.sealed)
 		}
-		if _, err := l.DB().ExecContext(ctx, q, a.user, h.recording); err != nil {
+		if _, err := l.DB().ExecContext(ctx, q, args...); err != nil {
 			return err
 		}
 	}
