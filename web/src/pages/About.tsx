@@ -9,6 +9,7 @@ import { cx, Spinner } from '../components/ui'
 import { digits, locale, tr } from '../lib/i18n'
 import { count } from '../lib/counts'
 import { partOf } from '../lib/app'
+import { LICENCE, SOURCE } from '../lib/source'
 
 // About Browsy: the app and how it was built for everyone; the machine, the
 // process, the traffic records and what Browsy keeps, for admins.
@@ -58,6 +59,8 @@ export default function About({ user }: { user: User }) {
                 [tr('Running for'), tr('{time}, since {date}', { time: duration((Date.now() - new Date(a.started).getTime()) / 1000), date: formatDate(a.started) })],
                 [tr('Server'), `Go ${a.goVersion.replace(/^go/, '')} · ${a.platform}`],
                 [tr('Web app'), tr('React {webVersion} · built with Vite', { webVersion: webVersion('react') })],
+                [tr('Licence'), <a href={LICENCE} target="_blank" rel="noreferrer" className="text-accent hover:underline">{tr('GNU AGPL, version 3 or later')}</a>],
+                [tr('Source code'), <a href={SOURCE} target="_blank" rel="noreferrer" className="text-accent hover:underline">{SOURCE.replace('https://github.com/', '')}</a>],
                 [tr('Contact'), <a href="mailto:ola@gatoserio.com" className="text-accent hover:underline">ola@gatoserio.com</a>],
               ]}
             />

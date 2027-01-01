@@ -6,12 +6,11 @@ import { api, type User } from '../api'
 import { formatShortDate } from '../lib/format'
 import { Button, IconButton, Modal, errorText, useToast } from './ui'
 import { rich, tr } from '../lib/i18n'
+import { LICENCE } from '../lib/source'
 
 // Browsy is not a backup: said once to everyone, accepted by admins (in
 // setup, or here after an update), and kept in sight in Admin for as long as
 // there is no scheduled copy.
-
-const LICENCE = 'https://github.com/gatoserio/browsy/blob/main/LICENSE.md'
 
 export function BackupText() {
   return (
