@@ -6,7 +6,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js'
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTFLoaderPlugin, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js'
 import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js'
 import { formatBytes } from '../lib/format'
 import { cx } from './ui'
@@ -29,10 +29,58 @@ interface Stats {
 
 const BASE_COLOR = 0x9fb3c8
 
+// Works out the normals a file lacks. Some programs write them all as zero,
+// and leave them to whoever reads the file; unlit, the model would be black.
+// Those that are there stay as they are.
+function fillNormals(geometry: THREE.BufferGeometry) {
+  const normal = geometry.getAttribute('normal')
+  if (!normal) return geometry.computeVertexNormals()
+  const lacks = (i: number) => !(normal.getX(i) ** 2 + normal.getY(i) ** 2 + normal.getZ(i) ** 2 > 0) // also NaN
+  let i = 0
+  while (i < normal.count && !lacks(i)) i++
+  if (i === normal.count) return
+  const own = new THREE.BufferGeometry()
+  own.setAttribute('position', geometry.getAttribute('position'))
+  own.setIndex(geometry.index)
+  own.computeVertexNormals()
+  const made = own.getAttribute('normal')
+  for (; i < normal.count; i++) if (lacks(i)) normal.setXYZ(i, made.getX(i), made.getY(i), made.getZ(i))
+}
+
 function plain(geometry: THREE.BufferGeometry) {
-  if (!geometry.getAttribute('normal')) geometry.computeVertexNormals()
+  fillNormals(geometry)
   const colored = !!geometry.getAttribute('color')
   return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: colored ? 0xffffff : BASE_COLOR, vertexColors: colored, metalness: 0.05, roughness: 0.65, side: THREE.DoubleSide }))
+}
+
+// What a glTF has inside it is read here. The loader would fetch it from its
+// data: or blob: address, which the Content-Security-Policy (connect-src)
+// doesn't allow; pictures may be shown from there (img-src), so they load as
+// those.
+function embedded(parser: GLTFParser, manager: THREE.LoadingManager): GLTFLoaderPlugin {
+  parser.textureLoader = new THREE.TextureLoader(manager)
+  const { bufferViews = [], buffers = [] } = parser.json as { bufferViews?: { buffer: number; byteOffset?: number; byteLength: number }[]; buffers?: { uri?: string }[] }
+  const read = new Map<number, ArrayBuffer>()
+  const part = async (buffer: number, uri: string, from: number, length: number) => {
+    let data = read.get(buffer)
+    if (!data) read.set(buffer, (data = fromBase64(uri.slice(uri.indexOf(',') + 1))))
+    return data.slice(from, from + length)
+  }
+  return {
+    name: 'browsy_embedded',
+    loadBufferView: (i) => {
+      const view = bufferViews[i]
+      const uri = buffers[view?.buffer]?.uri
+      return uri && /^data:[^,]*;base64,/i.test(uri) ? part(view.buffer, uri, view.byteOffset ?? 0, view.byteLength) : null
+    },
+  }
+}
+
+function fromBase64(text: string): ArrayBuffer {
+  const s = atob(text)
+  const out = new Uint8Array(s.length)
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i)
+  return out.buffer
 }
 
 async function loadModel(name: string, data: ArrayBuffer, resolve: (href: string) => string): Promise<{ object: THREE.Object3D; clips: THREE.AnimationClip[] }> {
@@ -67,7 +115,7 @@ async function loadModel(name: string, data: ArrayBuffer, resolve: (href: string
       return { object, clips: [] }
     }
     default: {
-      const loader = new GLTFLoader(manager)
+      const loader = new GLTFLoader(manager).register((parser) => embedded(parser, manager))
       const gltf = await loader.parseAsync(data, '')
       return { object: gltf.scene, clips: gltf.animations }
     }
@@ -103,9 +151,10 @@ function dispose(object: THREE.Object3D) {
 }
 
 function errorText(e: unknown): string {
-  const m = String((e as Error)?.message ?? e)
+  // It may quote an address, and a data: one has the whole file in it.
+  const m = String((e as Error)?.message ?? e).replace(/(data:[^,\s"]{0,60})[^\s"]*/g, '$1…')
   if (/draco|meshopt|ktx2|basisu/i.test(m)) return tr('This model is compressed in a way Browsy can’t read (Draco, Meshopt or KTX2).')
-  return tr('This model couldn’t be read. {x}', { x: m })
+  return tr('This model couldn’t be read. {x}', { x: m.length > 300 ? `${m.slice(0, 300)}…` : m })
 }
 
 export default function ModelView({ url, name, size, resolve }: { url: string; name: string; size: number; resolve: (href: string) => string }) {
@@ -305,7 +354,7 @@ export default function ModelView({ url, name, size, resolve }: { url: string; n
         </div>
       </div>
       <div ref={host} className="relative min-h-0 flex-1" aria-label={tr('3D model {name}', { name })} role="img">
-        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-soft">{error}</p>}
+        {error && <p className="absolute inset-0 flex items-center justify-center p-6 text-center wrap-anywhere text-soft">{error}</p>}
       </div>
       <p className="px-3 py-1.5 text-center text-side text-faint max-sm:hidden">{tr('Drag to turn · scroll to zoom · right-drag to move')}</p>
     </div>
