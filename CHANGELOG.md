@@ -4,6 +4,13 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.63.1] - 2027-01-01
+
+Nothing looks different: what Browsy is built with was brought up to date.
+
+- **Go 1.27**, as the one before stops getting security fixes soon.
+- **Newer libraries**, in the server and in the pages, and newer base images with the fixes of Debian and Node.
+
 ## [1.63.0] - 2027-01-01
 
 - **AI agents can read what you highlighted in books** ([how](docs/agents.md)): "what did I mark about memory, in any book?", "sum up my notes on this one". They find passages, bookmarks and your notes, by words, book or colour.
