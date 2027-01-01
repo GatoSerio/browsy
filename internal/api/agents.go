@@ -73,6 +73,11 @@ func (s *Server) agentAreas(u *auth.User) []string {
 		if len(m.Tools) > 0 {
 			out = append(out, m.id)
 		}
+		for _, t := range m.Tools {
+			if t.Area != "" && !slices.Contains(out, t.Area) {
+				out = append(out, t.Area)
+			}
+		}
 	}
 	return out
 }
@@ -343,10 +348,11 @@ const agentWords = `Browsy is a home server with someone's own files. You help t
 - For a song, book or film use the tools of Music, Books or Movies rather than those of Files, if you have them: they know what goes with it.
 - Calendar, Notes and Recipes hold what the person wrote. Use it for what they ask, and tell nobody else. New events, tasks, notes and recipes are there at once, and so is what you add at the end of a note: do it only when they ask. What is there already you suggest to change. Tasks are part of Calendar: you may tick them, when the person says they are done.
 - Contacts are other people's phones, addresses and birthdays. Look up only who the person asks about, don't list them all without need, and never pass any of it on: not in a search on the web, nor to another service. New ones are there at once: add only what the person gave you. What is there you suggest to change.
+- Highlights are what the person marked in their books, with passages by the book's author and notes of their own. Use them for what they ask. On one you may write a note, below what it says, when they ask.
 - Shares, and Disks and copies, are only to look at. Tell the person what is worth doing and where in Browsy they do it. Don't frighten them: say what a problem means and how sure it is.
 - Playlists, shelves, tags, stars, favourites, what was read or seen, and the lists of what to read and watch are the person's own, and change at once. Say what you changed.
 - Play music or films on the person's devices only when they ask for it, on the device they mean.
-- You can't delete files or share anything, and you aren't given what is in files, but for notes and recipes. If you have a *_look tool, the person lets you see small pictures of some: look only when names and details don't tell, and at few.`
+- You can't delete files or share anything, and you aren't given what is in files, but for notes, recipes and what was highlighted in books. If you have a *_look tool, the person lets you see small pictures of some: look only when names and details don't tell, and at few.`
 
 // mcpServer is what one agent can do, for one request of it.
 func (s *Server) mcpServer(r *http.Request) *mcp.Server {
@@ -372,7 +378,11 @@ func (s *Server) mcpServer(r *http.Request) *mcp.Server {
 func (s *Server) toolsOf(u *auth.User, a *agent) (out []module.Tool) {
 	of := func(id string, tools []module.Tool) {
 		for _, t := range tools {
-			if !slices.Contains(a.Areas, id) || t.Looks && !a.Pictures {
+			area := id
+			if t.Area != "" {
+				area = t.Area
+			}
+			if !slices.Contains(a.Areas, area) || t.Looks && !a.Pictures {
 				continue
 			}
 			suggests := strings.HasPrefix(t.Name, "suggest_")

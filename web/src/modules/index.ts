@@ -53,7 +53,7 @@ export const MODULES: WebModule[] = [
 ]
 
 // Where an agent can work: what isn't a module, which nobody's agent sees
-// until they tick it, and the modules.
+// until they tick it, the modules, and the part of Books that is ticked apart.
 const CheckFile = lazy(() => import('../components/CheckFile'))
 export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [
   { id: 'files', label: tr('Files'), Check: CheckFile },
@@ -64,6 +64,7 @@ export const AREAS: Pick<WebModule, 'id' | 'label' | 'Check'>[] = [
   { id: 'shares', label: tr('Shares') },
   { id: 'care', label: tr('Disks and copies') },
   ...MODULES,
+  { id: 'highlights', label: tr('Highlights in books') },
 ]
 
 export const modulesFor = (user: User) => MODULES.filter((m) => user.modules?.includes(m.id))

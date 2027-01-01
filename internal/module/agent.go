@@ -20,8 +20,11 @@ type Tool struct {
 	About  string // for the agent
 	Args   Schema
 	Writes bool
-	Looks  bool // answers with pictures (Seen): only for keys that may have them
-	Finds  bool // takes a text and a limit: part of searching everywhere
+	// Area is a part of the module that a key has to be let into by itself, as
+	// it shows more of the person than the rest. Empty for the module's own.
+	Area  string
+	Looks bool // answers with pictures (Seen): only for keys that may have them
+	Finds bool // takes a text and a limit: part of searching everywhere
 	// Lately is what this tool tells of what is new or was used last, by what
 	// that is ("added") with the arguments to ask for it.
 	Lately map[string]Schema

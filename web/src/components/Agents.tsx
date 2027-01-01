@@ -115,7 +115,7 @@ function May({ areas, may, onChange }: { areas: string[]; may: AgentMay; onChang
           </label>
         ))}
       </div>
-      <p className="text-side text-faint">{tr('In Calendar, Contacts, Notes and Recipes it reads all that is written there, by you or shared with you. In the others, names and details.')}</p>
+      <p className="text-side text-faint">{tr('In Calendar, Contacts, Notes and Recipes it reads all that is written there, by you or shared with you. In Highlights in books, the passages you marked and your notes on them. In the others, names and details.')}</p>
       <label className="flex min-h-10 items-start gap-2 pt-2">
         <input type="checkbox" className="mt-1" checked={may.pictures} onChange={(e) => onChange({ ...may, pictures: e.target.checked })} />
         <span>
