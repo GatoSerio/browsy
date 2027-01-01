@@ -113,7 +113,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Properties:** size, folder size and an on-demand SHA-256.
 - **Archives:** look inside zip, tar, tar.gz/bz2/xz/zst, .gz and others; preview or download one file; extract all or a selection; compress into zip or tar.gz.
 - **Favorites, recent files, Shared with me** on the home page and in the sidebar.
-- **On a phone**, a bar with Home, Files, Books, Music and Movies; search at the top of every page, and Trash, Activity, Shares, Calendar and Account behind your picture.
+- **On a phone**, a bar with Home, Files, Books, Music and Movies; search at the top of every page, and Trash, Activity, Shares, Calendar, Tasks, Contacts and Account behind your picture.
 - **Tags and colours:** your own tags and one of seven colours on any file or folder, one at a time or several at once. Only you see yours.
 - **Smart folders:** save any search, with its filters, in the sidebar.
 - **Live progress** for uploads and copy or move jobs, with cancel. Failed uploads can be tried again, one by one or all at once.
@@ -173,7 +173,7 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **CSV and TSV** as sortable, filterable tables.
 - **Text and code** in colour for more than 50 languages, with line numbers and search; logs and diffs are coloured too.
 - **Fonts:** samples, every character, and the font's details.
-- **Contacts** (`.vcf`) as a list; **calendars** (`.ics`) as an agenda.
+- **Contacts** (`.vcf`) as a list, which can go into yours; **calendars** (`.ics`) as an agenda.
 - **GPS tracks** (`.gpx`, `.kml`, `.geojson`): distance, time, speed, climb and a height chart.
 - **Patches and diffs**, and **Jupyter notebooks** (shown only; nothing runs).
 - **3D models** (`.stl`, `.obj`, `.ply`, `.gltf`, `.glb`, `.3mf`): turn, zoom, measure, wireframe and animations.
@@ -220,13 +220,31 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - Calendars belong to each person; everyone starts with one, and can make up to 50.
 - **Calendar page:** month (dots on phones), week and day views with the hours down the side (events at the same time side by side, a line for now; click an empty hour to add an event there), and a list of the month; calendars shown or hidden with a tick, each with its colour.
 - **Events:** title, all day or with times, repeats (every day, week, month or year, every N, until a day), place and notes. Times are kept in your time zone, so summer time is right. A repeat set in another app that the form can't show is kept as it is.
-- **Reminders:** one or more for each event, kept in the event so that phones and calendar apps ring too. Optional notifications in a browser while Browsy is open in it.
+- **Reminders:** one or more for each event, kept in the event so that phones and calendar apps ring too. **Remind me on this device** tells you of events, tasks and birthdays also with Browsy closed, in the browsers and phones where you tick it; in a browser that can't, while Browsy is open.
+- **Birthdays** of your contacts, in a calendar of their own that can be hidden.
 - **Drag to move** an event to another day (month) or day and hour (week and day), with Undo; on touch screens after a short press.
 - **Repeats:** change or delete one repeat of an event, or all of them. Rules made in other apps (the last Friday, every second week) and other time zones show on the right days.
 - **Sharing:** with people and groups, to see or to change; they see it in Browsy and in their calendar apps. Follows the account's "share with people" limit.
 - **Subscription link:** a secret, read-only `.ics` address for any calendar app (Outlook, Google Calendar), that can be replaced or turned off. Follows the "share links" limit.
 - **Connect your apps:** the page gives the server address and username, makes an app password, and says what to tap on each kind of device.
-- Light on the server: calendars are rows in Browsy's database, with no background work.
+- Light on the server: calendars are rows in Browsy's database. It works in the background only for reminders, and only for devices that asked for them.
+
+### Tasks
+
+- **Lists** of things to do and to buy. Each is a calendar that holds tasks, so it syncs and is shared as calendars are.
+- **Tasks page:** write and press Enter to add one, or paste several lines. What is late comes first, then today, the next days and the rest. What is done goes to the end, and can be taken out.
+- **Each task:** a day and time, a repeat, a priority, notes and reminders. A task that repeats goes to its next day when you tick it.
+- **From a recipe or a meal plan:** **To a list** puts what you don't have yet in a list, and nothing twice.
+- **In apps:** Reminders on iPhone, iPad and Mac, Tasks.org and jtx Board on Android (with DAVx⁵), eM Client and Thunderbird.
+
+### Contacts
+
+- **Contacts page:** search by name, number, company or place; names, numbers, addresses, links, birthday, notes, groups and a picture.
+- **Nothing is lost:** what other apps write in a contact, and Browsy doesn't show, stays when you edit it.
+- **Address books:** everyone starts with one, and can make up to 50. Share them with people and groups, to see or to change.
+- **Groups:** the same as in the apps, also those of an iPhone.
+- **Files:** bring contacts from a `.vcf` file (also old ones, 2.1), and save one or all.
+- **The same person twice:** Browsy shows who seems to be there more than once. Merging keeps what all of them have, and only happens when you say so.
 
 ### Books (optional module)
 
@@ -354,6 +372,9 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
   - events and tasks, repeats, alarms and anything else apps store are kept as the app wrote them
   - quick sync (only what changed since the last sync)
   - tested with a real CalDAV client
+- **Contacts (CardDAV)** at `/carddav/`, found by apps in the same way (`/.well-known/carddav`):
+  - iPhone, iPad and Mac Contacts, DAVx⁵ on Android, eM Client, Thunderbird; Outlook and Google through a `.vcf` file
+  - contacts are kept as the app wrote them, with quick sync
 - **Sync API** for desktop sync apps: stable file IDs, a change feed with long polling, and version-checked uploads ([sync-api.md](sync-api.md)). Browsy's own sync apps are not built.
 
 ### AI agents
@@ -366,7 +387,7 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 - **Pictures, if you let it:** a few moments of a film, a small photo, a cover or the first pages of a book or document, so that it can tell what a file is without getting all of it. Off for each key until you turn it on.
 - **Suggestions:** the agent suggests better details for songs and books, and one name for artists, genres, authors, series and publishers written in several ways. For films, it suggests which one a file is, and a better name or folder for it. Nothing changes until you accept it. You see what it says now, what it would say and why, and can listen to the song, or open the book or the film, first. Undo what you accepted.
 - **Photos by when they were taken:** ask for those of a summer or for the trips in a folder, and have them named, put in folders, tagged as an album or added to your favourites. Where they were taken is told only to an agent you let see pictures.
-- **Calendar, notes and recipes, if you let it:** ask what you have next week, add events, find and write notes, or plan the week's meals from what is in the pantry. New things are there at once; changes to what you wrote are suggested. Off for each key until you turn them on.
+- **Calendar, tasks, contacts, notes and recipes, if you let it:** ask what you have next week, add events and tasks, tick tasks off, find someone's number, find who is in your contacts twice, find and write notes, or plan the week's meals from what is in the pantry. New things are there at once; changes to what you wrote are suggested. Off for each key until you turn them on.
 - **Shares, disks and copies, if you let it:** ask which links are open and which are worth closing. An admin can also ask how the disks are, how fast they fill, and whether the copies went well. It only looks.
 - **Everything at once:** ask for a name or a title and it looks in files, music, books and films together, or ask what is new and what you used last.
 - **Playlists, shelves, tags, stars, favourites, what you read or saw, and what to read or watch** it changes at once.
@@ -397,7 +418,7 @@ Off by default; `BROWSY_MODULES: movies` turns it on ([modules.md](modules.md#mo
 
 ## Browsy and Nextcloud
 
-Browsy aims at what people use Nextcloud for at home: files, photos from phones, sharing and sync. It doesn't aim at Nextcloud's groupware.
+Browsy aims at what people use Nextcloud for at home: files, photos from phones, sharing and sync. Of its groupware, Browsy has calendars, tasks and contacts only.
 
 Key: ✅ yes · 🟡 partly or differently · ❌ no
 
@@ -452,7 +473,8 @@ Key: ✅ yes · 🟡 partly or differently · ❌ no
 | Linked notes | ✅ | 🟡 | In Nextcloud with Notes or Collectives. |
 | Recipes | ✅ | 🟡 | In Nextcloud with Cookbook, in a different format. |
 | Calendars that sync | ✅ | ✅ | Browsy's is simpler: no invitations, free/busy or room booking. |
-| Contacts that sync | ❌ | ✅ | Browsy only shows `.vcf` files. |
+| Contacts that sync | ✅ | ✅ |  |
+| Lists of tasks that sync | ✅ | 🟡 | In Nextcloud with Tasks. |
 | Chat, video calls, mail, boards, forms, polls | ❌ | ✅ |  |
 | **Accounts and security** |  |  |  |
 | Two-step login, passkeys | ✅ | ✅ |  |
@@ -475,7 +497,7 @@ The Nextcloud column was checked against its documentation and app store by web 
 
 Know these before you install it.
 
-- **Little groupware:** calendars sync, but there's no contacts sync, chat, video calls, mail, task lists in the web app, or forms. Calendar invitations aren't sent by email.
+- **Little groupware:** calendars, tasks and contacts sync, but there's no chat, video calls, mail, or forms. Calendar invitations aren't sent by email.
 - **No office editing:** Word, Excel and PowerPoint files are previewed, not edited.
 - **No encryption at rest:** files are stored as they are on your disks. Use disk encryption (LUKS, BitLocker) if you need it.
 - **No single sign-on:** no LDAP, Active Directory, SAML or OpenID Connect. Accounts are Browsy's own.

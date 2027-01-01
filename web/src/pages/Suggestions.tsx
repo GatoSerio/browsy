@@ -10,6 +10,7 @@ import { Going, useWork } from '../components/work'
 import { ActionBar, Button, LoadError, Waiting, errorText, useDialogs, useToast } from '../components/ui'
 import { formatDate, parentOf } from '../lib/format'
 import { useSuggested } from '../lib/suggested'
+import { kindText } from '../lib/people'
 import { AREAS } from '../modules'
 import { filesUrl } from './Browser'
 import { locale, tr, trServer, trc, trn } from '../lib/i18n'
@@ -48,7 +49,23 @@ const FIELD: Record<string, string> = {
   notes: tr('Notes'),
   event: tr('Event'),
   text: tr('Text'),
+  task: tr('Task'),
+  due: tr('Due'),
+  priority: tr('Priority'),
+  contact: tr('Contact'),
+  merge: tr('Merge'),
+  org: tr('Company'),
+  phones: tr('Phones'),
+  emails: tr('E-mail'),
+  links: tr('Links'),
+  addresses: tr('Addresses'),
+  birthday: tr('Birthday'),
+  groups: tr('Groups'),
 }
+
+// What the server names in English: the kinds of numbers and addresses, and priorities.
+const PRIORITY: Record<string, string> = { high: tr('High'), medium: tr('Medium'), low: tr('Low') }
+const said = (field: string, text: string) => (field === 'priority' ? (PRIORITY[text] ?? text) : ['phones', 'emails', 'links', 'addresses', 'merge'].includes(field) ? text.replace(/ · (\w+)$/gm, (_, k: string) => ` · ${kindText(k)}`) : text)
 
 const number = (n: number) => n.toLocaleString(locale)
 
@@ -239,8 +256,8 @@ function Row({ x, of, on, waits, onTick }: { x: SuggestedItem; of?: Suggestion; 
             <div key={c.field} className="contents">
               <dt className="text-side leading-6 text-faint">{FIELD[c.field] ?? c.field}</dt>
               <dd className="min-w-0 break-words whitespace-pre-line">
-                {c.from && <del className="mr-2 text-faint">{c.from}</del>}
-                {c.to ? <ins className="font-medium no-underline">{c.to}</ins> : <span className="text-faint">{tr('nothing')}</span>}
+                {c.from && <del className={`mr-2 text-faint ${/\n/.test(c.from + c.to) ? 'mb-1 block' : ''}`}>{said(c.field, c.from)}</del>}
+                {c.to ? <ins className="font-medium no-underline">{said(c.field, c.to)}</ins> : <span className="text-faint">{tr('nothing')}</span>}
               </dd>
             </div>
           ))}

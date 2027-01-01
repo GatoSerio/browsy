@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Lightbulb, Link2, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowLeftRight, CalendarDays, ContactRound, Copy, Ellipsis, Gauge, HardDrive, HeartPulse, House, Info, Lightbulb, Link2, ListTodo, LogOut, Search, Shield, Sparkles, Trash2, User as UserIcon, Wrench } from 'lucide-react'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
 import { useActivity } from '../lib/activity'
@@ -82,6 +82,12 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           )}
           <NavLink to="/calendar" className={side}>
             <CalendarDays className="h-4 w-4" /> {tr('Calendar')}
+          </NavLink>
+          <NavLink to="/tasks" className={side}>
+            <ListTodo className="h-4 w-4" /> {tr('Tasks')}
+          </NavLink>
+          <NavLink to="/contacts" className={side}>
+            <ContactRound className="h-4 w-4" /> {tr('Contacts')}
           </NavLink>
           {modulesFor(user).map(({ id, label, Icon }) => (
             <NavLink key={id} to={`/${id}`} className={side}>
@@ -177,7 +183,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
 }
 
 // The tab that stays lit on pages without one.
-const HOME_PAGES = ['/calendar', '/shares', '/suggestions', '/speedtest', '/account', '/admin', '/whats-new', '/about']
+const HOME_PAGES = ['/calendar', '/tasks', '/contacts', '/shares', '/suggestions', '/speedtest', '/account', '/admin', '/whats-new', '/about']
 const FILE_PAGES = ['/trash', '/disks', '/duplicates', '/compare']
 
 function Tab({ to, Icon, label, also = [] }: { to: string; Icon: ComponentType<{ className?: string }>; label: string; also?: string[] }) {

@@ -188,7 +188,7 @@ func (s *Server) suggestionItems(r *http.Request, id, agent int64) ([]suggestion
 		if err != nil {
 			return nil, err
 		}
-		if x.module == calendarArea || s.accessAt(u, x.Disk, x.Path) >= Read {
+		if !ofFiles(x.module) || s.accessAt(u, x.Disk, x.Path) >= Read {
 			out = append(out, x)
 		}
 	}
@@ -270,7 +270,7 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 	if how.Do == nil {
 		return works.Say("that part of Browsy is off")
 	}
-	if x.module != calendarArea && s.accessAt(u, x.Disk, x.Path) < Write {
+	if ofFiles(x.module) && s.accessAt(u, x.Disk, x.Path) < Write {
 		err = module.Refused("you have read-only access here")
 	} else if undo {
 		if err = how.Undo(r, x.Suggested, x.was); err == nil {
@@ -298,6 +298,10 @@ func (s *Server) answerOne(r *http.Request, id int64, undo bool) error {
 	}
 	return err
 }
+
+// ofFiles: what is suggested there is about a file, which the person may have
+// no rights to. Calendars and contacts look at that themselves.
+func ofFiles(area string) bool { return area != calendarArea && area != contactsArea }
 
 // howTo is how a part of Browsy does what is suggested for it.
 func (s *Server) howTo(area string) map[string]module.Suggests {

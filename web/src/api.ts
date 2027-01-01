@@ -1085,7 +1085,7 @@ export type EventInput = {
 
 export const calendarsApi = {
   list: () => get<CalendarList>('/api/calendars'),
-  create: (name: string, color: string) => post<Calendar>('/api/calendars', { name, color }),
+  create: (name: string, color: string, tasks?: boolean) => post<Calendar>('/api/calendars', { name, color, tasks }),
   update: (id: number, b: { name?: string; color?: string; description?: string }) => request<Calendar>('PATCH', `/api/calendars/${id}`, b),
   remove: (id: number) => request('DELETE', `/api/calendars/${id}`),
   events: (from: Date, to: Date, ids?: number[]) =>
@@ -1097,4 +1097,85 @@ export const calendarsApi = {
   unshare: (cal: number, share: number) => request<CalShare[]>('DELETE', `/api/calendars/${cal}/shares/${share}`),
   makeLink: (cal: number) => post<{ link: string }>(`/api/calendars/${cal}/link`),
   removeLink: (cal: number) => request('DELETE', `/api/calendars/${cal}/link`),
+}
+
+// ---- Tasks (internal/api/tasks.go): the lists are calendars ----
+
+export type Task = {
+  list: number
+  name: string
+  etag: string
+  uid: string
+  parent?: string // the uid of the task it is a part of
+  title: string
+  notes?: string
+  due?: string // 2027-01-31, or 2027-01-31T10:00
+  priority?: 'high' | 'medium' | 'low'
+  done: boolean
+  doneAt?: number
+  repeat?: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'keep'
+  interval?: number
+  reminders?: number[] // minutes before it is due
+  made: number
+}
+export type TaskLists = { lists: Calendar[]; tasks: Task[]; caldav: string; username: string; apps: boolean }
+export type TaskInput = Partial<Pick<Task, 'name' | 'etag' | 'list' | 'notes' | 'due' | 'priority' | 'repeat' | 'interval' | 'reminders'>> & { title: string }
+
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+export const tasksApi = {
+  list: () => get<TaskLists>(`/api/tasks?${qs({ tz: TZ })}`),
+  add: (list: number, tasks: TaskInput[]) => post(`/api/tasks/${list}`, { tasks: tasks.map((t) => ({ ...t, tz: TZ })) }),
+  save: (list: number, t: TaskInput) => request('PUT', `/api/tasks/${list}`, { ...t, tz: TZ }),
+  remove: (t: Task) => request('DELETE', `/api/tasks/${t.list}?${qs({ name: t.name, etag: t.etag })}`),
+  tick: (t: Task, done: boolean) => post(`/api/tasks/${t.list}/done`, { name: t.name, done, tz: TZ }),
+  clear: (list: number) => request('DELETE', `/api/tasks/${list}/done`),
+}
+
+// ---- Contacts (internal/api/contacts.go) ----
+
+export type CardValue = { n?: number; type: string; value: string } // n: which of the contact's it is
+export type CardAddress = { n?: number; type: string; street: string; city: string; region: string; code: string; country: string }
+export type ContactInfo = {
+  name: string
+  prefix?: string
+  first?: string
+  middle?: string
+  last?: string
+  suffix?: string
+  nick?: string
+  org?: string
+  dept?: string
+  title?: string
+  phones?: CardValue[]
+  emails?: CardValue[]
+  links?: CardValue[]
+  addresses?: CardAddress[]
+  birthday?: string // 1985-04-12, or --04-12
+  note?: string
+  photo?: boolean
+}
+export type SavedContact = { id: number; book: number; etag: string; modified: number; info: ContactInfo; groups?: string[]; file: string }
+export type AddressBook = Omit<Calendar, 'caldav' | 'link' | 'components' | 'events'> & { carddav: string; events?: number } // events: how many contacts, counted on the page
+export type ContactList = { books: AddressBook[]; contacts: SavedContact[]; groups: string[]; carddav: string; username: string; apps: boolean }
+
+const books = '/api/contacts/books'
+export const contactsApi = {
+  list: () => get<ContactList>('/api/contacts'),
+  save: (id: number | undefined, c: ContactInfo & { book?: number; etag?: string; groups: string[] }) => request<{ id: number }>(id ? 'PUT' : 'POST', id ? `/api/contacts/${id}` : '/api/contacts', c),
+  remove: (c: SavedContact) => request('DELETE', `/api/contacts/${c.id}?${qs({ etag: c.etag })}`),
+  photoUrl: (c: SavedContact) => `/api/contacts/${c.id}/photo?${qs({ v: c.etag })}`,
+  vcfUrl: (c: SavedContact) => `/api/contacts/${c.id}/vcf`,
+  setPhoto: (id: number, img?: Blob) => request(img ? 'PUT' : 'DELETE', `/api/contacts/${id}/photo`, img),
+  group: (ids: number[], group: string, isIn: boolean) => post('/api/contacts/groups', { ids, group, in: isIn }),
+  duplicates: () => get<number[][]>('/api/contacts/duplicates'),
+  apart: (ids: number[]) => post('/api/contacts/apart', { ids }),
+  merge: (ids: number[]) => post<{ id: number }>('/api/contacts/merge', { ids }),
+  newBook: (name: string) => post<AddressBook>(books, { name }),
+  renameBook: (id: number, name: string) => request('PATCH', `${books}/${id}`, { name }),
+  removeBook: (id: number) => request('DELETE', `${books}/${id}`),
+  share: (id: number, b: { userId?: number; groupId?: number; access: 'read' | 'write' }) => request('PUT', `${books}/${id}/shares`, b),
+  unshare: (id: number, share: number) => request('DELETE', `${books}/${id}/shares/${share}`),
+  exportUrl: (id: number) => `${books}/${id}/export`,
+  import: (id: number, file: Blob) => post<{ added: number; there: number; bad: number }>(`${books}/${id}/import`, file),
 }

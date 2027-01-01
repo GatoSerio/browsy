@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { copyText } from '../lib/clipboard'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Columns3, Copy, List, Square, Lock, Plus, Repeat, Settings, Smartphone, Trash2, Users, X } from 'lucide-react'
-import { api, calendarsApi, ApiError, type CalObject, type Calendar, type CalendarList, type EventInput, type User } from '../api'
+import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Square, Lock, Plus, Repeat, Settings, Smartphone, Trash2, Users } from 'lucide-react'
+import { calendarsApi, contactsApi, ApiError, type CalObject, type Calendar, type CalendarList, type EventInput, type User } from '../api'
 import { parseICS, readEvent, type CalEvent } from '../lib/ical'
 import { useEventDrag, type Drag, type Grab } from '../lib/calendarDrag'
-import { DAY_REMINDERS, HIDDEN_KEY, TIMED_REMINDERS, convertReminders, reminderText, setRemindHere, useRemindHere } from '../lib/reminders'
+import { HIDDEN_KEY, convertReminders, hiddenChanged } from '../lib/reminders'
+import { bornOn } from '../lib/people'
 import PageHeader from '../components/PageHeader'
 import { Button, Field, IconButton, Input, LoadError, Modal, Waiting, cx, errorText, useDialogs, useToast } from '../components/ui'
 import Choice from '../components/Choice'
+import CalendarSettings, { AppLogin, COLORS } from '../components/CalendarSettings'
+import ReminderList from '../components/ReminderList'
+import RemindHere from '../components/RemindHere'
 import { shortDay } from '../lib/format'
 import { locale, rich, tr, trn } from '../lib/i18n'
 import { modulesFor, type PartCalendar } from '../modules'
@@ -21,8 +24,20 @@ type Occ = { ev: CalEvent; obj: CalObject; cal: Calendar; end: Date; to?: string
 // The calendar of a part (the episodes of Movies) as one of the others.
 const asCalendar = (c: PartCalendar): Calendar => ({ id: c.id, name: c.name, color: c.color, ownerId: 0, owner: '', slug: '', description: '', order: 0, components: [], access: 'read', events: 0, caldav: '' })
 
+// The birthdays of the contacts. Its id is the server's for it (remind.go).
+const birthdays = (qc: QueryClient): PartCalendar => ({
+  id: -2,
+  name: tr('Birthdays'),
+  color: '#d946ef',
+  load: async (from, to) => {
+    const { contacts } = await qc.fetchQuery({ queryKey: ['contacts'], queryFn: contactsApi.list, staleTime: 60_000 })
+    return contacts.flatMap((c) =>
+      bornOn(c.info.birthday, from, to).map(({ day, age }) => ({ key: `birthday-${c.id}-${day}`, day, title: c.info.name, more: age ? trn(age, 'Turns {n}', 'Turns {n}') : tr('Birthday'), to: `/contacts?c=${c.id}` })),
+    )
+  },
+})
+
 const DAY = 86_400_000
-const COLORS = ['#0ea5e9', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#64748b']
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 const LAST_KEY = 'browsy.calendars.last' // where the last new event went
 
@@ -109,6 +124,8 @@ function loadHidden(): Set<number> {
   }
 }
 
+const onlyEvents = (l: CalendarList): CalendarList => ({ ...l, calendars: l.calendars.filter((c) => c.components.includes('VEVENT')) })
+
 export default function CalendarPage({ user }: { user: User }) {
   const [params] = useSearchParams()
   const asked = params.get('day') ?? '' // a link to a day
@@ -129,10 +146,16 @@ export default function CalendarPage({ user }: { user: User }) {
   const [settings, setSettings] = useState<Calendar | 'new' | null>(null)
   const [connect, setConnect] = useState(false)
 
-  useEffect(() => localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden])), [hidden])
+  useEffect(() => {
+    const v = JSON.stringify([...hidden])
+    if (v === (localStorage.getItem(HIDDEN_KEY) ?? '[]')) return
+    localStorage.setItem(HIDDEN_KEY, v)
+    hiddenChanged()
+  }, [hidden])
   useEffect(() => localStorage.setItem('browsy.calendars.view', view), [view])
 
-  const list = useQuery({ queryKey: ['calendars'], queryFn: calendarsApi.list })
+  // Lists with nothing but tasks are on the Tasks page.
+  const list = useQuery({ queryKey: ['calendars'], queryFn: calendarsApi.list, select: onlyEvents })
   const gridFrom = weekStart(cursor)
   const [from, to] =
     view === 'month' ? [gridFrom, addDays(gridFrom, 42)]
@@ -147,7 +170,8 @@ export default function CalendarPage({ user }: { user: User }) {
   })
 
   // What the parts of Browsy have by day, each with its switch.
-  const parts = useMemo(() => modulesFor(user).flatMap((m) => m.calendar ?? []), [user])
+  const qc = useQueryClient()
+  const parts = useMemo(() => [birthdays(qc), ...modulesFor(user).flatMap((m) => m.calendar ?? [])], [user, qc])
   const own = useQueries({
     queries: parts.map((c) => ({
       queryKey: ['calendar-parts', c.id, ymd(from), ymd(to)],
@@ -160,7 +184,6 @@ export default function CalendarPage({ user }: { user: User }) {
   const openOcc = (o: Occ) => (o.to ? navigate(o.to) : setEditing({ occ: o }))
 
   // ---- moving an event by dragging it ----
-  const qc = useQueryClient()
   const toast = useToast()
   const [asking, setAsking] = useState<{ o: Occ; day: boolean; answer: (s: 'one' | 'all' | null) => void } | null>(null)
   const { drag, grab, area } = useEventDrag<Occ>(async (d) => {
@@ -674,29 +697,6 @@ function Agenda({ from, to, onDay, onOpen }: { from: Date; to: Date; onDay: (d: 
   )
 }
 
-// Reminders shown by this browser, for those who don't sync a phone.
-function RemindHere() {
-  const on = useRemindHere()
-  const toast = useToast()
-  return (
-    <label className="mt-2 flex cursor-pointer items-start gap-2 border-t border-lift px-2 pt-3 pb-1 text-read">
-      <input
-        type="checkbox"
-       checked={on}
-        onChange={async (e) => {
-          const wrong = await setRemindHere(e.target.checked)
-          if (wrong) toast(wrong, 'error')
-        }}
-        className="mt-0.5 h-4 w-4 shrink-0"
-      />
-      <span>
-        {tr('Remind me in this browser')}
-        <span className="block text-side text-faint">{tr('Of events in the calendars ticked above, while Browsy is open.')}</span>
-      </span>
-    </label>
-  )
-}
-
 function CalendarSidebar({ list, parts, hidden, setHidden, onSettings }: { list: CalendarList; parts: Calendar[]; hidden: Set<number>; setHidden: (s: Set<number>) => void; onSettings: (c: Calendar | 'new') => void }) {
   const toggle = (id: number) => {
     const s = new Set(hidden)
@@ -737,13 +737,13 @@ function CalendarSidebar({ list, parts, hidden, setHidden, onSettings }: { list:
             <ul>{shared.map(row)}</ul>
           </>
         )}
-        <RemindHere />
         {parts.length > 0 && (
           <>
-            <h3 className="mt-2 mb-1 border-t border-lift px-2 pt-3 text-read font-medium text-soft">{tr('From Browsy')}</h3>
+            <h3 className="mt-3 mb-1 px-2 text-read font-medium text-soft">{tr('From Browsy')}</h3>
             <ul>{parts.map(row)}</ul>
           </>
         )}
+        <RemindHere />
       </div>
     </aside>
   )
@@ -752,44 +752,6 @@ function CalendarSidebar({ list, parts, hidden, setHidden, onSettings }: { list:
 // ---- One event ----
 
 const NONE: number[] = []
-
-function ReminderList({ value, allDay, onChange }: { value: number[]; allDay: boolean; onChange: (v: number[]) => void }) {
-  const usual = allDay ? DAY_REMINDERS : TIMED_REMINDERS
-  const next = [...(allDay ? [900, -540] : [30, 1440]), ...usual].find((m) => !value.includes(m))
-  return (
-    <div>
-      <span className="mb-1 block text-read text-faint">{tr('Reminders')}</span>
-      {value.map((m, i) => (
-        <div key={m} className="mb-1.5 flex items-center gap-1">
-          <select
-            value={m}
-            aria-label={tr('Reminder {x}', { x: i + 1 })}
-            onChange={(e) => onChange(value.map((x) => (x === m ? Number(e.target.value) : x)))}
-            className="field min-w-0 flex-1"
-          >
-            {[...new Set([...usual, m])]
-              .filter((x) => x === m || !value.includes(x))
-              .sort((a, b) => a - b)
-              .map((x) => (
-                <option key={x} value={x}>
-                  {reminderText(x, allDay)}
-                </option>
-              ))}
-          </select>
-          <IconButton label={tr('Remove the reminder: {x}', { x: reminderText(m, allDay) })} onClick={() => onChange(value.filter((x) => x !== m))}>
-            <X className="h-4 w-4" />
-          </IconButton>
-        </div>
-      ))}
-      {next !== undefined && value.length < 5 && (
-        <button type="button" onClick={() => onChange([...value, next])} className="flex items-center gap-1.5 py-1 text-read text-accent hover:underline">
-          <Bell className="h-4 w-4" /> {value.length ? tr('Add another') : tr('Add a reminder')}
-        </button>
-      )}
-      {value.length > 0 && <p className="mt-1 text-side text-faint">{tr('Phones and apps that sync this calendar remind you. This browser can too: see “Remind me in this browser” on the Calendar page.')}</p>}
-    </div>
-  )
-}
 
 function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: Occ; day?: Date; timed?: boolean; calendars: Calendar[]; onClose: () => void; onSaved: (calendar: number) => void }) {
   const qc = useQueryClient()
@@ -1099,286 +1061,11 @@ function EventDialog({ occ, day, timed, calendars, onClose, onSaved }: { occ?: O
   )
 }
 
-// ---- A calendar's settings, sharing and link ----
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const toast = useToast()
-  return (
-    <div>
-      <div className="mb-1 text-read text-faint">{label}</div>
-      <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-control border border-lift bg-ground px-2 py-2 text-side">{value}</code>
-        <IconButton label={tr('Copy {label}', { label: label.toLowerCase() })} onClick={async () => toast((await copyText(value)) ? tr('Copied') : tr("Couldn't copy"), 'info')}>
-          <Copy className="h-4 w-4" />
-        </IconButton>
-      </div>
-    </div>
-  )
-}
-
-function CalendarSettings({ cal, user, onClose }: { cal?: Calendar; user: User; onClose: () => void }) {
-  const qc = useQueryClient()
-  const toast = useToast()
-  const dialogs = useDialogs()
-  const [name, setName] = useState(cal?.name ?? '')
-  const [color, setColor] = useState(cal?.color || COLORS[0])
-  const [busy, setBusy] = useState(false)
-  const owner = !cal || cal.access === 'owner'
-  const refresh = () => qc.invalidateQueries({ queryKey: ['calendars'] })
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    try {
-      if (cal) await calendarsApi.update(cal.id, { name, color })
-      else await calendarsApi.create(name, color)
-      await refresh()
-      onClose()
-    } catch (err) {
-      toast(errorText(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const remove = async () => {
-    if (!cal) return
-    const n = cal.events
-    if (!(await dialogs.confirm({ title: tr('Delete calendar'), message: tr("Delete “{name}”{x}? Apps that sync it lose it too. This can't be undone.", { name: cal.name, x: n ? trn(n, ' and its {n} event', ' and its {n} events') : '' }), confirm: tr('Delete'), danger: true }))) return
-    setBusy(true)
-    try {
-      await calendarsApi.remove(cal.id)
-      qc.invalidateQueries({ queryKey: ['calendar-events'] })
-      await refresh()
-      onClose()
-    } catch (err) {
-      toast(errorText(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (cal && !owner) {
-    return (
-      <Modal title={cal.name} onClose={onClose}>
-        <p className="mb-4 text-read text-soft">
-          {rich('Shared with you by {owner}, {x}.', { owner: <span className="font-medium">{cal.owner}</span>, x: cal.access === 'write' ? tr('to read and change') : tr('to read only') })}
-        </p>
-        <CopyRow label={tr('Address for apps')} value={cal.caldav} />
-      </Modal>
-    )
-  }
-
-  return (
-    <Modal title={cal ? tr('Calendar settings') : tr('New calendar')} onClose={onClose}>
-      <div className="two">
-        <form onSubmit={save} className="space-y-3">
-          <Field label={tr('Name')}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus={!cal} />
-          </Field>
-          <div>
-            <div className="mb-1 text-read text-faint">{tr('Colour')}</div>
-            <div className="flex flex-wrap items-center gap-2">
-              {COLORS.map((c) => (
-                <button key={c} type="button" aria-label={tr('Colour {x}', { x: c })} aria-pressed={color === c} onClick={() => setColor(c)} className={cx('h-8 w-8 rounded-full border-2', color === c ? 'border-ink' : 'border-transparent')} style={{ background: c }} />
-              ))}
-              <input type="color" aria-label={tr('Another colour')} value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded-mark bg-transparent" />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="submit" variant="primary" busy={busy}>
-              {cal ? tr('Save') : tr('Create')}
-            </Button>
-          </div>
-        </form>
-        {cal && (
-          <div className="tall">
-            <CalendarShares cal={cal} user={user} />
-            <CalendarLink cal={cal} user={user} />
-            <section className="mt-5 border-t border-lift pt-4">
-              <CopyRow label={tr('Address for apps')} value={cal.caldav} />
-            </section>
-            <section className="mt-5 border-t border-lift pt-4">
-              <Button variant="ghost" className="text-bad" onClick={remove} disabled={busy}>
-                <Trash2 className="h-4 w-4" /> {tr('Delete calendar')}
-              </Button>
-            </section>
-          </div>
-        )}
-      </div>
-    </Modal>
-  )
-}
-
-function CalendarShares({ cal, user }: { cal: Calendar; user: User }) {
-  const qc = useQueryClient()
-  const toast = useToast()
-  const allowed = user.limits.sharePeople
-  const people = useQuery({ queryKey: ['people'], queryFn: () => api.people(), enabled: allowed, staleTime: 60_000 })
-  const [who, setWho] = useState('')
-  const [access, setAccess] = useState<'read' | 'write'>('read')
-  const [busy, setBusy] = useState(false)
-  const shares = cal.shares ?? []
-  if (!allowed && !shares.length) return null
-  const taken = new Set(shares.map((s) => (s.userId ? `u${s.userId}` : `g${s.groupId}`)))
-  const set = async (target: { userId?: number; groupId?: number }, a: 'read' | 'write') => {
-    setBusy(true)
-    try {
-      await calendarsApi.share(cal.id, { ...target, access: a })
-      await qc.invalidateQueries({ queryKey: ['calendars'] })
-      return true
-    } catch (err) {
-      toast(errorText(err), 'error')
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
-  const others = (people.data?.users ?? []).filter((p) => p.id !== user.id && !taken.has(`u${p.id}`))
-  const groups = (people.data?.groups ?? []).filter((g) => !taken.has(`g${g.id}`))
-  return (
-    <section className="mt-5 border-t border-lift pt-4">
-      <h3 className="mb-1 text-read font-medium text-soft">{tr('Share with people')}</h3>
-      <p className="mb-3 text-read text-faint">{tr('They see it in Browsy and in their calendar apps.')}</p>
-      {shares.length > 0 && (
-        <ul className="mb-3 space-y-2">
-          {shares.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-read">
-              {s.groupId ? <Users className="h-4 w-4 text-faint" aria-label={tr('Group')} /> : <span className="w-4" />}
-              <span className="min-w-0 flex-1 truncate">{s.name}</span>
-              <select aria-label={tr('Access for {name}', { name: s.name })} value={s.access} disabled={busy || !allowed} onChange={(e) => set(s.userId ? { userId: s.userId } : { groupId: s.groupId }, e.target.value as 'read' | 'write')} className="field">
-                <option value="read">{tr('Can see')}</option>
-                <option value="write">{tr('Can change')}</option>
-              </select>
-              <button
-                type="button"
-                aria-label={tr('Stop sharing with {name}', { name: s.name })}
-                title={tr('Stop sharing')}
-                className="rounded-mark p-1.5 text-faint hover:bg-lift"
-                onClick={async () => {
-                  await calendarsApi.unshare(cal.id, s.id).catch((err) => toast(errorText(err), 'error'))
-                  qc.invalidateQueries({ queryKey: ['calendars'] })
-                }}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!allowed ? (
-        <p className="text-read text-warn">{tr('Sharing with people is turned off for your account. You can still stop these shares.')}</p>
-      ) : (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (!who) return
-            const id = Number(who.slice(1))
-            if (await set(who[0] === 'u' ? { userId: id } : { groupId: id }, access)) setWho('')
-          }}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <select aria-label={tr('Person or group')} value={who} onChange={(e) => setWho(e.target.value)} className="field min-w-0 flex-1">
-            <option value="">{tr('Choose a person or group…')}</option>
-            {others.length > 0 && (
-              <optgroup label={tr('People')}>
-                {others.map((p) => (
-                  <option key={p.id} value={`u${p.id}`}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {groups.length > 0 && (
-              <optgroup label={tr('Groups')}>
-                {groups.map((g) => (
-                  <option key={g.id} value={`g${g.id}`}>
-                    {g.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          <select aria-label={tr('Access')} value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')} className="field">
-            <option value="read">{tr('Can see')}</option>
-            <option value="write">{tr('Can change')}</option>
-          </select>
-          <Button type="submit" variant="primary" busy={busy} disabled={!who}>
-            {tr('Share')}
-          </Button>
-        </form>
-      )}
-    </section>
-  )
-}
-
-function CalendarLink({ cal, user }: { cal: Calendar; user: User }) {
-  const qc = useQueryClient()
-  const toast = useToast()
-  const dialogs = useDialogs()
-  const [busy, setBusy] = useState(false)
-  const allowed = user.limits.shareLinks
-  if (!allowed && !cal.link) return null
-  const run = async (f: () => Promise<unknown>) => {
-    setBusy(true)
-    try {
-      await f()
-      await qc.invalidateQueries({ queryKey: ['calendars'] })
-    } catch (err) {
-      toast(errorText(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="mt-5 border-t border-lift pt-4">
-      <h3 className="mb-1 text-read font-medium text-soft">{tr('Subscription link')}</h3>
-      <p className="mb-3 text-read text-faint">{tr('Anyone with the link can see this calendar, read only, in any calendar app (Outlook: Add calendar, From the internet). Apps check it every few hours.')}</p>
-      {cal.link ? (
-        <div className="space-y-2">
-          <CopyRow label={tr('Link')} value={cal.link} />
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              busy={busy}
-              onClick={async () => {
-                if (await dialogs.confirm({ title: tr('New link'), message: tr('The old link stops working. Apps that use it need the new one.'), confirm: tr('Make a new link') })) run(() => calendarsApi.makeLink(cal.id))
-              }}
-            >
-              {tr('New link')}
-            </Button>
-            <Button variant="ghost" className="text-bad" busy={busy} onClick={() => run(() => calendarsApi.removeLink(cal.id))}>
-              {tr('Turn off')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Button busy={busy} onClick={() => run(() => calendarsApi.makeLink(cal.id))}>
-          {tr('Make a link')}
-        </Button>
-      )}
-    </section>
-  )
-}
-
 // ---- How to connect apps ----
 
 function ConnectApps({ list, onClose }: { list: CalendarList; onClose: () => void }) {
-  const toast = useToast()
-  const [pw, setPw] = useState('')
-  const [busy, setBusy] = useState(false)
   const server = list.caldav.replace(/\/caldav\/$/, '')
   const host = server.replace(/^https?:\/\//, '')
-  const make = async () => {
-    setBusy(true)
-    try {
-      setPw((await api.createAppPassword(tr('Calendar app'))).password)
-    } catch (err) {
-      toast(errorText(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <Modal title={tr('Connect your calendar apps')} onClose={onClose} wide>
       {!list.apps ? (
@@ -1387,18 +1074,7 @@ function ConnectApps({ list, onClose }: { list: CalendarList; onClose: () => voi
         <div className="two space-y-4 text-read">
           <div className="space-y-4">
             <p className="text-soft">{tr('Calendar apps sync with Browsy over CalDAV, both ways. Each app signs in with your username and an app password, never your own password.')}</p>
-            <CopyRow label={tr('Server')} value={list.caldav} />
-            <CopyRow label={tr('Username')} value={list.username} />
-            {pw ? (
-              <div>
-                <CopyRow label={tr('App password (shown once)')} value={pw} />
-                <p className="mt-1 text-side text-faint">{tr('You can remove it later in Account, App passwords.')}</p>
-              </div>
-            ) : (
-              <Button onClick={make} busy={busy}>
-                {tr('Make an app password')}
-              </Button>
-            )}
+            <AppLogin server={list.caldav} username={list.username} app={tr('Calendar app')} />
           </div>
           <dl className="tall space-y-3">
             <div>

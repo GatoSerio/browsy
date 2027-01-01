@@ -20,6 +20,8 @@ import Trash from './pages/Trash'
 import Search from './pages/Search'
 import { rich, tr } from './lib/i18n'
 const CalendarPage = lazy(() => import('./pages/Calendar'))
+const Contacts = lazy(() => import('./pages/Contacts'))
+const Tasks = lazy(() => import('./pages/Tasks'))
 
 const Offline = lazy(() => import('./pages/Offline'))
 const Admin = lazy(() => import('./pages/Admin'))
@@ -132,6 +134,8 @@ function LoggedIn() {
             <Route path="/search" element={<Search />} />
             <Route path="/trash" element={<Trash me={me.data} />} />
             <Route path="/calendar" element={<CalendarPage user={me.data} />} />
+            <Route path="/contacts" element={<Contacts user={me.data} />} />
+            <Route path="/tasks" element={<Tasks user={me.data} />} />
             <Route path="/disks" element={<DisksOverview user={me.data} />} />
             <Route path="/duplicates" element={<Duplicates />} />
             <Route path="/compare" element={<Compare />} />

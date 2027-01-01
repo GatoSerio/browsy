@@ -12,8 +12,9 @@ Your files and photos on your own home server, in a web app that also works on y
 - **Files:** browse, preview, edit, upload, share by link, and get back what was deleted or replaced.
 - **People:** accounts, groups, access per folder, private home folders, two-step login and passkeys.
 - **Photos:** by date and on a map, with uploads from the Nextcloud phone apps.
-- **Sync:** works with the Nextcloud apps for Windows, Mac, Linux, Android and iPhone, as a network drive (WebDAV), and with calendar apps (CalDAV).
+- **Sync:** works with the Nextcloud apps for Windows, Mac, Linux, Android and iPhone, as a network drive (WebDAV), and with the calendar, tasks and contacts of phones and computers (CalDAV, CardDAV).
 - **Disks:** health warnings, scheduled copies, duplicates, and what fills the space. A disk that is unplugged is never written to.
+- **Calendar, tasks and contacts:** shared at home, with reminders also when Browsy is closed.
 - **Small extras:** recipes, notes and 3D models.
 - **Optional parts:** libraries for books, music, and films and series, that you turn on if you want them.
 
@@ -52,7 +53,7 @@ E-books, comics and audiobooks, to read or listen to in the browser, or on a Kob
 
 ### AI agents
 
-Let Claude, or another agent you use, look through your music, books, films and files and suggest what to put right. If you tick them for it, it can also help with your calendar, notes and recipes, and tell you what you share and how your disks and copies are. You see each change before it is made, and can listen, read or watch first. It can also play music on a device of yours, or a film on your TV, when you ask. Browsy itself has no AI and sends nothing anywhere ([how](docs/agents.md)).
+Let Claude, or another agent you use, look through your music, books, films and files and suggest what to put right. If you tick them for it, it can also help with your calendar, tasks, contacts, notes and recipes, and tell you what you share and how your disks and copies are. You see each change before it is made, and can listen, read or watch first. It can also play music on a device of yours, or a film on your TV, when you ask. Browsy itself has no AI and sends nothing anywhere ([how](docs/agents.md)).
 
 ### On a phone
 

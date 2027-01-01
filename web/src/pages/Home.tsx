@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeftRight, CalendarDays, Copy, Gauge, HeartPulse, Link2, X } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, ContactRound, Copy, Gauge, HeartPulse, Link2, ListTodo, X } from 'lucide-react'
 import type { User } from '../api'
 import { BackupLine } from '../components/BackupNotice'
 import Person from '../components/Person'
@@ -33,10 +33,12 @@ export default function Home({ user }: { user: User }) {
       <YourDisks user={user} />
       <Suspense fallback={null}>{modulesFor(user).map((m) => m.Home && <m.Home key={m.id} />)}</Suspense>
       <h2 className="mt-2 mb-3 text-base font-semibold text-ink">{tr('Tools')}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8">
         {(
           [
             ['/calendar', CalendarDays, tr('Calendar')],
+            ['/tasks', ListTodo, tr('Tasks')],
+            ['/contacts', ContactRound, tr('Contacts')],
             ['/shares', Link2, tr('Shares')],
             ['/disks', HeartPulse, tr('Health & space')],
             ['/duplicates', Copy, tr('Duplicates')],

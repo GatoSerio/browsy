@@ -36,7 +36,7 @@ func (s *Server) careTools() []module.Tool {
 func (s *Server) sharesTools() []module.Tool {
 	return []module.Tool{
 		{Name: "list", Title: "What is shared", Do: s.tellShares,
-			About: "Lists what the person shared, and what others or an admin opened of theirs: links anyone can open, links to send files in, people and groups who can open a folder, and calendars. lookAt says what is worth a look, such as a link without a password that never ends. The address of a link isn't told. You can't end or change any: the person does, in Shares.",
+			About: "Lists what the person shared, and what others or an admin opened of theirs: links anyone can open, links to send files in, people and groups who can open a folder, calendars and address books. lookAt says what is worth a look, such as a link without a password that never ends. The address of a link isn't told. You can't end or change any: the person does, in Shares.",
 			Args:  module.Object(module.Schema{"everyone": module.Schema{"type": "boolean", "description": "For admins: what everyone shared."}})},
 	}
 }
@@ -225,6 +225,10 @@ func (s *Server) tellShares(r *http.Request, args json.RawMessage) (any, error) 
 	if err != nil {
 		return nil, err
 	}
+	books, err := s.sharedBooks(r, a.Everyone)
+	if err != nil {
+		return nil, err
+	}
 
 	// A link's token opens it: it is never told.
 	type link struct {
@@ -303,7 +307,7 @@ func (s *Server) tellShares(r *http.Request, args json.RawMessage) (any, error) 
 		}
 		with = append(with, t)
 	}
-	return map[string]any{"links": toldLinks, "uploadLinks": uploads, "people": with, "calendars": cals}, nil
+	return map[string]any{"links": toldLinks, "uploadLinks": uploads, "people": with, "calendars": cals, "addressBooks": books}, nil
 }
 
 const longUnused = 180 * 24 * time.Hour
@@ -336,12 +340,37 @@ func (s *Server) gone(disk, rel string) bool {
 }
 
 type toldCalendar struct {
-	Calendar string   `json:"calendar"`
+	Calendar string   `json:"calendar,omitempty"`
+	Book     string   `json:"addressBook,omitempty"`
 	By       string   `json:"by"`
 	Reads    []string `json:"canSee,omitempty"`
 	Writes   []string `json:"canChange,omitempty"`
 	Link     bool     `json:"link,omitempty"` // anyone with its address can see it
 	LookAt   string   `json:"lookAt,omitempty"`
+}
+
+func (s *Server) sharedBooks(r *http.Request, everyone bool) ([]toldCalendar, error) {
+	names := func(access string) string {
+		return `(SELECT coalesce(json_group_array(coalesce(u.username, g.name)), '[]') FROM address_book_shares sh LEFT JOIN users u ON u.id = sh.user_id LEFT JOIN groups g ON g.id = sh.group_id WHERE sh.book_id = b.id AND sh.access = '` + access + `')`
+	}
+	rows, err := s.DB.QueryContext(r.Context(), `SELECT b.name, o.username, `+names("read")+`, `+names("write")+` FROM address_books b JOIN users o ON o.id = b.owner_id
+		WHERE (? OR b.owner_id = ?) AND EXISTS (SELECT 1 FROM address_book_shares sh WHERE sh.book_id = b.id) ORDER BY o.username, b.name COLLATE NOCASE`, everyone, userFrom(r).ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []toldCalendar{}
+	for rows.Next() {
+		var c toldCalendar
+		var reads, writes string
+		if err := rows.Scan(&c.Book, &c.By, &reads, &writes); err != nil {
+			return nil, err
+		}
+		json.Unmarshal([]byte(reads), &c.Reads)
+		json.Unmarshal([]byte(writes), &c.Writes)
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 func (s *Server) sharedCalendars(r *http.Request, everyone bool) ([]toldCalendar, error) {

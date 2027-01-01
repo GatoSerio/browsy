@@ -81,7 +81,8 @@ type Server struct {
 	shareKeyOnce      sync.Once
 	appKeyMu          sync.Mutex
 	pushMu            sync.Mutex
-	appAEAD           cipher.AEAD // seals app passwords (modules_apps.go)
+	planned           map[string]*remindPlan // remind.go; only runRemind touches it
+	appAEAD           cipher.AEAD            // seals app passwords (modules_apps.go)
 	shareKey          []byte
 	readOnly          sync.Map    // disk name → roEntry: is it mounted read-only (cached briefly)
 	permsCache        sync.Map    // user id → *perms
@@ -128,7 +129,8 @@ func (s *Server) Start(ctx context.Context) {
 	goSafe(ctx, "backup checks", s.runBackupChecks) // weekly backup check (copycheck.go)
 	goSafe(ctx, "version cleanup", s.runVersionCleanup)
 	goSafe(ctx, "stats", s.runStatsSaver)
-	goSafe(ctx, "reminders", s.runReminders) // recipes: reminders for a bread's schedule
+	goSafe(ctx, "reminders", s.runReminders)       // recipes: reminders for a bread's schedule
+	goSafe(ctx, "calendar reminders", s.runRemind) // on devices, with Browsy closed (remind.go)
 	goSafe(ctx, "upload cleanup", s.runUploadSweep)
 	goSafe(ctx, "auto checks", s.runAutoChecks)
 	s.startModules(ctx)
@@ -315,6 +317,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/avatars/{id}", s.avatarGet)
 
 			s.calendarAPIRoutes(r) // calendar_api.go
+			s.contactsAPIRoutes(r) // contacts.go
+			s.tasksAPIRoutes(r)    // tasks.go
 			s.moduleRoutes(r)      // optional parts: /m/<id> (modules.go)
 			r.Get("/people", s.peopleList)
 			r.Get("/people-shares", s.peopleSharesList)

@@ -77,7 +77,7 @@ func (s *Server) calendarTools() []module.Tool {
 }
 
 func (s *Server) calendarSuggests() map[string]module.Suggests {
-	return map[string]module.Suggests{suggestEvents: {Do: s.takeEvent, Undo: s.undoEvent}}
+	return map[string]module.Suggests{suggestEvents: {Do: s.takeEvent, Undo: s.undoEvent}, suggestTasks: {Do: s.takeTask, Undo: s.undoTask}}
 }
 
 // clockOf is the time zone a person's times are told in: Browsy's own, or if
@@ -357,7 +357,7 @@ func (s *Server) tellEvents(r *http.Request, args json.RawMessage) (any, error) 
 		if once {
 			since, until = nil, nil
 		}
-		objs, err := s.calObjects(r.Context(), c.ID, since, until, true)
+		objs, err := s.calObjects(r.Context(), &c, since, until, true)
 		if err != nil {
 			return nil, err
 		}
@@ -569,7 +569,7 @@ func (s *Server) theEvent(r *http.Request, event, only string) (*calendar, *calO
 	if !c.writable() {
 		return no(errCalReadOnly)
 	}
-	o, err := s.calObject(r.Context(), c.ID, name)
+	o, err := s.calObject(r.Context(), c, name)
 	if err != nil {
 		return no(err)
 	}

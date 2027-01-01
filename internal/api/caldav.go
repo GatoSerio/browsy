@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,18 +27,30 @@ import (
 //	/caldav/calendars/<user>/       your calendars, and those shared with you
 //	/caldav/calendars/<user>/<cal>/ one calendar; its events are <name>.ics in it
 //
+// Contacts come by the same door (CardDAV, RFC 6352), so an app that asks for
+// both needs one address and one login:
+//
+//	/.well-known/carddav               → /carddav/, which answers as /caldav/ does
+//	/caldav/addressbooks/<user>/       your address books, and those shared with you
+//	/caldav/addressbooks/<user>/<book>/ one; its contacts are <name>.vcf in it
+//
 // No scheduling (invitations by email or between people) and no free-busy.
 
-const caldavPrefix = "/caldav"
+const (
+	caldavPrefix  = "/caldav"
+	carddavPrefix = "/carddav" // the same, as apps for contacts are told it
+)
 
 const (
 	nsDAV    = "DAV:"
 	nsCalDAV = "urn:ietf:params:xml:ns:caldav"
 	nsCS     = "http://calendarserver.org/ns/"
 	nsApple  = "http://apple.com/ns/ical/"
+
+	nsCardDAV = "urn:ietf:params:xml:ns:carddav"
 )
 
-var xmlPrefixes = map[string]string{nsDAV: "d", nsCalDAV: "c", nsCS: "cs", nsApple: "a"}
+var xmlPrefixes = map[string]string{nsDAV: "d", nsCalDAV: "c", nsCS: "cs", nsApple: "a", nsCardDAV: "card"}
 
 type xname struct{ Space, Local string }
 
@@ -166,7 +179,7 @@ type msResponse struct {
 func writeMultistatus(w http.ResponseWriter, resps []msResponse, syncToken string) {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="utf-8"?>` + "\n")
-	b.WriteString(`<d:multistatus xmlns:d="DAV:" xmlns:c="` + nsCalDAV + `" xmlns:cs="` + nsCS + `" xmlns:a="` + nsApple + `">`)
+	b.WriteString(`<d:multistatus xmlns:d="DAV:" xmlns:c="` + nsCalDAV + `" xmlns:cs="` + nsCS + `" xmlns:a="` + nsApple + `" xmlns:card="` + nsCardDAV + `">`)
 	for _, r := range resps {
 		b.WriteString("<d:response><d:href>" + xmlEscape(r.href) + "</d:href>")
 		if r.status != 0 {
@@ -216,19 +229,15 @@ func writeElem(b *strings.Builder, n xname, inner string) {
 	b.WriteString("<" + tag + attr + ">" + inner + "</" + tag + ">")
 }
 
-func caldavError(w http.ResponseWriter, code int, cond, msg string) {
-	if cond == "" {
+func caldavError(w http.ResponseWriter, code int, cond xname, msg string) {
+	if cond == (xname{}) {
 		http.Error(w, msg, code)
 		return
-	}
-	ns := nsCalDAV
-	if cond == "valid-sync-token" {
-		ns = nsDAV
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	w.WriteHeader(code)
 	fmt.Fprintf(w, `<?xml version="1.0" encoding="utf-8"?>`+"\n"+`<d:error xmlns:d="DAV:"><x:%s xmlns:x="%s"/><d:responsedescription>%s</d:responsedescription></d:error>`,
-		cond, ns, xmlEscape(msg))
+		cond.Local, cond.Space, xmlEscape(msg))
 }
 
 func caldavFail(w http.ResponseWriter, err error) {
@@ -244,25 +253,31 @@ func caldavFail(w http.ResponseWriter, err error) {
 // ---- addresses ----
 
 type cdPath struct {
-	kind string // root, principals, principal, calendars, home, calendar, object
+	kind string // root, principals, principal, homes, home, set, item
+	on   *shelf // for the last four
 	user string
-	cal  string
-	obj  string
+	set  string // a calendar or an address book
+	item string
 }
 
 func pathEsc(s string) string { return url.PathEscape(s) }
 
 func principalHref(user string) string { return caldavPrefix + "/principals/" + pathEsc(user) + "/" }
-func homeHref(user string) string      { return caldavPrefix + "/calendars/" + pathEsc(user) + "/" }
-func calHref(user, seg string) string  { return homeHref(user) + pathEsc(seg) + "/" }
-func objHref(user, seg, name string) string {
-	return homeHref(user) + pathEsc(seg) + "/" + pathEsc(name)
+func (on *shelf) homeHref(user string) string {
+	return caldavPrefix + "/" + on.home + "/" + pathEsc(user) + "/"
+}
+func (on *shelf) setHref(user, seg string) string { return on.homeHref(user) + pathEsc(seg) + "/" }
+func (on *shelf) itemHref(user, seg, name string) string {
+	return on.setHref(user, seg) + pathEsc(name)
 }
 
 // parseCalDAVPath reads an address below /caldav (decoded). ok is false for
 // anything that isn't one of ours.
 func parseCalDAVPath(p string) (cdPath, bool) {
 	rest, ok := strings.CutPrefix(p, caldavPrefix)
+	if !ok {
+		rest, ok = strings.CutPrefix(p, carddavPrefix)
+	}
 	if !ok || (rest != "" && rest[0] != '/') {
 		return cdPath{}, false
 	}
@@ -276,19 +291,21 @@ func parseCalDAVPath(p string) (cdPath, bool) {
 			return cdPath{}, false
 		}
 	}
-	switch {
-	case parts[0] == "principals" && len(parts) == 1:
-		return cdPath{kind: "principals"}, true
-	case parts[0] == "principals" && len(parts) == 2:
-		return cdPath{kind: "principal", user: parts[1]}, true
-	case parts[0] == "calendars" && len(parts) == 1:
-		return cdPath{kind: "calendars"}, true
-	case parts[0] == "calendars" && len(parts) == 2:
-		return cdPath{kind: "home", user: parts[1]}, true
-	case parts[0] == "calendars" && len(parts) == 3:
-		return cdPath{kind: "calendar", user: parts[1], cal: parts[2]}, true
-	case parts[0] == "calendars" && len(parts) == 4:
-		return cdPath{kind: "object", user: parts[1], cal: parts[2], obj: parts[3]}, true
+	if parts[0] == "principals" {
+		switch len(parts) {
+		case 1:
+			return cdPath{kind: "principals"}, true
+		case 2:
+			return cdPath{kind: "principal", user: parts[1]}, true
+		}
+		return cdPath{}, false
+	}
+	for _, on := range []*shelf{calendarShelf, bookShelf} {
+		if parts[0] == on.home && len(parts) <= 4 {
+			parts = append(parts, "", "", "")
+			kind := []string{"homes", "home", "set", "item"}[len(parts)-4]
+			return cdPath{kind: kind, on: on, user: parts[1], set: parts[2], item: parts[3]}, true
+		}
 	}
 	return cdPath{}, false
 }
@@ -315,6 +332,11 @@ func (s *Server) caldavRoutes(r interface {
 	// Apps find the server from the address alone (RFC 6764).
 	r.HandleFunc("/.well-known/caldav", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, caldavPrefix+"/", http.StatusMovedPermanently)
+	})
+	r.Handle(carddavPrefix, h)
+	r.Handle(carddavPrefix+"/*", h)
+	r.HandleFunc("/.well-known/carddav", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, carddavPrefix+"/", http.StatusMovedPermanently)
 	})
 }
 
@@ -356,7 +378,7 @@ func (s *Server) serveCalDAV(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		s.caldavDelete(w, r, u, p)
 	case "MKCALENDAR", "MKCOL":
-		s.caldavMkcalendar(w, r, u, p)
+		s.caldavMake(w, r, u, p)
 	default:
 		w.Header().Set("Allow", caldavAllow)
 		http.Error(w, "not supported here", http.StatusMethodNotAllowed)
@@ -366,7 +388,7 @@ func (s *Server) serveCalDAV(w http.ResponseWriter, r *http.Request) {
 const caldavAllow = "OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND, PROPPATCH, REPORT, MKCALENDAR, MKCOL"
 
 func caldavOptions(w http.ResponseWriter) {
-	w.Header().Set("DAV", "1, 3, calendar-access, extended-mkcol")
+	w.Header().Set("DAV", "1, 3, calendar-access, addressbook, extended-mkcol")
 	w.Header().Set("Allow", caldavAllow)
 	w.WriteHeader(http.StatusOK)
 }
@@ -410,7 +432,8 @@ func (s *Server) principalProps(ctx context.Context, u *auth.User) propSet {
 		{nsDAV, "owner"}:                        hrefElem(principalHref(u.Username)),
 		{nsDAV, "current-user-privilege-set"}:   privileges(false),
 		{nsDAV, "supported-report-set"}:         "",
-		{nsCalDAV, "calendar-home-set"}:         hrefElem(homeHref(u.Username)),
+		{nsCalDAV, "calendar-home-set"}:         hrefElem(calendarShelf.homeHref(u.Username)),
+		{nsCardDAV, "addressbook-home-set"}:     hrefElem(bookShelf.homeHref(u.Username)),
 		{nsCalDAV, "calendar-user-address-set"}: addr,
 		{nsCalDAV, "calendar-user-type"}:        "INDIVIDUAL",
 	}
@@ -428,10 +451,25 @@ func (s *Server) collectionProps(u *auth.User, name string, writable bool) propS
 	}
 }
 
-func (s *Server) calendarProps(u *auth.User, c *calendar) propSet {
+func (s *Server) setProps(u *auth.User, c *calendar) propSet {
 	name := c.Name
 	if c.Access != "owner" {
 		name = c.Name + " (" + c.Owner + ")"
+	}
+	if c.on == bookShelf {
+		return propSet{
+			{nsDAV, "resourcetype"}:                "<d:collection/><card:addressbook/>",
+			{nsDAV, "displayname"}:                 xmlEscape(name),
+			{nsDAV, "current-user-principal"}:      hrefElem(principalHref(u.Username)),
+			{nsDAV, "owner"}:                       hrefElem(principalHref(c.Owner)),
+			{nsDAV, "current-user-privilege-set"}:  privileges(c.writable()),
+			{nsDAV, "supported-report-set"}:        reports("<card:addressbook-query/>", "<card:addressbook-multiget/>", "<d:sync-collection/>"),
+			{nsDAV, "sync-token"}:                  xmlEscape(calSyncToken(c)),
+			{nsCS, "getctag"}:                      strconv.FormatInt(c.Sync, 10),
+			{nsCardDAV, "supported-address-data"}:  `<card:address-data-type content-type="text/vcard" version="3.0"/><card:address-data-type content-type="text/vcard" version="4.0"/>`,
+			{nsCardDAV, "max-resource-size"}:       strconv.Itoa(calMaxObjectSize),
+			{nsCardDAV, "addressbook-description"}: xmlEscape(c.Description),
+		}
 	}
 	var comps strings.Builder
 	for _, k := range c.Components {
@@ -458,20 +496,37 @@ func (s *Server) calendarProps(u *auth.User, c *calendar) propSet {
 	return ps
 }
 
-var calDataName = xname{nsCalDAV, "calendar-data"}
+// isData: the event or the contact itself, given only when asked for by name.
+func isData(n xname) bool {
+	return n == xname{nsCalDAV, "calendar-data"} || n == xname{nsCardDAV, "address-data"}
+}
 
-func objectProps(o *calObject) propSet {
+func (on *shelf) contentType() string {
+	if on == bookShelf {
+		return "text/vcard; charset=utf-8"
+	}
+	return "text/calendar; charset=utf-8"
+}
+
+func (on *shelf) itemProps(o *calObject) propSet {
 	ps := propSet{
 		{nsDAV, "resourcetype"}:    "",
 		{nsDAV, "getetag"}:         xmlEscape(`"` + o.ETag + `"`),
-		{nsDAV, "getcontenttype"}:  "text/calendar; charset=utf-8",
+		{nsDAV, "getcontenttype"}:  on.contentType(),
 		{nsDAV, "getlastmodified"}: o.Modified.UTC().Format(http.TimeFormat),
 	}
 	if o.Data != "" {
 		ps[xname{nsDAV, "getcontentlength"}] = strconv.Itoa(len(o.Data))
-		ps[calDataName] = xmlEscape(o.Data)
+		ps[on.dataName()] = xmlEscape(o.Data)
 	}
 	return ps
+}
+
+func (on *shelf) dataName() xname {
+	if on == bookShelf {
+		return xname{nsCardDAV, "address-data"}
+	}
+	return xname{nsCalDAV, "calendar-data"}
 }
 
 // propRequest is what a PROPFIND or REPORT asks for.
@@ -500,7 +555,7 @@ func readPropRequest(n *xnode) propRequest {
 
 func (pr propRequest) wants(n xname) bool {
 	if pr.all || pr.names {
-		return n != calDataName
+		return !isData(n)
 	}
 	for _, p := range pr.props {
 		if p == n {
@@ -510,18 +565,23 @@ func (pr propRequest) wants(n xname) bool {
 	return false
 }
 
+// wantsText: the answer needs the events or contacts themselves.
+func (pr propRequest) wantsText(on *shelf) bool {
+	return pr.wants(on.dataName()) || pr.wants(xname{nsDAV, "getcontentlength"})
+}
+
 func (pr propRequest) respond(href string, ps propSet) msResponse {
 	resp := msResponse{href: href}
 	switch {
 	case pr.names:
 		for n := range ps {
-			if n != calDataName {
+			if !isData(n) {
 				resp.found = append(resp.found, propVal{name: n})
 			}
 		}
 	case pr.all:
 		for n, v := range ps {
-			if n != calDataName {
+			if !isData(n) {
 				resp.found = append(resp.found, propVal{n, v})
 			}
 		}
@@ -552,13 +612,15 @@ func (s *Server) caldavPropfind(w http.ResponseWriter, r *http.Request, u *auth.
 	ctx := r.Context()
 	var resps []msResponse
 	switch p.kind {
-	case "root", "principals", "calendars":
+	case "root", "principals", "homes":
 		href := caldavPrefix + "/"
-		switch p.kind {
-		case "principals":
+		switch {
+		case p.kind == "principals":
 			href = caldavPrefix + "/principals/"
-		case "calendars":
-			href = caldavPrefix + "/calendars/"
+		case p.kind == "homes":
+			href = caldavPrefix + "/" + p.on.home + "/"
+		case strings.HasPrefix(r.URL.Path, carddavPrefix):
+			href = carddavPrefix + "/" // an answer is about what was asked
 		}
 		ps := s.collectionProps(u, "Browsy", false)
 		resps = append(resps, pr.respond(href, ps))
@@ -568,54 +630,54 @@ func (s *Server) caldavPropfind(w http.ResponseWriter, r *http.Request, u *auth.
 	case "principal":
 		resps = append(resps, pr.respond(principalHref(u.Username), s.principalProps(ctx, u)))
 	case "home":
-		cals, err := s.calendars(ctx, u)
+		sets, err := s.shelved(ctx, p.on, u)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		resps = append(resps, pr.respond(homeHref(u.Username), s.collectionProps(u, u.Username, true)))
+		resps = append(resps, pr.respond(p.on.homeHref(u.Username), s.collectionProps(u, u.Username, true)))
 		if depthOne(r) {
-			for i := range cals {
-				resps = append(resps, pr.respond(calHref(u.Username, cals[i].homeSegment()), s.calendarProps(u, &cals[i])))
+			for i := range sets {
+				resps = append(resps, pr.respond(p.on.setHref(u.Username, sets[i].homeSegment()), s.setProps(u, &sets[i])))
 			}
 		}
-	case "calendar":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "set":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		resps = append(resps, pr.respond(calHref(u.Username, p.cal), s.calendarProps(u, c)))
+		resps = append(resps, pr.respond(p.on.setHref(u.Username, p.set), s.setProps(u, c)))
 		if depthOne(r) {
-			objs, err := s.calObjects(ctx, c.ID, nil, nil, pr.wants(calDataName) || pr.wants(xname{nsDAV, "getcontentlength"}))
+			objs, err := s.calObjects(ctx, c, nil, nil, pr.wantsText(p.on))
 			if err != nil {
 				caldavFail(w, err)
 				return
 			}
 			for i := range objs {
-				resps = append(resps, pr.respond(objHref(u.Username, p.cal, objs[i].Name), objectProps(&objs[i])))
+				resps = append(resps, pr.respond(p.on.itemHref(u.Username, p.set, objs[i].Name), p.on.itemProps(&objs[i])))
 			}
 		}
-	case "object":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "item":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		o, err := s.calObject(ctx, c.ID, p.obj)
+		o, err := s.calObject(ctx, c, p.item)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		if !pr.wants(calDataName) && !pr.wants(xname{nsDAV, "getcontentlength"}) {
+		if !pr.wantsText(p.on) {
 			o.Data = ""
 		}
-		resps = append(resps, pr.respond(objHref(u.Username, p.cal, p.obj), objectProps(o)))
+		resps = append(resps, pr.respond(p.on.itemHref(u.Username, p.set, p.item), p.on.itemProps(o)))
 	}
 	writeMultistatus(w, resps, "")
 }
 
-// caldavProppatch renames and recolours a calendar.
+// caldavProppatch renames and recolours a calendar, or renames an address book.
 func (s *Server) caldavProppatch(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
 	body, err := parseXMLBody(w, r)
 	if err != nil || body == nil || body.Name != (xname{nsDAV, "propertyupdate"}) {
@@ -624,12 +686,12 @@ func (s *Server) caldavProppatch(w http.ResponseWriter, r *http.Request, u *auth
 	}
 	href := r.URL.Path
 	var c *calendar
-	if p.kind == "calendar" {
-		if c, err = s.calendarInHome(r.Context(), u, p.cal); err != nil {
+	if p.kind == "set" {
+		if c, err = s.setInHome(r.Context(), p.on, u, p.set); err != nil {
 			caldavFail(w, err)
 			return
 		}
-		href = calHref(u.Username, p.cal)
+		href = p.on.setHref(u.Username, p.set)
 	}
 	var name, color, desc *string
 	var order *int64
@@ -653,7 +715,7 @@ func (s *Server) caldavProppatch(w http.ResponseWriter, r *http.Request, u *auth
 				name = &v
 			case xname{nsApple, "calendar-color"}:
 				color = &v
-			case xname{nsCalDAV, "calendar-description"}:
+			case xname{nsCalDAV, "calendar-description"}, xname{nsCardDAV, "addressbook-description"}:
 				desc = &v
 			case xname{nsApple, "calendar-order"}:
 				n, err := strconv.ParseInt(v, 10, 64)
@@ -694,9 +756,14 @@ func (s *Server) caldavProppatch(w http.ResponseWriter, r *http.Request, u *auth
 	writeMultistatus(w, []msResponse{resp}, "")
 }
 
-func (s *Server) caldavMkcalendar(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
-	if p.kind != "calendar" {
-		caldavError(w, http.StatusForbidden, "calendar-collection-location-ok", "calendars can only be made in your calendar home")
+// caldavMake makes a calendar, or an address book.
+func (s *Server) caldavMake(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
+	if p.kind != "set" {
+		caldavError(w, http.StatusForbidden, xname{nsCalDAV, "calendar-collection-location-ok"}, "calendars can only be made in your calendar home")
+		return
+	}
+	if p.on == bookShelf && r.Method == "MKCALENDAR" {
+		http.Error(w, "calendars go with the calendars", http.StatusForbidden)
 		return
 	}
 	body, err := parseXMLBody(w, r)
@@ -704,12 +771,13 @@ func (s *Server) caldavMkcalendar(w http.ResponseWriter, r *http.Request, u *aut
 		http.Error(w, "that request isn't valid XML", http.StatusBadRequest)
 		return
 	}
-	name, color := p.cal, ""
+	name, color := p.set, ""
+	var parts []string
 	if body != nil {
 		for _, set := range body.children(nsDAV, "set") {
 			prop := set.child(nsDAV, "prop")
-			if rt := prop.child(nsDAV, "resourcetype"); rt != nil && rt.child(nsCalDAV, "calendar") == nil {
-				http.Error(w, "only calendars can be made here", http.StatusForbidden)
+			if rt := prop.child(nsDAV, "resourcetype"); rt != nil && rt.child(p.on.ns, map[bool]string{true: "addressbook", false: "calendar"}[p.on == bookShelf]) == nil {
+				http.Error(w, "only calendars and address books can be made here, each in its place", http.StatusForbidden)
 				return
 			}
 			if n := prop.child(nsDAV, "displayname"); n != nil && strings.TrimSpace(n.Text) != "" {
@@ -717,6 +785,12 @@ func (s *Server) caldavMkcalendar(w http.ResponseWriter, r *http.Request, u *aut
 			}
 			if c := prop.child(nsApple, "calendar-color"); c != nil {
 				color = strings.TrimSpace(c.Text)
+			}
+			// A list of tasks (iPhone's Reminders) holds no events.
+			for _, k := range prop.child(nsCalDAV, "supported-calendar-component-set").children(nsCalDAV, "comp") {
+				if c := strings.ToUpper(k.attr("name")); slices.Contains(p.on.parts, c) && !slices.Contains(parts, c) {
+					parts = append(parts, c)
+				}
 			}
 		}
 	} else if r.Method == "MKCOL" {
@@ -726,71 +800,76 @@ func (s *Server) caldavMkcalendar(w http.ResponseWriter, r *http.Request, u *aut
 	if !calColorRe.MatchString(color) {
 		color = ""
 	}
-	c, err := s.calCreate(r.Context(), u, name, color, p.cal)
+	c, err := s.calCreate(r.Context(), p.on, u, name, color, p.set, parts)
 	if err != nil {
 		caldavFail(w, err)
 		return
 	}
-	s.audit(r, "calendar_created", "", "", map[string]any{"calendar": c.Name, "via": "caldav"})
-	w.Header().Set("Location", calHref(u.Username, c.Slug))
+	s.auditSet(r, c, "created", "caldav")
+	w.Header().Set("Location", p.on.setHref(u.Username, c.Slug))
 	w.WriteHeader(http.StatusCreated)
 }
 
 func (s *Server) caldavGet(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
 	ctx := r.Context()
 	switch p.kind {
-	case "object":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "item":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		o, err := s.calObject(ctx, c.ID, p.obj)
+		o, err := s.calObject(ctx, c, p.item)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+		w.Header().Set("Content-Type", p.on.contentType())
 		w.Header().Set("ETag", `"`+o.ETag+`"`)
 		w.Header().Set("Last-Modified", o.Modified.UTC().Format(http.TimeFormat))
 		w.Header().Set("Content-Length", strconv.Itoa(len(o.Data)))
 		if r.Method == http.MethodGet {
 			io.WriteString(w, o.Data)
 		}
-	case "calendar":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "set":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
+			return
+		}
+		if p.on == bookShelf {
+			s.serveBookExport(w, r, c, nil)
 			return
 		}
 		s.serveCalendarExport(w, r, c)
 	default:
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		io.WriteString(w, "This is Browsy's calendar server: add it to a calendar app with your username and an app password.\n")
+		io.WriteString(w, "This is Browsy's server for calendars and contacts: add it to an app for them with your username and an app password.\n")
 	}
 }
 
 func (s *Server) caldavPut(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
-	if p.kind != "object" {
-		http.Error(w, "events go inside a calendar", http.StatusMethodNotAllowed)
+	if p.kind != "item" {
+		http.Error(w, "events go inside a calendar, and contacts inside an address book", http.StatusMethodNotAllowed)
 		return
 	}
-	if ct := r.Header.Get("Content-Type"); ct != "" && !strings.HasPrefix(strings.ToLower(ct), "text/calendar") {
-		caldavError(w, http.StatusUnsupportedMediaType, "supported-calendar-data", "send events as text/calendar")
+	if ct := r.Header.Get("Content-Type"); ct != "" && !strings.HasPrefix(strings.ToLower(ct), p.on.contentType()[:strings.Index(p.on.contentType(), ";")]) &&
+		!(p.on == bookShelf && strings.HasPrefix(strings.ToLower(ct), "text/x-vcard")) {
+		caldavError(w, http.StatusUnsupportedMediaType, xname{p.on.ns, p.on.badText}, "send events as text/calendar, and contacts as text/vcard")
 		return
 	}
-	c, err := s.calendarInHome(r.Context(), u, p.cal)
+	c, err := s.setInHome(r.Context(), p.on, u, p.set)
 	if err != nil {
 		caldavFail(w, err)
 		return
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, calMaxObjectSize+1))
 	if err != nil || len(data) > calMaxObjectSize {
-		caldavError(w, http.StatusRequestEntityTooLarge, "max-resource-size", "the event is too big")
+		caldavError(w, http.StatusRequestEntityTooLarge, xname{p.on.ns, "max-resource-size"}, "the "+p.on.item+" is too big")
 		return
 	}
 	opts := calPutOpts{ifMatch: strings.TrimSpace(r.Header.Get("If-Match")), ifNoneMatch: strings.TrimSpace(r.Header.Get("If-None-Match")) == "*"}
-	etag, created, err := s.calPut(r.Context(), c, p.obj, string(data), opts)
+	etag, created, err := s.calPut(r.Context(), c, p.item, string(data), opts)
 	if err != nil {
 		caldavFail(w, err)
 		return
@@ -806,18 +885,18 @@ func (s *Server) caldavPut(w http.ResponseWriter, r *http.Request, u *auth.User,
 func (s *Server) caldavDelete(w http.ResponseWriter, r *http.Request, u *auth.User, p cdPath) {
 	ctx := r.Context()
 	switch p.kind {
-	case "object":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "item":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
 			return
 		}
-		if err := s.calDeleteObject(ctx, c, p.obj, strings.TrimSpace(r.Header.Get("If-Match"))); err != nil {
+		if err := s.calDeleteObject(ctx, c, p.item, strings.TrimSpace(r.Header.Get("If-Match"))); err != nil {
 			caldavFail(w, err)
 			return
 		}
-	case "calendar":
-		c, err := s.calendarInHome(ctx, u, p.cal)
+	case "set":
+		c, err := s.setInHome(ctx, p.on, u, p.set)
 		if err != nil {
 			caldavFail(w, err)
 			return
@@ -826,7 +905,7 @@ func (s *Server) caldavDelete(w http.ResponseWriter, r *http.Request, u *auth.Us
 			caldavFail(w, err)
 			return
 		}
-		s.audit(r, "calendar_deleted", "", "", map[string]any{"calendar": c.Name, "via": "caldav"})
+		s.auditSet(r, c, "deleted", "caldav")
 	default:
 		http.Error(w, "that can't be deleted", http.StatusForbidden)
 		return
@@ -844,53 +923,54 @@ func (s *Server) caldavReport(w http.ResponseWriter, r *http.Request, u *auth.Us
 	}
 	ctx := r.Context()
 	switch body.Name {
-	case xname{nsCalDAV, "calendar-multiget"}, xname{nsCalDAV, "calendar-query"}, xname{nsDAV, "sync-collection"}:
+	case xname{nsCalDAV, "calendar-multiget"}, xname{nsCalDAV, "calendar-query"}, xname{nsDAV, "sync-collection"},
+		xname{nsCardDAV, "addressbook-multiget"}, xname{nsCardDAV, "addressbook-query"}:
 	default:
 		// principal-property-search, expand-property and the like: nothing
 		// to find here (no other people's principals, no proxies).
 		writeMultistatus(w, nil, "")
 		return
 	}
-	if p.kind != "calendar" {
-		http.Error(w, "ask a calendar", http.StatusForbidden)
+	if p.kind != "set" {
+		http.Error(w, "ask a calendar or an address book", http.StatusForbidden)
 		return
 	}
-	c, err := s.calendarInHome(ctx, u, p.cal)
+	c, err := s.setInHome(ctx, p.on, u, p.set)
 	if err != nil {
 		caldavFail(w, err)
 		return
 	}
 	pr := readPropRequest(body)
-	withData := pr.wants(calDataName) || pr.wants(xname{nsDAV, "getcontentlength"})
-	href := func(name string) string { return objHref(u.Username, p.cal, name) }
+	withData := pr.wantsText(p.on)
+	href := func(name string) string { return p.on.itemHref(u.Username, p.set, name) }
 	var resps []msResponse
 	switch body.Name.Local {
-	case "calendar-multiget":
+	case "calendar-multiget", "addressbook-multiget":
 		hrefs := body.children(nsDAV, "href")
 		if len(hrefs) > 5000 {
-			http.Error(w, "ask for at most 5000 events at once", http.StatusForbidden)
+			http.Error(w, "ask for at most 5000 at once", http.StatusForbidden)
 			return
 		}
 		for _, h := range hrefs {
 			hp, ok := parseCalDAVPath(hrefPath(h.Text))
-			if !ok || hp.kind != "object" || !strings.EqualFold(hp.user, u.Username) || hp.cal != p.cal {
+			if !ok || hp.kind != "item" || hp.on != p.on || !strings.EqualFold(hp.user, u.Username) || hp.set != p.set {
 				resps = append(resps, msResponse{href: strings.TrimSpace(h.Text), status: http.StatusNotFound})
 				continue
 			}
-			o, err := s.calObject(ctx, c.ID, hp.obj)
+			o, err := s.calObject(ctx, c, hp.item)
 			if err != nil {
-				resps = append(resps, msResponse{href: href(hp.obj), status: http.StatusNotFound})
+				resps = append(resps, msResponse{href: href(hp.item), status: http.StatusNotFound})
 				continue
 			}
 			if !withData {
 				o.Data = ""
 			}
-			resps = append(resps, pr.respond(href(o.Name), objectProps(o)))
+			resps = append(resps, pr.respond(href(o.Name), p.on.itemProps(o)))
 		}
 		writeMultistatus(w, resps, "")
 	case "calendar-query":
 		comp, from, to, uid := readCalQuery(body.child(nsCalDAV, "filter"))
-		objs, err := s.calObjects(ctx, c.ID, from, to, true)
+		objs, err := s.calObjects(ctx, c, from, to, true)
 		if err != nil {
 			caldavFail(w, err)
 			return
@@ -903,7 +983,29 @@ func (s *Server) caldavReport(w http.ResponseWriter, r *http.Request, u *auth.Us
 			if !withData {
 				o.Data = ""
 			}
-			resps = append(resps, pr.respond(href(o.Name), objectProps(o)))
+			resps = append(resps, pr.respond(href(o.Name), p.on.itemProps(o)))
+		}
+		writeMultistatus(w, resps, "")
+	case "addressbook-query":
+		objs, err := s.calObjects(ctx, c, nil, nil, true)
+		if err != nil {
+			caldavFail(w, err)
+			return
+		}
+		match, most := readBookQuery(body)
+		for i := range objs {
+			o := &objs[i]
+			if !match(o.Data) {
+				continue
+			}
+			if most > 0 && len(resps) == most { // there are more
+				resps = append(resps, msResponse{href: p.on.setHref(u.Username, p.set), status: http.StatusInsufficientStorage})
+				break
+			}
+			if !withData {
+				o.Data = ""
+			}
+			resps = append(resps, pr.respond(href(o.Name), p.on.itemProps(o)))
 		}
 		writeMultistatus(w, resps, "")
 	case "sync-collection":
@@ -920,13 +1022,13 @@ func (s *Server) caldavReport(w http.ResponseWriter, r *http.Request, u *auth.Us
 		for i := range changed {
 			o := &changed[i]
 			if withData {
-				full, err := s.calObject(ctx, c.ID, o.Name)
+				full, err := s.calObject(ctx, c, o.Name)
 				if err != nil {
 					continue
 				}
 				o = full
 			}
-			resps = append(resps, pr.respond(href(o.Name), objectProps(o)))
+			resps = append(resps, pr.respond(href(o.Name), p.on.itemProps(o)))
 		}
 		for _, n := range deleted {
 			resps = append(resps, msResponse{href: href(n), status: http.StatusNotFound})

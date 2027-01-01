@@ -4,6 +4,17 @@ Each release has a number: the first part changes for big steps, the second for 
 
 To make a release, add a section at the top with the next number and today's date, and merge it to main. The build tags the image with the number (`ghcr.io/gatoserio/browsy:1.0.0`, also `:1.0` and `:latest`) and publishes these notes as a GitHub release. Changes merged without a new section keep the last number, followed by the commit (`1.0.0+4944b61`).
 
+## [1.61.0] - 2027-01-01
+
+- **Contacts.** Your people are in Browsy, and sync with your phone and computer, both ways: iPhone, iPad and Mac by themselves, Android with DAVx⁵, and eM Client and Thunderbird. In **Contacts** you search, edit, add a picture, and put people in groups. What other apps write in a contact is never lost.
+- **Bring yours from a file** (`.vcf`) that a phone, Google or Outlook exports, and save them all as one. An address book can be shared with a person or a group, to see or to change.
+- **The same person twice?** Browsy finds who seems to be there more than once. You say whether to merge them, and what all of them have is kept.
+- **Tasks.** Lists of things to do and to buy, with a day, a repeat, a priority and reminders. Share a list at home, and everyone ticks things off. They sync with the iPhone's Reminders, and on Android with Tasks.org or jtx Board.
+- **From a recipe to the shop:** **To a list**, in a recipe or a meal plan, puts what you don't have yet in a list of tasks.
+- **Birthdays** of your contacts show in the calendar, in one of their own that you can hide.
+- **Reminders with Browsy closed.** Tick **Remind me on this device** in **Calendar**, and it tells you of events, tasks and birthdays (at nine in the morning) also when Browsy isn't open. On an iPhone or iPad, add Browsy to the Home Screen first.
+- **AI agents can help with both** ([how](docs/agents.md)): "add milk to the shopping list", "whose birthday is it this month?", "who is here twice?". New contacts and tasks are there at once, and tasks can be ticked off. Changes and merges are suggestions. **Contacts** is off for every key until you tick it in **Account**; tasks come with **Calendar**.
+
 ## [1.60.0] - 2027-01-01
 
 - **Ask an AI agent how the server is** ([how](docs/agents.md)): what each disk says of its health, its temperature and age, whether bad sectors are growing, and how fast it fills. Also when each scheduled copy last ran, what it copied, what the last check found, and which disks nothing is copied from. For admins.

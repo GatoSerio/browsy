@@ -51,11 +51,11 @@ export default function NoticesDialog({ onClose }: { onClose: () => void }) {
           <h3 className="mt-4 mb-1 font-semibold">{tr('Where')}</h3>
           <div className="flex flex-wrap items-center gap-3 py-2">
             <span className="min-w-48 flex-1">
-              {here.data?.on ? tr('This device shows them, also with Browsy closed.') : tr('This device doesn’t show them yet.')}
-              {!!here.data && here.data.devices > (here.data.on ? 1 : 0) && <span className="block text-side text-faint">{tr('Other devices of yours do.')}</span>}
+              {here.data?.notices ? tr('This device shows them, also with Browsy closed.') : tr('This device doesn’t show them yet.')}
+              {!!here.data && here.data.devices > (here.data.notices ? 1 : 0) && <span className="block text-side text-faint">{tr('Other devices of yours do.')}</span>}
             </span>
-            <Button busy={busy} variant={here.data?.on ? 'default' : 'primary'} onClick={() => act(here.data?.on ? pushOff : pushOn)}>
-              {here.data?.on ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />} {here.data?.on ? tr('Turn off here') : tr('Turn on here')}
+            <Button busy={busy} variant={here.data?.notices ? 'default' : 'primary'} onClick={() => act(() => (here.data?.notices ? pushOff('notices') : pushOn('notices')))}>
+              {here.data?.notices ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />} {here.data?.notices ? tr('Turn off here') : tr('Turn on here')}
             </Button>
           </div>
           {n.canMail && box(n.mail && !!n.address, tr('By e-mail'), n.address || tr('Your account has no e-mail address yet: Account.'), (mail) => set({ mail }), !n.address)}

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from '
 import { useAwake } from '../lib/awake'
 import { copyText } from '../lib/clipboard'
 import { createPortal } from 'react-dom'
-import { CalendarClock, ChefHat, ChevronLeft, ChevronRight, Clock, Copy, CookingPot, ExternalLink, Link2, Minus, Package, PackagePlus, Percent, Plus, Printer, RotateCcw, Timer, Users, X } from 'lucide-react'
+import { CalendarClock, ChefHat, ChevronLeft, ChevronRight, Clock, Copy, CookingPot, ExternalLink, Link2, ListPlus, Minus, Package, PackagePlus, Percent, Plus, Printer, RotateCcw, Timer, Users, X } from 'lucide-react'
 import {
   allItems,
   amount,
@@ -17,6 +17,7 @@ import {
   metaString,
   parseRecipe,
   servingsOf,
+  shoppingLine,
   shoppingText,
   source,
   times,
@@ -41,6 +42,7 @@ import Choice from './Choice'
 import { locale, rich, tr, trc, trn } from '../lib/i18n'
 
 const RecipeSchedule = lazy(() => import('./RecipeSchedule'))
+const AddToTasks = lazy(() => import('./AddToTasks'))
 
 // A Cooklang recipe (.cook file) as a recipe: scaled to the servings you
 // choose, in the units you read, with a shopping list, timers that ring, a
@@ -87,6 +89,7 @@ export default function RecipeView({
   resolve,
   pantry,
   scheduleKey,
+  toTasks,
 }: {
   text: string
   name: string
@@ -94,7 +97,9 @@ export default function RecipeView({
   resolve?: (href: string) => string
   pantry?: PantryProp
   scheduleKey?: string // names this recipe's reminders
+  toTasks?: boolean // who reads it has lists of tasks
 }) {
+  const [shopping, setShopping] = useState(false)
   const recipe = useMemo(() => parseRecipe(text), [text])
   const toast = useToast()
   const title = titleFrom(recipe, name)
@@ -265,6 +270,7 @@ export default function RecipeView({
             <div className="ml-auto flex gap-1">
               {(have.size > 0 || unhave.size > 0 || done.size > 0) && <ToolButton label={tr('Untick all')} title={tr('Start over: no ingredient or step ticked')} onClick={startOver} icon={<RotateCcw className="h-4 w-4" />} />}
               <ToolButton label={tr('Copy list')} title={tr('Copy the shopping list (without what you ticked)')} onClick={copyList} icon={<Copy className="h-4 w-4" />} />
+              {toTasks && <ToolButton label={tr('To a list')} title={tr('Put what you don’t have into a list of tasks, to tick off in the shop')} onClick={() => setShopping(true)} icon={<ListPlus className="h-4 w-4" />} disabled={!list.some((e) => !isHad(e))} />}
               <ToolButton label={tr('Link')} title={tr('Copy a link that opens the recipe at these servings and units')} onClick={copyLink} icon={<Link2 className="h-4 w-4" />} />
               <ToolButton label={tr('Cook')} title={tr('One big step at a time, with the screen kept on')} onClick={() => setKitchen(0)} icon={<ChefHat className="h-4 w-4" />} disabled={!steps.length} />
               {hasTimers && <ToolButton label={tr('Schedule')} title={tr('Work back from when it should be ready: when to start each step')} onClick={() => setScheduling(true)} icon={<CalendarClock className="h-4 w-4" />} />}
@@ -382,6 +388,11 @@ export default function RecipeView({
 
       <TimerBar />
 
+      {shopping && (
+        <Suspense fallback={null}>
+          <AddToTasks items={list.filter((e) => !isHad(e)).map(shoppingLine)} onClose={() => setShopping(false)} />
+        </Suspense>
+      )}
       {scheduling && (
         <Suspense fallback={null}>
           <RecipeSchedule title={title} steps={steps.map((st) => st.item)} reminderKey={scheduleKey} onClose={() => setScheduling(false)} />

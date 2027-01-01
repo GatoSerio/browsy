@@ -44,9 +44,11 @@ const OUT = 512 // the picture sent, px
 
 type Pos = { x: number; y: number; scale: number }
 
-export function AvatarEditor({ title, current, onSave, onRemove, onClose }: {
+// current is a person here, src another picture there is now.
+export function AvatarEditor({ title, current, src, onSave, onRemove, onClose }: {
   title: string
   current?: { id: number; name: string; version?: number }
+  src?: string
   onSave: (img: Blob) => Promise<void>
   onRemove?: () => Promise<void>
   onClose: () => void
@@ -226,13 +228,13 @@ export function AvatarEditor({ title, current, onSave, onRemove, onClose }: {
             className="flex flex-col items-center gap-3 rounded-full border-2 border-dashed border-edge text-soft hover:border-accent"
             style={{ width: 200, height: 200, justifyContent: 'center' }}
           >
-            {current?.version ? <Avatar id={current.id} name={current.name} version={current.version} size={120} /> : <Camera className="h-10 w-10 text-faint" />}
+            {current?.version ? <Avatar id={current.id} name={current.name} version={current.version} size={120} /> : src ? <img src={src} alt="" className="h-[120px] w-[120px] rounded-full object-cover" /> : <Camera className="h-10 w-10 text-faint" />}
             <span className="text-read">{tr('Choose a picture')}</span>
           </button>
         )}
         {err && <p className="text-read text-bad">{err}</p>}
         <div className="flex w-full flex-wrap justify-end gap-2">
-          {onRemove && current?.version ? (
+          {onRemove && (current?.version || src) ? (
             <Button variant="ghost" className="mr-auto text-bad" onClick={remove} disabled={busy}>
               <Trash2 className="h-4 w-4" /> {tr('Remove picture')}
             </Button>
