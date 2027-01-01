@@ -6,21 +6,21 @@ toolchain go1.26.12
 
 require (
 	github.com/beevik/etree v1.8.1
-	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc
+	github.com/boombuler/barcode v1.2.0
 	github.com/cespare/xxhash/v2 v2.3.0
 	github.com/coder/websocket v1.8.17
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nwaples/rardecode/v2 v2.4.6
 	github.com/pgaskin/kepubify/v4 v4.0.4
 	github.com/pquerna/otp v1.5.0
 	github.com/ulikunitz/xz v0.5.18
-	golang.org/x/crypto v0.60.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0
