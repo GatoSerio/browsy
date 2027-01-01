@@ -270,12 +270,14 @@ func (l *library) sendWaiting(ctx context.Context) {
 	}
 }
 
-// sendOf sends one person's plays after the one called sent.
+// sendOf sends one person's plays after the one called sent, as long as they
+// are connected with this token: each batch is only read if they still are.
 func (l *library) sendOf(ctx context.Context, user, sent int64, sealed, token string) error {
 	size := listensAtOnce
 	for {
 		rows, err := l.DB().QueryContext(ctx, `SELECT p.id, p.at, p.app, p.title, p.artist, p.album, coalesce(f.isrc, ''), coalesce(f.brainz, ''), coalesce(f.duration, 0), coalesce(f.track, 0)
-			FROM music_plays p LEFT JOIN music_songs f ON f.id = p.song_id WHERE p.user_id = ? AND p.id > ? ORDER BY p.id LIMIT ?`, user, sent, size)
+			FROM music_plays p LEFT JOIN music_songs f ON f.id = p.song_id WHERE p.user_id = ? AND p.id > ?
+				AND EXISTS (SELECT 1 FROM music_listenbrainz b WHERE b.user_id = p.user_id AND b.token = ?) ORDER BY p.id LIMIT ?`, user, sent, sealed, size)
 		if err != nil {
 			return err
 		}
