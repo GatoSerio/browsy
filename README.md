@@ -9,6 +9,8 @@ Your files and photos on your own home server, in a web app that also works on y
 
 **Browsy is not a backup.** Disks fail and people make mistakes: keep a second copy of anything you can't lose, on another device.
 
+**[browsy.gatoserio.com](https://browsy.gatoserio.com)** has screenshots, the docs and a comparison with Nextcloud.
+
 - **Files:** browse, preview, edit, upload, share by link, and get back what was deleted or replaced.
 - **People:** accounts, groups, access per folder, private home folders, two-step login and passkeys.
 - **Photos:** by date and on a map, with uploads from the Nextcloud phone apps.
