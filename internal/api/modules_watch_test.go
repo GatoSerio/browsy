@@ -276,7 +276,8 @@ func TestMoviesSubtitles(t *testing.T) {
 func TestMoviesPicks(t *testing.T) {
 	m := newMovies(t)
 	m.add("Films/A (2001).mkv", "Films/B (2002).mkv", "Films/C (2003).mkv", "Films/D (2004).mkv", "Films/E (2005).mkv")
-	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films`) == 9 })
+	// A film's row comes first and its genres after, over those set here.
+	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films WHERE missing_since IS NULL`) == 9 })
 	set := func(p, genres string) { m.s.DB.Exec(`UPDATE movies_films SET genres = ? WHERE path = ?`, genres, p) }
 	for _, p := range []string{"A (2001)", "B (2002)", "C (2003)", "D (2004)"} {
 		set("Films/"+p+".mkv", `["Drama"]`)
