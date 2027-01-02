@@ -313,22 +313,37 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hasTOTP := totp.Valid && totp.String != ""
-	if !hasTOTP && s.need2FA(r) {
+	// Someone whose second factor is a passkey, and who can't use it now, gets
+	// in with a recovery code.
+	second, left := hasTOTP, 0
+	if hasTOTP || s.need2FA(r) {
+		if left, err = s.recoveryLeft(r.Context(), id); err != nil {
+			failErr(w, err)
+			return
+		}
+		second = hasTOTP || left > 0
+	}
+	if !second && s.need2FA(r) {
 		s.audit(r, "login_refused_no_2fa", "", "", map[string]string{"username": req.Username, "ip": clientIP(r)})
 		writeJSON(w, http.StatusForbidden, map[string]any{
-			"error":             "two-step login is required here: log in with a passkey, or turn on two-step login under Account from home first",
+			"error":             "two-step login is required here: log in with a passkey, or ask an admin for a new activation link",
 			"twoFactorRequired": true,
 		})
 		return
 	}
-	if hasTOTP {
+	recovery := false
+	if second {
 		if req.Code == "" {
-			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "enter the code from your authenticator app", "totpRequired": true})
+			msg := "enter the code from your authenticator app"
+			if !hasTOTP {
+				msg = "log in with your passkey, or enter a recovery code"
+			}
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": msg, "totpRequired": true, "recoveryOnly": !hasTOTP})
 			return
 		}
-		if !s.useTOTP(id, totp.String, req.Code) {
+		if recovery = s.useRecoveryCode(id, req.Code); !recovery && !(hasTOTP && s.useTOTP(id, totp.String, req.Code)) {
 			failed()
-			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "wrong code (each code works once: wait for the next one)", "totpRequired": true})
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "wrong code (each code works once: wait for the next one)", "totpRequired": true, "recoveryOnly": !hasTOTP})
 			return
 		}
 	}
@@ -339,8 +354,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.markKnownDevice(w, r, id, hash)
 	r = r.WithContext(context.WithValue(r.Context(), userKey, &auth.User{ID: id, Username: req.Username}))
-	s.audit(r, "login", "", "", map[string]any{"username": req.Username, "ip": clientIP(r), "outside": !fromHome(r)})
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	s.audit(r, "login", "", "", map[string]any{"username": req.Username, "ip": clientIP(r), "outside": !fromHome(r), "recoveryCode": recovery})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "recoveryCode": recovery, "recoveryLeft": max(left-1, 0)})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {

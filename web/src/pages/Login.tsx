@@ -18,6 +18,9 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [needCode, setNeedCode] = useState(false)
+  // A recovery code instead: chosen, or all there is for someone with a passkey.
+  const [recovery, setRecovery] = useState(false)
+  const [recoveryOnly, setRecoveryOnly] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -32,6 +35,10 @@ export default function Login() {
       if (err instanceof ApiError && err.data.totpRequired) {
         if (needCode) setError(errorText(err))
         setNeedCode(true)
+        if (err.data.recoveryOnly) {
+          setRecovery(true)
+          setRecoveryOnly(true)
+        }
         setCode('')
       } else {
         setError(errorText(err))
@@ -138,6 +145,12 @@ export default function Login() {
               />
             </Field>
           </>
+        ) : recovery ? (
+          <Field label={tr('Recovery code')}>
+            <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
+            <Input key="recovery" name="recovery-code" type="text" placeholder="ABCD-EFGH-JKLM-NPQR" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="font-mono" autoFocus required />
+            {recoveryOnly && <p className="mt-1 text-side text-faint">{tr('Or go back and log in with your passkey.')}</p>}
+          </Field>
         ) : (
           <Field label={tr('Code from your authenticator app')}>
             {/* Tells password managers which account the code is for. */}
@@ -161,8 +174,13 @@ export default function Login() {
         <Button type="submit" variant="primary" busy={busy} className="w-full">
           {needCode ? tr('Verify') : tr('Log in')}
         </Button>
+        {needCode && !recoveryOnly && (
+          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setRecovery(!recovery), setCode(''), setError(''))}>
+            {recovery ? tr('Use your authenticator app') : tr('Lost your phone? Use a recovery code')}
+          </button>
+        )}
         {needCode && (
-          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setNeedCode(false), setCode(''), setPassword(''), setError(''))}>
+          <button type="button" className="w-full text-center text-read text-accent hover:underline" onClick={() => (setNeedCode(false), setRecovery(false), setRecoveryOnly(false), setCode(''), setPassword(''), setError(''))}>
             {tr('Log in as someone else')}
           </button>
         )}

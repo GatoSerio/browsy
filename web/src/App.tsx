@@ -45,14 +45,14 @@ export default function App() {
   // Share links are public: no login, no app shell.
   // So are invite and password reset links.
   const path = useLocation().pathname
-  if (path.startsWith('/s/') || path.startsWith('/u/') || path.startsWith('/join/') || path.startsWith('/reset/'))
+  if (path.startsWith('/s/') || path.startsWith('/u/') || /^\/(join|reset)(\/|$)/.test(path))
     return (
       <Suspense fallback={<FullScreen><Spinner className="h-8 w-8" /></FullScreen>}>
         <Routes>
           <Route path="/s/:token" element={<PublicShare />} />
           <Route path="/u/:token" element={<PublicUpload />} />
-          <Route path="/join/:token" element={<AccountLink />} />
-          <Route path="/reset/:token" element={<AccountLink />} />
+          <Route path="/join/:token?" element={<AccountLink />} />
+          <Route path="/reset/:token?" element={<AccountLink />} />
         </Routes>
       </Suspense>
     )

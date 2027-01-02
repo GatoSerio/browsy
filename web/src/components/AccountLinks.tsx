@@ -19,7 +19,6 @@ export function LinkDialog({ user, link, onClose }: { user: Pick<AdminUser, 'id'
   const qc = useQueryClient()
   const [cur, setCur] = useState(link)
   const [sending, setSending] = useState(false)
-  const invite = cur.kind === 'invite'
   async function send() {
     setSending(true)
     try {
@@ -33,11 +32,13 @@ export function LinkDialog({ user, link, onClose }: { user: Pick<AdminUser, 'id'
     }
   }
   return (
-    <Modal title={invite ? tr('Invite for {username}', { username: user.username }) : tr('Password reset for {username}', { username: user.username })} onClose={onClose}>
+    <Modal title={cur.kind === 'invite' ? tr('Invite for {username}', { username: user.username }) : cur.kind === 'enroll' ? tr('Activation link for {username}', { username: user.username }) : tr('Password reset for {username}', { username: user.username })} onClose={onClose}>
       <div className="space-y-4">
         <p className="text-read text-soft">
-          {tr('{x} It works once, until {date}.', { x: invite
-            ? tr('Send {username} this link. They choose their password there, and can then log in.', { username: user.username })
+          {tr('{x} It works once, until {date}.', { x: cur.kind === 'invite'
+            ? tr('Send {username} this link. They choose their password and second step there, and are then logged in. Whoever opens it first gets the account, so send it only to them.', { username: user.username })
+            : cur.kind === 'enroll'
+            ? tr('With this link {username} chooses a new password and second step, also from outside. What they have works until then, and stops after. Whoever opens it first gets the account, so send it only to them.', { username: user.username })
             : tr('With this link {username} chooses a new password. Their current one works until then.', { username: user.username }), date: formatDate(cur.expiresAt) })}
         </p>
         {cur.url && (

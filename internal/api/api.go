@@ -73,7 +73,8 @@ type Server struct {
 	chunkSlots        slotCounter // chunk requests running now, per link, address and person (chunkroom.go)
 	internalChecked   sync.Map    // disk root → unix seconds of the last fsx.FixInternal
 	passkeyCeremonies ceremonies
-	davSeen           sync.Map // app password id → last time marked used
+	activations       activations // first logins under way (activation.go)
+	davSeen           sync.Map    // app password id → last time marked used
 	davLSOnce         sync.Once
 	davLS             webdav.LockSystem
 	davLockBook       davLockBook // whose each WebDAV lock is (dav.go)
@@ -220,8 +221,17 @@ func (s *Server) Router() http.Handler {
 		r.Post("/auth/login", s.login)
 		r.Post("/auth/logout", s.logout)
 		r.Post("/auth/forgot", s.forgotPassword)
-		r.Get("/account-link/{token}", s.accountLinkInfo)
-		r.Post("/account-link/{token}", s.accountLinkUse)
+		r.Post("/account-link/info", s.accountLinkInfo)
+		r.Post("/account-link", s.accountLinkUse)
+		r.Post("/activate/start", s.activateStart) // activation.go
+		r.Get("/activate", s.activateState)
+		r.Post("/activate/password", s.activatePassword)
+		r.Post("/activate/totp/setup", s.activateTOTPSetup)
+		r.Post("/activate/totp", s.activateTOTP)
+		r.Post("/activate/passkey/begin", s.activatePasskeyBegin)
+		r.Post("/activate/passkey/finish", s.activatePasskeyFinish)
+		r.Post("/activate/codes", s.activateCodes)
+		r.Post("/activate/finish", s.activateFinish)
 		r.Post("/auth/passkey/begin", s.passkeyLoginBegin)
 		r.Post("/auth/passkey/finish", s.passkeyLoginFinish)
 
@@ -283,6 +293,8 @@ func (s *Server) Router() http.Handler {
 			r.Post("/me/totp/setup", s.totpSetup)
 			r.Post("/me/totp/enable", s.totpEnable)
 			r.Post("/me/totp/disable", s.totpDisable)
+			r.Get("/me/recovery-codes", s.recoveryCodesLeft) // recovery.go
+			r.Post("/me/recovery-codes", s.recoveryCodesNew)
 			r.Get("/me/passkeys", s.passkeysList)
 			r.Post("/me/passkeys/begin", s.passkeyRegisterBegin)
 			r.Post("/me/passkeys/finish", s.passkeyRegisterFinish)
@@ -447,6 +459,7 @@ func (s *Server) Router() http.Handler {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(requireAdmin)
 				r.Get("/users", s.adminUsers)
+				r.Get("/two-factor", s.adminTwoFactor)
 				r.Post("/users", s.adminCreateUser)
 				r.Patch("/users/{id}", s.adminUpdateUser)
 				r.Delete("/users/{id}", s.adminDeleteUser)

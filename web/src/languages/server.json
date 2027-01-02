@@ -662,5 +662,13 @@
  "the title or notes are too long",
  "there are no contacts in that file",
  "this address book is shared with you to look at only",
- "you have the most address books one person can have ({a})"
+ "you have the most address books one person can have ({a})",
+ "this took too long, or the link was used: open the link again",
+ "a passkey made at this address wouldn't log you in: use an authenticator app",
+ "add a passkey or an authenticator app first",
+ "choose a password first",
+ "save your recovery codes first",
+ "add a passkey or turn on two-step login first",
+ "this link only changes the password",
+ "two-step login is required here: log in with a passkey, or ask an admin for a new activation link"
 ]

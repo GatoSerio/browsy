@@ -195,7 +195,7 @@ func TestForgotPasswordNeedsPublicURL(t *testing.T) {
 	var id int64
 	srvOf(e).DB.QueryRow(`SELECT id FROM users WHERE username = 'ana'`).Scan(&id)
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", id), map[string]any{"kind": "reset"}, 200), &l)
-	if !strings.HasPrefix(l.URL, e.ts.URL+"/reset/") {
+	if !strings.HasPrefix(l.URL, e.ts.URL+"/reset#") {
 		t.Fatalf("admin link %q", l.URL)
 	}
 
@@ -210,7 +210,7 @@ func TestForgotPasswordNeedsPublicURL(t *testing.T) {
 	}
 	select {
 	case m := <-mails:
-		if strings.Contains(m, "evil.example") || !strings.Contains(m, "https://files.example.org/reset/") {
+		if strings.Contains(m, "evil.example") || !strings.Contains(m, "https://files.example.org/reset#") {
 			t.Fatalf("mail:\n%s", m)
 		}
 	case <-time.After(5 * time.Second):
@@ -395,19 +395,19 @@ func TestPasswordResetsEndPasskeys(t *testing.T) {
 	addKey("k1")
 	var l struct{ URL string }
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", id), map[string]any{"kind": "reset"}, 200), &l)
-	tok := l.URL[strings.LastIndex(l.URL, "/")+1:]
+	tok := linkToken(t, l.URL)
 	var info struct{ Passkeys int }
-	json.Unmarshal(e.client().ok("GET", "/api/account-link/"+tok, nil, 200), &info)
+	json.Unmarshal(e.client().ok("POST", "/api/account-link/info", map[string]string{"token": tok}, 200), &info)
 	if info.Passkeys != 1 {
 		t.Fatalf("link info passkeys = %d", info.Passkeys)
 	}
-	e.client().ok("POST", "/api/account-link/"+tok, map[string]any{"password": "fresh-password-2"}, 200)
+	e.client().ok("POST", "/api/account-link", map[string]any{"token": tok, "password": "fresh-password-2"}, 200)
 	if keys() != 1 {
 		t.Fatal("passkey removed without asking")
 	}
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", id), map[string]any{"kind": "reset"}, 200), &l)
-	tok = l.URL[strings.LastIndex(l.URL, "/")+1:]
-	e.client().ok("POST", "/api/account-link/"+tok, map[string]any{"password": "fresh-password-3", "removePasskeys": true}, 200)
+	tok = linkToken(t, l.URL)
+	e.client().ok("POST", "/api/account-link", map[string]any{"token": tok, "password": "fresh-password-3", "removePasskeys": true}, 200)
 	if keys() != 0 {
 		t.Fatal("passkey kept when asked to remove")
 	}

@@ -47,8 +47,12 @@ Never test on the real install with family files. Use a separate test install.
 
 - [ ] **2.1 Add a person.** In **Admin → Users & access**, add `ana` with a password. Log in as ana in a private window.
 - [ ] **2.2 Invite link.** Add `kid` with an **invite link**: copy it, show the QR code, and email it if email is set up.
-  - Open it, choose a password, and log in.
+  - Open it, and choose **Start**. Choose a password, add a passkey or an authenticator app, and save the recovery codes. You end up logged in.
+  - Stop halfway and open the link again: it starts over.
   - The link doesn't work a second time.
+  - With `BROWSY_REQUIRE_2FA: outside`, do it from the phone on mobile data. There is no **Not now** for the second step.
+  - The admin sees when and from where under **Users & access**, and gets an alert if alerts are set up.
+- [ ] **2.2b Lost phone.** Log in with a recovery code; it works once. Then make an **activation link** for the account: after it is used, the old passkey, codes and logins no longer work.
 - [ ] **2.3 Reset link.** An admin makes a **password reset link** for ana. Ana's old password still works until she uses it; using it logs her out elsewhere.
 - [ ] **2.4 Forgot password.** With email and `BROWSY_SHARE_URL` set: **Forgot password?** on the login page emails a link that works for an hour.
   - An unknown username gets the same answer.
