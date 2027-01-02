@@ -306,7 +306,7 @@ func TestMoviesClean(t *testing.T) {
 	}
 	// An episode someone else in the middle of the series didn't get to yet.
 	m.add("Films/Outra/Outra S01E01.mkv", "Films/Outra/Outra S01E02.mkv")
-	soon(t, "the episodes", func() bool { return m.count(`SELECT count(*) FROM movies_films WHERE path LIKE 'Films/Outra%'`) == 2 })
+	soon(t, "the episodes", func() bool { return m.count(`SELECT count(*) FROM movies_films WHERE path LIKE 'Films/Outra%' AND missing_since IS NULL`) == 2 })
 	mark(m.ana, "Films/Outra/Outra S01E01.mkv", "seen", true)
 	mark(m.admin, "Films/Outra/Outra S01E01.mkv", "seen", true)
 	mark(m.admin, "Films/Outra/Outra S01E02.mkv", "seen", true)
