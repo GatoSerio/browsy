@@ -31,12 +31,15 @@ import (
 const errNoRP = "passkeys need Browsy to be opened by its name (like myserver.your-tailnet.ts.net) over HTTPS, not by an IP address"
 
 type ceremony struct {
-	data    webauthn.SessionData
-	userID  int64  // registration only
-	ip      string // slotKey of whoever started it
-	wide    string // wideKey of whoever started it
-	created time.Time
-	expires time.Time
+	data   webauthn.SessionData
+	userID int64 // registration only
+	// The activation that adds the passkey (activation.go): it is good for
+	// that one alone, and not for the account's own page.
+	activation string
+	ip         string // slotKey of whoever started it
+	wide       string // wideKey of whoever started it
+	created    time.Time
+	expires    time.Time
 }
 
 type ceremonies struct {
@@ -273,17 +276,31 @@ func finishRequest(r *http.Request, credential json.RawMessage) *http.Request {
 	return r2
 }
 
-func (s *Server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		ID         string          `json:"id"`
-		Name       string          `json:"name"`
-		Credential json.RawMessage `json:"credential"`
+// passkeyReply is what the browser made, for a ceremony.
+type passkeyReply struct {
+	ID         string          `json:"id"`
+	Name       string          `json:"name"`
+	Credential json.RawMessage `json:"credential"`
+}
+
+func passkeyName(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = "Passkey"
 	}
+	if len(name) > 60 {
+		name = name[:60]
+	}
+	return name
+}
+
+func (s *Server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
+	var req passkeyReply
 	if !readJSON(w, r, &req) {
 		return
 	}
 	cer, ok := s.passkeyCeremonies.take(req.ID)
-	if !ok || cer.userID != userFrom(r).ID {
+	if !ok || cer.userID != userFrom(r).ID || cer.activation != "" {
 		fail(w, http.StatusBadRequest, "the request expired, try again")
 		return
 	}
@@ -302,13 +319,7 @@ func (s *Server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "the passkey could not be verified: "+protocolError(err))
 		return
 	}
-	name := strings.TrimSpace(req.Name)
-	if name == "" {
-		name = "Passkey"
-	}
-	if len(name) > 60 {
-		name = name[:60]
-	}
+	name := passkeyName(req.Name)
 	data, _ := json.Marshal(cred)
 	if _, err := s.DB.Exec(`INSERT INTO passkeys(id, user_id, name, data, created_at) VALUES (?,?,?,?,?)`,
 		cred.ID, u.id, name, string(data), time.Now().Unix()); err != nil {

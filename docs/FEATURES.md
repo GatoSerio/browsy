@@ -71,8 +71,13 @@ Browsy is a self-hosted web file manager for a home server and its disks. It is 
 - **Confirm it's you:** adding a passkey, app password, authenticator or app asks for the password again after 10 minutes.
 - **Logged-in browsers:** a list of where you're logged in; log out any one of them, or all the others. A login lasts at most 90 days.
 - Throttles failed logins per person and per network, in a way that can't be used to lock the owner out.
-- **Invite links:** add a person without choosing their password. The link works once for 7 days, and can be copied, shown as a QR code or emailed.
-- **Password reset links** made by an admin, and **Forgot password?** by email (the page never reveals whether an account exists).
+- **Invite links:** add a person without choosing their password. The link works once, for 48 hours, and can be copied, shown as a QR code or emailed. Opening it changes nothing until the person starts.
+  - They choose a password, add a passkey or an authenticator app, and save recovery codes, all in one go and from anywhere. With `BROWSY_REQUIRE_2FA` on, the second step can't be skipped.
+  - Nothing is saved until the end. The admins are told when it is done, and from which address.
+- **Activation links** do the same for an account already in use, such as after losing a phone. The old passkeys, codes and logins end.
+- **Recovery codes:** ten, each works once in place of the second step.
+- **Without a second step:** **Admin → Users & access** lists the accounts that have none, to put right before requiring it.
+- **Password reset links** made by an admin, and **Forgot password?** by email (the page never reveals whether an account exists). They change the password only, never the second step.
 - Profile pictures, cropped round in the browser. They are also shown in the Nextcloud apps.
 - An email address per person.
 - **Account end date:** after it, the person can't log in and their apps and links stop; their files stay.

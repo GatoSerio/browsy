@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, Mail, Plus, UserPlus, Users as UsersIcon, X } from 'lucide-react'
 import { MODULES, modulesFor } from '../modules'
-import { api, type Access, type AccountLink, type AdminUser, type AlertSettings, type AuditFilter, type Clients, type Grant, type Group, type User } from '../api'
+import { api, type Access, type AccountLink, type AdminUser, type AlertSettings, type AuditFilter, type Clients, type Grant, type Group, type LinkKind, type User } from '../api'
 import Avatar, { AvatarEditor } from '../components/Avatar'
 import { QuotaInput, SpaceBar } from '../components/Space'
 import { LimitsDialog, LimitsSummary, withDefaults } from '../components/Limits'
@@ -87,10 +87,64 @@ function Users({ me }: { me: User }) {
   if (!users.data) return <LoadError query={users} />
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4 xl:max-w-none xl:columns-2 xl:gap-4 xl:space-y-0 xl:px-6 min-[1800px]:columns-3 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid">
+      <WithoutFactor me={me} users={users.data} />
       {users.data?.map((u) => (
         <UserCard key={u.id} user={u} me={me} diskNames={(disks.data ?? []).map((d) => d.name)} />
       ))}
     </div>
+  )
+}
+
+// Who has no second factor, and so can't log in from outside where that asks
+// for one: to put right before it is turned on.
+function WithoutFactor({ me, users }: { me: User; users: AdminUser[] }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const { data } = useQuery({ queryKey: ['users', 'two-factor'], queryFn: api.twoFactor })
+  const [shown, setShown] = useState<{ user: AdminUser; link: AccountLink } | null>(null)
+  if (!data?.without.length && !shown) return null
+  return (
+    <section className="space-y-3 rounded-card border border-lift bg-raised p-4">
+      <h2 className="font-semibold">{tr('Without a second step')}</h2>
+      <p className="text-read text-faint">
+        {data?.mode === 'all'
+          ? tr('These accounts can’t log in to the web app until they have a passkey or an authenticator app. Send them an activation link.')
+          : data?.mode === 'outside'
+            ? tr('These accounts can’t log in to the web app from outside until they have a passkey or an authenticator app. Send them an activation link.')
+            : tr('These accounts log in with a password alone. Send them an activation link before you ask for two-step login (BROWSY_REQUIRE_2FA), or they can’t log in from outside.')}
+      </p>
+      <ul className="divide-y divide-lift">
+        {data?.without.map((p) => {
+          const user = users.find((u) => u.id === p.id)
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-0 flex-1 truncate">{p.username}</span>
+              {p.id === me.id ? (
+                <Link to="/account" className="text-read text-accent hover:underline">
+                  {tr('Add yours under Account')}
+                </Link>
+              ) : (
+                user && (
+                  <Button
+                    onClick={async () => {
+                      try {
+                        setShown({ user, link: await api.userLink(p.id, 'enroll', false) })
+                        qc.invalidateQueries({ queryKey: ['users'] })
+                      } catch (e) {
+                        toast(errorText(e), 'error')
+                      }
+                    }}
+                  >
+                    {tr('Activation link')}
+                  </Button>
+                )
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {shown && <LinkDialog user={shown.user} link={shown.link} onClose={() => setShown(null)} />}
+    </section>
   )
 }
 
@@ -118,7 +172,7 @@ function UserCard({ user, me, diskNames }: { user: AdminUser; me: User; diskName
   const [picture, setPicture] = useState(false)
   const [limiting, setLimiting] = useState(false)
   const [shown, setShown] = useState<AccountLink | null>(null)
-  const makeLink = async (kind: 'invite' | 'reset') => {
+  const makeLink = async (kind: LinkKind) => {
     try {
       setShown(await api.userLink(user.id, kind, false))
       qc.invalidateQueries({ queryKey: ['users'] })
@@ -207,10 +261,17 @@ function UserCard({ user, me, diskNames }: { user: AdminUser; me: User; diskName
       )}
       {!user.pending && user.link && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-side text-faint">
-          {user.link.emailedTo ? tr('Password reset link emailed to {emailedTo}, until {date}.', { emailedTo: user.link.emailedTo, date: formatDate(user.link.expiresAt) }) : tr('Password reset link made, until {date}.', { date: formatDate(user.link.expiresAt) })}
-          <button type="button" className="text-accent hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), tr('Reset link revoked'))}>
+          {user.link.kind === 'enroll'
+            ? user.link.emailedTo ? tr('Activation link emailed to {emailedTo}, until {date}.', { emailedTo: user.link.emailedTo, date: formatDate(user.link.expiresAt) }) : tr('Activation link made, until {date}.', { date: formatDate(user.link.expiresAt) })
+            : user.link.emailedTo ? tr('Password reset link emailed to {emailedTo}, until {date}.', { emailedTo: user.link.emailedTo, date: formatDate(user.link.expiresAt) }) : tr('Password reset link made, until {date}.', { date: formatDate(user.link.expiresAt) })}
+          <button type="button" className="text-accent hover:underline" onClick={() => act(() => api.revokeUserLink(user.id), tr('Link revoked'))}>
             {tr('Revoke')}
           </button>
+        </p>
+      )}
+      {user.activatedAt > 0 && (
+        <p className="mb-3 text-side text-faint">
+          {tr('Set up with a link on {date}, from {ip}. If that wasn’t {username}, disable the account.', { date: formatDate(new Date(user.activatedAt * 1000).toISOString()), ip: user.activatedIp ?? '?', username: user.username })}
         </p>
       )}
       {picture && (
@@ -277,6 +338,7 @@ function UserCard({ user, me, diskNames }: { user: AdminUser; me: User; diskName
             {user.role === 'admin' ? tr('Make regular user') : tr('Make admin')}
           </Button>
           {!user.pending && <Button onClick={() => makeLink('reset')}>{tr('Password reset link')}</Button>}
+          {!user.pending && !user.disabled && <Button title={tr('For a lost phone, or no second step yet')} onClick={() => makeLink('enroll')}>{tr('Activation link')}</Button>}
           <Button
             onClick={async () => {
               const pw = await dialogs.prompt({ title: tr('New password for {username}', { username: user.username }), label: tr('Password (at least 8 characters)'), confirm: tr('Set password'), minLength: 8 })
@@ -289,7 +351,7 @@ function UserCard({ user, me, diskNames }: { user: AdminUser; me: User; diskName
               onClick={() =>
                 ask(
                   tr('Remove {username}’s two-step login?', { username: user.username }),
-                  tr('Their password alone will be enough to log in, until they set it up again. Only do this when they ask you themselves, for example after losing their phone.'),
+                  tr('Their password alone will be enough to log in, until they set it up again, and their recovery codes stop working. If they lost their phone, an activation link is safer. Only do this when they ask you themselves.'),
                   tr('Remove'),
                   true,
                   () => api.updateUser(user.id, { resetTotp: true }),
@@ -586,6 +648,8 @@ const ACTION_LABEL: Record<string, string> = {
   totp_disabled: tr('Two-factor turned off'),
   passkey_added: tr('Passkey added'),
   passkey_removed: tr('Passkey removed'),
+  account_activated: tr('Account set up with a link'),
+  recovery_codes_made: tr('Recovery codes made'),
   share_created: tr('Share link created'),
   share_updated: tr('Share link changed'),
   share_deleted: tr('Share link deleted'),

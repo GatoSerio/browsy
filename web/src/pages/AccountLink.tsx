@@ -1,16 +1,20 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
 import { api } from '../api'
 import { Button, Field, Input, Spinner, errorText } from '../components/ui'
+import Activate from './Activate'
 import { FullScreen } from '../App'
 import { rich, tr } from '../lib/i18n'
 
-// Where an invite or password reset link leads: the person chooses their
-// password. No login needed: the link is the proof.
+// Where an invite or password reset link leads. No login needed: the link is
+// the proof. An invite goes on in Activate; a reset only changes the password.
 export default function AccountLink() {
-  const { token = '' } = useParams()
+  // Behind the #, which isn't sent to the server. Links made before 1.64 have
+  // it in the path.
+  const { token: inPath } = useParams()
+  const token = useLocation().hash.slice(1) || inPath || ''
   const navigate = useNavigate()
   const qc = useQueryClient()
   const info = useQuery({ queryKey: ['account-link', token], queryFn: () => api.accountLink(token), retry: false, refetchOnWindowFocus: false })
@@ -52,14 +56,21 @@ export default function AccountLink() {
         </div>
       </FullScreen>
     )
-  const invite = info.data.kind === 'invite'
+  if (info.data.kind !== 'reset')
+    return (
+      <FullScreen>
+        <div className={card}>
+          <Activate token={token} username={info.data.username} kind={info.data.kind} header={header} />
+        </div>
+      </FullScreen>
+    )
   if (done)
     return (
       <FullScreen>
         <div className={card}>
           {header}
           <p className="flex items-center gap-2 text-lg">
-            <CircleCheck className="h-6 w-6 text-good" /> {invite ? tr('Your account is ready') : tr('Your password was changed')}
+            <CircleCheck className="h-6 w-6 text-good" /> {tr('Your password was changed')}
           </p>
           <p className="text-read text-faint">
             {rich('Log in as {username} with your new password', { username: <span className="text-ink">{done.username}</span> })}{done.totp ? tr(' and the code from your authenticator app') : ''}.
@@ -93,15 +104,7 @@ export default function AccountLink() {
       >
         {header}
         <p className="text-soft">
-          {invite ? (
-            <>
-              {rich('Welcome, {username}. Choose a password for your account.', { username: <span className="font-medium text-ink">{info.data.username}</span> })}
-            </>
-          ) : (
-            <>
-              {rich('Choose a new password for {username}.', { username: <span className="font-medium text-ink">{info.data.username}</span> })}
-            </>
-          )}
+          {rich('Choose a new password for {username}.', { username: <span className="font-medium text-ink">{info.data.username}</span> })}
         </p>
         {/* Tells password managers which account the new password is for. */}
         <input type="text" name="username" autoComplete="username" value={info.data.username} readOnly hidden />
@@ -111,7 +114,7 @@ export default function AccountLink() {
         <Field label={tr('The same password again')}>
           <Input name="repeat-password" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
         </Field>
-        {!invite && (info.data.passkeys ?? 0) > 0 && (
+        {(info.data.passkeys ?? 0) > 0 && (
           <label className="flex items-start gap-3 text-read">
             <input type="checkbox" checked={removeKeys} onChange={(e) => setRemoveKeys(e.target.checked)} />
             <span>
@@ -122,7 +125,7 @@ export default function AccountLink() {
         )}
         {error && <p className="text-read text-bad">{error}</p>}
         <Button type="submit" variant="primary" busy={busy} className="w-full">
-          {invite ? tr('Start using Browsy') : tr('Change password')}
+          {tr('Change password')}
         </Button>
       </form>
     </FullScreen>

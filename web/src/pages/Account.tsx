@@ -9,10 +9,12 @@ import { THEMES, currentTheme, setTheme, type ThemeId } from '../lib/theme'
 import { useUnseen } from '../lib/useWhatsNew'
 import { api, type User } from '../api'
 import PageHeader from '../components/PageHeader'
-import { Button, Field, IconButton, Input, Spinner, errorText, useDialogs, useToast } from '../components/ui'
+import { Button, Field, IconButton, Input, Spinner, cx, errorText, useDialogs, useToast } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { CopyButton } from '../components/ShareDialog'
 import { cancelled, createPasskey, passkeysSupported } from '../lib/webauthn'
+import { deviceName } from '../lib/device'
+import RecoveryCodes from '../components/RecoveryCodes'
 import { useConfirmed } from '../lib/reauth'
 import { MODULES } from '../modules'
 import { partOf } from '../lib/app'
@@ -21,7 +23,7 @@ import Avatar, { AvatarEditor } from '../components/Avatar'
 import { SpaceBar } from '../components/Space'
 import { LimitsSummary, hasLimits } from '../components/Limits'
 import { useLogout } from '../components/Person'
-import { LANGUAGES, browserLanguage, chooseLanguage, chosenLanguage, language, rich, tr, trc, type Language } from '../lib/i18n'
+import { LANGUAGES, browserLanguage, chooseLanguage, chosenLanguage, language, rich, tr, trc, trn, type Language } from '../lib/i18n'
 
 export default function Account({ user }: { user: User }) {
   const logout = useLogout()
@@ -72,6 +74,7 @@ export default function Account({ user }: { user: User }) {
           <PasswordForm />
           <PasskeySection />
           <TotpSection user={user} />
+          <RecoverySection user={user} />
           <SessionsSection />
         </div>
         <div className="space-y-6 xl:col-start-1 2xl:col-start-3 2xl:row-start-1">
@@ -396,14 +399,6 @@ function TotpSection({ user }: { user: User }) {
   )
 }
 
-// A name for a new passkey from the device it was made on.
-function deviceName() {
-  const ua = navigator.userAgent
-  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : tr('This device')
-  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ''
-  return browser ? `${os} · ${browser}` : os
-}
-
 function PasskeySection() {
   const qc = useQueryClient()
   const toast = useToast()
@@ -483,6 +478,49 @@ function PasskeySection() {
         </Button>
       ) : (
         <p className="text-read text-warn">{tr('Passkeys need Browsy opened over HTTPS (for example through tailscale serve).')}</p>
+      )}
+    </Card>
+  )
+}
+
+// Codes for when the phone with the passkey or the authenticator app is lost.
+function RecoverySection({ user }: { user: User }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const dialogs = useDialogs()
+  const confirmed = useConfirmed()
+  const keys = useQuery({ queryKey: ['passkeys'], queryFn: api.passkeys })
+  const left = useQuery({ queryKey: ['recovery-codes'], queryFn: api.recoveryCodes }).data?.left
+  const [codes, setCodes] = useState<string[] | null>(null)
+  if (left === undefined || (!user.totpEnabled && !keys.data?.length)) return null
+  const make = async () => {
+    if (left > 0 && !(await dialogs.confirm({ title: tr('Make new recovery codes?'), message: tr('The ones you have stop working.'), confirm: tr('Make new codes') }))) return
+    try {
+      setCodes((await confirmed(api.newRecoveryCodes)).codes)
+      qc.invalidateQueries({ queryKey: ['recovery-codes'] })
+    } catch (err) {
+      if (!cancelled(err)) toast(errorText(err), 'error')
+    }
+  }
+  return (
+    <Card title={tr('Recovery codes')}>
+      {codes ? (
+        <div className="space-y-3">
+          <p className="text-read text-soft">{tr('Save them now: they aren’t shown again. Each works once.')}</p>
+          <RecoveryCodes username={user.username} codes={codes} />
+          <Button variant="primary" onClick={() => setCodes(null)}>
+            {tr('Done')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <p className={cx('mb-3 text-read', left < 3 ? 'text-warn' : 'text-faint')}>
+            {left === 0
+              ? tr('You have none. If you lose your phone, one of these logs you in with your password.')
+              : trn(left, 'One left. If you lose your phone, it logs you in with your password.', '{n} left. If you lose your phone, one of them logs you in with your password.')}
+          </p>
+          <Button onClick={make}>{left === 0 ? tr('Make recovery codes') : tr('Make new codes')}</Button>
+        </>
       )}
     </Card>
   )

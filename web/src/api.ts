@@ -307,10 +307,13 @@ export type AdminUser = {
   used?: number // what counts toward the space limit
   avatar?: number
   pending: boolean // invited, no password chosen yet
-  link?: AccountLink // a live invite or reset link
+  link?: AccountLink // a live invite, reset or enroll link
+  activatedAt: number // unix seconds it was last set up with a link; 0 = never
+  activatedIp?: string
 }
 
-export type AccountLink = { kind: 'invite' | 'reset'; expiresAt: string; emailedTo?: string; url?: string; qrPng?: string }
+export type LinkKind = 'invite' | 'reset' | 'enroll'
+export type AccountLink = { kind: LinkKind; expiresAt: string; emailedTo?: string; url?: string; qrPng?: string }
 
 export type NewUser = {
   username: string
@@ -472,6 +475,17 @@ export type SuggestedItem = {
   failed?: string
 }
 export type AppPassword = { id: number; name: string; createdAt: string; lastUsed?: string; scope?: string } // scope: the module it opens, if only one
+export type Activation = {
+  username: string
+  kind: LinkKind
+  factorNeeded: boolean
+  passkeyHere: boolean // a passkey made at this address would log in
+  password: boolean // chosen
+  factor: 'passkey' | 'totp' | '' // added
+  codes: boolean
+  endsAt: string
+}
+
 export type Passkey = { id: string; name: string; createdAt: string; lastUsed?: string }
 
 export type OfficeRun = { t: string; b?: boolean; i?: boolean; u?: boolean }
@@ -690,11 +704,22 @@ export const zipUrl = (disk: string, dir: string, names: string[]) => `/api/fs/z
 export const api = {
   setupNeeded: () => get<{ needed: boolean; codeNeeded?: boolean; canReset?: boolean; canMail?: boolean }>('/api/setup'),
   forgotPassword: (username: string) => post<{ message: string }>('/api/auth/forgot', { username }),
-  accountLink: (token: string) => get<{ kind: 'invite' | 'reset'; username: string; passkeys?: number }>(`/api/account-link/${encodeURIComponent(token)}`),
+  // The token goes in the body, so that it isn't in the logs of a proxy.
+  accountLink: (token: string) => post<{ kind: LinkKind; username: string; passkeys?: number }>('/api/account-link/info', { token }),
   useAccountLink: (token: string, password: string, removePasskeys = false) =>
-    post<{ username: string; totp: boolean }>(`/api/account-link/${encodeURIComponent(token)}`, { password, removePasskeys }),
+    post<{ username: string; totp: boolean }>('/api/account-link', { token, password, removePasskeys }),
+  // The first login, with an invite (pages/Activate.tsx).
+  activation: () => get<Activation>('/api/activate'),
+  activateStart: (token: string) => post<Activation>('/api/activate/start', { token }),
+  activatePassword: (password: string) => post('/api/activate/password', { password }),
+  activateTotpSetup: () => post<{ secret: string; qrPng: string }>('/api/activate/totp/setup'),
+  activateTotp: (code: string) => post('/api/activate/totp', { code }),
+  activatePasskeyBegin: () => post<{ id: string; options: { publicKey: unknown } }>('/api/activate/passkey/begin'),
+  activatePasskeyFinish: (id: string, name: string, credential: unknown) => post('/api/activate/passkey/finish', { id, name, credential }),
+  activateCodes: () => post<{ codes: string[] }>('/api/activate/codes'),
+  activateFinish: () => post('/api/activate/finish'),
   setup: (username: string, password: string, code: string, backupNotice: boolean) => post('/api/setup', { username, password, code, backupNotice }),
-  login: (username: string, password: string, code?: string) => post('/api/auth/login', { username, password, code: code ?? '' }),
+  login: (username: string, password: string, code?: string) => post<{ recoveryCode: boolean; recoveryLeft: number }>('/api/auth/login', { username, password, code: code ?? '' }),
   logout: () => post('/api/auth/logout'),
   me: () => get<User>('/api/me'),
   version: () => get<{ ok: boolean; version: string }>('/api/health'),
@@ -704,6 +729,8 @@ export const api = {
   totpSetup: () => post<{ secret: string; url: string; qrPng: string }>('/api/me/totp/setup'),
   totpEnable: (secret: string, code: string) => post('/api/me/totp/enable', { secret, code }),
   totpDisable: (password: string) => post('/api/me/totp/disable', { password }),
+  recoveryCodes: () => get<{ left: number }>('/api/me/recovery-codes'),
+  newRecoveryCodes: () => post<{ codes: string[] }>('/api/me/recovery-codes'),
   confirmPassword: (password: string) => post('/api/me/confirm', { password }),
   sessions: () => get<Session[]>('/api/me/sessions'),
   endSession: (id: number) => request('DELETE', `/api/me/sessions/${id}`),
@@ -820,7 +847,8 @@ export const api = {
 
   users: () => get<AdminUser[]>('/api/admin/users'),
   createUser: (u: NewUser) => post<{ id: number; link?: AccountLink; warning?: string }>('/api/admin/users', u),
-  userLink: (id: number, kind: 'invite' | 'reset', email: boolean) => post<AccountLink>(`/api/admin/users/${id}/link`, { kind, email }),
+  twoFactor: () => get<{ mode: 'off' | 'outside' | 'all'; without: { id: number; username: string }[] }>('/api/admin/two-factor'),
+  userLink: (id: number, kind: LinkKind, email: boolean) => post<AccountLink>(`/api/admin/users/${id}/link`, { kind, email }),
   revokeUserLink: (id: number) => request('DELETE', `/api/admin/users/${id}/link`),
   setUserAvatar: (id: number, img: Blob) => request('PUT', `/api/admin/users/${id}/avatar`, img, { 'Content-Type': img.type }),
   deleteUserAvatar: (id: number) => request('DELETE', `/api/admin/users/${id}/avatar`),

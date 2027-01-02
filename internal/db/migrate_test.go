@@ -78,3 +78,46 @@ func TestUpgradeUploadRequestIDs(t *testing.T) {
 		t.Fatalf("foreign key check: %v", err)
 	}
 }
+
+// Links already sent go on working, and the accounts keep their logins.
+func TestUpgradeAccountLinks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	d, err := sql.Open("sqlite", dsn(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateTo(d, "0039_contacts"); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO users(id, username, pw_hash, role, totp_secret) VALUES (1, 'paulo', 'x', 'admin', 's'), (2, 'ana', '', 'user', NULL)`,
+		`INSERT INTO account_links(id, user_id, kind, token_hash, created_at, expires_at, created_by, emailed_to) VALUES (5, 2, 'invite', 'h', 10, 20, 1, 'ana@example.com')`,
+	} {
+		if _, err := d.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d.Close()
+	if d, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var got string
+	if err := d.QueryRow(`SELECT l.id || l.user_id || kind || token_hash || l.created_at || l.expires_at || created_by || emailed_to || activated_at || activated_ip
+		FROM account_links l JOIN users u ON u.id = l.user_id`).Scan(&got); err != nil || got != "52inviteh10201ana@example.com0" {
+		t.Fatalf("link after the upgrade: %q %v", got, err)
+	}
+	if err := d.QueryRow(`SELECT pw_hash || totp_secret FROM users WHERE id = 1`).Scan(&got); err != nil || got != "xs" {
+		t.Fatalf("account after the upgrade: %q %v", got, err)
+	}
+	if _, err := d.Exec(`INSERT INTO account_links(user_id, kind, token_hash, created_at, expires_at) VALUES (1, 'enroll', 'i', 1, 2)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`DELETE FROM users WHERE id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if d.QueryRow(`SELECT COUNT(*) FROM account_links WHERE user_id = 2`).Scan(&n); n != 0 {
+		t.Fatal("a link outlived its account")
+	}
+}

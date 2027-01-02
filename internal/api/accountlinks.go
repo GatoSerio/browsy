@@ -21,22 +21,36 @@ import (
 
 	"github.com/boombuler/barcode"
 	"github.com/boombuler/barcode/qr"
-	"github.com/go-chi/chi/v5"
 
 	"github.com/GatoSerio/browsy/internal/auth"
 )
 
 // Account links let someone choose a password without anyone telling it to
 // them: an invite starts a new account that has none yet, a reset replaces
-// a forgotten one. A link works once and for a while (a week; an hour when
-// asked for from the login page); a newer link for the same person
-// replaces it. Only a hash of it is kept. Browsy shows it to the admin to
-// pass on, and emails it when email is set up and the person has an address.
+// a forgotten one, and "enroll" makes an account in use ready again, with a
+// new second factor (activation.go has the first and the last). A link works
+// once and for a while (two days, a week for a reset, an hour when asked for
+// from the login page); a newer link for the same person replaces it. Only a
+// hash of it is kept. Browsy shows it to the admin to pass on, and emails it
+// when email is set up and the person has an address.
+//
+// The token is behind the # of the address, which browsers don't send: it
+// stays out of the logs of proxies, and the page hands it over in the body of
+// a request. A reset link never adds or changes a second factor: otherwise
+// whoever reads someone's email could get past it.
 
 const (
-	linkTTL       = 7 * 24 * time.Hour
-	forgotLinkTTL = time.Hour
+	activationLinkTTL = 48 * time.Hour
+	resetLinkTTL      = 7 * 24 * time.Hour
+	forgotLinkTTL     = time.Hour
 )
+
+func linkTTL(kind string) time.Duration {
+	if activates(kind) {
+		return activationLinkTTL
+	}
+	return resetLinkTTL
+}
 
 func hashLink(tok string) string {
 	sum := sha256.Sum256([]byte(tok))
@@ -44,7 +58,7 @@ func hashLink(tok string) string {
 }
 
 type accountLink struct {
-	Kind      string    `json:"kind"` // invite | reset
+	Kind      string    `json:"kind"` // invite | reset | enroll
 	ExpiresAt time.Time `json:"expiresAt"`
 	EmailedTo string    `json:"emailedTo,omitempty"`
 	URL       string    `json:"url,omitempty"`   // only right after it is made
@@ -117,10 +131,10 @@ func (s *Server) publicLinkURL(kind, tok string) string {
 }
 
 func linkPath(base, kind, tok string) string {
-	if kind == "invite" {
-		return base + "/join/" + tok
+	if activates(kind) {
+		return base + "/join#" + tok
 	}
-	return base + "/reset/" + tok
+	return base + "/reset#" + tok
 }
 
 // userLinks lists each user's live link (admin page).
@@ -153,15 +167,19 @@ func (s *Server) mailLink(ctx context.Context, to, username, kind, link string, 
 	if u, err := url.Parse(link); err == nil {
 		host = u.Host
 	}
-	valid := "7 days"
-	if ttl < 24*time.Hour {
-		valid = "1 hour"
+	valid := "1 hour"
+	if days := int(ttl / (24 * time.Hour)); days > 0 {
+		valid = fmt.Sprintf("%d days", days)
 	}
 	var subject, body string
-	if kind == "invite" {
+	switch kind {
+	case "invite":
 		subject = "Your Browsy account"
-		body = fmt.Sprintf("Hello %s,\n\nAn account on Browsy (%s) was made for you. Open this link to choose your password and start using it:\n\n%s\n\nThe link works once, for %s. Your username is %s.\n", username, host, link, valid, username)
-	} else {
+		body = fmt.Sprintf("Hello %s,\n\nAn account on Browsy (%s) was made for you. Open this link to choose your password and start using it. Have your phone with you:\n\n%s\n\nThe link works once, for %s. Your username is %s.\n", username, host, link, valid, username)
+	case "enroll":
+		subject = "Set up your Browsy login again"
+		body = fmt.Sprintf("Hello %s,\n\nOpen this link to choose a new password and a new second step for Browsy (%s). Have your phone with you:\n\n%s\n\nThe link works once, for %s. Until you finish, nothing changes. If you didn't expect it, ask who runs Browsy.\n", username, host, link, valid)
+	default:
 		subject = "Choose a new Browsy password"
 		body = fmt.Sprintf("Hello %s,\n\nOpen this link to choose a new password for Browsy (%s):\n\n%s\n\nThe link works once, for %s. If you didn't ask for it, ignore this email: your password stays as it is.\n", username, host, link, valid)
 	}
@@ -178,8 +196,8 @@ func validEmail(e string) bool {
 
 // ---- admin ----
 
-// POST /api/admin/users/{id}/link {kind, email}: a new invite or reset
-// link, emailed to the person's address when email is true.
+// POST /api/admin/users/{id}/link {kind, email}: a new link (invite, reset or
+// enroll), emailed to the person's address when email is true.
 func (s *Server) adminUserLink(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.existingUser(w, r)
 	if !ok {
@@ -196,7 +214,7 @@ func (s *Server) adminUserLink(w http.ResponseWriter, r *http.Request) {
 	s.DB.QueryRow(`SELECT username, email, pw_hash FROM users WHERE id = ?`, id).Scan(&username, &email, &hash)
 	if hash == "" {
 		req.Kind = "invite" // no password yet: it is still an invite
-	} else if req.Kind != "reset" {
+	} else if req.Kind != "reset" && req.Kind != "enroll" {
 		fail(w, http.StatusBadRequest, "this account is in use already: make a reset link instead")
 		return
 	}
@@ -216,14 +234,14 @@ func (s *Server) makeLink(r *http.Request, uid int64, username, email, kind stri
 	if send && !s.Notify.Load(r.Context()).CanMail() {
 		return nil, errBadRequest("email is not set up (Admin → Alerts)")
 	}
-	tok, exp, err := s.newLink(r.Context(), uid, kind, linkTTL, userFrom(r).ID)
+	tok, exp, err := s.newLink(r.Context(), uid, kind, linkTTL(kind), userFrom(r).ID)
 	if err != nil {
 		return nil, err
 	}
 	link := &accountLink{Kind: kind, ExpiresAt: exp, URL: s.linkURL(r, kind, tok)}
 	link.QR = qrPNG(link.URL)
 	if send {
-		if err := s.mailLink(r.Context(), email, username, kind, link.URL, linkTTL); err != nil {
+		if err := s.mailLink(r.Context(), email, username, kind, link.URL, linkTTL(kind)); err != nil {
 			slog.Warn("account link: email failed", "err", err)
 			return link, errBadRequest("the link was made, but the email could not be sent: " + err.Error())
 		}
@@ -251,17 +269,22 @@ type linkTarget struct {
 	username string
 	kind     string
 	hasTOTP  bool
+	forgot   bool // asked for from the login page, not made by an admin
 }
 
 func (s *Server) linkFor(ctx context.Context, tok string) (*linkTarget, bool) {
 	if len(tok) < 40 || len(tok) > 64 {
 		return nil, false
 	}
+	return s.linkByHash(ctx, hashLink(tok))
+}
+
+func (s *Server) linkByHash(ctx context.Context, hash string) (*linkTarget, bool) {
 	var t linkTarget
 	var exp int64
 	var totp sql.NullString
-	err := s.DB.QueryRowContext(ctx, `SELECT l.user_id, u.username, l.kind, l.expires_at, u.totp_secret FROM account_links l
-		JOIN users u ON u.id = l.user_id WHERE l.token_hash = ? AND u.disabled = 0`, hashLink(tok)).Scan(&t.userID, &t.username, &t.kind, &exp, &totp)
+	err := s.DB.QueryRowContext(ctx, `SELECT l.user_id, u.username, l.kind, l.expires_at, u.totp_secret, l.created_by IS NULL FROM account_links l
+		JOIN users u ON u.id = l.user_id WHERE l.token_hash = ? AND `+auth.Active("u"), hash).Scan(&t.userID, &t.username, &t.kind, &exp, &totp, &t.forgot)
 	if err != nil || time.Now().Unix() > exp {
 		return nil, false
 	}
@@ -269,34 +292,47 @@ func (s *Server) linkFor(ctx context.Context, tok string) (*linkTarget, bool) {
 	return &t, true
 }
 
-// GET /api/account-link/{token}: what the link is for.
+// POST /api/account-link/info {token}: what the link is for. Looking doesn't
+// spend it: programs that check the links in emails open them too.
 func (s *Server) accountLinkInfo(w http.ResponseWriter, r *http.Request) {
-	t, ok := s.linkFor(r.Context(), chi.URLParam(r, "token"))
-	if !ok {
-		fail(w, http.StatusNotFound, "this link has expired or was already used")
+	var req struct{ Token string }
+	if !readJSON(w, r, &req) {
 		return
 	}
-	var passkeys int
-	s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM passkeys WHERE user_id = ?`, t.userID).Scan(&passkeys)
+	t, ok := s.linkFor(r.Context(), req.Token)
+	if !ok {
+		fail(w, http.StatusNotFound, linkGone)
+		return
+	}
+	var passkeys int // that the link may remove
+	if t.kind == "reset" && !t.forgot {
+		s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM passkeys WHERE user_id = ?`, t.userID).Scan(&passkeys)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"kind": t.kind, "username": t.username, "passkeys": passkeys})
 }
 
-// POST /api/account-link/{token} {password, removePasskeys}: sets the
-// password and ends the link. A reset also logs out the browsers that were
-// logged in (app passwords stay, so phones keep syncing; two-step login
-// stays on), and removes the passkeys when asked (a lost or stolen device).
+// POST /api/account-link {token, password, removePasskeys}: sets a new
+// password and ends the link. It also logs out the browsers that were logged
+// in (app passwords stay, so phones keep syncing; two-step login stays as it
+// is). With a link from an admin, the person can ask to have their passkeys
+// removed too (a lost or stolen device); one anyone can ask for by knowing a
+// username touches nothing but the password.
 func (s *Server) accountLinkUse(w http.ResponseWriter, r *http.Request) {
-	tok := chi.URLParam(r, "token")
 	var req struct {
+		Token          string `json:"token"`
 		Password       string `json:"password"`
 		RemovePasskeys bool   `json:"removePasskeys"`
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
-	t, ok := s.linkFor(r.Context(), tok)
-	if !ok {
-		fail(w, http.StatusNotFound, "this link has expired or was already used")
+	t, ok := s.linkFor(r.Context(), req.Token)
+	if !ok || t.kind != "reset" {
+		fail(w, http.StatusNotFound, linkGone)
+		return
+	}
+	if req.RemovePasskeys && t.forgot {
+		fail(w, http.StatusBadRequest, "this link only changes the password")
 		return
 	}
 	hash, err := auth.HashPassword(req.Password)
@@ -310,20 +346,22 @@ func (s *Server) accountLinkUse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
-	res, err := tx.Exec(`DELETE FROM account_links WHERE token_hash = ?`, hashLink(tok))
-	if n, _ := res.RowsAffected(); err != nil || n == 0 {
-		fail(w, http.StatusNotFound, "this link has expired or was already used")
+	res, err := tx.Exec(`DELETE FROM account_links WHERE token_hash = ?`, hashLink(req.Token))
+	if err != nil {
+		failErr(w, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		fail(w, http.StatusNotFound, linkGone)
 		return
 	}
 	if _, err := tx.Exec(`UPDATE users SET pw_hash = ? WHERE id = ?`, hash, t.userID); err != nil {
 		failErr(w, err)
 		return
 	}
-	if t.kind == "reset" {
-		if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id = ?`, t.userID); err != nil {
-			failErr(w, err)
-			return
-		}
+	if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id = ?`, t.userID); err != nil {
+		failErr(w, err)
+		return
 	}
 	if req.RemovePasskeys {
 		if _, err := tx.Exec(`DELETE FROM passkeys WHERE user_id = ?`, t.userID); err != nil {

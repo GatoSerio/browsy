@@ -223,10 +223,10 @@ func TestInvitesAndResets(t *testing.T) {
 		Link accountLink
 	}
 	json.Unmarshal(admin.ok("POST", "/api/admin/users", map[string]any{"username": "ana", "invite": true, "email": "ana@example.org", "limits": map[string]any{"quota": 5 << 30}}, 200), &made)
-	if made.Link.Kind != "invite" || !strings.Contains(made.Link.URL, "/join/") {
+	if made.Link.Kind != "invite" || !strings.Contains(made.Link.URL, "/join#") {
 		t.Fatalf("invite: %+v", made)
 	}
-	tok := made.Link.URL[strings.LastIndex(made.Link.URL, "/")+1:]
+	tok := linkToken(t, made.Link.URL)
 	// It can't be used to log in yet, with any password.
 	if code, _ := e.client().do("POST", "/api/auth/login", map[string]string{"username": "ana", "password": ""}); code != 401 {
 		t.Fatalf("login before the invite = %d", code)
@@ -243,19 +243,20 @@ func TestInvitesAndResets(t *testing.T) {
 
 	anon := e.client()
 	var info struct{ Kind, Username string }
-	json.Unmarshal(anon.ok("GET", "/api/account-link/"+tok, nil, 200), &info)
+	json.Unmarshal(anon.ok("POST", "/api/account-link/info", map[string]string{"token": tok}, 200), &info)
 	if info.Kind != "invite" || info.Username != "ana" {
 		t.Fatalf("link info: %+v", info)
 	}
-	anon.ok("GET", "/api/account-link/not-a-real-token-but-long-enough-to-look-like-one-xx", nil, 404)
-	if code, _ := anon.do("POST", "/api/account-link/"+tok, map[string]string{"password": "short"}); code != 400 {
-		t.Fatalf("weak password = %d", code)
-	}
-	anon.ok("POST", "/api/account-link/"+tok, map[string]string{"password": "anas-own-password"}, 200)
-	anon.ok("POST", "/api/account-link/"+tok, map[string]string{"password": "someone-else-pw"}, 404) // once only
+	anon.ok("POST", "/api/account-link/info", map[string]string{"token": "not-a-real-token-but-long-enough-to-look-like-one-xx"}, 404)
+	// What the link opens is in activation_test.go.
+	anon.ok("POST", "/api/activate/start", map[string]string{"token": tok}, 200)
+	anon.ok("POST", "/api/activate/password", map[string]string{"password": "anas-own-password"}, 200)
+	anon.ok("POST", "/api/activate/finish", nil, 200)
+	anon.ok("POST", "/api/activate/start", map[string]string{"token": tok}, 404) // once only
 	ana := e.client()
 	ana.ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "anas-own-password"}, 200)
-	// An invite link can't be made for an account in use, only a reset.
+	// An invite link can't be made for an account in use, only a
+	// reset (or one for a new second factor).
 	if code, _ := admin.do("POST", fmt.Sprintf("/api/admin/users/%d/link", made.ID), map[string]any{"kind": "invite"}); code != 400 {
 		t.Fatalf("invite for an active account = %d", code)
 	}
@@ -263,22 +264,22 @@ func TestInvitesAndResets(t *testing.T) {
 	// A reset link: replaces the password and logs out browsers.
 	var link accountLink
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", made.ID), map[string]any{"kind": "reset"}, 200), &link)
-	if !strings.Contains(link.URL, "/reset/") {
+	if !strings.Contains(link.URL, "/reset#") {
 		t.Fatalf("reset link: %+v", link)
 	}
-	rtok := link.URL[strings.LastIndex(link.URL, "/")+1:]
+	rtok := linkToken(t, link.URL)
 	// A newer link replaces it.
 	var link2 accountLink
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", made.ID), map[string]any{"kind": "reset"}, 200), &link2)
-	anon.ok("GET", "/api/account-link/"+rtok, nil, 404)
-	rtok = link2.URL[strings.LastIndex(link2.URL, "/")+1:]
-	anon.ok("POST", "/api/account-link/"+rtok, map[string]string{"password": "a-brand-new-password"}, 200)
+	anon.ok("POST", "/api/account-link/info", map[string]string{"token": rtok}, 404)
+	rtok = linkToken(t, link2.URL)
+	anon.ok("POST", "/api/account-link", map[string]string{"token": rtok, "password": "a-brand-new-password"}, 200)
 	ana.ok("GET", "/api/me", nil, 401)
 	e.client().ok("POST", "/api/auth/login", map[string]string{"username": "ana", "password": "a-brand-new-password"}, 200)
 	// Revoked links stop working.
 	json.Unmarshal(admin.ok("POST", fmt.Sprintf("/api/admin/users/%d/link", made.ID), map[string]any{"kind": "reset"}, 200), &link)
 	admin.ok("DELETE", fmt.Sprintf("/api/admin/users/%d/link", made.ID), nil, 200)
-	anon.ok("GET", "/api/account-link/"+link.URL[strings.LastIndex(link.URL, "/")+1:], nil, 404)
+	anon.ok("POST", "/api/account-link/info", map[string]string{"token": linkToken(t, link.URL)}, 404)
 
 	// Without email set up, "Forgot password?" isn't offered.
 	var st struct{ CanReset bool }

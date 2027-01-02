@@ -40,12 +40,14 @@ type adminUser struct {
 	Used        *int64            `json:"used,omitempty"` // what counts toward the space limit (with home folders)
 	Avatar      int64             `json:"avatar,omitempty"`
 	Pending     bool              `json:"pending"`        // invited, no password chosen yet
-	Link        *accountLink      `json:"link,omitempty"` // a live invite or reset link
+	Link        *accountLink      `json:"link,omitempty"` // a live invite, reset or enroll link
+	ActivatedAt int64             `json:"activatedAt"`    // unix seconds it was last made ready with a link; 0 = never
+	ActivatedIP string            `json:"activatedIp,omitempty"`
 }
 
 func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.DB.Query(`SELECT id, username, role, disabled, totp_secret IS NOT NULL AND totp_secret != '', created_at, clients, only_module,
-		email, limits, expires_at, avatar, pw_hash = '' FROM users ORDER BY username`)
+		email, limits, expires_at, avatar, pw_hash = '', activated_at, activated_ip FROM users ORDER BY username`)
 	if err != nil {
 		failErr(w, err)
 		return
@@ -57,7 +59,7 @@ func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {
 		u := &adminUser{Permissions: map[string]string{}, Groups: []string{}, Folders: []grantView{}}
 		var lim string
 		if err := rows.Scan(&u.ID, &u.Username, &u.Role, &u.Disabled, &u.TOTPEnabled, &u.CreatedAt, &u.Clients, &u.Only,
-			&u.Email, &lim, &u.ExpiresAt, &u.Avatar, &u.Pending); err != nil {
+			&u.Email, &lim, &u.ExpiresAt, &u.Avatar, &u.Pending, &u.ActivatedAt, &u.ActivatedIP); err != nil {
 			failErr(w, err)
 			return
 		}
@@ -338,7 +340,7 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 		// A reset is for a lost or stolen account: every way in that the
 		// old owner (or a thief) set up ends, not only the sessions.
 		for _, q := range []string{`DELETE FROM sessions WHERE user_id = ?`, `DELETE FROM app_passwords WHERE user_id = ?`, `DELETE FROM agents WHERE user_id = ?`,
-			`DELETE FROM account_links WHERE user_id = ?`, `DELETE FROM passkeys WHERE user_id = ?`} {
+			`DELETE FROM account_links WHERE user_id = ?`, `DELETE FROM passkeys WHERE user_id = ?`, `DELETE FROM recovery_codes WHERE user_id = ?`} {
 			if _, err := tx.Exec(q, id); err != nil {
 				failErr(w, err)
 				return
@@ -346,9 +348,11 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if req.ResetTOTP {
-		if _, err := tx.Exec(`UPDATE users SET totp_secret = NULL WHERE id = ?`, id); err != nil {
-			failErr(w, err)
-			return
+		for _, q := range []string{`UPDATE users SET totp_secret = NULL WHERE id = ?`, `DELETE FROM recovery_codes WHERE user_id = ?`} {
+			if _, err := tx.Exec(q, id); err != nil {
+				failErr(w, err)
+				return
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {

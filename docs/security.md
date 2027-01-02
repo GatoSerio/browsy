@@ -27,7 +27,7 @@ Browsy had six security reviews in December 2026, the last one of Books and Musi
 ## Before you put it on the internet
 
 1. Create the admin account first.
-2. Set `BROWSY_REQUIRE_2FA: outside`, and have everyone add a passkey or an authenticator app.
+2. Set `BROWSY_REQUIRE_2FA: outside`, and have everyone add a passkey or an authenticator app. **Admin → Users & access** lists who has none.
 3. Log in from your phone over mobile data and look at the **Activity log**. It should show your phone's public address and `"outside":true`.
 4. Keep Browsy up to date.
 
