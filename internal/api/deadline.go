@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -25,6 +26,8 @@ import (
 var (
 	bodyTotal = 30 * time.Second
 	bodyIdle  = 2 * time.Minute
+	// unreadGrace is how long the rest of a body nobody read may take.
+	unreadGrace = time.Second
 )
 
 const (
@@ -66,6 +69,15 @@ func (b *deadlineBody) finished() bool {
 	return b.done || (b.length >= 0 && b.n >= b.length)
 }
 
+// closed reports whether the server read the rest itself, as it does before it
+// starts sending an answer, and closed the body. It is then waiting for the
+// next request on the connection: a deadline would end that wait, and with it
+// the context of every request that comes after.
+func (b *deadlineBody) closed() bool {
+	_, err := b.ReadCloser.Read(nil)
+	return errors.Is(err, http.ErrBodyReadAfterClose)
+}
+
 func (b *deadlineBody) Read(p []byte) (int, error) {
 	if b.finished() {
 		return b.ReadCloser.Read(p)
@@ -101,7 +113,14 @@ func bodyDeadline(next http.Handler) http.Handler {
 		}
 		r.Body = b
 		next.ServeHTTP(w, r)
-		if !b.finished() {
+		switch {
+		case b.finished():
+		case b.length < 0 || r.Header.Get("Expect") != "":
+			// Asking it whether it is closed (below) could wait for data, or
+			// tell the client to send it: a moment is enough for both.
+			rc.SetReadDeadline(time.Now().Add(unreadGrace))
+		case b.closed():
+		default:
 			// What is left would be read (and dropped) to keep the
 			// connection: what is buffered still is, then it is closed.
 			rc.SetReadDeadline(time.Now())
