@@ -254,7 +254,7 @@ func TestMoviesClean(t *testing.T) {
 	m := newMovies(t)
 	m.add("Films/Série/tvshow.nfo", "Films/Série/poster.jpg", "Films/Dois (2002)/Dois.mkv", "Films/Dois (2002)/Dois.pt.srt", "Films/Dois (2002)/fanart.jpg", "Films/Dois (2002)/notes.txt",
 		"Films/Tres (2003)/Tres.mkv", "Films/Tres (2003)/poster.jpg", "Films/Quatro (2004).mkv")
-	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films`) == 7 })
+	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films WHERE missing_since IS NULL`) == 7 }) // and read
 	mark := func(c *client, p, what string, on bool) {
 		t.Helper()
 		c.ok("PUT", moviesAt+"/item/"+m.idOf(p)+"/"+what, map[string]bool{"on": on}, 200)

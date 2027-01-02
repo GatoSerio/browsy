@@ -490,7 +490,7 @@ func TestMoviesOrder(t *testing.T) {
 func TestMoviesLinks(t *testing.T) {
 	m := newMovies(t)
 	m.add("Films/Série/Série S01E02.mkv", "Films/Série/Série S02E01.mkv")
-	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films`) == 6 })
+	soon(t, "all here", func() bool { return m.count(`SELECT count(*) FROM movies_films WHERE missing_since IS NULL`) == 6 }) // and read
 	who := m.client()
 	link := func(c *client, item string) (sh share) {
 		t.Helper()
